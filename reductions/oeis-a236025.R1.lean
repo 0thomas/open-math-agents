@@ -31,7 +31,7 @@ def H2 : Prop :=
     n = 311903 ∧ k * r ^ 2 = 306456
 
 /-- Elementary estimates on the divisor count and divisor sum. -/
-private theorem divisor_bounds (n : ℕ) (hn : 1 < n) (hnp : ¬ n.Prime) :
+theorem divisor_bounds (n : ℕ) (hn : 1 < n) (hnp : ¬ n.Prime) :
     3 ≤ n.divisors.card ∧ ArithmeticFunction.sigma 1 n ≤ n * n.divisors.card := by
   obtain ⟨m, hmd, hm1, hmn⟩ := Nat.exists_dvd_of_not_prime (by omega : 2 ≤ n) hnp
   have hn0 : n ≠ 0 := by omega
@@ -54,7 +54,7 @@ private theorem divisor_bounds (n : ℕ) (hn : 1 < n) (hnp : ¬ n.Prime) :
         Finset.sum_le_sum fun d hd => Nat.divisor_le hd
       _ = n * n.divisors.card := by simp [Nat.mul_comm]
 
-private theorem candidate_bound (k r u n t w : ℕ)
+theorem candidate_bound (k r u n t w : ℕ)
     (ht : 3 ≤ t) (hw : w ≤ n * t)
     (hn : n + 1 = k * (u + r) ^ 2) (hs : w ^ 2 = (k * u ^ 2) ^ t) :
     n ≤ 4 * (k * r ^ 2) + 6561 := by
