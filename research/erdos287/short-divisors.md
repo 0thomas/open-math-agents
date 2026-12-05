@@ -15,7 +15,7 @@ $$
 
 It proves the eventual lower bound $3N/5$ in R1.H2.R1.H2, including its endpoint reformulation R1.H2.R1.H2.R1.H2, and the eventual upper bound $2N/3$ in R1.H2.R1.H3.R1.H1. Lisenko's December 2 submission already identifies the limiting constant, the square-divisor cutoff and the convolution argument for the upper bound. The proof here gives a remainder estimate, a lower margin for the other branch, and the comparison with the minor arcs. [Prior reduction and argument](https://github.com/lefttosolve2/open-math-agents/pull/184725) · [Registered lower bound](https://github.com/lefttosolve2/open-math-agents/blob/81f748601260a6b9b71ad1f7aabe89ae5bc82b8d/reductions/Erdos287.erdos_287.variants.prime_conjecture.R1.H2.R1.H2.R1.lean#L35) · [Registered upper bound](https://github.com/lefttosolve2/open-math-agents/blob/81f748601260a6b9b71ad1f7aabe89ae5bc82b8d/reductions/Erdos287.erdos_287.variants.prime_conjecture.R1.H2.R1.H3.R1.lean)
 
-The companion Lean file verifies both rational bounds on $C_2$, the passage from the limit to the exact registered inequalities, the dominated-convergence step for the logarithmic convolution, and the final difference identity given the two limits. The uniform progression estimate and the full arithmetic asymptotic below are paper proofs. [Lean source](./Erdos287-singular-series.lean)
+The arithmetic Lean proof verifies the exact Dirichlet convolution at every integer, absolute summability with a positive power, and the identity $A_0\sum_b g(b)=2C_2$. It combines these with the two ordinary Möbius partial-sum limits $V_0\to0$, $V_1\to1$ and the uniform progression estimate to obtain $S(N)/N\to C_2$. The rational margins, the two registered inequalities and the identity below for the minor arcs are also checked in Lean. The quantified error term for the full asymptotic is proved below on paper. [Arithmetic Lean proof](./Erdos287-short-divisor-arithmetic.lean) · [Registered constants and bounds](./Erdos287-singular-series.lean)
 
 The square-divisor Lean proof gives the exact finite expansion of $B_d$ into prime progressions and identifies their reduced residue class, including modulus one. If each of the first $R$ weighted progressions has error at most $\varepsilon$, the error of $B_d$ is at most
 $$
@@ -57,6 +57,12 @@ $$
 g(2^j)=2^{-j},\qquad g(p^j)=(1-b_p^{-1})p^{-j}\quad(p>2).
 $$
 Multiplying the two local power series verifies the identity at every prime power. Since $|1-b_p^{-1}|=O(p^{-2})$, the absolute Euler product for $\sum_n |g(n)|n^{1/2}$ converges.
+
+There is also an elementary bound with a smaller moment, sufficient for convergence. Write $n=s^2t$ with $t$ squarefree. For $p>2$ the factor $|1-b_p^{-1}|=1/(p(p-1)-1)$ is at most $1/p$, and its value at $2$ in $n g(n)$ is $1$. Thus $|n g(n)|\le2/t$ and
+$$
+|g(n)|n^{1/4}\le2s^{-3/2}t^{-7/4}.
+$$
+Summing independently over $s,t$ proves the finite $1/4$ moment used in the arithmetic Lean file.
 
 Define $V_0(x)=\sum_{n\le x}\mu(n)/n$ and $V_1(x)=-\sum_{n\le x}\mu(n)\log n/n$. For every $K>0$, classical bounds for the summatory Möbius function and partial summation give
 $$
