@@ -17,6 +17,13 @@ It proves the eventual lower bound $3N/5$ in R1.H2.R1.H2, including its endpoint
 
 The companion Lean file verifies both rational bounds on $C_2$, the passage from the limit to the exact registered inequalities, the dominated-convergence step for the logarithmic convolution, and the final difference identity given the two limits. The uniform progression estimate and the full arithmetic asymptotic below are paper proofs. [Lean source](./Erdos287-singular-series.lean)
 
+The square-divisor Lean proof gives the exact finite expansion of $B_d$ into prime progressions and identifies their reduced residue class, including modulus one. If each of the first $R$ weighted progressions has error at most $\varepsilon$, the error of $B_d$ is at most
+$$
+R\varepsilon+(\log N)\bigl(2N/R+\lfloor\sqrt{2N}\rfloor\bigr)
+ +\tfrac12 N R^{-1/4}\sum_{n\ge1}n^{-5/4}.
+$$
+This holds for every $1\le R\le\lfloor\sqrt{2N}\rfloor$ and every positive odd $d$. Lean also verifies absolute convergence of the density series and the complete relative Euler product. The displayed tail suffices for arbitrary powers of $1/\log N$ by increasing the cutoff exponent. [Square-divisor Lean proof](./Erdos287-squarefree-density.lean)
+
 ## Distribution for each short divisor
 
 For $1\le d\le Y$, let $B_d$ be the sum of $\log q$ over the primes in the outer interval satisfying $d\mid m$ and $m$ squarefree. Both $B_d$ and its main coefficient vanish for even $d$. For odd $d$ put
