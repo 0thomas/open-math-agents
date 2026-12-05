@@ -67,3 +67,9 @@ W_N-I_N\ge\left(-\frac12+\frac1{3000}\right)N>-\frac N2 .
 $$
 
 This proves R1.H2 under the single pair-count hypothesis with coefficient $1/6$. More generally any eventual coefficient strictly above $C_2-1/2$ suffices by the same weight comparison. Establishing such a prime-pair lower bound remains open. The registered R1.H2.R2.H2 asks for coefficient $1/3$. [Registered reduction](https://github.com/lefttosolve2/open-math-agents/blob/81f748601260a6b9b71ad1f7aabe89ae5bc82b8d/reductions/Erdos287.erdos_287.variants.prime_conjecture.R1.H2.R2.lean#L199)
+
+## Even and odd endpoints in the original reduction
+
+The original reduction R2.H1.R1 splits the existence question according to the parity of the left endpoint. Either parity alone implies the full prime conjecture. More precisely, for any fixed $r\in\{2,3,4,5,6\}$ it suffices to prove existence for all sufficiently large $N\equiv r\pmod{12}$. [Original parity hypotheses](https://github.com/lefttosolve2/open-math-agents/blob/81f748601260a6b9b71ad1f7aabe89ae5bc82b8d/reductions/Erdos287.erdos_287.R2.H1.R1.lean) · [Lean proof](./Erdos287-endpoints.lean)
+
+For a sufficiently large pair of primes $q$ and $p=2q-1$, reduction modulo $2$ and $3$ forces $q\equiv1\pmod6$ and hence $p\equiv1\pmod{12}$. For an integer $k$ take an admissible witness at the endpoint $12k+r$. Its interval is $[12k+r,24k+2r]$. The first possible $p$ in that interval is at least $12k+13$, and the last is at most $24k+1$. The same $p$ therefore belongs to $[N,2N]$ for **every** $N$ between $12k+2$ and $12k+13$. These blocks cover all sufficiently large integers. Taking $r=2$ proves sufficiency of the even branch, and $r=3$ proves sufficiency of the odd branch.
