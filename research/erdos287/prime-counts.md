@@ -9,6 +9,10 @@ Let $P_N$ count nonnegative integers $k$ for which $q=6k+1$ and $2q-1=12k+1$ are
 
 At $N=198$ the two values of $q$ are $139$ and $157$. Since $198<2^8$ and $\log 2<7/10$, we have $2(\log198)^2<2(28/5)^2<66$. The one-sixth bound, if established eventually, would already imply the minor-arc bound R1.H2 by the major-arc asymptotic. Both eventual prime-pair lower bounds remain open. [Major-arc argument](./major-arcs.md)
 
+## Lean verification through 65,536
+
+Lean 4.33.1 with the project's pinned Mathlib separately verified both inequalities for every integer from its stated lower endpoint through 65,536, together with the failures at 198 and 78. The proof checks 838 distinct prime-pair witnesses and uses them across 27 blocks for the one-third inequality and 16 for the one-sixth inequality. For an integer $363<n<364^2$, the kernel checks primality by computing $\gcd(n,363!)$. Any composite in this range has a divisor between $2$ and $363$. Small values use trial division. The witness check itself requires no axioms. The four final theorems use only the project's three permitted axioms. [Lean proof](./Erdos287-quantitative.lean)
+
 ## Certifying every integer in the interval
 
 Write $A(x)$ for the number of qualifying prime pairs with $q\le x$, omitting the lower condition $N\le 2q-1$. Then $P_N=A(N)-A(\lfloor N/2\rfloor)$. For every $a\le N\le b$ the same witnesses give
