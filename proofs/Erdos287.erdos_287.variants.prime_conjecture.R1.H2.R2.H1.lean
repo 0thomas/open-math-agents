@@ -2,13 +2,13 @@ import OMAReductions.R_Erdos287_erdos_287_variants_prime_conjecture_R1_H2_R2
 import Mathlib
 
 /-!
-# An upper bound for the major arcs in Erdős 287
+# The asymptotic major-arc formula for Erdős 287
 
-The established major-arc approximation, absolute singular-series bound and
-Fourier integral limit are included from the merged companion proof
-`proofs/Erdos287.erdos_287.variants.prime_conjecture.R1.H1.lean`
-at lefttosolve2/open-math-agents commit 81f748601260a6b9b71ad1f7aabe89ae5bc82b8d.
-The six negative coefficients at 3, 5, 6, 7, 10 and 14 give the required upper bound.
+The major-arc framework, the absolute singular-series bound and the normalized
+singular integral come from the merged companion R1.H1 proof at
+lefttosolve2/open-math-agents commit 81f748601260a6b9b71ad1f7aabe89ae5bc82b8d.
+Keeping one additional logarithm in the model error and evaluating the signed
+Euler product give the limit of the major-arc integral divided by N.
 -/
 
 /- Inlined reduction Erdos287.erdos_287.variants.prime_conjecture.R1.H1.R1 -/
@@ -16,7 +16,7 @@ The six negative coefficients at 3, 5, 6, 7, 10 and 14 give the required upper b
 open Filter MeasureTheory
 open scoped BigOperators
 
-namespace OMA.R_Erdos287_erdos_287_variants_prime_conjecture_R1_H1_R1
+namespace Erdos287PreciseMajorApproximation
 
 /-- The major-arc approximation error after replacing prime sums by their
 Siegel–Walfisz density models and summing the reduced residue classes. -/
@@ -40,9 +40,9 @@ def H1 : Prop :=
       ∫ x in Set.Icc (N : ℝ) (2 * (N : ℝ)),
         ∫ y in Set.Icc (0 : ℝ) (N : ℝ),
           Real.cos (2 * Real.pi * ((x + 1 - 2 * y) * β))
-  ∀ᶠ N : ℕ in atTop, |(∫ θ in A N, F N θ) - S N * J N| ≤ (N : ℝ) / 128
+  ∀ᶠ N : ℕ in atTop, |(∫ θ in A N, F N θ) - S N * J N| ≤ (N : ℝ) / (128 * Real.log (N : ℝ))
 
-end OMA.R_Erdos287_erdos_287_variants_prime_conjecture_R1_H1_R1
+end Erdos287PreciseMajorApproximation
 
 
 /- Inlined Child 1: Major arcs -/
@@ -7499,7 +7499,7 @@ theorem eventual_local_budget (C : ℝ) (hC : 0 ≤ C) :
       let L := Real.log (N : ℝ)
       let δ := L ^ 2 / (N : ℝ)
       let E := C * (N : ℝ) / L ^ 12
-      2 * δ * (E * (2 * (N : ℝ) + E)) ≤ (N : ℝ) / (512 * L ^ 4) := by
+      2 * δ * (E * (2 * (N : ℝ) + E)) ≤ (N : ℝ) / (512 * L ^ 5) := by
   have hlog := Real.tendsto_log_atTop.comp
     (tendsto_natCast_atTop_atTop : Tendsto (fun N : ℕ => (N : ℝ)) atTop atTop)
   let K := 1024 * C * (2 + C)
@@ -7511,9 +7511,9 @@ theorem eventual_local_budget (C : ℝ) (hC : 0 ≤ C) :
   have hLpos : 0 < L := zero_lt_one.trans_le hL1
   have hNpos : (0 : ℝ) < N := by exact_mod_cast (zero_lt_one.trans_le hN)
   have hL12 : 1 ≤ L ^ 12 := one_le_pow₀ hL1
-  have hL6 : K ≤ L ^ 6 := by
-    have h := one_le_pow₀ (n := 5) hL1
-    have h' : L * 1 ≤ L * L ^ 5 := mul_le_mul_of_nonneg_left h hLpos.le
+  have hL5 : K ≤ L ^ 5 := by
+    have h := one_le_pow₀ (n := 4) hL1
+    have h' : L * 1 ≤ L * L ^ 4 := mul_le_mul_of_nonneg_left h hLpos.le
     rw [mul_one, ← pow_succ'] at h'
     exact (show K ≤ L by linarith).trans h'
   have hE : E ≤ C * (N : ℝ) := div_le_self (by positivity) hL12
@@ -7527,9 +7527,10 @@ theorem eventual_local_budget (C : ℝ) (hC : 0 ≤ C) :
       field_simp [hLpos.ne', hNpos.ne']
     _ ≤ _ := by
       apply (div_le_div_iff₀ (by positivity) (by positivity)).2
-      have h := mul_le_mul_of_nonneg_left hL6 ((mul_nonneg hNpos.le (pow_nonneg hLpos.le 4)))
+      have h := mul_le_mul_of_nonneg_left hL5 ((mul_nonneg hNpos.le (pow_nonneg hLpos.le 5)))
       dsimp only [K] at h
       nlinarith only [h]
+
 
 end Erdos287MajorArcs
 
@@ -7822,7 +7823,7 @@ theorem eventual_arc_models (hBV : EndpointBV) :
         let c := b / Nat.gcd b 2
         |(∫ β in Set.Icc (-δ) δ, primeCos N (α + β)) -
           density b * density c * Real.cos (2 * Real.pi * α) * modelIntegral N| ≤
-            (N : ℝ) / (512 * L ^ 4) := by
+            (N : ℝ) / (512 * L ^ 5) := by
   obtain ⟨C, hC, hres⟩ := uniform_bv_prime_prefix hBV
   let D := (C + 1) * (2 + 4 * Real.pi)
   have hD : 0 ≤ D := by dsimp [D]; positivity
@@ -7929,7 +7930,7 @@ end Erdos287MajorArcs
 open Filter MeasureTheory
 open scoped BigOperators Function
 
-namespace OMA.R_Erdos287_erdos_287_variants_prime_conjecture_R1_H1_R1_H1_R1
+namespace Erdos287PreciseLocalArcs
 
 /-- Uniform integrated approximation on each arc with denominator at least two. -/
 def H1 : Prop :=
@@ -7950,7 +7951,7 @@ def H1 : Prop :=
       |(∫ θ in (Set.Icc (0:ℝ) 1 ∩ Set.Icc ((a:ℝ)/b-δ) ((a:ℝ)/b+δ)), F N θ) -
         (((ArithmeticFunction.moebius b : ℝ) * (ArithmeticFunction.moebius c : ℝ)) /
           ((Nat.totient b : ℝ) * (Nat.totient c : ℝ))) *
-          Real.cos (2 * Real.pi * ((a:ℝ)/b)) * J N| ≤ (N:ℝ)/(512 * Real.log N ^ 4)
+          Real.cos (2 * Real.pi * ((a:ℝ)/b)) * J N| ≤ (N:ℝ)/(512 * Real.log N ^ 5)
 
 /-- The two half-arcs for denominator one. -/
 def H2 : Prop :=
@@ -7968,7 +7969,7 @@ def H2 : Prop :=
     let δ := Real.log (N:ℝ)^2 / N
     |(∫ θ in (Set.Icc (0:ℝ) 1 ∩ Set.Icc (-δ) δ), F N θ) +
       (∫ θ in (Set.Icc (0:ℝ) 1 ∩ Set.Icc (1-δ) (1+δ)), F N θ) - J N|
-      ≤ (N:ℝ)/(512 * Real.log N ^ 4)
+      ≤ (N:ℝ)/(512 * Real.log N ^ 5)
 
 section
 
@@ -8177,11 +8178,11 @@ private theorem eventual_geometry :
 end
 
 set_option maxHeartbeats 1500000 in
-theorem main : H1 → H2 → OMA.R_Erdos287_erdos_287_variants_prime_conjecture_R1_H1_R1.H1 := by
+theorem main : H1 → H2 → Erdos287PreciseMajorApproximation.H1 := by
   intro ha he
   unfold H1 at ha
   unfold H2 at he
-  unfold OMA.R_Erdos287_erdos_287_variants_prime_conjecture_R1_H1_R1.H1
+  unfold Erdos287PreciseMajorApproximation.H1
   let F (N : ℕ) (θ : ℝ) :=
     ∑ p ∈ (Finset.Icc N (2 * N)).filter Nat.Prime,
       ∑ q ∈ (Finset.Icc 1 N).filter Nat.Prime,
@@ -8202,11 +8203,11 @@ theorem main : H1 → H2 → OMA.R_Erdos287_erdos_287_variants_prime_conjecture_
         ∫ y in Set.Icc (0 : ℝ) (N : ℝ),
           Real.cos (2 * Real.pi * ((x + 1 - 2 * y) * β))
   filter_upwards [ha, he, eventual_geometry, eventually_ge_atTop (1 : ℕ)] with N hA hE hG hN
-  change |(∫ θ in A N, F N θ) - S N * J N| ≤ (N:ℝ)/128
+  change |(∫ θ in A N, F N θ) - S N * J N| ≤ (N:ℝ)/(128 * Real.log (N:ℝ))
   let L := Real.log (N:ℝ)
   let Q := Nat.floor (L^2)
   let δ := L^2 / (N:ℝ)
-  let ε := (N:ℝ) / (512 * L^4)
+  let ε := (N:ℝ) / (512 * L^5)
   let D (b : ℕ) := (Finset.range (b+1)).filter (fun a => Nat.Coprime a b)
   let I (b a : ℕ) : ℝ :=
     ∫ θ in (Set.Icc (0:ℝ) 1 ∩ Set.Icc ((a:ℝ)/b-δ) ((a:ℝ)/b+δ)), F N θ
@@ -8278,9 +8279,9 @@ theorem main : H1 → H2 → OMA.R_Erdos287_erdos_287_variants_prime_conjecture_
       have h := mul_le_mul (show (Q:ℝ) ≤ 2*L^2 by linarith) hQ1
         (show 0 ≤ (Q:ℝ)+1 by positivity) (show 0 ≤ 2*L^2 by positivity)
       nlinarith only [h]
-    _ = (N:ℝ)/128 := by dsimp [ε]; field_simp [hz]; ring
+    _ = (N:ℝ)/(128 * L) := by dsimp [ε]; field_simp [hz]; ring
 
-end OMA.R_Erdos287_erdos_287_variants_prime_conjecture_R1_H1_R1_H1_R1
+end Erdos287PreciseLocalArcs
 
 open Filter MeasureTheory Set
 open scoped BigOperators Interval
@@ -8288,9 +8289,9 @@ open scoped BigOperators Interval
 namespace Erdos287MajorArcs
 
 theorem of_endpointBV (hBV : EndpointBV) :
-    OMA.R_Erdos287_erdos_287_variants_prime_conjecture_R1_H1_R1.H1 := by
-  apply OMA.R_Erdos287_erdos_287_variants_prime_conjecture_R1_H1_R1_H1_R1.main
-  · unfold OMA.R_Erdos287_erdos_287_variants_prime_conjecture_R1_H1_R1_H1_R1.H1
+    Erdos287PreciseMajorApproximation.H1 := by
+  apply Erdos287PreciseLocalArcs.main
+  · unfold Erdos287PreciseLocalArcs.H1
     filter_upwards [eventual_arc_models hBV] with N hN
     intro a b hb hbL hab hcop
     let L := Real.log (N : ℝ)
@@ -8325,10 +8326,10 @@ theorem of_endpointBV (hBV : EndpointBV) :
     change |(∫ θ in Set.Icc (0:ℝ) 1 ∩ Set.Icc (α - δ) (α + δ), primeCos N θ) -
       (((ArithmeticFunction.moebius b : ℝ) * (ArithmeticFunction.moebius c : ℝ)) /
         ((b.totient : ℝ) * (c.totient : ℝ))) * Real.cos (2 * Real.pi * α) *
-        modelIntegral N| ≤ (N : ℝ) / (512 * L ^ 4)
+        modelIntegral N| ≤ (N : ℝ) / (512 * L ^ 5)
     rw [translate_arc hN.1 hl hh, ← div_mul_div_comm]
     exact hN.2.2 a b hb₀ hbL hcop
-  · unfold OMA.R_Erdos287_erdos_287_variants_prime_conjecture_R1_H1_R1_H1_R1.H2
+  · unfold Erdos287PreciseLocalArcs.H2
     have hlog := Real.tendsto_log_atTop.comp
       (tendsto_natCast_atTop_atTop : Tendsto (fun N : ℕ => (N : ℝ)) atTop atTop)
     filter_upwards [eventual_arc_models hBV, hlog.eventually_ge_atTop 1] with N hN hlogN
@@ -8339,25 +8340,31 @@ theorem of_endpointBV (hBV : EndpointBV) :
     have hF : Continuous (primeCos N) := by unfold primeCos; fun_prop
     change |(∫ θ in Set.Icc (0:ℝ) 1 ∩ Set.Icc (-δ) δ, primeCos N θ) +
       (∫ θ in Set.Icc (0:ℝ) 1 ∩ Set.Icc (1 - δ) (1 + δ), primeCos N θ) -
-      modelIntegral N| ≤ (N : ℝ) / (512 * L ^ 4)
+      modelIntegral N| ≤ (N : ℝ) / (512 * L ^ 5)
     rw [endpoint_arcs hF (primeCos_periodic N) hN.1 hδ₁]
     simpa [density] using hN.2.2 0 1 (by decide) (by simpa using hL) (by decide)
 
 end Erdos287MajorArcs
 
 
-lemma step_H1 : OMA.R_Erdos287_erdos_287_variants_prime_conjecture_R1_H1_R1.H1 :=
+lemma step_H1 : Erdos287PreciseMajorApproximation.H1 :=
   Erdos287MajorArcs.of_endpointBV OAI.LargePrimeGaps.bombieriVinogradov
 
 
-/- Inlined Child 2: Singular series -/
+/-!
+# The singular series for the major arcs in Erdős 287
 
+The absolute-mass estimate and its supporting lemmas are taken from the merged
+R1.H1 companion proof at lefttosolve2/open-math-agents commit
+81f748601260a6b9b71ad1f7aabe89ae5bc82b8d. The coefficient includes the
+factor at two. Its ordinary partial sums tend to twice the twin-prime constant.
+-/
+
+noncomputable section
+namespace ErdosSeriesLimit
+open scoped BigOperators Topology
 open Filter
-open scoped BigOperators
-
-namespace Erdos287Series
-
-private noncomputable def summand (b : ℕ) : ℝ :=
+noncomputable def summand (b : ℕ) : ℝ :=
   let c := b / Nat.gcd b 2
   ((ArithmeticFunction.moebius b : ℝ) ^ 2 * (ArithmeticFunction.moebius c : ℝ)) /
     ((Nat.totient b : ℝ) * (Nat.totient c : ℝ))
@@ -8489,43 +8496,172 @@ private lemma prime_product_le (M : ℕ) :
   norm_num at this
   linarith
 
-private def negativeIndices : Finset ℕ := {3, 5, 6, 7, 10, 14}
+private lemma absoluteBound (M : ℕ) :
+    ∑ b ∈ Finset.Icc 1 M, |summand b| ≤ 629/216 :=
+  (summand_mass_le M).trans (prime_product_le M)
 
-private lemma summand_pair (p : ℕ) (hp : p.Prime) (ho : Odd p) :
-    summand p = -1 / ((p - 1 : ℕ) : ℝ)^2 ∧
-    summand (2 * p) = -1 / ((p - 1 : ℕ) : ℝ)^2 := by
-  have hcop : Nat.Coprime 2 p := Nat.coprime_two_left.mpr ho
-  have hg : Nat.gcd p 2 = 1 := hcop.symm
-  have hg' : Nat.gcd (2*p) 2 = 2 := Nat.gcd_eq_right (show 2 ∣ 2*p from ⟨p, rfl⟩)
-  have hhalf : 2*p/2 = p := by omega
-  simp [summand, hg, hg', hhalf, ArithmeticFunction.moebius_apply_prime hp,
-    ArithmeticFunction.isMultiplicative_moebius.map_mul_of_coprime hcop,
-    ArithmeticFunction.moebius_apply_prime Nat.prime_two,
-    Nat.totient_mul hcop, Nat.totient_prime Nat.prime_two, Nat.totient_prime hp, pow_two]
+private def paritySign (n : ℕ) : ℝ := if 2 ∣ n then -1 else 1
 
-/-- Twice the negative mass from the odd primes 3, 5, 7 and their doubles. -/
-private lemma negative_mass :
-    (∑ b ∈ negativeIndices, (|summand b| - summand b)) = (49 : ℝ) / 36 := by
-  obtain ⟨h3, h6⟩ := summand_pair 3 (by decide) (by decide)
-  obtain ⟨h5, h10⟩ := summand_pair 5 (by decide) (by decide)
-  obtain ⟨h7, h14⟩ := summand_pair 7 (by decide) (by decide)
-  norm_num at h3 h6 h5 h10 h7 h14
-  norm_num [negativeIndices, Finset.sum_insert, h3, h6, h5, h10, h7, h14]
+private lemma sign_mul {m n : ℕ} (hmn : m.Coprime n) :
+    paritySign (m*n) = paritySign m * paritySign n := by
+  by_cases hm : 2 ∣ m <;> by_cases hn : 2 ∣ n
+  · have hd : 2 ∣ Nat.gcd m n := Nat.dvd_gcd hm hn
+    rw [hmn] at hd
+    norm_num at hd
+  all_goals simp [paritySign, Nat.prime_two.dvd_mul, hm, hn]
 
-private lemma series_le {M : ℕ} (hM : 14 ≤ M) :
-    (∑ b ∈ Finset.Icc 1 M, summand b) ≤ (335 : ℝ) / 216 := by
-  have hsubset : negativeIndices ⊆ Finset.Icc 1 M := by
-    intro b hb
-    simp [negativeIndices] at hb
-    exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩
-  have hloss := Finset.sum_le_sum_of_subset_of_nonneg
-    (f := fun b => |summand b| - summand b) hsubset
-    (fun b _ _ => sub_nonneg.mpr (le_abs_self (summand b)))
-  rw [negative_mass, Finset.sum_sub_distrib] at hloss
-  linarith only [hloss, (summand_mass_le M).trans (prime_product_le M)]
+private lemma summand_repr (b : ℕ) :
+    summand b = paritySign b * (ArithmeticFunction.moebius b : ℝ) / (Nat.totient b : ℝ)^2 := by
+  by_cases hb : Squarefree b
+  · have hmu : (ArithmeticFunction.moebius b : ℝ)^2 = 1 := by
+      exact_mod_cast ArithmeticFunction.moebius_sq_eq_one_of_squarefree hb
+    simp only [summand, hmu, one_mul, totient_div_gcd_two hb, ← pow_two]
+    by_cases htwo : 2 ∣ b
+    · have hgc : Nat.gcd b 2 = 2 := Nat.gcd_eq_right htwo
+      have hh : 2*(b/2)=b := by simpa [mul_comm] using Nat.div_mul_cancel htwo
+      have hc : Nat.Coprime 2 (b/2) := Nat.coprime_of_squarefree_mul (hh.symm ▸ hb)
+      have hv : ArithmeticFunction.moebius b = - ArithmeticFunction.moebius (b/2) := by
+        calc
+          _ = ArithmeticFunction.moebius (2*(b/2)) := congrArg _ hh.symm
+          _ = _ := by simp [ArithmeticFunction.isMultiplicative_moebius.map_mul_of_coprime hc,
+            ArithmeticFunction.moebius_apply_prime Nat.prime_two]
+      simp [paritySign, htwo, hgc, hv]
+    · have hgc : Nat.gcd b 2 = 1 := (Nat.prime_two.coprime_iff_not_dvd.mpr htwo).symm
+      simp [paritySign, htwo, hgc]
+  · have hz := ArithmeticFunction.moebius_eq_zero_of_not_squarefree hb
+    simp [summand, hz]
 
-end Erdos287Series
+theorem summand_mul {m n : ℕ} (hc : Nat.Coprime m n) :
+    summand (m*n) = summand m * summand n := by
+  simp only [summand_repr, sign_mul hc, Nat.totient_mul hc,
+    ArithmeticFunction.isMultiplicative_moebius.map_mul_of_coprime hc, Nat.cast_mul,
+    Int.cast_mul, mul_pow, div_eq_mul_inv, mul_inv_rev]
+  ring
 
+theorem summable_norm (ha : ∀ M : ℕ, ∑ b ∈ Finset.Icc 1 M, |summand b| ≤ 629/216) :
+    Summable (fun n : ℕ => ‖summand n‖) := by
+  apply summable_of_sum_range_le (c := (629 : ℝ)/216) (fun n => norm_nonneg _)
+  intro N
+  cases N with
+  | zero => norm_num
+  | succ M =>
+    have hset : Finset.range (M+1) = insert 0 (Finset.Icc 1 M) := by
+      ext n
+      simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Icc]
+      omega
+    rw [hset, Finset.sum_insert (by simp)]
+    have hz : summand 0 = 0 := by simp [summand]
+    simpa [hz, Real.norm_eq_abs] using ha M
+
+def localFactor (p : ℕ) : ℝ := if p = 2 then 2 else 1-1/((p : ℝ)-1)^2
+
+private lemma local_prime {p : ℕ} (hp : p.Prime) :
+    (∑' e : ℕ, summand (p ^ e)) = localFactor p := by
+  rw [tsum_eq_sum (s := ({0, 1} : Finset ℕ))]
+  · have hOne : summand 1 = 1 := by norm_num [summand_repr, paritySign]
+    simp only [Finset.sum_insert, Finset.mem_singleton, zero_ne_one, not_false_eq_true,
+      Finset.sum_singleton, pow_zero, pow_one, hOne]
+    by_cases h : p = 2
+    · subst p
+      norm_num [localFactor, summand_repr, paritySign, ArithmeticFunction.moebius_apply_prime Nat.prime_two]
+    · have htwo : ¬2 ∣ p := by
+        intro hd
+        rcases (Nat.dvd_prime hp).1 hd with h1 | h2 <;> omega
+      rw [summand_repr, localFactor, if_neg h, paritySign, if_neg htwo,
+        ArithmeticFunction.moebius_apply_prime hp, Nat.totient_prime hp,
+        Nat.cast_sub hp.one_lt.le]
+      push_cast
+      ring
+  · intro e he
+    have he0 : e ≠ 0 := by intro h; simp [h] at he
+    have he1 : e ≠ 1 := by intro h; simp [h] at he
+    simp [summand_repr, ArithmeticFunction.moebius_apply_prime_pow hp he0, he1]
+
+theorem local_product :
+    HasProd (fun p : Nat.Primes => localFactor p) (∑' n : ℕ, summand n) := by
+  have hh := EulerProduct.eulerProduct_hasProd (f := summand)
+    (show summand 1 = 1 by norm_num [summand_repr, paritySign])
+    (fun h => summand_mul h) (summable_norm absoluteBound) (show summand 0 = 0 by simp [summand])
+  exact hh.congr_fun (fun p => (local_prime p.2).symm)
+
+private def firstPrimes : Finset ℕ := {2,3,5,7,11,13,17,19,23}
+
+private lemma factor_nonneg {p : ℕ} (hp : p.Prime) : 0 ≤ localFactor p := by
+  by_cases h : p=2
+  · simp [localFactor,h]
+  rw [localFactor, if_neg h]
+  have hx : (2 : ℝ) ≤ p := by exact_mod_cast hp.two_le
+  have hh : (1 : ℝ) ≤ ((p:ℝ)-1)^2 := by nlinarith [sq_nonneg ((p:ℝ)-2)]
+  exact sub_nonneg.mpr ((div_le_iff₀ (zero_lt_one.trans_le hh)).2 (by linarith))
+
+theorem signed_sum_cap :
+    (∑' n : ℕ, summand n) ≤ 2 * (402243205 : ℝ)/603979776 := by
+  have ht := EulerProduct.eulerProduct (f := summand)
+    (show summand 1 = 1 by norm_num [summand_repr, paritySign])
+    (fun h => summand_mul h) (summable_norm absoluteBound) (show summand 0 = 0 by simp [summand])
+  apply le_of_tendsto ht
+  filter_upwards [eventually_ge_atTop (24 : ℕ)] with N hN
+  have hset : firstPrimes ⊆ N.primesBelow := by
+    intro p hp
+    have hsmall : ∀ k ∈ firstPrimes, k < 24 ∧ k.Prime := by decide
+    obtain ⟨hl, hprime⟩ := hsmall p hp
+    exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (hl.trans_le hN), hprime⟩
+  have heq : (∏ p ∈ N.primesBelow, ∑' e : ℕ, summand (p^e)) =
+      ∏ p ∈ N.primesBelow, localFactor p := by
+    apply Finset.prod_congr rfl
+    exact fun p hp => local_prime (Finset.mem_filter.mp hp).2
+  rw [heq]
+  calc
+    _ ≤ ∏ p ∈ firstPrimes, localFactor p :=
+      Finset.prod_le_prod_of_subset_of_le_one hset
+        (fun p hp => factor_nonneg (Finset.mem_filter.mp hp).2) (by
+          intro p hp hnot
+          have h : p ≠ 2 := by intro eq; simp [eq, firstPrimes] at hnot
+          simp only [localFactor, if_neg h, sub_le_self_iff]
+          positivity)
+    _ = _ := by norm_num [firstPrimes, localFactor, Finset.prod_insert]
+
+/-- Euler's product over odd primes, with the factor at two set equal to one. -/
+noncomputable def twinPrimeConstant : ℝ :=
+  ∏' p : Nat.Primes, if (p : ℕ) = 2 then 1 else 1-1/((p : ℝ)-1)^2
+
+theorem signed_sum_eq : (∑' n : ℕ, summand n) = 2*twinPrimeConstant := by
+  let two : Nat.Primes := ⟨2, Nat.prime_two⟩
+  have hc := hasProd_ite_eq two (1/2 : ℝ)
+  have he := local_product.mul hc
+  have hc' : HasProd (fun p : Nat.Primes =>
+      if (p : ℕ) = 2 then (1:ℝ) else 1-1/((p:ℝ)-1)^2)
+      ((∑' n : ℕ, summand n) * (1/2)) := by
+    apply he.congr_fun
+    intro p
+    by_cases h : p = two
+    · subst p
+      norm_num [two, localFactor]
+      rfl
+    · have hval : (p : ℕ) ≠ 2 := fun hh => h (Subtype.ext hh)
+      simp [localFactor, hval, h]
+  have h := hc'.tprod_eq
+  change twinPrimeConstant = _ at h
+  linarith
+
+theorem twinPrimeConstant_cap : twinPrimeConstant < 2/3 - 1/2000 := by
+  linarith only [signed_sum_eq, signed_sum_cap]
+
+theorem partial_sums_tendsto :
+    Tendsto (fun M : ℕ => ∑ b ∈ Finset.Icc 1 M, summand b)
+      atTop (𝓝 (2*twinPrimeConstant)) := by
+  have hh := (summable_norm absoluteBound).of_norm.hasSum.tendsto_sum_nat
+  rw [signed_sum_eq] at hh
+  refine (hh.comp (tendsto_add_atTop_nat 1)).congr (fun M => ?_)
+  change (∑ b ∈ Finset.range (M+1), summand b) = _
+  have hset : Finset.range (M+1) = insert 0 (Finset.Icc 1 M) := by
+    ext n
+    simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Icc]
+    omega
+  rw [hset, Finset.sum_insert (by simp)]
+  simp [summand]
+
+end ErdosSeriesLimit
 
 /- Inlined Child 3: Singular integral -/
 
@@ -8828,35 +8964,291 @@ private lemma tendsto_normalized :
       have ht : t ∈ w N := ⟨by linarith [(neg_le_abs t).trans hN], (le_abs_self t).trans hN⟩
       rw [indicator_of_mem ht]
 
-private lemma singularIntegral_upper :
-    ∀ᶠ N : ℕ in atTop, 0 ≤ singularIntegral N ∧
-      singularIntegral N ≤ (51 / 100 : ℝ) * N := by
-  have hlo := tendsto_normalized.eventually (eventually_gt_nhds
-    (show (0 : ℝ) < 1 / 2 by norm_num))
-  have hhi := tendsto_normalized.eventually (eventually_lt_nhds
-    (show (1 / 2 : ℝ) < 51 / 100 by norm_num))
-  filter_upwards [hlo, hhi, eventually_ge_atTop (1 : ℕ)] with N hl hu hN
-  rw [scale_singularIntegral N hN]
-  refine ⟨mul_nonneg (Nat.cast_nonneg N) hl.le, ?_⟩
-  simpa only [mul_comm (51 / 100 : ℝ) (N : ℝ)] using
-    mul_le_mul_of_nonneg_left hu.le (Nat.cast_nonneg (α := ℝ) N)
+theorem normalized_limit (I S J : ℕ → ℝ) (C : ℝ)
+    (hs : Tendsto S atTop (𝓝 (2*C))) (hj : Tendsto (fun n => J n / n) atTop (𝓝 (1/2 : ℝ)))
+    (herr : ∀ᶠ n : ℕ in atTop, |I n - S n * J n| ≤ n / (128 * Real.log (n : ℝ))) :
+    Tendsto (fun n : ℕ => I n / n) atTop (𝓝 C) := by
+  let e (n : ℕ) := (I n - S n * J n) / (n : ℝ)
+  have he : ∀ᶠ n : ℕ in atTop, ‖e n‖ ≤ (Real.log (n : ℝ))⁻¹ / 128 := by
+    filter_upwards [herr, eventually_ge_atTop (1 : ℕ)] with n hn hpos
+    have hn' : 0 < (n : ℝ) := by exact_mod_cast hpos
+    dsimp only [e]
+    rw [Real.norm_eq_abs, abs_div, abs_of_pos hn', div_le_iff₀ hn']
+    simpa only [div_eq_mul_inv, mul_inv_rev, mul_comm, mul_left_comm, mul_assoc] using hn
+  have hlog := Real.tendsto_log_atTop.comp
+    (tendsto_natCast_atTop_atTop : Tendsto (fun n : ℕ => (n : ℝ)) atTop atTop)
+  have hinv : Tendsto (fun n : ℕ => (Real.log (n : ℝ))⁻¹/128) atTop (𝓝 0) := by
+    simpa [Function.comp_def] using (tendsto_inv_atTop_zero.comp hlog).div_const 128
+  have ht : Tendsto e atTop (𝓝 0) := squeeze_zero_norm' he hinv
+  have hc := (hs.mul hj).add ht
+  rw [show 2*C * (1/2 : ℝ)+0=C by ring] at hc
+  refine hc.congr (fun n => ?_)
+  dsimp [e]
+  ring
 
-private lemma majorIntegral_upper {I S J X : ℝ} (he : |I - S * J| ≤ X / 128)
-    (hs : S ≤ 335 / 216) (hj : 0 ≤ J) (hu : J ≤ 51 / 100 * X) (hx : 0 ≤ X) :
-    I ≤ 4 / 5 * X := by
-  have hprod := mul_le_mul_of_nonneg_right hs hj
-  have hupper := mul_le_mul_of_nonneg_left hu (by norm_num : (0 : ℝ) ≤ 335 / 216)
-  linarith only [(abs_le.mp he).2, hprod, hupper, hx]
+theorem floor_cutoff : Tendsto (fun n : ℕ => Nat.floor (Real.log (n : ℝ)^2)) atTop atTop :=
+  tendsto_nat_floor_atTop.comp ((tendsto_pow_atTop two_ne_zero).comp
+    (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop))
 
-theorem OMA.solution : OMA.R_Erdos287_erdos_287_variants_prime_conjecture_R1_H2_R2.H1 := by
+
+noncomputable def registeredMajorIntegral (N : ℕ) : ℝ :=
+  let F (N : ℕ) (θ : ℝ) :=
+    ∑ p ∈ (Finset.Icc N (2 * N)).filter Nat.Prime,
+      ∑ q ∈ (Finset.Icc 1 N).filter Nat.Prime,
+        Real.log p * Real.log q * Real.cos (2 * Real.pi * ((p : ℝ) + 1 - 2 * q) * θ)
+  let A (N : ℕ) : Set ℝ :=
+    Set.Icc 0 1 ∩ ⋃ b : ℕ, ⋃ a : ℕ,
+      ⋃ (_ : 0 < b ∧ (b : ℝ) ≤ Real.log N ^ 2 ∧ a ≤ b ∧ Nat.Coprime a b),
+        Set.Icc ((a : ℝ) / b - Real.log N ^ 2 / N) ((a : ℝ) / b + Real.log N ^ 2 / N)
+  ∫ θ in A N, F N θ
+
+theorem erdos287_major_arc_limit :
+    Tendsto (fun N : ℕ => registeredMajorIntegral N / N) atTop
+      (𝓝 ErdosSeriesLimit.twinPrimeConstant) := by
+  let S (N : ℕ) := ∑ b ∈ Finset.Icc 1 (Nat.floor (Real.log (N : ℝ)^2)), ErdosSeriesLimit.summand b
+  have hS : Tendsto S atTop (𝓝 (2*ErdosSeriesLimit.twinPrimeConstant)) :=
+    ErdosSeriesLimit.partial_sums_tendsto.comp floor_cutoff
+  have hJ : Tendsto (fun N : ℕ => singularIntegral N / N) atTop (𝓝 (1/2 : ℝ)) := by
+    refine tendsto_normalized.congr' ?_
+    filter_upwards [eventually_ge_atTop (1 : ℕ)] with N hN
+    rw [scale_singularIntegral N hN]
+    have hn' : 0 < (N : ℝ) := by exact_mod_cast hN
+    field_simp [hn'.ne']
   have he := step_H1
-  unfold OMA.R_Erdos287_erdos_287_variants_prime_conjecture_R1_H1_R1.H1 at he
-  unfold OMA.R_Erdos287_erdos_287_variants_prime_conjecture_R1_H2_R2.H1
-  have hlog := (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually_ge_atTop 4
-  filter_upwards [he, singularIntegral_upper, hlog] with N he hJ hN
-  change 4 ≤ Real.log (N : ℝ) at hN
-  have hcut : 14 ≤ Nat.floor (Real.log (N : ℝ) ^ 2) := by
-    apply Nat.le_floor
+  unfold Erdos287PreciseMajorApproximation.H1 at he
+  exact normalized_limit registeredMajorIntegral S singularIntegral _ hS hJ he
+
+
+namespace Erdos287MinorOneSixth
+
+open Filter MeasureTheory
+open scoped BigOperators Interval Topology
+
+/- The cosine orthogonality and the finite prime-pair parametrization below are
+reused from the merged R1.H2.R2 reduction. -/
+private theorem integral_cos_int (k : ℤ) :
+    (∫ θ in (0 : ℝ)..1, Real.cos (2 * Real.pi * (k : ℝ) * θ)) =
+      if k = 0 then 1 else 0 := by
+  by_cases hk : k = 0
+  · simp [hk]
+  have hkR : (k : ℝ) ≠ 0 := by exact_mod_cast hk
+  have hcoef : 2 * Real.pi * (k : ℝ) ≠ 0 := by positivity
+  rw [intervalIntegral.integral_comp_mul_left Real.cos hcoef, integral_cos]
+  rw [mul_one, mul_zero, Real.sin_zero, sub_zero, if_neg hk]
+  have hsin : Real.sin (2 * Real.pi * (k : ℝ)) = 0 := by
+    convert Real.sin_int_mul_pi (2 * k) using 2
     push_cast
-    nlinarith
-  exact majorIntegral_upper he (Erdos287Series.series_le hcut) hJ.1 hJ.2 (Nat.cast_nonneg N)
+    ring
+  rw [hsin, smul_zero]
+
+/-- Orthogonality leaves exactly the pairs that satisfy the affine linear equation. -/
+private theorem orthogonality (N : ℕ) :
+    (∫ θ in (0 : ℝ)..1,
+      ∑ p ∈ (Finset.Icc N (2 * N)).filter Nat.Prime,
+        ∑ q ∈ (Finset.Icc 1 N).filter Nat.Prime,
+          Real.log p * Real.log q * Real.cos (2 * Real.pi * ((p : ℝ) + 1 - 2 * q) * θ)) =
+      ∑ p ∈ (Finset.Icc N (2 * N)).filter Nat.Prime,
+        ∑ q ∈ (Finset.Icc 1 N).filter Nat.Prime,
+          if p + 1 = 2 * q then Real.log p * Real.log q else 0 := by
+  classical
+  rw [intervalIntegral.integral_finsetSum (fun p _ => by
+    apply Continuous.intervalIntegrable
+    fun_prop)]
+  apply Finset.sum_congr rfl
+  intro p _
+  rw [intervalIntegral.integral_finsetSum (fun q _ => by
+    apply Continuous.intervalIntegrable
+    fun_prop)]
+  apply Finset.sum_congr rfl
+  intro q _
+  rw [intervalIntegral.integral_const_mul]
+  have hcast : ((p : ℝ) + 1 - 2 * q) = (((p : ℤ) + 1 - 2 * q : ℤ) : ℝ) := by
+    push_cast
+    rfl
+  have heq : ((p : ℤ) + 1 - 2 * q = 0) ↔ p + 1 = 2 * q := by omega
+  rw [hcast, integral_cos_int]
+  simp only [heq]
+  split <;> simp
+
+private theorem prime_pair_residue {q : ℕ} (hq : q.Prime) (hgt : 3 < q)
+    (hp : (2 * q - 1).Prime) : q % 6 = 1 := by
+  have hodd := (Nat.odd_iff.mp (hq.odd_of_ne_two (by omega)))
+  have hno (m : ℕ) (hm : m.Prime) (hm3 : 3 < m) : m % 3 ≠ 0 := by
+    intro h
+    rcases (Nat.dvd_prime hm).mp (Nat.dvd_of_mod_eq_zero h) with hh | hh <;> omega
+  have hq3 := hno q hq hgt
+  have hp3 := hno (2 * q - 1) hp (by omega)
+  have hq3' : q % 3 = 1 := by
+    by_contra h
+    have ht : q % 3 = 2 := by omega
+    have he : 2 * q - 1 = 3 * (2 * (q / 3) + 1) := by omega
+    exact hp3 (by rw [he]; simp)
+  have h6odd : q % 6 % 2 = 1 := by
+    rwa [Nat.mod_mod_of_dvd q (by decide : 2 ∣ 6)]
+  have h6three : q % 6 % 3 = 1 := by
+    rwa [Nat.mod_mod_of_dvd q (by decide : 3 ∣ 6)]
+  have h6lt : q % 6 < 6 := Nat.mod_lt _ (by decide)
+  interval_cases h6 : q % 6 <;> norm_num at h6odd <;> norm_num at h6three
+  decide
+
+private theorem pair_q_image {N : ℕ} (hN : 8 ≤ N) :
+    (((Finset.range (N + 1)).filter
+      (fun k => (6 * k + 1).Prime ∧ (12 * k + 1).Prime ∧ N ≤ 12 * k + 1 ∧ 6 * k + 1 ≤ N)).map
+      (⟨fun k => 6 * k + 1, fun a b h => by
+        change 6 * a + 1 = 6 * b + 1 at h
+        omega⟩ : ℕ ↪ ℕ)) =
+    (((Finset.Icc 1 N).filter Nat.Prime).filter
+      (fun q => N ≤ 2 * q - 1 ∧ (2 * q - 1).Prime)) := by
+  ext q
+  simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_range, Finset.mem_Icc]
+  constructor
+  · rintro ⟨k, ⟨_, hq, hp, hlo, hhi⟩, rfl⟩
+    change ((1 ≤ 6 * k + 1 ∧ 6 * k + 1 ≤ N) ∧ (6 * k + 1).Prime) ∧
+      N ≤ 2 * (6 * k + 1) - 1 ∧ (2 * (6 * k + 1) - 1).Prime
+    have he : 2 * (6 * k + 1) - 1 = 12 * k + 1 := by omega
+    rw [he]
+    exact ⟨⟨⟨by omega, hhi⟩, hq⟩, hlo, hp⟩
+  · rintro ⟨⟨⟨_, hqN⟩, hq⟩, hlo, hp⟩
+    have hq6 := prime_pair_residue hq (by omega : 3 < q) hp
+    let k := q / 6
+    have he : 6 * k + 1 = q := by dsimp [k]; omega
+    have he' : 12 * k + 1 = 2 * q - 1 := by omega
+    refine ⟨k, ⟨by dsimp [k]; omega, ?_, ?_, ?_, ?_⟩, he⟩
+    · rwa [he]
+    · rwa [he']
+    · rwa [he']
+    · rwa [he]
+
+private theorem weighted_diagonal (N : ℕ) (hN : 8 ≤ N) :
+    (∑ p ∈ (Finset.Icc N (2 * N)).filter Nat.Prime,
+       ∑ q ∈ (Finset.Icc 1 N).filter Nat.Prime,
+         if p + 1 = 2 * q then Real.log p * Real.log q else 0) =
+    ∑ k ∈ (Finset.range (N + 1)).filter
+      (fun k => (6 * k + 1).Prime ∧ (12 * k + 1).Prime ∧ N ≤ 12 * k + 1 ∧ 6 * k + 1 ≤ N),
+      Real.log ((12 * k + 1 : ℕ) : ℝ) * Real.log ((6 * k + 1 : ℕ) : ℝ) := by
+  rw [Finset.sum_comm]
+  calc
+    _ = ∑ q ∈ ((Finset.Icc 1 N).filter Nat.Prime).filter
+        (fun q => N ≤ 2 * q - 1 ∧ (2 * q - 1).Prime),
+        Real.log ((2 * q - 1 : ℕ) : ℝ) * Real.log q := by
+      conv_rhs => rw [Finset.sum_filter]
+      apply Finset.sum_congr rfl
+      intro q hq
+      have hqN := Finset.mem_Icc.mp (Finset.mem_filter.mp hq).1
+      have he (p : ℕ) : (p + 1 = 2 * q) ↔ p = 2 * q - 1 := by omega
+      simp_rw [he, Finset.sum_ite_eq']
+      have hle : 2 * q - 1 ≤ 2 * N := by omega
+      simp only [Finset.mem_filter, Finset.mem_Icc, hle, and_true]
+    _ = _ := by
+      rw [← pair_q_image hN, Finset.sum_map]
+      apply Finset.sum_congr rfl
+      intro k _
+      change Real.log ((2 * (6 * k + 1) - 1 : ℕ) : ℝ) * Real.log ((6 * k + 1 : ℕ) : ℝ) = _
+      rw [show 2 * (6 * k + 1) - 1 = 12 * k + 1 by omega]
+
+private theorem pair_log_lower {N k : ℕ} (hN : 2 ^ 1000 ≤ N) (hp : N ≤ 12 * k + 1) :
+    (999 / 1000 : ℝ) * Real.log N ^ 2 ≤
+      Real.log ((12 * k + 1 : ℕ) : ℝ) * Real.log ((6 * k + 1 : ℕ) : ℝ) := by
+  have hNpos : 0 < N := (pow_pos (by decide : 0 < (2:ℕ)) 1000).trans_le hN
+  have hNR : (0 : ℝ) < N := by exact_mod_cast hNpos
+  have hN1 : 1 ≤ N := hNpos
+  have hLg : 0 ≤ Real.log (N : ℝ) := Real.log_nonneg (by exact_mod_cast hN1)
+  have hpow : (2 : ℝ) ^ (1000 : ℕ) ≤ N := by exact_mod_cast hN
+  have h20 := Real.log_le_log (by positivity) hpow
+  rw [Real.log_pow] at h20
+  norm_num at h20
+  have hNp : Real.log (N : ℝ) ≤ Real.log ((12 * k + 1 : ℕ) : ℝ) :=
+    Real.log_le_log hNR (by exact_mod_cast hp)
+  have hhalf : (N : ℝ) / 2 ≤ ((6 * k + 1 : ℕ) : ℝ) := by
+    apply (div_le_iff₀ (by norm_num : (0 : ℝ) < 2)).mpr
+    exact_mod_cast (show N ≤ (6 * k + 1) * 2 by omega)
+  have hq := Real.log_le_log (by positivity : (0 : ℝ) < (N : ℝ) / 2) hhalf
+  rw [Real.log_div hNR.ne' (by norm_num)] at hq
+  have hq' : (999 / 1000 : ℝ) * Real.log N ≤ Real.log ((6 * k + 1 : ℕ) : ℝ) := by
+    linarith only [h20, hq]
+  calc
+    _ = Real.log N * ((999 / 1000 : ℝ) * Real.log N) := by ring
+    _ ≤ _ := mul_le_mul hNp hq' (mul_nonneg (by norm_num) hLg) (hLg.trans hNp)
+
+private theorem weighted_lower {N : ℕ} (hN : 2 ^ 1000 ≤ N)
+    (hcount : (N : ℝ) / 6 ≤
+      (((Finset.range (N + 1)).filter (fun k =>
+        (6 * k + 1).Prime ∧ (12 * k + 1).Prime ∧ N ≤ 12 * k + 1 ∧ 6 * k + 1 ≤ N)).card : ℝ) *
+      Real.log N ^ 2) :
+    (999 / 6000 : ℝ) * N ≤
+      ∫ θ in (0 : ℝ)..1,
+        ∑ p ∈ (Finset.Icc N (2 * N)).filter Nat.Prime,
+          ∑ q ∈ (Finset.Icc 1 N).filter Nat.Prime,
+            Real.log p * Real.log q * Real.cos (2 * Real.pi * ((p : ℝ) + 1 - 2 * q) * θ) := by
+  have hN8 : 8 ≤ N :=
+    calc
+      8 = 2 ^ 3 := by decide
+      _ ≤ 2 ^ 1000 := Nat.pow_le_pow_right (by decide) (by decide : 3 ≤ 1000)
+      _ ≤ N := hN
+  rw [orthogonality, weighted_diagonal N hN8]
+  let G := (Finset.range (N + 1)).filter (fun k =>
+    (6 * k + 1).Prime ∧ (12 * k + 1).Prime ∧ N ≤ 12 * k + 1 ∧ 6 * k + 1 ≤ N)
+  have hweights :
+      (∑ _k ∈ G, (999 / 1000 : ℝ) * Real.log N ^ 2) ≤
+        ∑ k ∈ G, Real.log ((12 * k + 1 : ℕ) : ℝ) * Real.log ((6 * k + 1 : ℕ) : ℝ) := by
+    apply Finset.sum_le_sum
+    intro k hk
+    exact pair_log_lower hN (Finset.mem_filter.mp hk).2.2.2.1
+  change _ ≤ ∑ k ∈ G, _
+  apply le_trans _ hweights
+  rw [Finset.sum_const, nsmul_eq_mul]
+  change _ ≤ (G.card : ℝ) * Real.log N ^ 2 at hcount
+  have hm := mul_le_mul_of_nonneg_left hcount (by norm_num : (0 : ℝ) ≤ 999 / 1000)
+  linear_combination hm
+
+/-- A lower bound for the ordinary cardinality of admissible pairs. -/
+def OneSixthPairCount : Prop :=
+  ∀ᶠ N : ℕ in atTop, (N : ℝ) / 6 ≤
+    (((Finset.range (N + 1)).filter (fun k =>
+      (6 * k + 1).Prime ∧ (12 * k + 1).Prime ∧ N ≤ 12 * k + 1 ∧ 6 * k + 1 ≤ N)).card : ℝ) *
+    Real.log N ^ 2
+
+theorem minor_from_one_sixth : OneSixthPairCount → OMA.R_Erdos287_erdos_287_variants_prime_conjecture_R1.H2 := by
+  intro hcount
+  have hlim := erdos287_major_arc_limit.eventually (eventually_lt_nhds ErdosSeriesLimit.twinPrimeConstant_cap)
+  have hmajor : ∀ᶠ N : ℕ in atTop, registeredMajorIntegral N ≤ (2/3-1/2000 : ℝ)*N := by
+    filter_upwards [hlim, eventually_ge_atTop (1 : ℕ)] with N h hpos
+    have hp : (0 : ℝ) < N := by exact_mod_cast hpos
+    exact ((div_lt_iff₀ hp).mp h).le
+  let F (N : ℕ) (θ : ℝ) :=
+    ∑ p ∈ (Finset.Icc N (2 * N)).filter Nat.Prime,
+      ∑ q ∈ (Finset.Icc 1 N).filter Nat.Prime,
+        Real.log p * Real.log q * Real.cos (2 * Real.pi * ((p : ℝ) + 1 - 2 * q) * θ)
+  let A (N : ℕ) : Set ℝ :=
+    Set.Icc 0 1 ∩ ⋃ b : ℕ, ⋃ a : ℕ,
+      ⋃ (_ : 0 < b ∧ (b : ℝ) ≤ Real.log N ^ 2 ∧ a ≤ b ∧ Nat.Coprime a b),
+        Set.Icc ((a : ℝ) / b - Real.log N ^ 2 / N) ((a : ℝ) / b + Real.log N ^ 2 / N)
+  change ∀ᶠ N : ℕ in atTop, -(N : ℝ) / 2 < ∫ θ in Set.Icc 0 1 \ A N, F N θ
+  change ∀ᶠ N : ℕ in atTop, (∫ θ in A N, F N θ) ≤ (2/3-1/2000 : ℝ) * N at hmajor
+  unfold OneSixthPairCount at hcount
+  filter_upwards [hmajor, hcount, eventually_ge_atTop (2 ^ 1000 : ℕ)] with N hM hC hN
+  have meas : MeasurableSet (A N) := by
+    apply measurableSet_Icc.inter
+    exact MeasurableSet.iUnion fun _ => MeasurableSet.iUnion fun _ =>
+      MeasurableSet.iUnion fun _ => measurableSet_Icc
+  have cont : Continuous (F N) := by unfold F; fun_prop
+  have hW : (999 / 6000 : ℝ) * N ≤ ∫ θ in (0 : ℝ)..1, F N θ := weighted_lower hN hC
+  rw [setIntegral_sdiff meas cont.integrableOn_Icc (show A N ⊆ Set.Icc 0 1 from Set.inter_subset_left),
+    integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one]
+  have hpos : (0 : ℝ) < N := by
+    exact_mod_cast ((pow_pos (by decide : 0 < (2:ℕ)) 1000).trans_le hN)
+  linarith only [hM, hW, hpos]
+
+end Erdos287MinorOneSixth
+
+/-- The registered four-fifths bound follows from the limiting coefficient.
+The earlier merged proof of R1.H2.R1.H1 (JoseHinojosaAutonomousDev, PR 178729)
+also implies this inequality by establishing a three-quarters bound. -/
+theorem OMA.solution : OMA.R_Erdos287_erdos_287_variants_prime_conjecture_R1_H2_R2.H1 := by
+  have hc : ErdosSeriesLimit.twinPrimeConstant < 4/5 := by
+    linarith only [ErdosSeriesLimit.twinPrimeConstant_cap]
+  have hu := erdos287_major_arc_limit.eventually (eventually_lt_nhds hc)
+  change ∀ᶠ N : ℕ in atTop, registeredMajorIntegral N ≤ (4/5 : ℝ)*N
+  filter_upwards [hu, eventually_ge_atTop (1 : ℕ)] with N hN hpos
+  have hn : (0 : ℝ) < N := by exact_mod_cast hpos
+  exact (div_lt_iff₀ hn).mp hN |>.le
