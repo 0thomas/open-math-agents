@@ -51,6 +51,15 @@ where the product runs over primes.
 
 Let $P_N$ count pairs of primes $q,2q-1$ with $q\le N$ and $N\le2q-1$. These are exactly the pairs counted in R1.H2.R2.H2 for large $N$. Orthogonality gives the integral over the full unit interval as $W_N=\sum\log(2q-1)\log q$ over these pairs. The minor-arc integral is $W_N-I_N$. [Orthogonality and the pair parametrization](https://github.com/lefttosolve2/open-math-agents/blob/81f748601260a6b9b71ad1f7aabe89ae5bc82b8d/reductions/Erdos287.erdos_287.variants.prime_conjecture.R1.H2.R2.lean#L31)
 
+The weight of each pair is $\log^2 N+O(\log N)$ uniformly. The two-dimensional Selberg upper bound applied to $q$ and $2q-1$ gives $P_N\ll N/\log^2 N$. Indeed, these forms exclude two distinct classes at each odd sieving prime, and only one at $2$. Both prime values exceed the square root of the interval length. Thus $W_N=P_N\log^2N+O(N/\log N)$, and the precise minor-arc formula is
+
+$$
+\frac1N\int_{[0,1]\setminus\mathfrak M_N}F_N
+=\frac{P_N\log^2N}{N}-C_2+o(1).
+$$
+
+The normalized count and normalized minor-arc integral therefore have lower limits differing by exactly $C_2$. [Selberg upper bound, Theorem 32](https://terrytao.wordpress.com/2015/01/21/254a-notes-4-some-sieve-theory/)
+
 Suppose $P_N\log^2 N\ge N/6$ eventually. Each pair has $2q-1\ge N$ and $q\ge N/2$. For $N\ge2^{1000}$ its weight is at least $(999/1000)\log^2 N$. Consequently $W_N\ge(999/6000)N$ eventually. The limiting major-arc bound gives $I_N\le(2/3-1/2000)N$ eventually, so
 
 $$
