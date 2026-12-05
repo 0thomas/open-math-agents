@@ -1,3 +1,4 @@
+import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.NumberTheory.EulerProduct.Basic
 import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 import Mathlib.Data.Nat.Totient
@@ -317,6 +318,181 @@ theorem partial_sums_tendsto :
   rw [hset, Finset.sum_insert (by simp)]
   simp [summand]
 
+/-- Product over all integer indices at or above 11, including composite indices. -/
+private lemma tail_factors (N : ℕ) (hN : 11 ≤ N) :
+    (∏ p ∈ Finset.Ico 11 N, localFactor p) =
+      9*((N:ℝ)-1)/(10*((N:ℝ)-2)) := by
+  induction N, hN using Nat.le_induction with
+  | base => norm_num
+  | succ N hN ih =>
+    rw [Finset.prod_Ico_succ_top hN, ih]
+    have hn : (11:ℝ) ≤ N := by exact_mod_cast hN
+    have hne : N ≠ 2 := by omega
+    rw [localFactor, if_neg hne]
+    push_cast
+    have h1 : (N:ℝ)-1 ≠ 0 := by linarith
+    have h2 : (N:ℝ)-2 ≠ 0 := by linarith
+    have hs : (N:ℝ)+1-2 = (N:ℝ)-1 := by ring
+    rw [hs]
+    field_simp [h1,h2]
+    ring
+
+/-- Rational lower margin for the short-divisor lower bound in R1.H2.R1.H2. -/
+theorem twinPrimeConstant_floor : (315/512 : ℝ) ≤ twinPrimeConstant := by
+  have ht := EulerProduct.eulerProduct (f := summand)
+    (show summand 1 = 1 by norm_num [summand_repr, paritySign])
+    (fun h => summand_mul h) (summable_norm absoluteBound) (show summand 0 = 0 by simp [summand])
+  suffices hh : 2*(315/512 : ℝ) ≤ ∑' n : ℕ, summand n by
+    rw [signed_sum_eq] at hh
+    linarith
+  apply ge_of_tendsto ht
+  filter_upwards [eventually_ge_atTop (11 : ℕ)] with N hN
+  have hchoose : N.primesBelow ⊆ smallPrimes ∪ Finset.Ico 11 N := by
+    intro p hp
+    obtain ⟨hl, hprime⟩ := Finset.mem_filter.mp hp
+    have hlt : p < N := Finset.mem_range.mp hl
+    by_cases h : 11 ≤ p
+    · exact Finset.mem_union.mpr (Or.inr (Finset.mem_Ico.mpr ⟨h,hlt⟩))
+    · have hsmall : ∀ i ∈ Finset.range 11, i.Prime → i ∈ smallPrimes := by decide
+      exact Finset.mem_union.mpr (Or.inl (hsmall p (Finset.mem_range.mpr (by omega)) hprime))
+  have hd : Disjoint smallPrimes (Finset.Ico 11 N) := by
+    apply Finset.disjoint_left.mpr
+    intro p hs hp
+    have hsmall : ∀ i ∈ smallPrimes, i < 11 := by decide
+    exact (hsmall p hs).not_ge (Finset.mem_Ico.mp hp).1
+  have hnonneg : ∀ p ∈ smallPrimes ∪ Finset.Ico 11 N, 0 ≤ localFactor p := by
+    intro p hp
+    rcases Finset.mem_union.mp hp with h | h
+    · have hp' : ∀ i ∈ smallPrimes, i.Prime := by decide
+      exact factor_nonneg (hp' p h)
+    · have hb := (Finset.mem_Ico.mp h).1
+      have hb' : (11:ℝ) ≤ p := by exact_mod_cast hb
+      rw [localFactor, if_neg (by omega : p ≠ 2)]
+      apply sub_nonneg.mpr
+      exact (div_le_one (sq_pos_of_pos (by linarith : 0 < (p:ℝ)-1))).mpr (by nlinarith [sq_nonneg ((p:ℝ)-2)])
+  have hs : ∏ p ∈ smallPrimes, localFactor p = 2*(175/256 : ℝ) := by
+    norm_num [smallPrimes, localFactor, Finset.prod_insert]
+  have hu : ∏ p ∈ smallPrimes ∪ Finset.Ico 11 N, localFactor p ≤
+      ∏ p ∈ N.primesBelow, localFactor p :=
+    Finset.prod_le_prod_of_subset_of_le_one hchoose hnonneg (by
+      intro p hp hnot
+      have hp2 : p ≠ 2 := by
+        intro he
+        subst p
+        exact hnot (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega),Nat.prime_two⟩)
+      simp only [localFactor, if_neg hp2, sub_le_self_iff]
+      positivity)
+  have heq : (∏ p ∈ N.primesBelow, ∑' e : ℕ, summand (p^e)) =
+      ∏ p ∈ N.primesBelow, localFactor p := by
+    apply Finset.prod_congr rfl
+    exact fun p hp => local_prime (Finset.mem_filter.mp hp).2
+  rw [heq]
+  apply le_trans _ hu
+  rw [Finset.prod_union hd, hs,tail_factors N hN]
+  have hN' : (11:ℝ) ≤ N := by exact_mod_cast hN
+  have htail : (9/10:ℝ) ≤ 9*((N:ℝ)-1)/(10*((N:ℝ)-2)) := by
+    apply (le_div_iff₀ (mul_pos (by norm_num : (0:ℝ)<10) (by linarith : 0 < (N:ℝ)-2))).mpr
+    linarith
+  nlinarith only [htail]
+
+#print axioms twinPrimeConstant_floor
 #print axioms partial_sums_tendsto
 #print axioms twinPrimeConstant_cap
 end ErdosSeriesLimit
+
+namespace Erdos287ShortDivisors
+open Filter Finset
+open scoped BigOperators Topology
+
+/-- Transfer the two Möbius partial-sum limits through the absolutely summable
+correction in the logarithmically weighted Dirichlet convolution. -/
+theorem logarithmic_convolution_limit (g v₀ v₁ : ℕ → ℝ) (C : ℝ)
+    (h₀ : Tendsto v₀ atTop (𝓝 0)) (h₁ : Tendsto v₁ atTop (𝓝 1))
+    (hC₀ : ∀ n, |v₀ n| ≤ C) (hC₁ : ∀ n, |v₁ n| ≤ C)
+    (hg : Summable (fun b : ℕ => |g (b+1)| * (1 + |Real.log (b+1 : ℕ)|))) :
+    Tendsto (fun n : ℕ => ∑' b : ℕ, g (b+1) *
+      (v₁ (n/(b+1)) - Real.log (b+1 : ℕ) * v₀ (n/(b+1))))
+      atTop (𝓝 (∑' b : ℕ, g (b+1))) := by
+  apply tendsto_tsum_of_dominated_convergence (hg.mul_right C)
+  · intro b
+    have hd : Tendsto (fun n : ℕ => n/(b+1)) atTop atTop := by
+      apply tendsto_atTop.2
+      intro k
+      filter_upwards [eventually_ge_atTop (k*(b+1))] with n hn
+      exact (Nat.le_div_iff_mul_le (by omega)).2 hn
+    have h := (h₁.comp hd).sub ((h₀.comp hd).const_mul (Real.log (b+1 : ℕ)))
+    simpa [Function.comp_def] using h.const_mul (g (b+1))
+  · apply Eventually.of_forall
+    intro n b
+    rw [Real.norm_eq_abs, abs_mul]
+    calc
+      _ ≤ |g (b+1)| * (|v₁ (n/(b+1))| + |Real.log (b+1 : ℕ) * v₀ (n/(b+1))|) :=
+        mul_le_mul_of_nonneg_left (abs_sub _ _) (abs_nonneg _)
+      _ ≤ |g (b+1)| * (C + |Real.log (b+1 : ℕ)| * C) := by
+        rw [abs_mul]
+        exact mul_le_mul_of_nonneg_left (add_le_add (hC₁ _)
+          (mul_le_mul_of_nonneg_left (hC₀ _) (abs_nonneg _))) (abs_nonneg _)
+      _ = _ := by ring
+
+noncomputable def shortSum (N : ℕ) : ℝ :=
+  ∑ q ∈ ((Icc 1 N).filter Nat.Prime).filter
+    (fun q => N ≤ 2*q-1 ∧ Squarefree (2*q-1)),
+    Real.log q * ∑ d ∈ (2*q-1).divisors.filter (fun d : ℕ => (d:ℝ) ≤ Real.log N ^ 2),
+      (-(ArithmeticFunction.moebius d : ℝ)) * Real.log d
+
+private lemma half_interval (N : ℕ) :
+    ((Icc 1 N).filter Nat.Prime).filter (fun q => N ≤ 2*q-1 ∧ Squarefree (2*q-1)) =
+    (Icc ((N+2)/2) N).filter (fun q => q.Prime ∧ Squarefree (2*q-1)) := by
+  ext q
+  simp only [mem_filter, mem_Icc]
+  constructor
+  · rintro ⟨⟨⟨hq,hN⟩,hp⟩,hw,hs⟩
+    exact ⟨⟨by omega,hN⟩,hp,hs⟩
+  · rintro ⟨⟨hq,hN⟩,hp,hs⟩
+    exact ⟨⟨⟨hp.one_lt.le,hN⟩,hp⟩,by omega,hs⟩
+
+/-- The arithmetic limit implies both registered bounds, including the cleared
+denominators and integer endpoints of the lower-bound child. -/
+theorem registered_bounds (h : Tendsto (fun N : ℕ => shortSum N / N)
+    atTop (𝓝 ErdosSeriesLimit.twinPrimeConstant)) :
+    (∀ᶠ N : ℕ in atTop, 3 * (N:ℝ) / 5 ≤ shortSum N) ∧
+    (∀ᶠ N : ℕ in atTop, shortSum N ≤ 2 * (N:ℝ) / 3) ∧
+    (∃ N₀ : ℕ, 1 ≤ N₀ ∧ ∀ N : ℕ, N₀ ≤ N → 3 * (N:ℝ) ≤ 5 *
+      ∑ q ∈ (Icc ((N+2)/2) N).filter (fun q => q.Prime ∧ Squarefree (2*q-1)),
+        Real.log q * ∑ d ∈ (2*q-1).divisors.filter (fun d : ℕ => (d:ℝ) ≤ Real.log N ^ 2),
+          (-(ArithmeticFunction.moebius d : ℝ)) * Real.log d) := by
+  have hlo : (3/5:ℝ) < ErdosSeriesLimit.twinPrimeConstant :=
+    lt_of_lt_of_le (by norm_num) ErdosSeriesLimit.twinPrimeConstant_floor
+  have hhi : ErdosSeriesLimit.twinPrimeConstant < (2/3:ℝ) :=
+    ErdosSeriesLimit.twinPrimeConstant_cap.trans (by norm_num)
+  have both : ∀ᶠ N : ℕ in atTop,
+      3 * (N:ℝ) / 5 ≤ shortSum N ∧ shortSum N ≤ 2 * (N:ℝ) / 3 := by
+    filter_upwards [h.eventually (Ioo_mem_nhds hlo hhi),eventually_ge_atTop (1:ℕ)] with N hm hn
+    have hp : (0:ℝ) < N := by exact_mod_cast (show 0<N by omega)
+    obtain ⟨hl,hu⟩ := hm
+    have hl' := (lt_div_iff₀ hp).mp hl
+    have hu' := (div_lt_iff₀ hp).mp hu
+    constructor <;> linarith
+  obtain ⟨m, hm⟩ := eventually_atTop.mp (both.mono fun _ hN => hN.1)
+  refine ⟨both.mono (fun _ hN => hN.1),both.mono (fun _ hN => hN.2),max m 1,le_max_right _ _,?_⟩
+  intro N hN
+  have hh := hm N ((le_max_left m 1).trans hN)
+  unfold shortSum at hh
+  rw [half_interval] at hh
+  linarith only [hh]
+
+theorem minor_large_difference {minor major large weighted : ℕ → ℝ}
+    (hshort : Tendsto (fun N : ℕ => shortSum N/N) atTop (𝓝 ErdosSeriesLimit.twinPrimeConstant))
+    (hmajor : Tendsto (fun N : ℕ => major N/N) atTop (𝓝 ErdosSeriesLimit.twinPrimeConstant))
+    (harcs : ∀ N, minor N + major N = weighted N)
+    (hdivisors : ∀ N, large N + shortSum N = weighted N) :
+    Tendsto (fun N : ℕ => (minor N-large N) / N) atTop (𝓝 0) := by
+  simpa only [sub_self] using (hshort.sub hmajor).congr (fun N => by
+    rw [← sub_div]
+    congr 1
+    linarith only [harcs N,hdivisors N])
+
+#print axioms logarithmic_convolution_limit
+#print axioms registered_bounds
+#print axioms minor_large_difference
+end Erdos287ShortDivisors
