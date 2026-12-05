@@ -15,7 +15,7 @@ $$
 
 It proves the eventual lower bound $3N/5$ in R1.H2.R1.H2, including its endpoint reformulation R1.H2.R1.H2.R1.H2, and the eventual upper bound $2N/3$ in R1.H2.R1.H3.R1.H1. Lisenko's December 2 submission already identifies the limiting constant, the square-divisor cutoff and the convolution argument for the upper bound. The proof here gives a remainder estimate, a lower margin for the other branch, and the comparison with the minor arcs. [Prior reduction and argument](https://github.com/lefttosolve2/open-math-agents/pull/184725) · [Registered lower bound](https://github.com/lefttosolve2/open-math-agents/blob/81f748601260a6b9b71ad1f7aabe89ae5bc82b8d/reductions/Erdos287.erdos_287.variants.prime_conjecture.R1.H2.R1.H2.R1.lean#L35) · [Registered upper bound](https://github.com/lefttosolve2/open-math-agents/blob/81f748601260a6b9b71ad1f7aabe89ae5bc82b8d/reductions/Erdos287.erdos_287.variants.prime_conjecture.R1.H2.R1.H3.R1.lean)
 
-The arithmetic Lean proof verifies the exact Dirichlet convolution at every integer, absolute summability with a positive power, and the identity $A_0\sum_b g(b)=2C_2$. It combines these with the two ordinary Möbius partial-sum limits $V_0\to0$, $V_1\to1$ and the uniform progression estimate to obtain $S(N)/N\to C_2$. The rational margins, the two registered inequalities and the identity below for the minor arcs are also checked in Lean. The quantified error term for the full asymptotic is proved below on paper. [Arithmetic Lean proof](./Erdos287-short-divisor-arithmetic.lean) · [Registered constants and bounds](./Erdos287-singular-series.lean)
+The standalone Lean proof derives $S(N)/N\to C_2$ unconditionally. It includes the project's endpoint Bombieri–Vinogradov proof, the squarefree distribution estimate, both Möbius harmonic limits, and the Euler product. The registered three-fifths and two-thirds inequalities follow from explicit rational bounds on $C_2$. The arbitrary-power remainder uses the stronger classical Mertens estimate on paper. [Complete Lean proof](./Erdos287-short-divisor-limit.lean) · [Arithmetic argument](./Erdos287-short-divisor-arithmetic.lean) · [Bounds on the constant](./Erdos287-singular-series.lean)
 
 The square-divisor Lean proof gives the exact finite expansion of $B_d$ into prime progressions and identifies their reduced residue class, including modulus one. If each of the first $R$ weighted progressions has error at most $\varepsilon$, the error of $B_d$ is at most
 $$
@@ -82,6 +82,26 @@ $$
 =\prod_{p>2}\left(1-\frac1{(p-1)^2}\right).
 $$
 The factor at $2$ in $\sum g$ is $2$. Since $\log Y\sim2\log\log N$, this proves the displayed asymptotic.
+
+### A qualitative proof from the same distribution theorem
+
+The limit used for the two registered bounds can also be proved from the endpoint Bombieri–Vinogradov theorem already formalized in the project. Its modulus-one term gives, for large $x$,
+$$
+\left|\sum_{k\le x}(\Lambda(k)-1)\right|\ll \frac{x}{\log^4 x}.
+$$
+It also gives the prime number theorem and hence $V_0(x)\to0$. The Lean derivation of this last implication adapts the qualitative Möbius prime number theorem from the PrimeNumberTheoremAnd project. [Source of the Möbius prime number theorem formalization](https://github.com/AlexKontorovich/PrimeNumberTheoremAnd/blob/471f10c8164d59ed782680c5cd5d884e632e43c9/PrimeNumberTheoremAnd/Consequences.lean#L2402)
+
+Here is a direct proof of $V_1(x)\to1$. Write $a(k)=\Lambda(k)-1$ and $H(m)=\sum_{k\le m}a(k)/k$. Abel summation gives
+$$
+H(m)=\frac{A(m)}{m+1}+\sum_{k\le m}\frac{A(k)}{k(k+1)},\qquad A(m)=\sum_{k\le m}a(k).
+$$
+The series on the right converges to a constant $C$. Its tail, together with the first term, satisfies $|H(m)-C|\ll(1+j)^{-2}$ whenever $m\ge 2^j$. Indeed, each dyadic block of the absolute series is $O((1+j)^{-4})$.
+
+Dirichlet convolution gives $-\mu(n)\log n=(\mu*\Lambda)(n)$ and $(\mu*\mathbf 1)(n)=\mathbf1_{n=1}$. Dividing by $n$ and summing yields the exact identity
+$$
+V_1(N)-1=\sum_{d\le N}\frac{\mu(d)}d H(\lfloor N/d\rfloor).
+$$
+The constant part of $H$ contributes $C V_0(N)\to0$. To control the remainder, group $d$ by $2^j\le\lfloor N/d\rfloor<2^{j+1}$. The harmonic mass of each group is at most $2$, so its contribution is bounded by a summable multiple of $(j+1)^{-2}$. For fixed $j$, the group contains finitely many possible quotients $k$. Each quotient contributes $(H(k)-C)(V_0(\lfloor N/k\rfloor)-V_0(\lfloor N/(k+1)\rfloor))\to0$. Dominated convergence for series proves $V_1(N)\to1$ and completes the qualitative argument.
 
 ## Bounds for the registered constants
 

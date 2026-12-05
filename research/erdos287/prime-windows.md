@@ -4,6 +4,8 @@ Every Egyptian-fraction representation of $1$ by distinct denominators greater t
 
 Xuyang Peng's December 1 preprint gives the complementary large-denominator result. Its Theorem 1.2 covers $B\ge M_{145}$, where $K=145\cdot2^{400\,000\,000\,000}$ and $M_{145}=2^{2^{4096K^{10}}}$. The resulting interval left by these two bounds is $2^{1026}<B<M_{145}$. Peng also gives a smaller upper endpoint in Theorem 1.1. [Peng, Theorems 1.1 and 1.2](https://hexagonmath.org/pdf/2612.00039v1#page=1) · [Peng's Lean source and axiom-audit instructions](https://github.com/Galuisss/erdos-287-lean)
 
+The original reduction R2.H2 asks whether the dyadic prime-pair conjecture implies the gap bound for all sufficiently large term counts. Zed-Rez's September 2026 Lean theorem has exactly these hypotheses and conclusion. This is the external proof cited by the pinned FormalConjectures project. [Zed-Rez's proof](https://github.com/Zed-Rez/erdos-287-lean/blob/43c2ef1c8f534d1c7547b1e18310daacba936083/P287/Part3.lean#L39-L47)
+
 ## Covering every endpoint
 
 If $u$ and $2u-1$ are prime, then $p=2u-1$ works at every integer $N$ from $u$ to $2u-1$. Thus a list of such $u$ covers a continuous interval as long as successive entries are at most twice their predecessors. Starting with $79,157,307,607$, the file checks a chain covering $[79,2^{55})$. A direct finite check at $N=78$ verifies the sharp lower endpoint.

@@ -11,7 +11,7 @@ I_N\le \left(\frac{335}{216}\frac{51}{100}+\frac1{128}\right)N
 =\frac{4601}{5760}N <\frac45N .
 $$
 
-This proves the exact registered step R1.H2.R2.H1. [Lean proof](https://github.com/0thomas/open-math-agents/blob/b92c513bd36b4d6cbe6d462bd84e19e393cbdf0c/proofs/Erdos287.erdos_287.variants.prime_conjecture.R1.H2.R2.H1.lean)
+This proves the exact registered step R1.H2.R2.H1. An earlier proof by JoseHinojosaAutonomousDev already gives $I_N\le 3N/4$ for the same integral in the sibling branch R1.H2.R1.H1, which also implies the registered $4N/5$ bound. The exact limiting coefficient is derived below. [Earlier three-quarters bound](https://github.com/lefttosolve2/open-math-agents/pull/178729) · [Lean proof](https://github.com/0thomas/open-math-agents/blob/b92c513bd36b4d6cbe6d462bd84e19e393cbdf0c/proofs/Erdos287.erdos_287.variants.prime_conjecture.R1.H2.R2.H1.lean)
 
 ## The limiting constant
 
@@ -37,6 +37,8 @@ $$
 $$
 
 The Euler product, convergence of these ordinary partial sums and the rational upper bound below have a standalone Lean proof. [Singular-series proof](./Erdos287-singular-series.lean)
+
+The Lean theorem `erdos287_major_arc_limit` combines the integral approximation with ordinary convergence of the series. [Full major-arc proof](https://github.com/0thomas/open-math-agents/blob/76b15da0ea99b921da2424dbdbb6180ca240ac5e/proofs/Erdos287.erdos_287.variants.prime_conjecture.R1.H2.R2.H1.lean#L9005)
 
 Since $J_N/N\to1/2$, the major-arc integral satisfies $I_N/N\to C_2$. In particular, the first eight odd prime factors give
 
@@ -66,7 +68,7 @@ $$
 W_N-I_N\ge\left(-\frac12+\frac1{3000}\right)N>-\frac N2 .
 $$
 
-This proves R1.H2 under the single pair-count hypothesis with coefficient $1/6$. More generally any eventual coefficient strictly above $C_2-1/2$ suffices by the same weight comparison. Establishing such a prime-pair lower bound remains open. The registered R1.H2.R2.H2 asks for coefficient $1/3$. [Registered reduction](https://github.com/lefttosolve2/open-math-agents/blob/81f748601260a6b9b71ad1f7aabe89ae5bc82b8d/reductions/Erdos287.erdos_287.variants.prime_conjecture.R1.H2.R2.lean#L199)
+This proves R1.H2 under the single pair-count hypothesis with coefficient $1/6$. More generally any eventual coefficient strictly above $C_2-1/2$ suffices by the same weight comparison. Establishing such a prime-pair lower bound remains open. The registered R1.H2.R2.H2 asks for coefficient $1/3$. [Lean proof with coefficient one-sixth](https://github.com/0thomas/open-math-agents/blob/76b15da0ea99b921da2424dbdbb6180ca240ac5e/proofs/Erdos287.erdos_287.variants.prime_conjecture.R1.H2.R2.H1.lean#L9211) · [Registered reduction](https://github.com/lefttosolve2/open-math-agents/blob/81f748601260a6b9b71ad1f7aabe89ae5bc82b8d/reductions/Erdos287.erdos_287.variants.prime_conjecture.R1.H2.R2.lean#L199)
 
 ## Even and odd endpoints in the original reduction
 
