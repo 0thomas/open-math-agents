@@ -4,10 +4,10 @@ import Mathlib.Tactic.Ring
 /-!
 # A factor-range reduction for the large semiprimes in Erdős 287
 
-Write X = 2N. The two ranges meet at r = X^(999/2000), where r is the
-smaller prime factor of 2q-1. For the upper range, the two-dimensional
-Selberg sieve in the larger factor gives a normalized limsup at most
-3/125, strictly below 1/40. The remaining range has budget 19/40.
+Write X = 2N. The two ranges meet at r = X^(249/500), where r is the
+smaller prime factor of 2q-1. For the upper range, a linear sieve on the
+products of two primes gives a normalized limsup below 16/747,
+strictly below 1/40. The remaining range has budget 19/40.
 -/
 
 open Finset
@@ -22,7 +22,7 @@ def H1 : Prop :=
     let T := (P ×ˢ P).filter fun t =>
       2 * N < t.1 ^ 3 ∧ t.1 ≤ t.2 ∧ N ≤ t.1 * t.2 ∧ t.1 * t.2 < 2 * N ∧
       Nat.Prime ((t.1 * t.2 + 1) / 2)
-    ((T.filter fun t => t.1 ^ 2000 < (2 * N) ^ 999).card : ℝ) <
+    ((T.filter fun t => t.1 ^ 500 < (2 * N) ^ 249).card : ℝ) <
       (19 : ℝ) / 40 * N / (Real.log N) ^ 2
 
 /-- The larger values of the smaller factor, including the splitting cutoff. -/
@@ -32,7 +32,7 @@ def H2 : Prop :=
     let T := (P ×ˢ P).filter fun t =>
       2 * N < t.1 ^ 3 ∧ t.1 ≤ t.2 ∧ N ≤ t.1 * t.2 ∧ t.1 * t.2 < 2 * N ∧
       Nat.Prime ((t.1 * t.2 + 1) / 2)
-    ((T.filter fun t => (2 * N) ^ 999 ≤ t.1 ^ 2000).card : ℝ) ≤
+    ((T.filter fun t => (2 * N) ^ 249 ≤ t.1 ^ 500).card : ℝ) ≤
       (1 : ℝ) / 40 * N / (Real.log N) ^ 2
 
 theorem main : H1 → H2 → OMA.R_Erdos287_erdos_287_variants_prime_conjecture_R2.H3 := by
@@ -63,14 +63,14 @@ theorem main : H1 → H2 → OMA.R_Erdos287_erdos_287_variants_prime_conjecture_
     exact ⟨hcube, hrs, hprodLo, hprodHi, hrecover.symm ▸ hqp⟩
   have hcard : (Q.card : ℝ) ≤ (T.card : ℝ) := by
     exact_mod_cast (card_le_card hcover).trans card_image_le
-  let lo := T.filter fun t => t.1 ^ 2000 < (2*N) ^ 999
-  let hi := T.filter fun t => (2*N) ^ 999 ≤ t.1 ^ 2000
-  have hcomplement : T.filter (fun t => ¬ t.1 ^ 2000 < (2*N) ^ 999) = hi := by
+  let lo := T.filter fun t => t.1 ^ 500 < (2*N) ^ 249
+  let hi := T.filter fun t => (2*N) ^ 249 ≤ t.1 ^ 500
+  have hcomplement : T.filter (fun t => ¬ t.1 ^ 500 < (2*N) ^ 249) = hi := by
     apply Finset.filter_congr
     intro t _
     exact Nat.not_lt
   have hsplit : (lo.card : ℝ) + (hi.card : ℝ) = (T.card : ℝ) := by
-    have hs := T.card_filter_add_card_filter_not (fun t => t.1 ^ 2000 < (2*N) ^ 999)
+    have hs := T.card_filter_add_card_filter_not (fun t => t.1 ^ 500 < (2*N) ^ 249)
     rw [hcomplement] at hs
     exact_mod_cast hs
   have hlo : (lo.card : ℝ) < (19 : ℝ)/40*N/(Real.log N)^2 :=
