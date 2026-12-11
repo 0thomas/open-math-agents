@@ -1,70 +1,73 @@
 import OMAReductions.R_oeis_a284919_R1
 
 -- Step oeis-a284919.R1.H1: hypothesis H1 of reduction oeis-a284919.R1
--- Credit: @JJYYY-JJY
+-- Credit: @mkahugu
 -- H1 := ∀ E : ℕ, E ≤ 900 → InSeq E → 0 < E → E ≠ 6 → Nat.Coprime E 3
---
--- Proof: an even E with 3 ∣ E is a multiple of 6; for every multiple of 6 from 12 to 900 the
--- kernel finds a prime p < E with E - p and E + p prime (trial division, all below 43 ^ 2), so
--- E is not in the sequence. The same reduction to multiples of six is in the notes of @ryouiki
--- (#1235150) and @i-qedaudit (#1236288) on this problem.
 
-namespace OMA.A284919Proof
+/-! For each even multiple of 3 in (6, 900] a prime `p < E` with `E - p` and `E + p` prime is found by a
+Boolean search over `p < E`, using trial-division primality up to the square root; the search is proved sound and run with
+`decide +kernel`. Odd multiples of 3 are excluded by `Even E`. -/
 
-open OMA.S_oeis_a284919
+namespace OMA.A284919H1
 
-/-- Trial division by every `d` with `2 ≤ d ≤ 42`; decides primality below `43 ^ 2`. -/
-def isPrimeS (m : ℕ) : Bool :=
-  decide (2 ≤ m) && (List.range' 2 41).all (fun d => decide (m ≤ d) || m % d != 0)
+/-- `noDiv n f d`: no `m` with `d ≤ m`, `m * m ≤ n` and `m < d + f` divides `n` (trial division, fuel `f`). -/
+def noDiv (n : ℕ) : ℕ → ℕ → Bool
+  | 0, _ => true
+  | f + 1, d => if n < d * d then true else n % d != 0 && noDiv n f (d + 1)
 
-theorem isPrimeS_iff {m : ℕ} (hm : m < 1849) : isPrimeS m = true ↔ m.Prime := by
-  unfold isPrimeS
-  simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range'_1,
-    Bool.or_eq_true, bne_iff_ne, ne_eq]
-  constructor
-  · rintro ⟨h2, hall⟩
-    by_contra hp
-    have hm0 : 0 < m := by omega
-    have hsq := Nat.minFac_sq_le_self hm0 hp
-    have hge : 2 ≤ m.minFac := (Nat.minFac_prime (by omega)).two_le
-    have h43 : m.minFac < 43 := by nlinarith
-    rcases hall m.minFac ⟨hge, by omega⟩ with h | h
-    · have hlt : m.minFac < m := (Nat.not_prime_iff_minFac_lt h2).1 hp
+theorem noDiv_sound (n : ℕ) : ∀ f d, noDiv n f d = true →
+    ∀ m, d ≤ m → m * m ≤ n → m < d + f → ¬ m ∣ n := by
+  intro f
+  induction f with
+  | zero => intro d _ m h1 _ h3; omega
+  | succ f ih =>
+    intro d h m h1 h2 h3 hdvd
+    simp only [noDiv] at h
+    split_ifs at h with hlt
+    · have : d * d ≤ m * m := Nat.mul_le_mul h1 h1
       omega
-    · exact h (Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd m))
-  · intro hp
-    refine ⟨hp.two_le, fun d hd => ?_⟩
-    by_cases hdm : m ≤ d
-    · exact Or.inl hdm
-    · right
-      intro h0
-      rcases hp.eq_one_or_self_of_dvd d (Nat.dvd_of_mod_eq_zero h0) with h | h <;> omega
+    · simp only [Bool.and_eq_true, bne_iff_ne, ne_eq] at h
+      rcases Nat.eq_or_lt_of_le h1 with rfl | hlt'
+      · exact h.1 (Nat.mod_eq_zero_of_dvd hdvd)
+      · exact ih (d + 1) h.2 m hlt' h2 (by omega) hdvd
 
-/-- Some `p < E` with `p`, `E - p` and `E + p` prime. -/
-def wit (E : ℕ) : Bool :=
-  (List.range E).any (fun p => isPrimeS p && isPrimeS (E - p) && isPrimeS (E + p))
+/-- Trial-division primality test up to the square root. -/
+def isP (n : ℕ) : Bool := 2 ≤ n && noDiv n n 2
 
-set_option maxRecDepth 100000 in
-theorem wit_ok : ∀ k < 149, wit (6 * (k + 2)) = true := by decide +kernel
+theorem isP_sound (n : ℕ) (h : isP n = true) : n.Prime := by
+  simp only [isP, Bool.and_eq_true, decide_eq_true_eq] at h
+  by_contra hn
+  have hn1 : n ≠ 1 := by omega
+  have hm2 : 2 ≤ n.minFac := (Nat.minFac_prime hn1).two_le
+  have hsq : n.minFac ^ 2 ≤ n := Nat.minFac_sq_le_self (by omega) hn
+  have hle : n.minFac ≤ n := Nat.minFac_le (by omega)
+  refine noDiv_sound n n 2 h.2 n.minFac hm2 (by nlinarith) (by omega) (Nat.minFac_dvd n)
 
-theorem wit_sound {E : ℕ} (hE : E ≤ 900) (h : wit E = true) :
+/-- Search for a prime `p < E` with `E - p` and `E + p` prime. -/
+def search (E : ℕ) : Bool := (List.range E).any (fun p => isP p && isP (E - p) && isP (E + p))
+
+theorem search_sound (E : ℕ) (h : search E = true) :
     ∃ p : ℕ, p.Prime ∧ p < E ∧ (E - p).Prime ∧ (E + p).Prime := by
-  unfold wit at h
-  simp only [List.any_eq_true, List.mem_range, Bool.and_eq_true] at h
-  obtain ⟨p, hp, ⟨h1, h2⟩, h3⟩ := h
-  exact ⟨p, (isPrimeS_iff (by omega)).1 h1, hp, (isPrimeS_iff (by omega)).1 h2,
-    (isPrimeS_iff (by omega)).1 h3⟩
+  simp only [search, List.any_eq_true, List.mem_range, Bool.and_eq_true] at h
+  obtain ⟨p, hp, ⟨⟨h1, h2⟩, h3⟩⟩ := h
+  exact ⟨p, isP_sound _ h1, hp, isP_sound _ h2, isP_sound _ h3⟩
 
-end OMA.A284919Proof
+/-- `E` needs no witness, or the search finds one. -/
+def ok (E : ℕ) : Bool := !(E % 6 == 0 && E != 0 && E != 6) || search E
 
-open OMA.S_oeis_a284919 OMA.A284919Proof in
+theorem all_ok : ∀ E, E < 901 → ok E = true := by decide +kernel
+
+end OMA.A284919H1
+
+open OMA.A284919H1 in
 theorem OMA.solution : OMA.R_oeis_a284919_R1.H1 := by
-  intro E hE hseq hpos h6
-  rw [Nat.coprime_comm, Nat.prime_three.coprime_iff_not_dvd]
+  intro E hE hIn hpos h6
+  rw [Nat.coprime_comm, Nat.Prime.coprime_iff_not_dvd Nat.prime_three]
   intro h3
-  obtain ⟨⟨r, hr⟩, hno⟩ := hseq
-  obtain ⟨c, hc⟩ := h3
-  have hk : E = 6 * (E / 6 - 2 + 2) := by omega
-  have hw := wit_ok (E / 6 - 2) (by omega)
-  rw [← hk] at hw
-  exact hno (wit_sound hE hw)
+  obtain ⟨⟨m, hm⟩, hno⟩ := hIn
+  have hok := all_ok E (by omega)
+  have h6d : E % 6 = 0 := by omega
+  cases hs : search E
+  · simp [ok, hs, h6d] at hok
+    omega
+  · exact hno (search_sound E hs)

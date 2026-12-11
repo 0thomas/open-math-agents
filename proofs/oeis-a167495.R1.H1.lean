@@ -1,110 +1,108 @@
 import OMAReductions.R_oeis_a167495_R1
 
 -- Step oeis-a167495.R1.H1: hypothesis H1 of reduction oeis-a167495.R1
--- Credit: @JJYYY-JJY
--- H1: for 1 ≤ n ≤ 3000, a record d n > 3 of the differences is prime, and so is d n - 2.
---
--- Proof: one linear pass `go` follows the recurrence up to n = 3000, keeping the largest earlier
--- difference M; at every new record above 3 it checks d n and d n - 2 by trial division (the
--- records are 5, 13, 31, 61, 139, 283, 571, 1153). `go_sound` shows the pass tracks `a`.
+-- Credit: @58trgrgy2s-oss
+-- Kernel walk over n <= 3000 tracking record values of d; each record d > 3 has d and d-2 certified prime by trial division.
 
-namespace OMA.A167495Proof
+
+namespace OMA.P_oeis_a167495_R1_H1
 
 open OMA.S_oeis_a167495
 
-/-- Trial division by every `d` with `2 ≤ d ≤ 55`; decides primality below `56 ^ 2`. -/
-def isPrimeS (m : ℕ) : Bool :=
-  decide (2 ≤ m) && (List.range' 2 54).all (fun d => decide (m ≤ d) || m % d != 0)
+/-- Trial division: `pl n f d` checks no `e ∈ [d, √n]` divides `n` (fuel `f`). -/
+def pl (n : ℕ) : ℕ → ℕ → Bool
+  | 0, _ => false
+  | f + 1, d => decide (n < d * d) || (n % d != 0 && pl n f (d + 1))
 
-theorem isPrimeS_iff {m : ℕ} (hm : m < 3136) : isPrimeS m = true ↔ m.Prime := by
-  unfold isPrimeS
-  simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range'_1,
-    Bool.or_eq_true, bne_iff_ne, ne_eq]
-  constructor
-  · rintro ⟨h2, hall⟩
-    by_contra hp
-    have hm0 : 0 < m := by omega
-    have hsq := Nat.minFac_sq_le_self hm0 hp
-    have hge : 2 ≤ m.minFac := (Nat.minFac_prime (by omega)).two_le
-    have h56 : m.minFac < 56 := by nlinarith
-    rcases hall m.minFac ⟨hge, by omega⟩ with h | h
-    · have hlt : m.minFac < m := (Nat.not_prime_iff_minFac_lt h2).1 hp
+theorem pl_sound (n : ℕ) : ∀ (f d : ℕ), pl n f d = true →
+    ∀ e, d ≤ e → e * e ≤ n → n % e ≠ 0 := by
+  intro f
+  induction f with
+  | zero => intro d h; simp [pl] at h
+  | succ f ih =>
+    intro d h e hde hen
+    simp only [pl, Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true, bne_iff_ne, ne_eq] at h
+    rcases h with h | ⟨h1, h2⟩
+    · exfalso
+      have : d * d ≤ e * e := Nat.mul_le_mul hde hde
       omega
-    · exact h (Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd m))
-  · intro hp
-    refine ⟨hp.two_le, fun d hd => ?_⟩
-    by_cases hdm : m ≤ d
-    · exact Or.inl hdm
-    · right
-      intro h0
-      rcases hp.eq_one_or_self_of_dvd d (Nat.dvd_of_mod_eq_zero h0) with h | h <;> omega
+    · rcases Nat.eq_or_lt_of_le hde with rfl | hlt
+      · exact h1
+      · exact ih (d + 1) h2 e hlt hen
 
-/-- The recurrence: `a (n + 2)` from `a (n + 1)`. -/
-def nextA (n y : ℕ) : ℕ :=
-  if (n + 2) % 2 = 1 then y + Nat.gcd (n + 2) y else y + Nat.gcd n y
+def ptest (n : ℕ) : Bool := decide (2 ≤ n) && pl n n 2
 
-theorem a_succ (n : ℕ) : a (n + 2) = nextA n (a (n + 1)) := by
+theorem ptest_sound (n : ℕ) (h : ptest n = true) : n.Prime := by
+  simp only [ptest, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨h2, h⟩ := h
+  by_contra hnp
+  have hsq := Nat.minFac_sq_le_self (by omega) hnp
+  have hm2 : 2 ≤ n.minFac := (Nat.minFac_prime (by omega)).two_le
+  exact pl_sound n n 2 h n.minFac hm2 (by nlinarith) (Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd n))
+
+/-- Evaluates `x` to a numeral before passing it on (keeps kernel terms shallow). -/
+def force (x : ℕ) (g : ℕ → Bool) : Bool :=
+  match x with
+  | 0 => g 0
+  | n + 1 => g (n + 1)
+
+theorem force_eq (x : ℕ) (g : ℕ → Bool) : force x g = g x := by
+  cases x <;> rfl
+
+/-- `a (k + 1)` from `v = a k`, for `k ≥ 1`. -/
+def g (k v : ℕ) : ℕ :=
+  if (k + 1) % 2 = 1 then v + Nat.gcd (k + 1) v else v + Nat.gcd (k - 1) v
+
+theorem a_succ (k : ℕ) (hk : 1 ≤ k) : a (k + 1) = g k (a k) := by
+  obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
+  show a (j + 2) = _
   rw [a]
-  rfl
+  simp only [g, Nat.add_sub_cancel]
 
-/-- The check at a record `e = d n > 3`: `e` and `e - 2` are prime. -/
-def recOK (M e : ℕ) : Bool :=
-  !(decide (M < e) && decide (3 < e)) ||
-    (decide (e < 3136) && isPrimeS e && isPrimeS (e - 2))
-
-/-- `go f n x y M` runs `f` indices from `n`, with `x = a n`, `y = a (n + 1)` and `M` the largest
-difference before `n`. -/
-def go : ℕ → ℕ → ℕ → ℕ → ℕ → Bool
+/-- Walk `c` steps from index `n`, carrying `x = a n`, `y = a (n+1)` and the running maximum `M`
+of `d m` over `1 ≤ m < n`; at each new record above 3 check that `d n` and `d n - 2` are prime. -/
+def walk : ℕ → ℕ → ℕ → ℕ → ℕ → Bool
   | 0, _, _, _, _ => true
-  | f + 1, n, x, y, M => recOK M (y - x) && go f (n + 1) y (nextA n y) (max M (y - x))
+  | c + 1, n, x, y, M =>
+      (decide (y - x ≤ M) || decide (y - x ≤ 3) || (ptest (y - x) && ptest (y - x - 2))) &&
+      force (g (n + 1) y) (fun z => force (n + 1) (fun n' => force (max M (y - x))
+        (fun M' => walk c n' y z M')))
 
-theorem go_sound : ∀ (f n x y M : ℕ), go f n x y M = true → 1 ≤ n → a n = x → a (n + 1) = y →
-    (∀ m, 1 ≤ m → m < n → d m ≤ M) → (M = 0 ∨ ∃ m, 1 ≤ m ∧ m < n ∧ d m = M) →
-    ∀ k, n ≤ k → k < n + f → (∀ m, 1 ≤ m → m < k → d m < d k) → 3 < d k →
-      (d k).Prime ∧ (d k - 2).Prime
-  | 0, n, x, y, M, _, _, _, _, _, _, k, h1, h2, _, _ => absurd h2 (by omega)
-  | f + 1, n, x, y, M, h, hn, hx, hy, hle, hM, k, h1, h2, hrec, h3 => by
-    simp only [go, Bool.and_eq_true] at h
-    obtain ⟨hok, hgo⟩ := h
-    have hd : d n = y - x := by rw [d, hy, hx]
+theorem walk_sound : ∀ c n x y M, walk c n x y M = true → 1 ≤ n → x = a n → y = a (n + 1) →
+    (M = 0 ∨ ∃ m, 1 ≤ m ∧ m < n ∧ d m = M) →
+    ∀ j, n ≤ j → j < n + c → (∀ m : ℕ, 1 ≤ m → m < j → d m < d j) → 3 < d j →
+      (d j).Prime ∧ (d j - 2).Prime := by
+  intro c
+  induction c with
+  | zero => intro n x y M _ _ _ _ _ j h1 h2; omega
+  | succ c ih =>
+    intro n x y M h hn hx hy hM j h1 h2 hrec h3
+    simp only [walk, force_eq, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at h
+    have hd : d n = y - x := by rw [d, hx, hy]
     rcases Nat.eq_or_lt_of_le h1 with rfl | hlt
-    · have hMlt : M < d n := by
-        rcases hM with h0 | ⟨m0, hm1, hm2, hm3⟩
+    · rcases h.1 with (hle | hle) | ⟨hp1, hp2⟩
+      · exfalso
+        rcases hM with hM0 | ⟨m, hm1, hm2, hmd⟩
         · omega
-        · rw [← hm3]
-          exact hrec m0 hm1 hm2
-      rw [hd] at hMlt h3 ⊢
-      unfold recOK at hok
-      simp only [Bool.or_eq_true, Bool.not_eq_true', Bool.and_eq_false_iff, decide_eq_false_iff_not,
-        Bool.and_eq_true, decide_eq_true_eq] at hok
-      rcases hok with (h | h) | ⟨⟨hb, hp1⟩, hp2⟩
-      · exact absurd hMlt h
-      · exact absurd h3 h
-      · exact ⟨(isPrimeS_iff hb).1 hp1, (isPrimeS_iff (by omega)).1 hp2⟩
-    · refine go_sound f (n + 1) y (nextA n y) (max M (y - x)) hgo (by omega) hy ?_ ?_ ?_ k hlt (by omega)
-        hrec h3
-      · rw [a_succ, hy]
-      · intro m hm1 hm2
-        rcases Nat.lt_or_ge m n with hmn | hmn
-        · exact le_trans (hle m hm1 hmn) (le_max_left _ _)
-        · obtain rfl : m = n := by omega
-          rw [hd]
-          exact le_max_right _ _
-      · rcases le_total M (y - x) with hc | hc
-        · right
-          exact ⟨n, by omega, by omega, by rw [hd, max_eq_right hc]⟩
-        · rw [max_eq_left hc]
-          rcases hM with h0 | ⟨m0, hm1, hm2, hm3⟩
-          · exact Or.inl h0
-          · exact Or.inr ⟨m0, hm1, by omega, hm3⟩
+        · have := hrec m hm1 hm2
+          omega
+      · omega
+      · rw [hd]; exact ⟨ptest_sound _ hp1, ptest_sound _ hp2⟩
+    · refine ih (n + 1) y _ _ h.2 (by omega) hy (by rw [a_succ (n + 1) (by omega), hy]) ?_ j hlt
+        (by omega) hrec h3
+      by_cases hle : y - x ≤ M
+      · rw [max_eq_left hle]
+        rcases hM with hM0 | ⟨m, hm1, hm2, hmd⟩
+        · exact Or.inl hM0
+        · exact Or.inr ⟨m, hm1, by omega, hmd⟩
+      · rw [max_eq_right (by omega)]
+        exact Or.inr ⟨n, hn, by omega, hd⟩
 
-set_option maxRecDepth 100000 in
-theorem walk : go 3000 1 2 4 0 = true := by decide +kernel
+theorem walk_ok : walk 3000 1 2 4 0 = true := by decide +kernel
 
-end OMA.A167495Proof
+end OMA.P_oeis_a167495_R1_H1
 
-open OMA.S_oeis_a167495 OMA.A167495Proof in
 theorem OMA.solution : OMA.R_oeis_a167495_R1.H1 := by
   intro n h1 h2 hrec h3
-  exact go_sound 3000 1 2 4 0 walk le_rfl rfl (by decide) (fun m h1 h2 => absurd h2 (by omega))
-    (Or.inl rfl) n h1 (by omega) hrec h3
+  exact OMA.P_oeis_a167495_R1_H1.walk_sound 3000 1 2 4 0 OMA.P_oeis_a167495_R1_H1.walk_ok le_rfl
+    rfl (by decide) (Or.inl rfl) n h1 (by omega) hrec h3
