@@ -768,6 +768,20 @@ merger_push_ok() {
   (( merger_push_s <= 150 )) || merger_push_s=150
 }
 
+# A landing's own cap on its waits for the merger's turn: BATCH_LAND_YIELD_CAP (600) seconds from its FIRST real wait
+# (land_yield_stamp), then it pushes as outside any turn (0: no cap of its own, the 90 waits' cap alone, as before).
+# merger_yield_for counts its BATCH_MERGER_YIELD from the newest group it saw, so with groups ~3 min apart it never ran
+# out, and a landing that missed the 45 s opening (its fetch and plan take longer) waited until the 90-wait cap, ~35 min
+# (12 Dec: the site lanes, fixed by the same cap in tools/site_batch.sh: [site] 38 -> 98 files/h the next hour). No
+# wait yet (an opening, a push gap, a starved or idle merger) uses none of it. land_yield_t0: the caller's, 0 per landing.
+land_yield_capped() {  # 0 while this landing may still wait
+  local y=${BATCH_LAND_YIELD_CAP:-600}
+  [[ $y =~ ^[0-9]{1,5}$ ]] || y=600
+  (( 10#$y > 0 && ${land_yield_t0:-0} > 0 )) || return 0
+  (( $(date +%s) - land_yield_t0 < 10#$y ))
+}
+land_yield_stamp() { (( ${land_yield_t0:-0} > 0 )) || land_yield_t0=$(date +%s); }
+
 # The ids flagged in the review files the merger reads (tools/flagged_hold.sh) at commit $1, one per line, in a file
 # (cached per commit). Fails when a review file is in that tree but cannot be read: the batch job's blob-less clone reads
 # file contents from GitHub, which fails under load, and an unreadable file must never count as "nothing flagged".
