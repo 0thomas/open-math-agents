@@ -9,12 +9,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_266030.main := by
   have hhalf : (1 / 2 : ℝ) + 1 / 2 = 1 := by
     norm_num
   have ha : a + a = w := by
-    change (1 / 2 : ℝ) • w + (1 / 2 : ℝ) • w = w
+    dsimp only [a]
     rw [← add_smul, hhalf, one_smul]
   have hsub : w - a = a := by
-    calc
-      w - a = (a + a) - a := congrArg (fun x : V => x - a) ha.symm
-      _ = a := by abel
+    rw [← ha]; abel
   have hcomp : (w, (0 : V)) - (a, -J a) = (a, J a) := by
     apply Prod.ext
     · exact hsub
@@ -26,8 +24,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_266030.main := by
       simp
     · change J (-J a) = a
       rw [map_neg, hJ, neg_neg]
-  · change extJ J ((w, (0 : V)) - (a, -J a)) =
-      -timesI ((w, (0 : V)) - (a, -J a))
+  · dsimp only [extJ, timesI]
     rw [hcomp]
     apply Prod.ext
     · change J a = -(-J a)
@@ -44,13 +41,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_266030.main := by
       have e := congrArg (fun x : V => -J x) hqcomp
       change -J (J (w - q.1)) = -J (J q.1) at e
       simpa only [hJ, neg_neg] using e
-    have hqsum : q.1 + q.1 = w := by
-      calc
-        q.1 + q.1 = (w - q.1) + q.1 :=
-          congrArg (fun x : V => x + q.1) hqsub.symm
-        _ = w := by abel
+    have hqsum : q.1 + q.1 = w := (sub_eq_iff_eq_add.mp hqsub).symm
     have hqa : q.1 = a := by
-      change q.1 = (1 / 2 : ℝ) • w
+      dsimp only [a]
       rw [← hqsum, smul_add, ← add_smul, hhalf, one_smul]
     apply Prod.ext
     · exact hqa
