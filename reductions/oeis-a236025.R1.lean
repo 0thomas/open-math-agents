@@ -92,7 +92,7 @@ theorem candidate_bound (k r u n t w : ℕ)
         _ = 4 * (n * (j + 3)) ^ 2 := by ring
         _ < 4 * y ^ (j + 3) := by omega
         _ ≤ y * y ^ (j + 3) := by gcongr <;> omega
-        _ = y ^ (j.succ + 3) := by rw [show j.succ + 3 = (j + 3) + 1 by omega, pow_succ]; ac_rfl
+        _ = y ^ (j.succ + 3) := by rw [show j.succ + 3 = (j + 3) + 1 by omega]; ring
   have last := grow (t - 3)
   rw [show t - 3 + 3 = t by omega] at last
   have low : w ^ 2 ≤ (n * t) ^ 2 := by gcongr <;> omega
