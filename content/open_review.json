@@ -34558,6 +34558,50 @@
    "routine": false,
    "confidence": "moderate",
    "date": "2026-12-12"
+  },
+  "mo-345793": {
+   "pr": 188807,
+   "evidence": [
+    "https://mathoverflow.net/questions/345793"
+   ],
+   "note": "The question asks for an explicit equivalent of M(r) = max_{|s|=r} |zeta(s)| as r -> infinity. The statement defines M(r) as the supremum of |zeta| on the complex circle of radius r, L = log(r/(2 pi)), theta(r) the unique root in (0, pi/2) of L tan theta = pi/2 - theta (uniqueness is part of the statement), and asserts M(r) / (sqrt(r/(2 pi)) exp(r F_r(theta(r)))) -> 1 with F_r(theta) = (L-1) cos theta + (pi/2 - theta) sin theta. I re-derived the formula: on s = r e^{i(pi - theta)}, the functional equation and Stirling give log|zeta(s)| = r F_r(theta) + (1/2) log(r/(2 pi)) + o(1), and theta(r) is exactly the critical point of F_r (F_r'(theta) = -L sin theta + (pi/2 - theta) cos theta), so the equivalent is the Stirling value at the maximising angle; the right half-plane is negligible. theta(r) is implicit, but since r times the error in theta enters at second order, no closed form in powers of 1/log r can reach o(1) accuracy, so this is the natural explicit equivalent. The proof (about 48 KB) proves the theorem as stated, no sorry/axiom/native_decide. The MO question has no answers; the comments (Henri Cohen, Wojowu) only give the qualitative growth. A web search found no published asymptotic for the maximum of |zeta| on circles centred at 0. No earlier proof found as of this review; corrections welcome.",
+   "date": "2026-12-12"
+  },
+  "oeis-a395746": {
+   "pr": 168634,
+   "evidence": [
+    "https://oeis.org/A395746",
+    "https://oeis.org/A265388",
+    "https://arxiv.org/abs/2606.20940"
+   ],
+   "note": "Chai Wah Wu's conjecture (OEIS A395746, Oct 28 2026; Conjecture 2 of his paper on gcds of C(mn,mk)): for n > 1, n != 15, A265388(n) = rad(n(2n-1)) iff n and 2n-1 are both prime powers. The statement defines A265388 exactly as gcd_{1<=k<n} C(2n,2k), uses Mathlib's radical for A007947 and keeps the n > 1, n != 15 hypotheses: faithful. The proof (about 146 KB) does the Kummer characterisation of the gcd, Wu's two proved directions, then the hard direction: the two-prime case through a lifting-the-exponent analysis, and the case of three or more prime factors through a CRT construction; no sorry/axiom/native_decide. The OEIS entry still lists it as a conjecture; Wu's arXiv paper states it as an open conjecture; a search (including Fairfax-Ball, arXiv:2609.37754, on restricted binomial gcds) found no proof. No earlier proof found as of this review; corrections welcome.",
+   "date": "2026-12-12"
+  },
+  "mo-376264": {
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/376264"
+   ],
+   "note": "The question: for N >= 3, smooth solutions u^m of -Δu - α u_{x_N}/(x_N + ε_m) = f^m in B_2^+, u = 0 on the boundary, |∇u^m| <= 1, |f^m| <= C, ε_m -> 0 (α in an unspecified range): is ||u^m||_{C^{1,δ}(B_1^+)} bounded uniformly for some δ > 0? The statement asserts that for every N >= 3 there is an interval (a,b) ⊆ [0,∞) of α where this holds, the most generous reading of the unspecified range, with a standard C^{1,δ} norm and smooth-up-to-boundary solutions. The disproof (N = 3, any α in the interval with α != 1, ε_m = 1/(m+4)) uses the boundary-layer profile v(y) = ε^α((y+ε)^{1-α} - ε^{1-α})/(1-α), which solves v'' + α v'/(y+ε) = 0 exactly with v' = (ε/(y+ε))^α in (0,1], times the cutoff (4-|x|^2)^2/200: gradients stay below 1, f^m is bounded by 4+α, and ∂_3 u^m changes by a fixed amount over a distance ε_m near the flat boundary, so every C^{1,δ} seminorm blows up. I checked the ODE and the bounds by hand; the proof proves OMA.disproof with no sorry/axiom. It answers the asker's later doubt ('maybe the estimate I want is just plain false'): no, for every α > 0 it is false. The MO question has no answers; the comments (Metafune) sketched a positive approach that does not handle the drift term. Short explicit counterexample, hence routine. No earlier proof found as of this review; corrections welcome.",
+   "date": "2026-12-12"
+  },
+  "arxiv-1906.05541": {
+   "pr": 240437,
+   "evidence": [
+    "https://arxiv.org/abs/1906.05541"
+   ],
+   "note": "Spector's Open Problem 1.6: for β in (0,1), is there u in L^1(H^{d-β}_∞) with sup_t t H^{d-β}_∞({|DI_1 u| > t}) = +∞, i.e. does the failure of the weak-type estimate for the Riesz transforms (proved in the paper for β in [1,d)) extend to β in (0,1)? The statement takes d = n+1 >= 2, defines the spherical Hausdorff content with radius^s costs (positive constants omitted, which does not affect finiteness), the Choquet integral, L^1(H^s_∞) as the closure of continuous compactly supported functions, and the vector Riesz transform as the principal value of the kernel z/|z|^{d+1} (normalising constant omitted); it asserts such u exists for every β in (0,1). Faithful. The proof (about 55 KB) builds a self-similar Cantor-type sum of odd bumps and proves the principal value actually converges at the relevant points (Tendsto.limUnder_eq), so it does not use junk values of limUnder; no sorry/axiom/native_decide. A search found no later resolution (only Spector-Stockdale and Ouyang-Spector-Stockdale on dimension-free weak (1,1) bounds, a different question). No earlier proof found as of this review; corrections welcome.",
+   "date": "2026-12-12"
+  },
+  "oeis-a267502": {
+   "pr": 102114,
+   "evidence": [
+    "https://oeis.org/A267502",
+    "https://oeis.org/A267498",
+    "https://oeis.org/A267500"
+   ],
+   "note": "Conjecture: for n >= 5, a(n) = 3/2 n^2 - 33/2 n + 45 = 3 C(n-5,2), where a(n) counts the numbers lying in 3-cycles of the digit-inventory map T in base n (A267491-A267498: write, for each occurring digit in increasing order, its multiplicity in base n followed by the digit). The entry's own base-3 example (one cycle, value 3) shows it counts points, not orbits; the statement counts base-n numerals (nonzero leading digit) of exact period 3 under that map and asserts finiteness and count 3 C(b-5,2) for every b >= 5. Faithful to the formula; the data value 45 at n = 10 is a typo, since A267498 and A267500 both say base 10 has 10 three-cycles (30 numbers), matching the formula. The proof (about 156 KB) classifies the period-3 points in every base, no sorry/axiom/native_decide. OEIS still lists it as a conjecture (verified only for 5 <= n <= 11); Kowacs's pea-pattern paper (arXiv:1708.06452) tabulates only bases 2 to 10. No earlier proof found as of this review; corrections welcome.",
+   "date": "2026-12-12"
   }
  },
  "flagged": {
@@ -47065,6 +47109,30 @@
    "reason": "The question asks when -Delta + V with a quartic homogeneous potential (e.g. V = x^4 + y^4 - lambda x^2 y^2) on R^2 is essentially self-adjoint, especially for lambda > 2. The statement only proves the elementary fact that V >= 0 iff lambda <= 2 and that V is unbounded below for lambda > 2; its own docstring says it 'concerns the potential only, not self-adjointness of the operator'. This formalizes background, not the open question.",
    "routine": true,
    "confidence": "high",
+   "date": "2026-12-12"
+  },
+  "mo-373265": {
+   "pr": 205781,
+   "evidence": [
+    "https://mathoverflow.net/questions/373265"
+   ],
+   "reason": "The question writes g∘T = id_X but plainly means a right inverse (T∘g = id_Y), as for the Michael selection theorem it cites; Jochen Wengenroth's comment says so and notes that left inverses fail trivially, e.g. for the zero map R -> {0}. The formalisation keeps the literal left-inverse reading, and the disproof is exactly that trivial example (T = 0 from the bidual of R onto the bidual of the zero space). It does not address the intended question about weak*-continuous right inverses.",
+   "date": "2026-12-12"
+  },
+  "mo-53542": {
+   "pr": 228280,
+   "evidence": [
+    "https://mathoverflow.net/questions/53542"
+   ],
+   "reason": "The question asks for the cardinality of the smallest epsilon-net of ([0,1]^{n x n}, d_C), upper and lower bounds. The statement is only one easy lower bound, 2^n <= |S| * V(n, floor(4 eps / n)) (a sphere-packing count over 2^n test matrices), which neither determines the size nor matches any upper bound (the comments give an n-independent compactness bound and Frieze-Kannan-type constructions). A weaker partial bound, not the asked quantity.",
+   "date": "2026-12-12"
+  },
+  "mo-267508": {
+   "pr": 170805,
+   "evidence": [
+    "https://mathoverflow.net/questions/267508"
+   ],
+   "reason": "A vague soft question ('in what sense does an added Laplacian dominate?'); the comments say it depends on context (vanishing viscosity, Navier-Stokes). The statement picks a trivial reading: for constant-coefficient symbols, |a + L(ξ)| / |c| |ξ|^2 -> 0 as |ξ| -> ∞, a one-line estimate. Not an open problem; nothing is settled.",
    "date": "2026-12-12"
   }
  },
@@ -85228,6 +85296,41 @@
    "reason": "The formal statement is a theta-type transformation theta(x) = x^{-1} theta(1/x) + residue term for a sum over ideal norms of a number field weighted by a Gamma-factor kernel, i.e. the classical Hecke theta relation (functional equation of the Dedekind zeta function). This exact identity is stated in A. Bansal and B. Maji, arXiv:2507.18121 (July 2025), Corollary 2.2, and earlier for small degree by Arai-Chakraborty-Kanemitsu. Moreover it covers only one special kernel, whereas the MO question asks for a Poisson-type summation formula over ideals for general test functions f. So it is both narrower than the question and already in the literature.",
    "routine": false,
    "confidence": "moderate",
+   "date": "2026-12-12"
+  },
+  "mo-342950": {
+   "pr": 254187,
+   "evidence": [
+    "https://mathoverflow.net/questions/342950",
+    "https://math.ntu.edu.tw/~dragon/Research%20papers/ample3.pdf"
+   ],
+   "reason": "The stated part (does restriction identify the nef cones of X and of a very ample smooth hypersurface Y, dim X >= 4?) was answered negatively in the question's comments by Pop, citing the counterexamples of Hassett, Lin and Wang (section 3 of their paper); the statement's own docstring says so. The disproof's example (X = P^1 x P^3, Y a (3,1) hypersurface isomorphic to P^1 x P^2 on which O(-1,1) becomes nef) is of the same kind. The pseudo-effective cone part is not stated (scope_note, agree).",
+   "date": "2026-12-12"
+  },
+  "mo-225017": {
+   "pr": 206982,
+   "evidence": [
+    "https://mathoverflow.net/questions/225017",
+    "https://en.wikipedia.org/wiki/Continuous-time_Markov_chain"
+   ],
+   "reason": "The asker calls it 'the trivial problem' of showing that holding times of a homogeneous continuous-time Markov chain on a finite state space are memoryless. The statement (right-continuous paths, finite state space, homogeneous Markov identity in product form) concludes P(stay i through s+t) = P(stay through s) P(stay through t): the textbook fact that holding times are exponential (e.g. Norris, Markov Chains, chapter 2). Faithful, but a standard result, not an open problem.",
+   "date": "2026-12-12"
+  },
+  "mo-294535": {
+   "pr": 206024,
+   "evidence": [
+    "https://mathoverflow.net/questions/294535"
+   ],
+   "reason": "Inverse image functors of geometric morphisms preserve constant sheaves: constant sheaves are coproducts of copies of the terminal object (or p^*S for the unique p to Set), and f^* preserves colimits and finite limits. The question's comments answer it (Simon Henry: 'So yes'; Owen Barrett points to SGA 4, IV.4.3). The statement is faithful (left adjoint preserving finite limits between sheaf categories) and the proof is this standard argument.",
+   "date": "2026-12-12"
+  },
+  "mo-79859": {
+   "pr": 174395,
+   "evidence": [
+    "https://mathoverflow.net/questions/79859",
+    "https://doi.org/10.1002/malq.19750210118"
+   ],
+   "reason": "The finite model property of two-variable first-order logic (with equality, no function symbols) is a classical theorem: Scott (1962) without equality and Mortimer, 'On languages with two variables', Z. Math. Logik Grundlagen Math. 21 (1975), with equality. The question's comments say so (boumol) and point to Börger-Grädel-Gurevich, The Classical Decision Problem. Faithful (it is a textbook exercise in Hodges), but already known.",
    "date": "2026-12-12"
   }
  },
