@@ -36,9 +36,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_266030.main := by
       rw [neg_neg, zero_sub] at e
       exact e.trans hqfst.symm
     have hqsub : w - q.1 = q.1 := by
-      have e := congrArg (fun x : V => -J x) hqcomp
-      change -J (J (w - q.1)) = -J (J q.1) at e
-      simpa only [hJ, neg_neg] using e
+      simpa only [hJ, neg_neg] using congrArg (fun x : V => -J x) hqcomp
     have hqsum : q.1 + q.1 = w := (sub_eq_iff_eq_add.mp hqsub).symm
     have hqa : q.1 = a := by
       dsimp only [a]
