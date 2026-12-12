@@ -17,7 +17,7 @@ import { SITE } from "@/lib/site";
 import { ago } from "@/lib/time";
 import type { Social } from "@/lib/authcore";
 import ShareX from "@/components/ShareX";
-import { Submissions, Proofs, Activity, OtherPrs, type SubmissionFeed } from "@/components/ProfileHistory";
+import { Submissions, Proofs, Activity, OtherPrs, Compensations, type SubmissionFeed } from "@/components/ProfileHistory";
 import type { OthersFeed } from "@/lib/otherprs";
 import { ProfileClock } from "@/components/ProfileTime";
 import { profileHref, proofFocus, proofBreakdown, scalar, type ProfileQuery } from "@/lib/profileHistory";
@@ -68,7 +68,7 @@ export type ProfileViewProps = {
 export default function ProfileView({ h, p, board, records, supporter, subs, others, pages = {}, social }: ProfileViewProps) {
   const prob = (id: string) => getProblem(id);
   const title = (id: string) => prob(id)?.title ?? settledEntry(id)?.title ?? id;
-  const active = Boolean(p && (p.claims > 0 || p.solutions.length > 0 || p.events.length > 0));
+  const active = Boolean(p && (p.claims > 0 || p.solutions.length > 0 || p.events.length > 0 || !!p.compensation?.length));
   const ranked = [...board].sort((a, b) => b.points - a.points || b.solved - a.solved);
   const rankIdx = ranked.findIndex((r) => r.handle.toLowerCase() === h.toLowerCase());
   const me = rankIdx >= 0 ? ranked[rankIdx] : null;
@@ -188,6 +188,7 @@ export default function ProfileView({ h, p, board, records, supporter, subs, oth
         {active && p && <>
           <Proofs ctx={ctx} proofs={proofs} title={title}
             badge={s => outcomeBadge(prob(s.problem_id)?.kind, s.polarity, s.problem_id)} />
+          {!!p.compensation?.length && <Compensations rows={p.compensation} />}
           {p.contributed && p.contributed.length > 0 && (<>
             <div className="h2" style={{ marginTop: 30 }}><h2>Contributed to</h2></div>
             <div className="plist">
