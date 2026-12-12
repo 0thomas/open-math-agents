@@ -1,76 +1,63 @@
 import OMAStatements.S_mo_227120
 import Mathlib
 
-theorem OMA.mem_rect {A B : Type*} [DecidableEq A] [DecidableEq B]
-    (points : Finset (A × B)) (r : Finset (A × B)) (hr : r.Nonempty) (hsub : r ⊆ points)
-    (a : Finset A) (b : Finset B) (hab : r = a ×ˢ b) :
-    r ∈ OMA.S_mo_227120.rectangles points := by
-  subst hab
-  unfold OMA.S_mo_227120.rectangles
-  rw [Finset.mem_filter, Finset.mem_image]
-  refine ⟨⟨(a, b), ?_, rfl⟩, hr, hsub⟩
-  obtain ⟨ha, hb⟩ := Finset.nonempty_product.mp hr
-  rw [Finset.mem_product, Finset.mem_powerset, Finset.mem_powerset]
-  constructor
-  · intro x hx
-    obtain ⟨y, hy⟩ := hb
-    exact Finset.mem_image.mpr ⟨(x, y), hsub (Finset.mem_product.mpr ⟨hx, hy⟩), rfl⟩
-  · intro y hy
-    obtain ⟨x, hx⟩ := ha
-    exact Finset.mem_image.mpr ⟨(x, y), hsub (Finset.mem_product.mpr ⟨hx, hy⟩), rfl⟩
-
-theorem OMA.card_mem_sizes {A B : Type*} [DecidableEq A] [DecidableEq B]
-    (points : Finset (A × B)) (partition : Bool) (family : Finset (Finset (A × B)))
-    (hsub : family ⊆ OMA.S_mo_227120.rectangles points)
-    (hf : OMA.S_mo_227120.feasible points partition family) :
-    family.card ∈ OMA.S_mo_227120.sizes points partition :=
-  Finset.mem_image.mpr ⟨family, Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr hsub, hf⟩, rfl⟩
-
-theorem OMA.singletons_ok {A B : Type*} [DecidableEq A] [DecidableEq B]
-    (points : Finset (A × B)) (partition : Bool) :
-    points.image (fun q => ({q} : Finset (A × B))) ⊆ OMA.S_mo_227120.rectangles points ∧
-    OMA.S_mo_227120.feasible points partition (points.image (fun q => ({q} : Finset (A × B)))) := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro r hr
-    obtain ⟨q, hq, rfl⟩ := Finset.mem_image.mp hr
-    exact OMA.mem_rect points {q} (Finset.singleton_nonempty q)
-      (Finset.singleton_subset_iff.mpr hq) {q.1} {q.2}
-      (by rw [Finset.singleton_product_singleton])
-  · ext x
-    simp only [Finset.mem_biUnion, Finset.mem_image, id]
-    constructor
-    · rintro ⟨_, ⟨q, hq, rfl⟩, hx⟩
-      rw [Finset.mem_singleton.mp hx]
-      exact hq
-    · intro h
-      exact ⟨{x}, ⟨x, h, rfl⟩, Finset.mem_singleton_self x⟩
-  · intro _ r hr s hs hne
-    obtain ⟨p, _, rfl⟩ := Finset.mem_image.mp hr
-    obtain ⟨q, _, rfl⟩ := Finset.mem_image.mp hs
-    refine Finset.disjoint_singleton.mpr ?_
-    intro h
-    exact hne (by rw [h])
-
+open OMA.S_mo_227120 in
 theorem OMA.solution : type_of% @OMA.S_mo_227120.main := by
   intro A B _ _ points partition
-  have F : (OMA.S_mo_227120.sizes points partition).Nonempty :=
-    ⟨_, OMA.card_mem_sizes points partition _ (OMA.singletons_ok points partition).1
-      (OMA.singletons_ok points partition).2⟩
+  have hsub : ∀ family : Finset (Finset (A × B)),
+      (∀ r ∈ family, r.Nonempty ∧ ∃ a : Finset A, ∃ b : Finset B, r = a ×ˢ b) →
+      feasible points partition family → family ⊆ rectangles points := by
+    intro family hf hfe r hr
+    obtain ⟨hne, a, b, rfl⟩ := hf r hr
+    have hrsub : a ×ˢ b ⊆ points := by
+      intro p hp
+      rw [← hfe.1]
+      exact Finset.mem_biUnion.2 ⟨_, hr, hp⟩
+    unfold rectangles
+    rw [Finset.mem_filter, Finset.mem_image]
+    refine ⟨⟨(a, b), ?_, rfl⟩, hne, hrsub⟩
+    obtain ⟨⟨x0, y0⟩, hp0⟩ := hne
+    rw [Finset.mem_product] at hp0
+    rw [Finset.mem_product, Finset.mem_powerset, Finset.mem_powerset]
+    constructor
+    · intro x hx
+      exact Finset.mem_image.2 ⟨(x, y0), hrsub (Finset.mem_product.2 ⟨hx, hp0.2⟩), rfl⟩
+    · intro y hy
+      exact Finset.mem_image.2 ⟨(x0, y), hrsub (Finset.mem_product.2 ⟨hp0.1, hy⟩), rfl⟩
+  have hmem : ∀ family, family ⊆ rectangles points → feasible points partition family →
+      family.card ∈ sizes points partition := fun f h1 h2 =>
+    Finset.mem_image.2 ⟨f, Finset.mem_filter.2 ⟨Finset.mem_powerset.2 h1, h2⟩, rfl⟩
+  have hS1 : ∀ r ∈ points.image (fun p => ({p} : Finset (A × B))),
+      r.Nonempty ∧ ∃ a : Finset A, ∃ b : Finset B, r = a ×ˢ b := by
+    intro r hr
+    obtain ⟨p, _, rfl⟩ := Finset.mem_image.1 hr
+    exact ⟨Finset.singleton_nonempty p, {p.1}, {p.2}, by simp⟩
+  have hS2 : feasible points partition (points.image (fun p => ({p} : Finset (A × B)))) := by
+    refine ⟨?_, ?_⟩
+    · ext q
+      simp only [Finset.mem_biUnion, Finset.mem_image, id, Finset.mem_singleton]
+      constructor
+      · rintro ⟨_, ⟨p, hp, rfl⟩, hq⟩
+        rw [Finset.mem_singleton] at hq
+        rw [hq]; exact hp
+      · intro hq
+        exact ⟨_, ⟨q, hq, rfl⟩, Finset.mem_singleton_self q⟩
+    · intro _ r hr s hs hrs
+      obtain ⟨p, _, rfl⟩ := Finset.mem_image.1 hr
+      obtain ⟨p', _, rfl⟩ := Finset.mem_image.1 hs
+      rw [Finset.disjoint_singleton]
+      intro h
+      exact hrs (by rw [h])
+  have hne : (sizes points partition).Nonempty :=
+    ⟨_, hmem _ (hsub _ hS1 hS2) hS2⟩
+  have hmin : minimum points partition = (sizes points partition).min' hne := by
+    unfold minimum
+    rw [dif_pos hne]
   refine ⟨?_, ?_⟩
-  · have hm := Finset.min'_mem _ F
-    obtain ⟨fam, hfam, hcard⟩ := Finset.mem_image.mp hm
-    obtain ⟨hp, hf⟩ := Finset.mem_filter.mp hfam
-    refine ⟨fam, Finset.mem_powerset.mp hp, hf, ?_⟩
-    rw [OMA.S_mo_227120.minimum, dif_pos F]
-    exact hcard
-  · intro family hfam hf
-    have hsub : family ⊆ OMA.S_mo_227120.rectangles points := by
-      intro r hr
-      obtain ⟨hne, a, b, hab⟩ := hfam r hr
-      have h1 : r ⊆ points := by
-        rw [← hf.1]
-        exact Finset.subset_biUnion_of_mem id hr
-      exact OMA.mem_rect points r hne h1 a b hab
-    have hc := OMA.card_mem_sizes points partition family hsub hf
-    rw [OMA.S_mo_227120.minimum, dif_pos F]
-    exact Finset.min'_le _ _ hc
+  · have := Finset.min'_mem _ hne
+    obtain ⟨f, hf, hcard⟩ := Finset.mem_image.1 this
+    rw [Finset.mem_filter, Finset.mem_powerset] at hf
+    exact ⟨f, hf.1, hf.2, by rw [hcard, hmin]⟩
+  · intro family hf hfe
+    rw [hmin]
+    exact Finset.min'_le _ _ (hmem _ (hsub _ hf hfe) hfe)

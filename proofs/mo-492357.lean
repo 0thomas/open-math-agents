@@ -1,155 +1,117 @@
 import OMAStatements.S_mo_492357
 
--- Problem: mo-492357 (statement written in this run, statements/mo-492357.lean)
--- Credit: @julianibarz
-
 open MeasureTheory ProbabilityTheory
-open scoped ENNReal ProbabilityTheory
 
-namespace OMA.Mo492357
+noncomputable section
 
-noncomputable def half : Set.Icc (0 : ℝ) 1 := ⟨1 / 2, by constructor <;> norm_num⟩
+namespace OMAAux
 
-noncomputable def coinLaw : Measure Bool := bernoulliMeasure true false half
+abbrev P : Measure Bool := (PMF.bernoulli (1/2) (by norm_num)).toMeasure
 
-instance : IsProbabilityMeasure coinLaw := inferInstanceAs
-  (IsProbabilityMeasure (bernoulliMeasure true false half))
+abbrev μ : Measure (ℕ → Bool) := Measure.infinitePi (fun _ : ℕ => P)
 
-noncomputable def law : Measure (ℕ → Bool) := Measure.infinitePi (fun _ : ℕ => coinLaw)
+def ξ (j : ℕ) (ω : ℕ → Bool) : ℝ := cond (ω j) 1 0
 
-instance : IsProbabilityMeasure law := inferInstanceAs
-  (IsProbabilityMeasure (Measure.infinitePi (fun _ : ℕ => coinLaw)))
+lemma ξ_meas (j : ℕ) : Measurable (ξ j) := by
+  unfold ξ
+  exact (measurable_of_countable (fun b : Bool => cond b (1:ℝ) 0)).comp (measurable_pi_apply j)
 
-noncomputable def score (b : Bool) : ℝ := if b then 1 else 0
+lemma ξ_sm (j : ℕ) : StronglyMeasurable (ξ j) := (ξ_meas j).stronglyMeasurable
 
-noncomputable def coin (i : ℕ) (ω : ℕ → Bool) : ℝ := score (ω i)
+lemma ξ_indep : iIndepFun ξ μ :=
+  iIndepFun_infinitePi (P := fun _ : ℕ => P) (X := fun _ (b : Bool) => cond b (1:ℝ) 0)
+    (fun _ => measurable_of_countable _)
 
-theorem measurable_score : Measurable score := Measurable.of_discrete
+lemma ξ_int (j : ℕ) : μ[ξ j] = 1/2 := by
+  have h := Measure.infinitePi_map_eval (μ := fun _ : ℕ => P) j
+  have : μ[ξ j] = ∫ b, cond b (1:ℝ) 0 ∂P := by
+    rw [← h, integral_map (measurable_pi_apply j).aemeasurable
+      (measurable_of_countable _).aestronglyMeasurable]
+    rfl
+  rw [this, PMF.bernoulli_expectation]
+  norm_num
 
-theorem measurable_coin (i : ℕ) : Measurable (coin i) :=
-  measurable_score.comp (measurable_pi_apply i)
+def ℱ : Filtration ℕ (inferInstance : MeasurableSpace (ℕ → Bool)) := Filtration.natural ξ ξ_sm
 
-theorem coin_nonneg (i : ℕ) (ω : ℕ → Bool) : 0 ≤ coin i ω := by
-  cases h : ω i <;> simp [coin, score, h]
+def X (n : ℕ) (ω : ℕ → Bool) : ℝ := ∑ k ∈ Finset.range n, ξ (k+1) ω
 
-theorem coin_bound (i : ℕ) (ω : ℕ → Bool) : |coin i ω| ≤ 1 := by
-  cases h : ω i <;> simp [coin, score, h]
+lemma ξ_ad (j n : ℕ) (h : j ≤ n) : StronglyMeasurable[ℱ n] (ξ j) :=
+  (Filtration.stronglyAdapted_natural ξ_sm j).mono (ℱ.mono h)
 
-theorem coin_integrable (i : ℕ) : Integrable (coin i) law :=
-  Integrable.of_bound (measurable_coin i).aestronglyMeasurable 1
-    (ae_of_all _ fun ω => by simpa [Real.norm_eq_abs] using coin_bound i ω)
+lemma X_ad : StronglyAdapted ℱ X := by
+  intro n
+  have : X n = ∑ k ∈ Finset.range n, ξ (k+1) := by
+    funext ω; simp [X, Finset.sum_apply]
+  rw [this]
+  exact Finset.stronglyMeasurable_sum _ (fun k hk => ξ_ad _ _ (by simp at hk; omega))
 
-noncomputable def history : Filtration ℕ (inferInstance : MeasurableSpace (ℕ → Bool)) :=
-  Filtration.natural coin fun i => (measurable_coin i).stronglyMeasurable
+lemma ξ_bdd (j : ℕ) (ω : ℕ → Bool) : 0 ≤ ξ j ω ∧ ξ j ω ≤ 1 := by
+  unfold ξ; cases ω j <;> simp
 
-theorem coin_indep : iIndepFun coin law :=
-  iIndepFun_infinitePi (P := fun _ : ℕ => coinLaw) (X := fun _ => score)
-    (fun _ => measurable_score)
+lemma ξ_integrable (j : ℕ) : Integrable (ξ j) μ :=
+  Integrable.of_bound (ξ_meas j).aestronglyMeasurable 1
+    (Filter.Eventually.of_forall fun ω => by
+      rw [Real.norm_eq_abs, abs_le]; constructor <;> linarith [ξ_bdd j ω])
 
-theorem coin_mean (i : ℕ) : ∫ ω, coin i ω ∂law = 1 / 2 := by
-  have hm : law.map (fun ω => ω i) = coinLaw := Measure.infinitePi_map_eval _ i
-  calc
-    _ = ∫ b, score b ∂coinLaw := by
-      rw [← hm, integral_map (measurable_pi_apply i).aemeasurable
-        measurable_score.aestronglyMeasurable]
-      rfl
-    _ = _ := by
-      rw [coinLaw, integral_bernoulliMeasure]
-      norm_num [half, score]
+lemma X_int (n : ℕ) : Integrable (X n) μ := by
+  have : X n = ∑ k ∈ Finset.range n, ξ (k+1) := by
+    funext ω; simp [X, Finset.sum_apply]
+  rw [this]
+  exact integrable_finsetSum' _ (fun k _ => ξ_integrable _)
 
-theorem coin_condMean (n : ℕ) :
-    law[coin (n + 1) | history n] =ᵐ[law] fun _ => (1 / 2 : ℝ) := by
-  have h := coin_indep.condExp_natural_ae_eq_of_lt
-    (fun i => (measurable_coin i).stronglyMeasurable) (Nat.lt_succ_self n)
-  simpa only [coin_mean, history] using h
+lemma X_succ (n : ℕ) : X (n+1) - X n = ξ (n+1) := by
+  funext ω; simp [X, Finset.sum_range_succ]
 
-theorem coin_condVar (n : ℕ) :
-    condVar (history n) (coin (n + 1)) law =ᵐ[law] fun _ => (1 / 4 : ℝ) := by
-  unfold condVar
-  refine (condExp_congr_ae (g := fun _ => (1 / 4 : ℝ)) ?_).trans ?_
-  · filter_upwards [coin_condMean n] with ω hω
-    change (coin (n + 1) ω - law[coin (n + 1) | history n] ω) ^ 2 = 1 / 4
-    rw [hω]
-    cases h : ω (n + 1) <;> norm_num [coin, score, h]
-  · rw [condExp_const (history.le n)]
+lemma condExp_ξ (n : ℕ) : μ[ξ (n+1) | ℱ n] =ᵐ[μ] fun _ => (1/2 : ℝ) := by
+  have := ξ_indep.condExp_natural_ae_eq_of_lt ξ_sm (Nat.lt_succ_self n)
+  rw [ξ_int] at this
+  exact this
 
-noncomputable def tally (n : ℕ) (ω : ℕ → Bool) : ℝ :=
-  ∑ i ∈ Finset.range n, coin (i + 1) ω
+lemma X_sub : Submartingale X ℱ μ := by
+  refine submartingale_of_condExp_sub_nonneg_nat X_ad X_int (fun n => ?_)
+  rw [X_succ]
+  filter_upwards [condExp_ξ n] with ω h
+  rw [h]; norm_num
 
-theorem tally_step (n : ℕ) (ω : ℕ → Bool) :
-    tally (n + 1) ω = tally n ω + coin (n + 1) ω :=
-  Finset.sum_range_succ _ _
+lemma X_var (n : ℕ) : ∀ᵐ ω ∂μ, (1/4 : ℝ) ≤ condVar (ℱ n) (X (n + 1) - X n) μ ω := by
+  rw [X_succ]
+  have h1 : (fun ω => (ξ (n+1) ω - (μ[ξ (n+1) | ℱ n]) ω) ^ 2) =ᵐ[μ] fun _ => (1/4 : ℝ) := by
+    filter_upwards [condExp_ξ n] with ω h
+    rw [h]; unfold ξ; cases ω (n+1) <;> norm_num
+  have h2 : condVar (ℱ n) (ξ (n+1)) μ =ᵐ[μ] μ[fun _ => (1/4:ℝ) | ℱ n] := condExp_congr_ae h1
+  rw [condExp_const (ℱ.le n)] at h2
+  filter_upwards [h2] with ω h
+  rw [h]
 
-theorem tally_nonneg (n : ℕ) (ω : ℕ → Bool) : 0 ≤ tally n ω :=
-  Finset.sum_nonneg fun i _ => coin_nonneg (i + 1) ω
-
-theorem tally_jump (n : ℕ) (ω : ℕ → Bool) :
-    tally (n + 1) ω - tally n ω = coin (n + 1) ω := by
-  rw [tally_step]
-  ring
-
-theorem tally_submartingale : Submartingale tally history law := by
-  have hInt (n : ℕ) : Integrable (tally n) law :=
-    integrable_finsetSum _ fun i _ => coin_integrable (i + 1)
-  refine submartingale_of_setIntegral_le_succ ?_ hInt ?_
-  · intro n
-    induction n with
-    | zero =>
-      change StronglyMeasurable[history 0] (fun _ : ℕ → Bool => (0 : ℝ))
-      exact stronglyMeasurable_const
-    | succ n ih =>
-      have hcoin : StronglyMeasurable[history (n + 1)] (coin (n + 1)) :=
-        Filtration.stronglyAdapted_natural (fun i => (measurable_coin i).stronglyMeasurable) (n + 1)
-      have h := (ih.mono (history.mono (Nat.le_succ n))).add hcoin
-      simpa only [show tally (n + 1) = tally n + coin (n + 1) from funext (tally_step n)] using h
-  · intro n s _
-    exact integral_mono (hInt n).integrableOn (hInt (n + 1)).integrableOn fun ω => by
-      rw [tally_step]
-      exact le_add_of_nonneg_right (coin_nonneg _ _)
-
-theorem first_false_mass : law.real {ω | ω 1 = false} = 1 / 2 := by
-  have hm : law.map (fun ω => ω 1) = coinLaw := Measure.infinitePi_map_eval _ 1
-  change law.real ((fun ω : ℕ → Bool => ω 1) ⁻¹' {false}) = 1 / 2
-  rw [← map_measureReal_apply (measurable_pi_apply 1)
-    (measurableSet_singleton false), hm, coinLaw]
-  rw [bernoulliMeasure_real_apply_of_notMem_of_mem half (measurableSet_singleton false)
-    (by simp) (by simp)]
-  norm_num [half]
-
-end OMA.Mo492357
-
-open OMA.Mo492357
+end OMAAux
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_492357.main) := by
   intro h
-  have hJumps : ∃ K : ℝ, ∀ n, ∀ᵐ ω ∂law, |tally (n + 1) ω - tally n ω| ≤ K := by
-    refine ⟨1, fun n => ae_of_all _ fun ω => ?_⟩
-    rw [tally_jump]
-    exact coin_bound _ _
-  have hVar : ∃ v > (0 : ℝ), ∀ n, ∀ᵐ ω ∂law,
-      v ≤ condVar (history n) (tally (n + 1) - tally n) law ω := by
-    refine ⟨1 / 4, by norm_num, fun n => ?_⟩
-    have hEq : tally (n + 1) - tally n = coin (n + 1) := funext (tally_jump n)
-    rw [hEq]
-    filter_upwards [coin_condVar n] with ω hω
-    exact hω.ge
-  obtain ⟨C, hC, hEstimate⟩ :=
-    h law history tally tally_submartingale
-      (fun n => ae_of_all _ (tally_nonneg n)) hJumps hVar
-  let a : ℝ := (1 / 2) / C
-  have ha : 0 < a := div_pos (by norm_num) hC
-  have hLower : (1 / 2 : ℝ) ≤ law.real {ω | tally 1 ω < a} := by
-    rw [← first_false_mass]
-    refine measureReal_mono ?_ (measure_ne_top law _)
+  obtain ⟨C, hC, hb⟩ := h OMAAux.μ OMAAux.ℱ OMAAux.X OMAAux.X_sub
+    (fun n => Filter.Eventually.of_forall fun ω =>
+      Finset.sum_nonneg fun k _ => (OMAAux.ξ_bdd _ ω).1)
+    ⟨1, fun n => Filter.Eventually.of_forall fun ω => by
+      have e := congrFun (OMAAux.X_succ n) ω
+      simp only [Pi.sub_apply] at e
+      rw [e, abs_le]
+      constructor <;> linarith [OMAAux.ξ_bdd (n+1) ω]⟩
+    ⟨1/4, by norm_num, OMAAux.X_var⟩
+  have hlt := hb 1 one_pos (1/(2*C)) (by positivity)
+  have hsub : {ω : ℕ → Bool | ω 1 = false} ⊆ {ω | OMAAux.X 1 ω < 1/(2*C)} := by
     intro ω hω
-    change ω 1 = false at hω
-    change tally 1 ω < a
-    rw [show tally 1 ω = coin 1 ω from Finset.sum_range_one _]
-    simpa [coin, score, hω] using ha
-  have hRight : C * a = 1 / 2 := by
-    rw [mul_comm]
-    exact div_mul_cancel₀ _ hC.ne'
-  have hUpper := hEstimate 1 Nat.zero_lt_one a ha
-  norm_num only [Nat.cast_one, Real.sqrt_one, div_one] at hUpper
-  rw [hRight] at hUpper
-  exact (not_lt_of_ge hLower) hUpper
+    simp only [Set.mem_ofPred_eq] at hω ⊢
+    simp [OMAAux.X, OMAAux.ξ, hω]
+    positivity
+  have hP : OMAAux.μ {ω : ℕ → Bool | ω 1 = false} = 1/2 := by
+    have : {ω : ℕ → Bool | ω 1 = false} = (fun x : ℕ → Bool => x 1) ⁻¹' {false} := rfl
+    rw [this, ← Measure.map_apply (measurable_pi_apply 1) (measurableSet_singleton _),
+      Measure.infinitePi_map_eval, PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _),
+      PMF.bernoulli_apply]
+    simp
+  have hge : (1/2 : ℝ) ≤ OMAAux.μ.real {ω | OMAAux.X 1 ω < 1/(2*C)} := by
+    have := measureReal_mono (μ := OMAAux.μ) hsub
+    rw [measureReal_def, hP] at this
+    simpa using this
+  have : C * (1/(2*C)) / Real.sqrt (1:ℕ) = 1/2 := by
+    field_simp; simp
+  linarith
