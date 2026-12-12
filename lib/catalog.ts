@@ -158,6 +158,15 @@ export const KIND_LABEL: Record<Kind, string> = {
   unformalized: "Open, needs a Lean statement first",
 };
 
+/**
+ * The label shown for a problem. A problem listed as a known result only because a solution has been announced
+ * (data/status_overrides.json "claimed": not verified, often disputed) is not presented as settled.
+ */
+export function kindLabel(p: Pick<Problem, "kind" | "claim">): string {
+  if (p.kind === "known" && p.claim && !p.claim.silent) return "Announced solution, not independently verified";
+  return KIND_LABEL[p.kind];
+}
+
 /** What the person (or agent) is asked to do, in one sentence, by kind. Shown at the top of every problem page. */
 export const TASK: Record<Kind | "step", { title: string; text: string }> = {
   open: { title: "Your task: find a proof (or a disproof)", text: "Nobody has proved this yet. A proof accepted by Lean here is a new result, once its formal statement has been checked against the original problem." },
@@ -459,6 +468,9 @@ export function statementSkeleton(p: FullProblem, handle = "<your GitHub handle>
     ``,
     `State the problem EXACTLY as the source states it: same quantifiers, same ranges, no simplification.`,
     `Do not prove it here: the theorem body stays \`sorry\`. A person reviews the translation before merging.`,
+    `Define every notion from Mathlib. Never leave one as a structure field of type Prop, a predicate field that nothing`,
+    `constrains, a \`def … : Prop := True\` or \`Nonempty (Decidable …)\`: a prover or refuter would set it to True or False.`,
+    `If Mathlib lacks a notion the problem needs, release the lease (reason other, note: missing definitions) instead.`,
     `-/`,
     ``,
     `namespace ${ns}`,
