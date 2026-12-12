@@ -6,11 +6,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_266030.main := by
   intro V _ _ J hJ L v
   let w : V := (v : V)
   let a : V := (1 / 2 : ℝ) • w
-  have hhalf : (1 / 2 : ℝ) + 1 / 2 = 1 := by
-    norm_num
   have ha : a + a = w := by
     dsimp only [a]
-    rw [← add_smul, hhalf, one_smul]
+    norm_num [← add_smul]
   have hsub : w - a = a := by
     rw [← ha]; abel
   have hcomp : (w, (0 : V)) - (a, -J a) = (a, J a) := by
@@ -44,7 +42,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_266030.main := by
     have hqsum : q.1 + q.1 = w := (sub_eq_iff_eq_add.mp hqsub).symm
     have hqa : q.1 = a := by
       dsimp only [a]
-      rw [← hqsum, smul_add, ← add_smul, hhalf, one_smul]
+      norm_num [← hqsum, smul_add, ← add_smul]
     apply Prod.ext
     · exact hqa
     · change q.2 = -J a
