@@ -26,6 +26,9 @@ Here is the argument for the restrictions shared by all three cases.
   for any failure. The integer induction follows Kravitz, Theorem 1.3,
   arXiv:2407.01835. Counting an exchange at the boundary of a cyclic
   window forces two distinct sizes of small zero-sum subsets.
+* A greedy interlacing argument handles every shortest zero-sum block
+  whose complement is minimal zero-sum. A failure must therefore split
+  into at least three disjoint nonempty zero-sum blocks.
 * Two alternating walks handle up to four steps missing their negatives.
   This also settles all sizes from p−5 on.
 
@@ -50,6 +53,9 @@ def H1 : Prop :=
     (∀ d : ZMod p, d ≠ 0 → k*p ≤ ∑ a ∈ A, (d*a).val) →
     (∃ B ⊆ A, ∃ C ⊆ A, (∑ b ∈ B,b) = 0 ∧ (∑ c ∈ C,c) = 0 ∧
         2 ≤ B.card ∧ B.card < C.card ∧ 2*C.card ≤ A.card) →
+    (∃ B ⊆ A, ∃ D ⊆ A \ B, (∑ x ∈ B, x) = 0 ∧ (∑ x ∈ D, x) = 0 ∧
+        2 ≤ B.card ∧ B.card ≤ D.card ∧ 2*D.card ≤ A.card - B.card ∧
+        ∀ E ⊆ A, E.Nonempty → (∑ x ∈ E, x) = 0 → B.card ≤ E.card) →
     5 ≤ (A.filter (fun x => -x ∉ A)).card →
     ∃ l : List (ZMod p), l.Nodup ∧ l.toFinset = A ∧ IsValidOrdering l
 
@@ -63,6 +69,9 @@ def H2 : Prop :=
     (∀ d : ZMod p, d ≠ 0 → k*p ≤ ∑ a ∈ A, (d*a).val) →
     (∃ B ⊆ A, ∃ C ⊆ A, (∑ b ∈ B,b) = 0 ∧ (∑ c ∈ C,c) = 0 ∧
         2 ≤ B.card ∧ B.card < C.card ∧ 2*C.card ≤ A.card) →
+    (∃ B ⊆ A, ∃ D ⊆ A \ B, (∑ x ∈ B, x) = 0 ∧ (∑ x ∈ D, x) = 0 ∧
+        2 ≤ B.card ∧ B.card ≤ D.card ∧ 2*D.card ≤ A.card - B.card ∧
+        ∀ E ⊆ A, E.Nonempty → (∑ x ∈ E, x) = 0 → B.card ≤ E.card) →
     (∀ a ∈ A, -a ∉ A) →
     (∀ a ∈ A, ∃ b ∈ A, b ≠ a ∧ a+b ≠ 0 ∧ a+b ∉ A) →
     (∀ a ∈ A, ∀ b ∈ A, b ≠ a → a+b ≠ 0 → a+b ∉ A →
@@ -85,6 +94,9 @@ def H3 : Prop :=
     (∀ d : ZMod p, d ≠ 0 → k*p ≤ ∑ a ∈ A, (d*a).val) →
     (∃ B ⊆ A, ∃ C ⊆ A, (∑ b ∈ B,b) = 0 ∧ (∑ c ∈ C,c) = 0 ∧
         2 ≤ B.card ∧ B.card < C.card ∧ 2*C.card ≤ A.card) →
+    (∃ B ⊆ A, ∃ D ⊆ A \ B, (∑ x ∈ B, x) = 0 ∧ (∑ x ∈ D, x) = 0 ∧
+        2 ≤ B.card ∧ B.card ≤ D.card ∧ 2*D.card ≤ A.card - B.card ∧
+        ∀ E ⊆ A, E.Nonempty → (∑ x ∈ E, x) = 0 → B.card ≤ E.card) →
     5 ≤ (A.filter (fun x => -x ∉ A)).card →
     (∀ a ∈ A, ∃ b ∈ A, b ≠ a ∧ a+b ≠ 0 ∧ a+b ∉ A) →
     (∀ a ∈ A, ∀ b ∈ A, b ≠ a → a+b ≠ 0 → a+b ∉ A →
@@ -3915,6 +3927,554 @@ end Graham
 
 open Graham
 
+
+/-!
+## Interlacing a shortest block with a minimal complement
+
+Fix an ordering L of a shortest zero-sum subset B and call its first
+step a. Write b(i) for its prefix sums and h for its length. Suppose
+C is the complement and is minimal zero-sum. Reserve any c from C.
+We will order the other elements of C as v, then use a, c and the tail
+of L. After v the new vertices are a-c and the positive-index prefix
+sums of L. Minimality of C keeps v simple. We must avoid these later
+vertices while building v from right to left.
+
+With r unused labels, deleting t leaves a set with sum equal to the
+next prefix sum we are fixing. Only b(i) with i < r can occur, since a
+shorter representation would join with the complementary suffix of L
+to violate minimality of h. Thus there are at most r forbidden values.
+A position is dead if all r moves hit them. Two different deletions
+cannot both lead to dead positions, by summing the sets of moves.
+If one safe deletion t would lead to a dead position, we find a second
+safe choice by translating the new forbidden set by t.
+-/
+namespace Graham.Block
+open OMA.S_erdos_475 Finset
+variable {p : ℕ} [Fact p.Prime]
+
+theorem ban_card (b : ℕ → ZMod p) (c : ZMod p) (h r : ℕ) (hr : 1 ≤ r) :
+    ((insert (b 1 - c) ((Icc 1 (min (r-1) (h-1))).image b))).card ≤ r := by
+  apply (card_insert_le _ _).trans
+  apply (Nat.add_le_add_right card_image_le 1).trans
+  rw [Nat.card_Icc]
+  omega
+
+theorem moves_card (R : Finset (ZMod p)) : ((R.image (fun w => (∑ x ∈ R, x) - w))).card = R.card := by
+  exact card_image_of_injective R (fun _ _ h => sub_right_inj.mp h)
+
+private theorem pick_moves_sum (R : Finset (ZMod p)) :
+    (∑ x ∈ (R.image (fun w => (∑ x ∈ R, x) - w)), x) = ((R.card : ZMod p)-1) * ∑ x ∈ R, x := by
+  rw [sum_image (by intro a _ b _ he; exact sub_right_inj.mp he), sum_sub_distrib,
+    sum_const, nsmul_eq_mul, sub_mul, one_mul]
+
+/-- At sizes strictly between one and p, the set of moves determines the
+sum of the original set. In particular two distinct deletions cannot both
+leave the same forbidden set of moves. -/
+private theorem pick_moves_unique {R S : Finset (ZMod p)}
+    (hr : 2 ≤ R.card) (hp : R.card < p) (hc : R.card = S.card)
+    (he : (R.image (fun w => (∑ x ∈ R, x) - w)) = (S.image (fun w => (∑ x ∈ S, x) - w))) : (∑ x ∈ R, x) = ∑ x ∈ S, x := by
+  have hn : (R.card : ZMod p)-1 ≠ 0 := by
+    rw [← Nat.cast_one, ← Nat.cast_sub (show 1 ≤ R.card by omega)]
+    exact mt (ZMod.natCast_eq_zero_iff _ _).mp
+      (Nat.not_dvd_of_pos_of_lt (by omega) (by omega))
+  apply mul_left_cancel₀ hn
+  rw [← pick_moves_sum, hc, ← pick_moves_sum, he]
+
+/-- A safe move that leaves a dead position can be exchanged for a
+different safe move. The two resulting positions have different sums. -/
+theorem pick {b : ℕ → ZMod p} {c : ZMod p} {h : ℕ}
+    {R : Finset (ZMod p)} (hr : 2 ≤ R.card) (hp : R.card < p)
+    (hgood : ¬ (2 ≤ R.card ∧ (R.image (fun w => (∑ x ∈ R, x) - w)) =
+        (insert (b 1 - c) ((Icc 1 (min (R.card-1) (h-1))).image b))))
+    (hne : ∀ t ∈ R, 3 ≤ R.card →
+      ∃ z ∈ (insert (b 1 - c) ((Icc 1 (min ((R.card-1)-1) (h-1))).image b)), z + t ∉ (insert (b 1 - c) ((Icc 1 (min (R.card-1) (h-1))).image b))) :
+    ∃ t ∈ R, ((∑ x ∈ R, x) - t) ∉ (insert (b 1 - c) ((Icc 1 (min (R.card-1) (h-1))).image b)) ∧ ¬ (2 ≤ (R.erase t).card ∧ ((R.erase t).image (fun w => (∑ x ∈ (R.erase t), x) - w)) =
+        (insert (b 1 - c) ((Icc 1 (min ((R.erase t).card-1) (h-1))).image b))) := by
+  have hsub : ¬ (R.image (fun w => (∑ x ∈ R, x) - w)) ⊆ (insert (b 1 - c) ((Icc 1 (min (R.card-1) (h-1))).image b)) := by
+    intro hm
+    apply hgood
+    exact ⟨hr, eq_of_subset_of_card_le hm
+      ((ban_card b c h R.card (by omega)).trans_eq (moves_card R).symm)⟩
+  obtain ⟨w, hw, hw'⟩ := not_subset.mp hsub
+  obtain ⟨t, ht, rfl⟩ := mem_image.mp hw
+  by_cases hd : (2 ≤ (R.erase t).card ∧ ((R.erase t).image (fun w => (∑ x ∈ (R.erase t), x) - w)) =
+        (insert (b 1 - c) ((Icc 1 (min ((R.erase t).card-1) (h-1))).image b)))
+  case neg => exact ⟨t, ht, hw', hd⟩
+  have hct := card_erase_of_mem ht
+  have hr' := hd.1
+  obtain ⟨z, hz, hz'⟩ := hne t ht (by omega)
+  rw [← hct, ← hd.2] at hz
+  obtain ⟨u, hu, he⟩ := mem_image.mp hz
+  obtain ⟨hut, hu'⟩ := mem_erase.mp hu
+  refine ⟨u, hu', ?_, ?_⟩
+  · have hsum : (∑ x ∈ R, x) - u = z+t := by
+      rw [← he, sum_erase_eq_sub (f := fun x => x) ht]
+      abel
+    rwa [hsum]
+  · intro hd'
+    have hcu := card_erase_of_mem hu'
+    have heq : ((R.erase t).image (fun w => (∑ x ∈ (R.erase t), x) - w)) = ((R.erase u).image (fun w => (∑ x ∈ (R.erase u), x) - w)) := by
+      rw [hd.2, hd'.2, hct, hcu]
+    have hs := pick_moves_unique hr' (by omega) (hct.trans hcu.symm) heq
+    rw [sum_erase_eq_sub (f := fun x => x) ht, sum_erase_eq_sub (f := fun x => x) hu'] at hs
+    exact hut (sub_right_inj.mp hs.symm)
+
+/-- A subset of the other block representing a prefix must have at least
+as many labels as the prefix. Append the complementary suffix and apply
+minimality to this new zero-sum subset. -/
+theorem early {A C S : Finset (ZMod p)} {L : List (ZMod p)}
+    (hL : L.Nodup) (hB : L.toFinset ⊆ A) (hC : C ⊆ A) (hd : Disjoint L.toFinset C)
+    (hshort : (∀ E ⊆ A, E.Nonempty → (∑ x ∈ E, x) = 0 → L.length ≤ E.card)) (hzero : L.sum = 0) (hs : S ⊆ C) (hn : S.Nonempty)
+    (i : ℕ) (hi : 1 ≤ i) (hi' : i < L.length)
+    (he : (∑ x ∈ S, x) = (L.take i).sum) : i ≤ S.card := by
+  rcases hi.eq_or_lt with rfl|hi
+  · exact card_pos.mpr hn
+  have hnd : (L.drop i).Nodup := by
+    have hh : (L.take i ++ L.drop i).Nodup := by rwa [List.take_append_drop]
+    exact (List.nodup_append.mp hh).2.1
+  have hsub : (L.drop i).toFinset ⊆ L.toFinset :=
+    fun _ hx => List.mem_toFinset.mpr (List.mem_of_mem_drop (List.mem_toFinset.mp hx))
+  have hd' : Disjoint S (L.drop i).toFinset :=
+    disjoint_left.mpr fun _ hx hy => disjoint_left.mp hd (hsub hy) (hs hx)
+  have hz : ∑ x ∈ S ∪ (L.drop i).toFinset, x = 0 := by
+    rw [sum_union hd', he, sums hnd, ← List.sum_append, List.take_append_drop, hzero]
+  have h := hshort _ (union_subset (hs.trans hC) (hsub.trans hB))
+    (hn.mono subset_union_left) hz
+  rw [card_union_of_disjoint hd', List.toFinset_card_of_nodup hnd, List.length_drop] at h
+  omega
+
+/-- The extra forbidden point would force the first label to vanish.
+A forbidden prefix equal to −c would have to end just before the last
+label, forcing that label to equal c. -/
+theorem first_avoid {A C : Finset (ZMod p)} {L : List (ZMod p)} {c : ZMod p}
+    (hL : L.Nodup) (hB : L.toFinset ⊆ A) (hC : C ⊆ A) (hd : Disjoint L.toFinset C)
+    (hshort : (∀ E ⊆ A, E.Nonempty → (∑ x ∈ E, x) = 0 → L.length ≤ E.card)) (hzero : L.sum = 0) (h2 : 2 ≤ L.length) (hc : c ∈ C)
+    (h0 : 0 ∉ A) : -c ∉ (insert ((L.take 1).sum - c) ((Icc 1 (min ((L.length+1)-1) (L.length-1))).image (fun j => (L.take j).sum))) := by
+  intro hm
+  rcases mem_insert.mp hm with he|hm
+  · have hz : (L.take 1).sum = 0 := by
+      simpa using (eq_sub_iff_add_eq.mp he).symm
+    obtain ⟨a,ha⟩ := List.length_eq_one_iff.mp
+      (List.length_take_of_le (l := L) (show 1 ≤ L.length by omega))
+    apply h0
+    apply hB
+    apply List.mem_toFinset.mpr
+    apply List.mem_of_mem_take (i := 1)
+    rw [ha] at hz ⊢
+    simpa using hz.symm
+  obtain ⟨i,hi,he⟩ := mem_image.mp hm
+  obtain ⟨hi,hi'⟩ := mem_Icc.mp hi
+  have hil : i < L.length := by omega
+  have hnd : (L.take i).Nodup := by
+    have hh : (L.take i ++ L.drop i).Nodup := by rwa [List.take_append_drop]
+    exact (List.nodup_append.mp hh).1
+  have hsub : (L.take i).toFinset ⊆ L.toFinset :=
+    fun _ hx => List.mem_toFinset.mpr (List.mem_of_mem_take (List.mem_toFinset.mp hx))
+  have hn : c ∉ (L.take i).toFinset :=
+    fun hx => disjoint_left.mp hd (hsub hx) hc
+  have hz : ∑ x ∈ insert c (L.take i).toFinset, x = 0 := by
+    rw [sum_insert hn, sums hnd, he, add_neg_cancel]
+  have bound := hshort _ (insert_subset (hC hc) (hsub.trans hB))
+    (insert_nonempty _ _) hz
+  rw [card_insert_of_notMem hn, List.toFinset_card_of_nodup hnd,
+    List.length_take_of_le hil.le] at bound
+  obtain ⟨a,ha⟩ := List.length_eq_one_iff.mp
+    (show (L.drop i).length = 1 by rw [List.length_drop]; omega)
+  have hsum : (L.take i).sum + (L.drop i).sum = 0 := by
+    rw [← List.sum_append, List.take_append_drop, hzero]
+  rw [he, ha, List.sum_singleton] at hsum
+  have hac : a = c := by simpa using eq_neg_of_add_eq_zero_right hsum
+  apply disjoint_left.mp hd _ hc
+  exact List.mem_toFinset.mpr (List.mem_of_mem_drop (i := i) (by simp [ha,hac]))
+
+/-- A nonzero translation cannot map a nonempty proper subset of the
+prime field into itself. Sum over the set to see this directly. -/
+theorem escape_translate (D : Finset (ZMod p)) {t : ZMod p}
+    (ht : t ≠ 0) (hne : D.Nonempty) (hsize : D.card < p) :
+    ∃ z ∈ D, z+t ∉ D := by
+  by_contra! h
+  have hinj : Function.Injective (fun z : ZMod p => z+t) :=
+    fun _ _ e => add_right_cancel e
+  have himg : D.image (fun z => z+t) = D := by
+    refine eq_of_subset_of_card_le ?_ (card_image_of_injective D hinj).ge
+    intro x hx
+    obtain ⟨z,hz,rfl⟩ := mem_image.mp hx
+    exact h z hz
+  have e : (∑ z ∈ D, (z+t)) = ∑ z ∈ D, z := by
+    simpa only [himg] using
+      (sum_image (s := D) (f := fun z : ZMod p => z) hinj.injOn).symm
+  rw [sum_add_distrib,sum_const,nsmul_eq_mul] at e
+  have ez : (D.card : ZMod p) * t = 0 := add_left_cancel (e.trans (add_zero _).symm)
+  exact Nat.not_dvd_of_pos_of_lt (card_pos.mpr hne) hsize
+    ((ZMod.natCast_eq_zero_iff D.card p).mp ((mul_eq_zero.mp ez).resolve_right ht))
+
+/-- The last available prefix escapes by a short zero-sum obstruction.
+Once the prefix set stops growing, a translation argument suffices. -/
+theorem escape {A C : Finset (ZMod p)} {L : List (ZMod p)} {c t : ZMod p} {r : ℕ}
+    (hA : A.card < p) (hL : L.Nodup) (hB : L.toFinset ⊆ A) (hC : C ⊆ A)
+    (hd : Disjoint L.toFinset C) (hshort : (∀ E ⊆ A, E.Nonempty → (∑ x ∈ E, x) = 0 → L.length ≤ E.card)) (h2 : 2 ≤ L.length)
+    (hc : c ∈ C) (ht : t ∈ C) (hne : t ≠ c) (hr : 3 ≤ r) :
+    let b := fun i => (L.take i).sum
+    ∃ z ∈ (insert (b 1 - c) ((Icc 1 (min ((r-1)-1) (L.length-1))).image b)), z+t ∉ (insert (b 1 - c) ((Icc 1 (min (r-1) (L.length-1))).image b)) := by
+  intro b
+  have hout : ∀ x ∈ C, x ∉ L :=
+    fun x hx h => disjoint_left.mp hd (List.mem_toFinset.mpr h) hx
+  have nz (u : List (ZMod p)) (hu : u.Nodup) (hsub : ∀ x ∈ u, x ∈ A)
+      (hlen : u.length+1 < L.length) (htu : t ∉ u) : t+u.sum ≠ 0 := by
+    intro e
+    have nd : (t :: u).Nodup := List.nodup_cons.mpr ⟨htu,hu⟩
+    have hs : (t :: u).toFinset ⊆ A := by
+      intro x hx
+      rcases List.mem_cons.mp (List.mem_toFinset.mp hx) with rfl|hx
+      · exact hC ht
+      · exact hsub x hx
+    have h := hshort _ hs ⟨t,List.mem_toFinset.mpr (List.mem_cons_self ..)⟩
+      (by rw [Graham.sums nd,List.sum_cons,e])
+    rw [List.toFinset_card_of_nodup nd,List.length_cons] at h
+    omega
+  by_cases hsmall : r ≤ L.length
+  · let j := r-2
+    have hj : 1 ≤ j := by unfold j; omega
+    have hjl : j < L.length := by unfold j; omega
+    have hnd (i : ℕ) : ((L.take j).drop i).Nodup :=
+      hL.sublist ((List.drop_sublist i _).trans (List.take_sublist j L))
+    have hmem {x : ZMod p} {i : ℕ} (h : x ∈ (L.take j).drop i) : x ∈ L :=
+      List.mem_of_mem_take (List.mem_of_mem_drop h)
+    have hsum (i : ℕ) (hi : i ≤ j) :
+        b i + ((L.take j).drop i).sum = b j := by
+      have e := (L.take j).sum_take_add_sum_drop i
+      rw [List.take_take,min_eq_left hi] at e
+      exact e
+    refine ⟨b j,mem_insert_of_mem (mem_image.mpr ⟨j,mem_Icc.mpr ⟨hj,?_⟩,rfl⟩),?_⟩
+    · unfold j
+      omega
+    intro he
+    rcases mem_insert.mp he with he|he
+    · apply nz (c :: (L.take j).drop 1)
+      · exact List.nodup_cons.mpr ⟨fun h => hout c hc (hmem h),hnd 1⟩
+      · intro x hx
+        rcases List.mem_cons.mp hx with rfl|hx
+        · exact hC hc
+        · exact hB (List.mem_toFinset.mpr (hmem hx))
+      · rw [List.length_cons,List.length_drop,List.length_take]
+        unfold j
+        omega
+      · intro h
+        exact (List.mem_cons.mp h).elim hne (fun h => hout t ht (hmem h))
+      · rw [List.sum_cons]
+        linear_combination he + hsum 1 hj
+    · obtain ⟨i,hi,he⟩ := mem_image.mp he
+      obtain ⟨hi1,hi2⟩ := mem_Icc.mp hi
+      by_cases hij : i ≤ j
+      · apply nz ((L.take j).drop i) (hnd i)
+        · exact fun _ hx => hB (List.mem_toFinset.mpr (hmem hx))
+        · rw [List.length_drop,List.length_take]
+          unfold j
+          omega
+        · exact fun h => hout t ht (hmem h)
+        · linear_combination hsum i hij - he
+      · have heq : i = j+1 := by unfold j at *; omega
+        rw [heq] at he
+        change (L.take (j+1)).sum = (L.take j).sum+t at he
+        rw [List.take_succ_eq_append_getElem hjl,List.sum_append,List.sum_singleton] at he
+        exact hout t ht (add_left_cancel he ▸ List.getElem_mem hjl)
+  · have eq : (insert (b 1 - c) ((Icc 1 (min ((r-1)-1) (L.length-1))).image b)) = (insert (b 1 - c) ((Icc 1 (min (r-1) (L.length-1))).image b)) := by
+      rw [min_eq_right (by omega : L.length-1 ≤ r-1-1),
+          min_eq_right (by omega : L.length-1 ≤ r-1)]
+    rw [eq]
+    have ht0 : t ≠ 0 := by
+      simpa using nz [] (by simp) (by simp) (by simp; omega) (by simp)
+    refine escape_translate _ ht0 ⟨_,mem_insert_self ..⟩ ?_
+    have hl := card_le_card hB
+    rw [List.toFinset_card_of_nodup hL] at hl
+    refine lt_of_le_of_lt (card_insert_le _ _) ?_
+    refine lt_of_le_of_lt (Nat.add_le_add_right card_image_le 1) ?_
+    rw [Nat.card_Icc]
+    omega
+
+/-- A short list drawn from the set has distinct prefix sums including
+the empty prefix, provided a full-length list has nonzero sum. -/
+private theorem asm_path {A : Finset (ZMod p)} {n : ℕ} {l : List (ZMod p)}
+    (hs : (∀ E ⊆ A, E.Nonempty → (∑ x ∈ E, x) = 0 → n ≤ E.card)) (hl : l.Nodup) (ha : l.toFinset ⊆ A) (hn : l.length ≤ n)
+    (ht : l.length = n → l.sum ≠ 0) :
+    ∀ i j : ℕ, i ≤ l.length → j ≤ l.length → (l.take i).sum = (l.take j).sum → i = j := by
+  have aux (i j : ℕ) (hij : i < j) (hj : j ≤ l.length) (he : (l.take i).sum = (l.take j).sum) :
+      False := by
+    let u := (l.take j).drop i
+    have hu : u.Sublist l := (List.drop_sublist ..).trans (List.take_sublist ..)
+    have hd := hl.sublist hu
+    have hlen : u.length = j-i := by simp [u,min_eq_left hj]
+    have hsu : u.sum = 0 := by
+      have hh := List.sum_take_add_sum_drop (l.take j) i
+      rw [List.take_take,min_eq_left hij.le,he] at hh
+      exact add_left_cancel (hh.trans (add_zero _).symm)
+    have hsub : u.toFinset ⊆ A := by
+      intro x hx
+      exact ha (List.mem_toFinset.mpr (hu.subset (List.mem_toFinset.mp hx)))
+    have hcard := List.toFinset_card_of_nodup hd
+    have hpos : u.toFinset.Nonempty := card_pos.mp (by omega)
+    have hn' := hs _ hsub hpos ((sums hd).trans hsu)
+    rw [show i = 0 by omega,show j = l.length by omega] at he
+    exact ht (by omega) (by simpa using he.symm)
+  intro i j hi hj he
+  rcases lt_trichotomy i j with h|h|h
+  · exact (aux _ _ h hj he).elim
+  · exact h
+  · exact (aux _ _ h hi he.symm).elim
+
+private theorem asm_append {u v : List (ZMod p)} (hu : IsValidOrdering u)
+    (hv : IsValidOrdering v) (hd : ∀ i j : ℕ, 1 ≤ i → i ≤ u.length → 1 ≤ j → j ≤ v.length →
+      (u.take i).sum ≠ u.sum + (v.take j).sum) : IsValidOrdering (u ++ v) := by
+  have tail (i : ℕ) (hi : u.length < i) :
+      ((u ++ v).take i).sum = u.sum + (v.take (i-u.length)).sum := by
+    rw [List.take_append,List.take_of_length_le hi.le,List.sum_append]
+  intro i j hi hi' hj hj' e
+  rw [List.length_append] at hi' hj'
+  rcases le_or_gt i u.length with h|h <;> rcases le_or_gt j u.length with k|k
+  · rw [List.take_append_of_le_length h,List.take_append_of_le_length k] at e
+    exact hu _ _ hi h hj k e
+  · rw [List.take_append_of_le_length h,tail _ k] at e
+    exact (hd _ _ hi h (by omega) (by omega) e).elim
+  · rw [tail _ h,List.take_append_of_le_length k] at e
+    exact (hd _ _ hj k (by omega) (by omega) e.symm).elim
+  · rw [tail _ h,tail _ k] at e
+    have := hv (i-u.length) (j-u.length) (by omega) (by omega) (by omega) (by omega)
+      (add_left_cancel e)
+    omega
+
+/-- Prefixes after the splice are either the new intermediate
+vertex, a proper prefix of the original block, or its final zero. -/
+private theorem asm_hit {a c : ZMod p} {l : List (ZMod p)} (hz : (a :: l).sum = 0)
+    (j : ℕ) (hj : 1 ≤ j) (hj' : j ≤ (a :: c :: l).length) :
+    -c + ((a :: c :: l).take j).sum = 0 ∨
+    -c + ((a :: c :: l).take j).sum ∈
+      (insert (((a :: l).take 1).sum - c) ((Icc 1 (min (((a :: l).length + 1)-1) ((a :: l).length-1))).image (fun i => ((a :: l).take i).sum))) := by
+  simp only [List.length_cons] at hj' ⊢
+  rcases j with _|(_|j)
+  · omega
+  · exact .inr (mem_insert.mpr (.inl (by simp [sub_eq_add_neg,add_comm])))
+  · have eq : -c + ((a :: c :: l).take (j+2)).sum = ((a :: l).take (j+1)).sum := by
+      simp only [List.take_succ_cons,List.sum_cons]
+      abel
+    rw [eq]
+    by_cases h : j = l.length
+    · left
+      rw [h,List.take_of_length_le (by simp)]
+      exact hz
+    · right
+      exact mem_insert.mpr (.inr (mem_image.mpr ⟨j+1,mem_Icc.mpr (by omega),rfl⟩))
+
+/-- Splice the terminal entry c of a primitive block after the first
+entry of a shortest zero-sum block. -/
+theorem assemble {A C : Finset (ZMod p)} {L v : List (ZMod p)} {c : ZMod p}
+    (hL : L.Nodup) (h2 : 2 ≤ L.length) (hC : C ⊆ A) (hA : L.toFinset ∪ C = A)
+    (hd : Disjoint L.toFinset C) (hshort : (∀ E ⊆ A, E.Nonempty → (∑ x ∈ E, x) = 0 → L.length ≤ E.card))
+    (hprimitive : (∀ E ⊆ C, E.Nonempty → (∑ x ∈ E, x) = 0 → C.card ≤ E.card)) (hc : c ∈ C)
+    (hv : v.Nodup) (he : v.toFinset = C.erase c) (hs : v.sum = -c)
+    (havoid : ∀ i, 1 ≤ i → i ≤ v.length →
+      (v.take i).sum ∉ (insert ((L.take 1).sum - c) ((Icc 1 (min ((L.length+1)-1) (L.length-1))).image (fun j => (L.take j).sum))))
+    (hzero : L.sum = 0) :
+    ∃ l : List (ZMod p), l.Nodup ∧ l.toFinset = A ∧ IsValidOrdering l := by
+  cases L with
+  | nil => simp at h2
+  | cons a l =>
+    have hn : v.length < C.card := by
+      rw [← List.toFinset_card_of_nodup hv,he,card_erase_of_mem hc]
+      have := card_pos.mpr (show C.Nonempty from ⟨c,hc⟩)
+      omega
+    have vp := asm_path hprimitive hv (by rw [he]; exact erase_subset _ _)
+      hn.le (fun e => (hn.ne e).elim)
+    have hdis (x : ZMod p) (h : x ∈ a :: l) : x ∉ C :=
+      disjoint_left.mp hd (List.mem_toFinset.mpr h)
+    have hcl : c ∉ l := fun h => hdis c (List.mem_cons_of_mem _ h) hc
+    have hac : a ≠ c := fun h => hdis a (by simp) (h.symm ▸ hc)
+    obtain ⟨ha,hl⟩ := List.nodup_cons.mp hL
+    have hcl' := List.nodup_cons.mpr ⟨hcl,hl⟩
+    have hsub : (c :: l).toFinset ⊆ A := by
+      intro x hx
+      rcases List.mem_cons.mp (List.mem_toFinset.mp hx) with h|h
+      · exact h.symm ▸ hC hc
+      · rw [← hA]
+        exact mem_union_left _ (List.mem_toFinset.mpr (List.mem_cons_of_mem _ h))
+    have ht : (c :: l).sum ≠ 0 := by
+      intro h
+      rw [List.sum_cons] at hzero h
+      exact hac (add_right_cancel (hzero.trans h.symm))
+    have tp := asm_path hshort hcl' hsub (by simp) (fun _ => ht)
+    refine ⟨v ++ a :: c :: l,?_,?_,?_⟩
+    · refine List.nodup_append.mpr ⟨hv,List.nodup_cons.mpr ⟨by simp [hac,ha],hcl'⟩,?_⟩
+      intro x hx y hy e
+      subst y
+      have hx' := List.mem_toFinset.mpr hx
+      rw [he] at hx'
+      obtain ⟨hxc,hxC⟩ := mem_erase.mp hx'
+      simp only [List.mem_cons] at hy
+      exact hdis x (List.mem_cons.mpr (by tauto)) hxC
+    · rw [← hA,List.toFinset_append,he]
+      ext x
+      by_cases h : x = c
+      · simp [h,hc]
+      · simp [h]; tauto
+    · refine asm_append (fun i j _ hi _ hj e => vp i j hi hj e) (prepend tp a) ?_
+      intro i j hi hi' hj hj' h
+      rw [hs] at h
+      rcases asm_hit (c := c) hzero j hj hj' with hz|hh
+      · have hi0 := vp i 0 hi' (Nat.zero_le _) (by simpa using h.trans hz)
+        omega
+      · exact havoid i hi hi' (h.symm ▸ hh)
+
+/-- Build the list from its last step backwards. The size bound on sets
+realizing b i lets us use the smaller forbidden set at each deletion. -/
+theorem build_list {b : ℕ → ZMod p} {c : ZMod p} {h : ℕ} {S : Finset (ZMod p)}
+    (hp : S.card < p)
+    (hesc : ∀ t ∈ S, ∀ r : ℕ, 3 ≤ r → ∃ z ∈ (insert (b 1 - c) ((Icc 1 (min ((r-1)-1) (h-1))).image b)), z+t ∉ (insert (b 1 - c) ((Icc 1 (min (r-1) (h-1))).image b)))
+    (hlim : ∀ D ⊆ S, D.Nonempty → ∀ i, 1 ≤ i → i < h → (∑ x ∈ D, x) = b i → i ≤ D.card)
+    (R : Finset (ZMod p)) (hr : R ⊆ S) (hd : ¬ (2 ≤ R.card ∧ (R.image (fun w => (∑ x ∈ R, x) - w)) =
+        (insert (b 1 - c) ((Icc 1 (min (R.card-1) (h-1))).image b))))
+    (hs : (∑ x ∈ R, x) ∉ (insert (b 1 - c) ((Icc 1 (min ((h+1)-1) (h-1))).image b))) :
+    ∃ v : List (ZMod p), v.Nodup ∧ v.toFinset = R ∧
+      ∀ i, 1 ≤ i → i ≤ v.length → (v.take i).sum ∉ (insert (b 1 - c) ((Icc 1 (min ((h+1)-1) (h-1))).image b)) := by
+  induction R using Finset.strongInductionOn with
+  | _ R ih =>
+    by_cases hsmall : R.card ≤ 1
+    · refine ⟨R.toList,R.nodup_toList,R.toList_toFinset,?_⟩
+      intro i hi _
+      rw [List.take_of_length_le (by rw [length_toList]; omega),
+        ← sums R.nodup_toList,R.toList_toFinset]
+      exact hs
+    obtain ⟨t,ht,hts,htd⟩ := pick (by omega : 2 ≤ R.card)
+      ((card_le_card hr).trans_lt hp) hd (fun t ht => hesc t (hr ht) R.card)
+    have hsub : R.erase t ⊆ S := (erase_subset t R).trans hr
+    have hcard := card_erase_of_mem ht
+    have hne : (R.erase t).Nonempty := card_pos.mp (by omega)
+    have hs' : (∑ x ∈ R.erase t, x) ∉ (insert (b 1 - c) ((Icc 1 (min ((h+1)-1) (h-1))).image b)) := by
+      intro hm
+      apply hts
+      rw [← sum_erase_eq_sub (f := fun x => x) ht]
+      rcases mem_insert.mp hm with he | hb
+      · exact mem_insert.mpr (.inl he)
+      obtain ⟨i,hi,he⟩ := mem_image.mp hb
+      obtain ⟨hi₀,hi₁⟩ := mem_Icc.mp hi
+      have ihigh := hlim (R.erase t) hsub hne i hi₀ (by omega) he.symm
+      exact mem_insert_of_mem (mem_image.mpr ⟨i,mem_Icc.mpr ⟨hi₀,by omega⟩,he⟩)
+    obtain ⟨v,hv,he,havoid⟩ := ih (R.erase t) (erase_ssubset ht) hsub htd hs'
+    have hnodup : (v ++ [t]).Nodup := by
+      apply List.nodup_append_comm.mpr
+      refine List.nodup_cons.mpr ⟨?_,hv⟩
+      change t ∉ v
+      rw [← List.mem_toFinset,he]
+      exact notMem_erase _ _
+    have hset : (v ++ [t]).toFinset = R := by
+      simp [he,ht]
+    refine ⟨v ++ [t],hnodup,hset,?_⟩
+    intro i hi _
+    by_cases hiv : i ≤ v.length
+    · rw [List.take_append_of_le_length hiv]
+      exact havoid i hi hiv
+    · rw [List.take_of_length_le (by simp; omega),← sums hnodup,hset]
+      exact hs
+
+private theorem split_shortest {A : Finset (ZMod p)}
+    (ha : A.Nonempty) (hz : (∑ x ∈ A, x) = 0) :
+    ∃ B ⊆ A, B.Nonempty ∧ (∑ x ∈ B, x) = 0 ∧ (∀ E ⊆ A, E.Nonempty → (∑ x ∈ E, x) = 0 → B.card ≤ E.card) := by
+  classical
+  let S := A.powerset.filter fun B => B.Nonempty ∧ (∑ x ∈ B, x) = 0
+  have hs : S.Nonempty :=
+    ⟨A,mem_filter.mpr ⟨mem_powerset.mpr (Subset.refl A),ha,hz⟩⟩
+  obtain ⟨B,hB,hmin⟩ := exists_min_image S Finset.card hs
+  obtain ⟨hsub,hne,hzero⟩ := mem_filter.mp hB
+  refine ⟨B,mem_powerset.mp hsub,hne,hzero,?_⟩
+  intro D hD hn hd
+  exact hmin D (mem_filter.mpr ⟨mem_powerset.mpr hD,hn,hd⟩)
+
+/-- If removing a shortest zero-sum block always leaves a decomposable set,
+a second shortest block is no larger than the remainder after both removals. -/
+theorem split_three {A : Finset (ZMod p)}
+    (h0 : 0 ∉ A) (hz : (∑ x ∈ A, x) = 0)
+    (hproper : ∃ B ⊆ A, (∑ x ∈ B, x) = 0 ∧ 2 ≤ B.card ∧ B.card < A.card)
+    (hfail : ∀ B ⊆ A, (∑ x ∈ B, x) = 0 → 2 ≤ B.card → B.card < A.card →
+      (∀ E ⊆ A, E.Nonempty → (∑ x ∈ E, x) = 0 → B.card ≤ E.card) → ¬ (∀ E ⊆ (A \ B), E.Nonempty → (∑ x ∈ E, x) = 0 → (A \ B).card ≤ E.card)) :
+    ∃ B ⊆ A, ∃ D ⊆ A \ B, (∑ x ∈ B, x) = 0 ∧ (∑ x ∈ D, x) = 0 ∧
+      2 ≤ B.card ∧ B.card ≤ D.card ∧ 2*D.card ≤ A.card - B.card ∧ (∀ E ⊆ A, E.Nonempty → (∑ x ∈ E, x) = 0 → B.card ≤ E.card) := by
+  obtain ⟨C,hC,hzC,h2C,hltC⟩ := hproper
+  obtain ⟨B,hB,hnB,hzB,hsB⟩ := split_shortest (card_pos.mp (by omega)) hz
+  have h2B : 2 ≤ B.card := by
+    by_contra! h
+    obtain ⟨b,hb⟩ := card_eq_one.mp (show B.card = 1 by have := hnB.card_pos; omega)
+    rw [hb,sum_singleton] at hzB
+    exact h0 (hB (by rw [hb,hzB]; exact mem_singleton_self _))
+  have hltB := (hsB C hC (card_pos.mp (by omega)) hzC).trans_lt hltC
+  have hn : (A \ B).Nonempty := card_pos.mp (by rw [card_sdiff_of_subset hB]; omega)
+  have hz' : (∑ x ∈ A \ B, x) = 0 := by
+    simpa only [hzB,add_zero,hz] using sum_sdiff (f := fun x => x) hB
+  obtain ⟨D,hD,hnD,hzD,hsD⟩ := split_shortest hn hz'
+  have hltD : D.card < (A \ B).card := by
+    apply lt_of_le_of_ne (card_le_card hD)
+    intro he
+    exact hfail B hB hzB h2B hltB hsB (by rwa [← he])
+  have hn' : ((A \ B) \ D).Nonempty := card_pos.mp (by rw [card_sdiff_of_subset hD]; omega)
+  have hz'' : (∑ x ∈ (A \ B) \ D, x) = 0 := by
+    simpa only [hzD,add_zero,hz'] using sum_sdiff (f := fun x => x) hD
+  have hrem := hsD _ sdiff_subset hn' hz''
+  rw [card_sdiff_of_subset hD,card_sdiff_of_subset hB] at hrem
+  exact ⟨B,hB,D,hD,hzB,hzD,h2B,hsB D (hD.trans sdiff_subset) hnD hzD,by omega,hsB⟩
+
+/-- At the initial position a move hitting b(1)-c would require a step
+whose negative is b(1). The shortest-block condition rules this out. -/
+theorem initial {b : ℕ → ZMod p} {C : Finset (ZMod p)} {c : ZMod p} {h : ℕ}
+    (hc : c ∈ C) (hz : (∑ x ∈ C, x) = 0)
+    (hne : ∀ t ∈ C, -t ≠ b 1) : ¬ (2 ≤ (C.erase c).card ∧ ((C.erase c).image (fun w => (∑ x ∈ (C.erase c), x) - w)) =
+        (insert (b 1 - c) ((Icc 1 (min ((C.erase c).card-1) (h-1))).image b))) := by
+  intro hd
+  have ha : b 1 - c ∈ ((C.erase c).image (fun w => (∑ x ∈ (C.erase c), x) - w)) := by rw [hd.2]; exact mem_insert_self _ _
+  obtain ⟨t, ht, he⟩ := mem_image.mp ha
+  apply hne t (mem_of_mem_erase ht)
+  rw [sum_erase_eq_sub (f := fun x => x) hc, hz, sub_right_comm] at he
+  simpa using sub_left_inj.mp he
+
+/-- If a shortest zero-sum block leaves a minimal zero-sum complement,
+we can interlace their steps without repeating a vertex. -/
+theorem two_blocks {A B : Finset (ZMod p)} (hp : A.card < p) (h0 : 0 ∉ A)
+    (hz : (∑ x ∈ A, x) = 0) (hB : B ⊆ A) (hzB : (∑ x ∈ B, x) = 0)
+    (h2B : 2 ≤ B.card) (hlt : B.card < A.card) (hsB : (∀ E ⊆ A, E.Nonempty → (∑ x ∈ E, x) = 0 → B.card ≤ E.card))
+    (hprim : (∀ E ⊆ (A \ B), E.Nonempty → (∑ x ∈ E, x) = 0 → (A \ B).card ≤ E.card)) :
+    ∃ l : List (ZMod p), l.Nodup ∧ l.toFinset = A ∧ IsValidOrdering l := by
+  let L := B.toList
+  let C := A \ B
+  have hL : L.Nodup := B.nodup_toList
+  have hLc : L.length = B.card := length_toList _
+  have hLs : L.toFinset = B := toList_toFinset _
+  have hC : C ⊆ A := sdiff_subset
+  have hsub : L.toFinset ⊆ A := hLs ▸ hB
+  have hd : Disjoint L.toFinset C := by rw [hLs]; exact disjoint_sdiff
+  have hshort : (∀ E ⊆ A, E.Nonempty → (∑ x ∈ E, x) = 0 → L.length ≤ E.card) := by rwa [hLc]
+  have hzero : L.sum = 0 := by rw [← sums hL,hLs,hzB]
+  have h2 : 2 ≤ L.length := by omega
+  have hzC : (∑ x ∈ C, x) = 0 := by
+    unfold C
+    rw [sum_sdiff_eq_sub hB, hz, hzB, sub_zero]
+  have hnc : C.Nonempty := card_pos.mp (by unfold C; rw [card_sdiff_of_subset hB]; omega)
+  obtain ⟨c,hc⟩ := hnc
+  let b := fun i => (L.take i).sum
+  have hsafe : ∀ t ∈ C, -t ∉ (insert (b 1 - t) ((Icc 1 (min ((L.length+1)-1) (L.length-1))).image b)) :=
+    fun t ht => first_avoid hL hsub hC hd hshort hzero h2 ht h0
+  have hne : ∀ t ∈ C, -t ≠ b 1 := by
+    intro t ht he
+    apply hsafe t ht
+    exact mem_insert.mpr (.inr (mem_image.mpr ⟨1,mem_Icc.mpr (by omega),he.symm⟩))
+  have hsum : (∑ x ∈ C.erase c, x) = -c := by
+    rw [sum_erase_eq_sub (f := fun x => x) hc,hzC,zero_sub]
+  have hm := (card_le_card ((erase_subset c C).trans hC)).trans_lt hp
+  obtain ⟨v,hv,he,havoid⟩ := build_list (b := b) (c := c) (h := L.length) hm
+    (fun t ht _ hr => escape hp hL hsub hC hd hshort h2 hc
+      (mem_of_mem_erase ht) (mem_erase.mp ht).1 hr)
+    (fun _ hs hn => early hL hsub hC hd hshort hzero (hs.trans (erase_subset _ _)) hn)
+    _ (Subset.refl _) (initial hc hzC hne) (by rw [hsum]; exact hsafe c hc)
+  exact assemble hL h2 hC (by rw [hLs,union_comm]; exact sdiff_union_of_subset hB)
+    hd hshort hprim hc hv he (by rw [← sums hv,he,hsum]) havoid hzero
+
+end Graham.Block
+
 /-- Deleting an opposite pair from a smallest remaining counterexample. -/
 theorem remove_pair {p : ℕ} [Fact p.Prime] {A : Finset (ZMod p)}
     (h0 : 0 ∉ A) (hs : (∑ a ∈ A, a) = 0) (hsize : 14 ≤ A.card)
@@ -3985,11 +4545,15 @@ theorem main : H1 → H2 → H3 → OMA.R_erdos_475_R1.H2 := by
       · exact lift_three hB0 hnB hrep
     have hrank := rank_bound hB0 hbad
     have htwo := two_zero_sizes hB0 hz hbad
+    have hthree := Block.split_three hB0 hz (by
+      obtain ⟨X,hX,Y,_,hx,_,hl,hxy,hy⟩ := htwo
+      exact ⟨X,hX,hx,hl,by omega⟩)
+      (fun X hX hx hl ht hs hc => hbad (Block.two_blocks (by omega) hB0 hz hX hx hl ht hs hc))
     have hloose : 5 ≤ (B.filter (fun x => -x ∉ B)).card := by
       by_contra! h
       exact hbad (four_unpaired hB0 hnB hz (by omega))
     by_cases h13 : B.card = 13
-    · exact hbad (h₁ p B k h13 hu hB0 hz hrank hlow hkn hrep hmin htwo hloose)
+    · exact hbad (h₁ p B k h13 hu hB0 hz hrank hlow hkn hrep hmin htwo hthree hloose)
     have h14 : 14 ≤ B.card := by omega
     have part : ∀ a ∈ B, ∃ b ∈ B, b ≠ a ∧ a+b ≠ 0 ∧ a+b ∉ B :=
       fun _ ha => merge_partner hB0 hz (by omega) (by omega) ha
@@ -3997,9 +4561,9 @@ theorem main : H1 → H2 → H3 → OMA.R_erdos_475_R1.H2 := by
       (hout : a+b ∉ B) => forced_pair h14 hB0 hz hbad
         (fun C hc h13 hc0 _ => ih C (show C.card < A.card by omega) h13 hc0) (a := a) (b := b) ⟨ha,hb,hne,hnz,hout⟩
     by_cases pair : ∃ b ∈ B, -b ∈ B
-    · exact hbad (h₃ p B k h14 hu hB0 hz hrank hlow hkn hrep hmin htwo hloose part forced pair
+    · exact hbad (h₃ p B k h14 hu hB0 hz hrank hlow hkn hrep hmin htwo hthree hloose part forced pair
         (remove_pair hB0 hz h14 hu hbad (fun C hc => ih C (show C.card < A.card by omega))))
-    · exact hbad (h₂ p B k h14 hu hB0 hz hrank hlow hkn hrep hmin htwo
+    · exact hbad (h₂ p B k h14 hu hB0 hz hrank hlow hkn hrep hmin htwo hthree
         (fun b hb hn => pair ⟨b,hb,hn⟩) part forced)
 
 end OMA.R_erdos_475_R1_H2_R1
