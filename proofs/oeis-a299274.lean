@@ -15,6 +15,12 @@ that may be repeated independently any nonnegative number of times.
   Within each tile a triangular system of linear forms separates successive
   copies. Thus we may add the generating functions and remove one geometric
   factor per move. All terms are brought to the common denominator H.
+  More explicitly, a tile with labels d_i and move costs w_j contributes
+  (sum over i of X^(d_i)) / (product over j of (1 - X^(w_j))).
+  The multiset [6,8,10,10,10,18] contains the costs of each tile with
+  multiplicity. Multiplying by the missing factors gives Tile.num.
+  Since H = Q * extra, the final step cancels extra, whose constant
+  coefficient is one.
 * For every vertex, every neighbor has label at most one larger. Except
   at the root there is a predecessor with label one smaller. This is checked
   on whole infinite tiles by routing the endpoints of the edges into tiles.
