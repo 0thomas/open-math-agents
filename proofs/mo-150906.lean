@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_150906
-import Mathlib
 
 open OMA.S_mo_150906 Equiv
 
