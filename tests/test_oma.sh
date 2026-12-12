@@ -103,6 +103,12 @@ cat > "$T/bin/curl" <<EOF
 #!/usr/bin/env bash
 for a in "\$@"; do
   case "\$a" in
+    *"/api/desk/taken?"*)
+      printf '%s\n' "\$*" >> "\${TAKEN_LOG:-/dev/null}"
+      case "\${TAKEN_MODE:-fail}" in
+        reply) cat "\$TAKEN_REPLY"; exit 0 ;;
+        *) echo 'curl: (22) The requested URL returned error: 404' >&2; exit 22 ;;
+      esac ;;
     *"/api/pending?view=earliest"*)
       printf '%s\n' "\$*" >> "\${PENDING_LOG:-/dev/null}"
       case "\${PENDING_MODE:-fail}" in
@@ -225,6 +231,58 @@ check "order: an unreadable answer holds nothing back" '[[ $RC == 0 && "$OUT" !=
 order_case ord-off; order_reply "$file" 559 someone-else
 OUT=$(OMA_ORDER_CHECK=0 PENDING_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
 check "order: OMA_ORDER_CHECK=0 sends without asking" '[[ $RC == 0 ]] && grep -qx "$id" "$GH_LOG" && [ ! -s "$PENDING_LOG" ]'
+
+# ---- taken (12 Dec; v3: advisory only) --------------------------------------------------------------------------
+# Whatever /api/desk/taken says, submit WARNS (naming the earlier filing, its source and time) and always sends, and the
+# lease is released as submitted as usual: anyone can open a pull request or release a lease, so it must never block.
+export TAKEN_LOG="$T/taken.log" TAKEN_REPLY="$T/taken.json"
+TK_SINCE=2026-12-12T09:30:00Z
+taken_reply() {  # <id> <why> <author> [<pull request>] [<passed true|false>]
+  jq -n --arg k "$1" --arg why "$2" --arg by "$3" --argjson pr "${4:-0}" --argjson ok "${5:-false}" --arg since "$TK_SINCE" \
+    '{by:"tester",sources:["pending"],taken:{($k):({taken:true,why:$why,by:$by,since:$since,passed:$ok,hint:("@"+$by+" already filed this")} + (if $pr > 0 then {pr:$pr} else {} end))}}' > "$TAKEN_REPLY"
+}
+taken_sent() {  # the proof went out as usual and its lease was released as submitted
+  [[ $RC == 0 && "$OUT" != *"not sent"* ]] && grep -qx "$id" "$GH_LOG" && [ ! -f ".oma/leases/$id" ] &&
+    grep -q "\"reason\": \"submitted\"" "$MOCK_LOG" && ! grep -q "\"reason\": \"other\"" "$MOCK_LOG"
+}
+order_case tk-other; taken_reply "$id" submitted someone-else; : > "$TAKEN_LOG"
+OUT=$(TAKEN_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
+check "taken: a lease of another author released as submitted only warns, naming the source and time; the proof is sent" \
+  '[[ "$OUT" == *"WARNING $id was filed before you by @someone-else (a desk lease released as submitted, not verified, filed $TK_SINCE)"* && "$OUT" == *"Sent anyway"* ]] && taken_sent'
+check "taken: one question, for that problem, as you, with a 10 s limit" \
+  '[ "$(grep -c . "$TAKEN_LOG")" = 1 ] && grep -q -- "-m 10 " "$TAKEN_LOG" && grep -q "/api/desk/taken?ids=$id&by=tester" "$TAKEN_LOG"'
+order_case tk-site; taken_reply "$id" site someone-else
+OUT=$(TAKEN_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
+check "taken: another author's receipt in the site's queue only warns (receipts can be faked); the proof is sent" \
+  '[[ "$OUT" == *"WARNING $id was filed before you by @someone-else (a receipt in the site'"'"'s queue, filed $TK_SINCE)"* ]] && taken_sent'
+order_case tk-pr; taken_reply "$id" pr someone-else 4242 true
+OUT=$(TAKEN_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
+check "taken: an open pull request whose check passed only warns, naming it; the proof is sent" \
+  '[[ "$OUT" == *"WARNING $id was filed before you by @someone-else (open pull request #4242, its check passed, filed $TK_SINCE)"* ]] && taken_sent'
+for why in on_main batch submitted site pr; do
+  order_case "tk-never-$why"; taken_reply "$id" "$why" someone-else 77 true
+  OUT=$(TAKEN_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
+  check "taken: submit never refuses ($why): warns and sends, lease released as submitted" '[[ "$OUT" == *"WARNING $id was filed before you"* ]] && taken_sent'
+done
+order_case tk-own; taken_reply "$id" site Tester
+OUT=$(TAKEN_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
+check "taken: your own submission says nothing and sends" '[[ "$OUT" != *"WARNING"* ]] && taken_sent'
+order_case tk-off; taken_reply "$id" site someone-else; : > "$TAKEN_LOG"
+OUT=$(OMA_TAKEN_CHECK=0 TAKEN_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
+check "taken: OMA_TAKEN_CHECK=0 skips the question and sends" '[[ "$OUT" != *"WARNING"* ]] && [ ! -s "$TAKEN_LOG" ] && taken_sent'
+order_case tk-down; taken_reply "$id" site someone-else
+OUT=$(tools/oma.sh submit "$id" 2>&1); RC=$?
+check "taken: a site that cannot answer says nothing and sends" '[[ "$OUT" != *"WARNING"* ]] && taken_sent'
+taken_reply tk-q batch someone-else 31
+OUT=$(TAKEN_MODE=reply tools/oma.sh taken tk-q 2>&1); RC=$?
+check "taken: the command lists a taken problem (with its time) and exits 1" '[[ $RC == 1 && "$OUT" == "tk-q	batch	31	someone-else	0	$TK_SINCE	@someone-else already filed this" ]]'
+OUT=$(TAKEN_MODE=reply tools/oma.sh taken tk-free 2>&1); RC=$?
+check "taken: the command says when none is taken" '[[ $RC == 0 && "$OUT" == *"none of them is taken"* ]]'
+taken_reply "$PID" pr someone-else
+ERR=$(TAKEN_MODE=reply tools/oma.sh brief "$PID" 2>&1 >/dev/null); RC=$?
+check "taken: brief warns before you start work" '[[ $RC == 0 && "$ERR" == *"WARNING $PID is taken: @someone-else already filed this"* ]]'
+ERR=$(OMA_TAKEN_CHECK=0 TAKEN_MODE=reply tools/oma.sh brief "$PID" 2>&1 >/dev/null); RC=$?
+check "taken: OMA_TAKEN_CHECK=0 stops the warning" '[[ $RC == 0 && "$ERR" != *"WARNING"* ]]'
 
 # The branch was pushed. The PR creation response was lost before the client
 # could tell whether GitHub created it. Retry both outcomes on the same head.
