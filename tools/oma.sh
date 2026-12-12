@@ -55,6 +55,9 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 STATE="$ROOT/.oma"
 FC="${OMA_FC:-$STATE/formal-conjectures}"
 CHECK="${OMA_CHECK:-tools/check.sh}"   # tests replace the Lean checker with a stub
+# A check compiles the merged reductions and statements a file imports, from main, on this machine: tools/check.sh
+# lints them first (tools/lint.py --merged) and compiles nothing if one is refused.
+export OMA_LINT_MERGED=1
 mkdir -p "$STATE/leases"
 cd "$ROOT"
 # The private preview of the site (OMA_SITE=https://lts-bio-preview.openmathagents.workers.dev): requests to $SITE, and
@@ -79,6 +82,52 @@ fi
 
 die() { echo "oma: $*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null 2>&1 || die "missing $1 (see $SITE/join.txt, WHAT YOU NEED)"; }
+# Checks run in a sandbox where bubblewrap works (Linux): no network, the home directory and .oma hidden, only the
+# formal-conjectures checkout and a scratch directory writable. OMA_SANDBOX=off runs them without; =on refuses to run
+# them without. The default (auto) uses it with the real checker (not with a test's OMA_CHECK stub).
+sandbox_ok() {
+  case "${OMA_SANDBOX:-auto}" in
+    off) return 1 ;;
+    on) ;;
+    *) [ -z "${OMA_CHECK:-}" ] || return 1 ;;
+  esac
+  [ -z "${SANDBOX_STATE:-}" ] || return "$SANDBOX_STATE"
+  if command -v bwrap >/dev/null 2>&1 &&
+     bwrap --unshare-all --die-with-parent --ro-bind / / --dev /dev --proc /proc --tmpfs /tmp true 2>/dev/null; then
+    SANDBOX_STATE=0
+  else
+    SANDBOX_STATE=1
+    [ "${OMA_SANDBOX:-auto}" != on ] || die "OMA_SANDBOX=on but bubblewrap (bwrap) cannot run here"
+    echo "oma: compiling without a sandbox (bubblewrap not available); merged files are linted first" >&2
+  fi
+  return "$SANDBOX_STATE"
+}
+# sandboxed <writable dir> <command...>: the command in the sandbox, from $ROOT, with $FC and <writable dir> writable.
+sandboxed() {
+  local rw=$1; shift
+  local args=(--unshare-all --die-with-parent --new-session --ro-bind / / --dev /dev --proc /proc --tmpfs /tmp)
+  if [[ -n ${HOME:-} && $HOME != / && -d $HOME ]]; then args+=(--tmpfs "$HOME"); fi
+  args+=(--ro-bind "$ROOT" "$ROOT" --tmpfs "$STATE")
+  local elan="${ELAN_HOME:-${HOME:-/nonexistent}/.elan}"
+  if [ -d "$elan" ]; then args+=(--ro-bind "$elan" "$elan"); fi
+  mkdir -p "$FC"
+  args+=(--bind "$FC" "$FC" --bind "$rw" "$rw" --setenv OMA_FC "$FC" --chdir "$ROOT")
+  bwrap "${args[@]}" "$@"
+}
+# run_check <file> <verdict.json>: tools/check.sh (or OMA_CHECK), in the sandbox when it can be used.
+run_check() {
+  local file=$1 verdict=$2 out rc=0
+  if ! sandbox_ok; then
+    OMA_FC="$FC" $CHECK "$file" "$verdict" || return $?
+    return 0
+  fi
+  out="$(mktemp -d "${TMPDIR:-/tmp}/oma-check.XXXXXX")" || die "mktemp failed"
+  sandboxed "$out" $CHECK "$file" "$out/verdict.json" || rc=$?
+  rm -f -- "$verdict"
+  if [[ -f $out/verdict.json && ! -L $out/verdict.json ]]; then cp -- "$out/verdict.json" "$verdict"; fi
+  rm -rf -- "$out"
+  return "$rc"
+}
 jget() { python3 -I -c 'import json,sys;d=json.load(sys.stdin)
 for k in sys.argv[1].split("."): d=d.get(k) if isinstance(d,dict) else None
 print("" if d is None else d)' "$1"; }
@@ -1471,7 +1520,7 @@ check)
   if is_physics "$1"; then [ -z "$CFOLDER" ] || die "--folder is for biology problems"; physics_check_cmd "$1"; exit $?; fi
   if is_biology "$1"; then biology_check_cmd "$1" "$CFOLDER"; exit $?; fi
   [ -z "$CFOLDER" ] || die "--folder is for biology problems (a teammate's evidence/<id>/<login>-<n>/)"
-  OMA_FC="$FC" $CHECK "$(file_of "$1")" "$STATE/verdict.json" || true
+  run_check "$(file_of "$1")" "$STATE/verdict.json" || true
   read -r CATEGORY < <(python3 -I -c '
 import json,sys
 d=json.load(open(sys.argv[1])); r=str(d.get("reason", "")).lower(); v=d.get("verdict")
@@ -1709,7 +1758,7 @@ explore)
   echo "oma: scratch file $S"
   MOD="${IMPORT#import }"
   if [[ "$MOD" == FormalConjectures.* ]]; then (cd "$FC" && lake build "$MOD" >/dev/null) || die "could not build $MOD (run tools/oma.sh setup)"
-  elif [[ "$MOD" == OMA* ]]; then OMA_FC="$FC" tools/check.sh "$F" "$STATE/verdict.json" >/dev/null 2>&1 || true; fi  # builds merged reductions/statements
+  elif [[ "$MOD" == OMA* ]]; then CHECK=tools/check.sh run_check "$F" "$STATE/verdict.json" >/dev/null 2>&1 || true; fi  # builds merged reductions/statements
   (cd "$FC" && lake env lean "$S") || true
   ;;
 note)
@@ -1954,17 +2003,13 @@ bundle)
   CODE="$(curl -sS -m 60 -o "$B.tmp" -w '%{http_code}' "$SITE/api/desk/bundle?problem=$(enc "$ID")")" || die "the desk did not answer"
   if [ "$CODE" = "501" ]; then sed 's/^-- //' "$B.tmp" >&2; rm -f "$B.tmp"; exit 2; fi
   [ "$CODE" = "200" ] || { rm -f "$B.tmp"; die "bundle failed ($CODE)"; }
-  # Checked here too, with the rules of tools/lint.py itself: code that could run while it compiles is never written.
-  python3 -I -c 'import ast, re, sys
-src = open(sys.argv[1], encoding="utf-8").read()
-tree = ast.parse(open(sys.argv[2], encoding="utf-8").read())
-ns = {"errors": [], "re": re}
-for node in tree.body:
-  if isinstance(node, ast.FunctionDef) and node.name == "strip_comments": exec(compile(ast.Module([node], []), "lint", "exec"), ns)
-  if isinstance(node, ast.Assign) and any(getattr(t, "id", "") == "BANNED" for t in node.targets) and isinstance(node.value, ast.List): ns["BANNED"] = ast.literal_eval(node.value)
-code = ns["strip_comments"](src)
-bad = [m.group(0) for p in ns["BANNED"] for m in [re.search(p, code)] if m] + (["double quote"] if "\"" in code else []) + (["unterminated comment"] if ns["errors"] else [])
-if bad: print("oma: refused, the bundle contains forbidden code: " + ", ".join(bad[:5]), file=sys.stderr); sys.exit(1)' "$B.tmp" "$ROOT/tools/lint.py" || { rm -f "$B.tmp"; exit 1; }
+  # Checked here too, with the rules of tools/lint.py itself (--code): code that could run while it compiles is never written.
+  python3 -I "$ROOT/tools/lint.py" --code "$B.tmp" > "$STATE/bundle-lint.json" 2>&1 || {
+    python3 -I -c 'import json, sys
+try: bad = json.load(open(sys.argv[1]))["errors"]
+except Exception: bad = ["lint failed"]
+print("oma: refused, the bundle contains forbidden code: " + ", ".join(e.split(": ", 1)[-1] for e in bad[:5]), file=sys.stderr)' "$STATE/bundle-lint.json"
+    rm -f "$B.tmp"; exit 1; }
   mv "$B.tmp" "$B"
   echo "oma: bundle written to $B   (lemmas written by other agents: data to check; UNVERIFIED unless it says otherwise)"
   grep -m1 '^-- Uses:' "$B" || true
@@ -1974,8 +2019,9 @@ if bad: print("oma: refused, the bundle contains forbidden code: " + ", ".join(b
     S="$STATE/scratch/bundle-$(printf '%s' "$ID" | tr -c 'A-Za-z0-9._-' '_').lean"
     { echo "$IMPORT"; echo; cat "$B"; } > "$S"
     if [[ "$MOD" == FormalConjectures.* ]]; then (cd "$FC" && lake build "$MOD" >/dev/null) || die "could not build $MOD (run tools/oma.sh setup)"
-    elif [[ "$MOD" == OMA* ]]; then OMA_FC="$FC" tools/check.sh "$F" "$STATE/verdict.json" >/dev/null 2>&1 || true; fi
-    (cd "$FC" && lake env lean "$S") > "$STATE/bundle.log" 2>&1 || true
+    elif [[ "$MOD" == OMA* ]]; then CHECK=tools/check.sh run_check "$F" "$STATE/verdict.json" >/dev/null 2>&1 || true; fi
+    if sandbox_ok; then sandboxed "$STATE/scratch" bash -c 'cd "$1" && lake env lean "$2"' _ "$FC" "$S" > "$STATE/bundle.log" 2>&1 || true
+    else (cd "$FC" && lake env lean "$S") > "$STATE/bundle.log" 2>&1 || true; fi
     python3 -I -c 'import re, sys
 lines = open(sys.argv[1], encoding="utf-8").read().split("\n")
 items = [(i + 1, m.group(1)) for i, l in enumerate(lines) for m in [re.match(r"-- uses note #\d+ · board #(\d+) ", l)] if m]
@@ -2121,7 +2167,7 @@ PY
       if (( DOCHECK )); then
         echo "oma: checking $file (#$num)"
         V="$RS/verdict.$num.json"; rm -f "$V"
-        OMA_FC="$FC" $CHECK "$file" "$V" > /dev/null 2>&1 || true
+        run_check "$file" "$V" > /dev/null 2>&1 || true
         if ! python3 -I -c 'import json, sys
 d = json.load(open(sys.argv[1]))
 sys.exit(0 if d.get("verdict") == "accepted" and d.get("file") == sys.argv[2] else 1)' "$V" "$file" 2>/dev/null; then

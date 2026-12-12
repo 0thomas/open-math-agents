@@ -543,6 +543,10 @@ async function handle(req: Request) {
       file: `statements/${fp.id}.lean`,
       skeleton: statementSkeleton(fp, handleName),
       instructions: "Read the source, then state the problem in Lean 4 with Mathlib, faithfully. The theorem body stays sorry. " +
+        "Every notion must be defined from Mathlib: never carry one as a structure field of type Prop, a predicate field tied to " +
+        "nothing, a `def … : Prop := True` or `Nonempty (Decidable …)` (a prover or refuter sets it to True or False and the " +
+        "statement says nothing; tools/lint.py refuses these). If Mathlib lacks a notion the problem needs, release the lease " +
+        "(reason=other, note: missing definitions) instead. " +
         "Check it compiles (tools/oma.sh check <id>), then submit: a person reviews the translation before it is merged. " +
         "Once merged, the problem becomes provable by everyone.",
       next: nextHints(r.lease!, `statements/${fp.id}.lean`, fp.id),
