@@ -34159,6 +34159,405 @@
     "https://oeis.org/A189457"
    ],
    "note": "Kimberling's identification c = A186222 is stated faithfully, the only conjectural part of the comment. c(n) = n + [2n/t] + [n sqrt2/t] with t = 1 + sqrt 2, and A186222(n) = n + #{i >= 1 : i(i+1)/2 < n^2}, the adjusted joint rank of squares among squares and triangular numbers (my check agrees for n < 3000). Easy: 2/t = 2 sqrt2 - 2 and sqrt2/t = 2 - sqrt2 reduce c(n) to n + floor(n sqrt2 - 1/2), which is the triangular count. No earlier proof found (not in the isitsolved index, trureturing or Blanco Gomez's Zenodo collection)."
+  },
+  "oeis-a006351": {
+   "date": "2026-12-12",
+   "pr": 43569,
+   "evidence": [
+    "https://oeis.org/A006351",
+    "https://oeis.org/A379459",
+    "https://oeis.org/A379460",
+    "https://github.com/the-omega-institute/trureturing/issues/27785"
+   ],
+   "note": "Statement: for n>1, A379459(n-2,0) = a(n) and A379460(n-1,0) = a(n), with a = A006351 defined by Gutkovskiy's recurrence a(n)=a(n-1)+Sum_{k=1..n-1} C(n-1,k)a(k)a(n-k) (equivalent to the e.g.f. ODE A'=(1+A)/(1-A) given in the entry), A379459 and A379460 defined by exactly the recurrences in their %N lines (A379459 in Q so the j! division is exact). This is Kurkov's conjecture as written (Jan 16 2025) and the conjectures in A379459/A379460. The OEIS entries still say 'Conjecture'. Proof is about 10 KB, no axioms/native_decide. Novelty: trureturing issue 27785 (7 Nov 2026) only has a prose proof outline, explicitly not a proof; no published proof found. It is a generating-function identity, hence routine. No earlier proof found as of this review; corrections welcome.",
+   "routine": true,
+   "confidence": "moderate"
+  },
+  "oeis-a047837": {
+   "date": "2026-12-12",
+   "pr": 74764,
+   "evidence": [
+    "https://oeis.org/A047837",
+    "https://oeis.org/A047873"
+   ],
+   "note": "Statement: for all n>=1, the least common row sum of a triangle with rows of length 1..n of pairwise distinct positive integers with equal row sums equals A047873(n) = max_{r=1..n-1} ceil(t(t(n)-t(r-1))/(n-r+1)) (and 1 at n=1, as in the data). This is the A047837 comment 'conjectured to always agree' (only checked for n<365 in the entry). Positivity matches the examples and a(1)=1. The proof (about 159 KB) is a general construction plus the lower bound, no axioms. Searched OEIS entries and web for Honaker's triangle problem: no earlier proof found as of this review; corrections welcome.",
+   "routine": false,
+   "confidence": "moderate"
+  },
+  "oeis-a060941": {
+   "date": "2026-12-12",
+   "pr": 51515,
+   "evidence": [
+    "https://oeis.org/A060941",
+    "https://github.com/quietofwinter/solved-conjectures"
+   ],
+   "note": "Statement: duchon(n) counts East/North words of length 5n with 3n East steps staying weakly below y=2x/3 (Duchon's numbers, a(0)=1), A = their o.g.f., b(n)=[x^n]A^n, and b(p) == b(1) (mod p^3) for all primes p>=7. This is Bala's first conjecture in the entry exactly; the later, more general supercongruences (u(n p^k), the iterated family) are not claimed. The entry still lists it as conjectural (checked to p=101). Proof about 108 KB, no axioms. Searched web/arXiv for Duchon-number supercongruences and the quietofwinter solved-conjectures collection (it covers A364175/A364178, not A060941): no earlier proof found as of this review; corrections welcome.",
+   "routine": false,
+   "confidence": "moderate"
+  },
+  "mo-497105": {
+   "date": "2026-12-12",
+   "pr": 82229,
+   "evidence": [
+    "https://mathoverflow.net/questions/497105",
+    "https://api.stackexchange.com/2.3/questions/497105/comments?site=mathoverflow&filter=withbody"
+   ],
+   "note": "MO 497105 asks 'Is gcd(2^n-5, 3^n-7)=1 for all n?'; Lean states the affirmative for all n>=1 over Z (n=0 rightly excluded since gcd(-4,-6)=2). The disproof exhibits n=591403862 and the prime p=1040942311; I checked pow(2,n,p)=5, pow(3,n,p)=7 and primality by trial division. The question has 0 answers; comments (to Sep 2025) only verified gcd=1 for n<=10^7 and gave heuristics; web search for the prime found nothing. A finite certificate found by search, hence routine. No earlier counterexample found as of this review; corrections welcome.",
+   "routine": true,
+   "confidence": "high"
+  },
+  "arxiv-2610.13931": {
+   "date": "2026-12-12",
+   "pr": 50443,
+   "evidence": [
+    "https://arxiv.org/abs/2610.13931"
+   ],
+   "note": "Beshkov's Conjecture (Section 2.4): the explicit (d,d+1,d+1) ReLU network maps onto a space homeomorphic to S^d, and no (d,d,d+1) architecture can express S^d. Lean (d>=1, ReLU on both layers as in the paper's Section 2): part 1 for the explicit net on R^d and on some compact contractible X; part 2 for every (d,d,d+1) net and every contractible X (stronger than the paper's R^d / compact contractible X, which is fine for a proof; with compact X a linear output layer is a translate of a ReLU one, so the linear-output reading is also covered). The index typo in h_{d+1} is corrected sensibly. Paper is v1 only (9 Oct 2026) and still calls it a conjecture; the author says he cannot prove it for general d. Proof about 118 KB, no axioms. No earlier proof found as of this review; corrections welcome.",
+   "routine": false,
+   "confidence": "moderate"
+  },
+  "arxiv-2610.20088": {
+   "date": "2026-12-12",
+   "pr": 60451,
+   "evidence": [
+    "https://arxiv.org/pdf/2610.20088v2"
+   ],
+   "note": "Karam's Conjecture D (v2): for a connected metric graph with b>=2 and length <= lambda*(3b-3), some vertex of the universal cover has ball length >= V_lambda(R) for all R>=0. Lean: coverBallLength sums over reduced dart paths (= lifted edges of the universal cover), trivalentBallLength = Sum 3*2^j*min(c, max(0,R-jc)) = V_c(R), b=e+1-v, hypothesis total length <= c(3b-3). Faithful. Disproof: 4 vertices, 6 edges (loop 43 at 0, 0-1 35, two parallel 1-2 edges of 40, 2-3 45, loop 37 at 3), total 240 = 40*6, all vertices trivalent. My own Python check confirms every vertex fails at some radius (vertex 0 at R=43, 1 at 85, 2 at 41, 3 at 85). The paper still states the conjecture (v2, Oct 2026). Finite check, routine. No earlier counterexample found as of this review; corrections welcome.",
+   "routine": true,
+   "confidence": "high"
+  },
+  "arxiv-2504.06617": {
+   "date": "2026-12-12",
+   "pr": 55755,
+   "evidence": [
+    "https://arxiv.org/abs/2504.06617"
+   ],
+   "note": "Dong-Zhang Problem 1: for every alpha in P\\{1} (spectral radii of non-trivial trees) and every integer r with alpha^2/4+1 < r <= alpha^2, is there a tree with Delta=r and rho=alpha? Lean states the affirmative with Perron-eigenvector characterisation of the spectral radius; faithful. Disproof: alpha = 2cos(pi/7) (path P6), r=3 is in range (1.81 < 3 <= 3.247), and by Smith's classification the trees with rho<2 and Delta=3 are D_n, E6, E7, E8 with radii 2cos(pi/(2n-2)), 2cos(pi/12), 2cos(pi/18), 2cos(pi/30), none equal to 2cos(pi/7). The abstract (v6, 9 Oct 2026) still poses the question generally. Short argument from a classical classification, routine. No earlier counterexample found as of this review; corrections welcome.",
+   "routine": true,
+   "confidence": "moderate"
+  },
+  "arxiv-2507.14473": {
+   "date": "2026-12-12",
+   "pr": 53147,
+   "evidence": [
+    "https://arxiv.org/abs/2507.14473",
+    "https://arxiv.org/pdf/2507.14473"
+   ],
+   "note": "Sheffield-Xi Conjecture 1: if an (r,c)-triangle-regular graph exists, an (r,c)-triangle-regular abelian Cayley graph exists. Lean: finite nonempty graphs; finite abelian group, symmetric S without 0 (not required to generate, which only helps the conjecture). Faithful. Disproof (5,5): the icosahedron is (5,5)-triangle-regular, and no abelian Cayley graph is; my own brute force over abelian groups of small order found achievable c in {0,1,2,3,4,6,10} for |S|=5 (never 5), consistent with the Lean proof. The paper (v1) gives no such exception. Short argument, routine. No earlier counterexample found as of this review; corrections welcome.",
+   "routine": true,
+   "confidence": "moderate"
+  },
+  "arxiv-2509.19162": {
+   "date": "2026-12-12",
+   "pr": 70278,
+   "evidence": [
+    "https://arxiv.org/abs/2509.19162",
+    "https://arxiv.org/pdf/2509.19162"
+   ],
+   "note": "Conjecture 7 (CayleyPy Growth): for any inverse-closed generating set of S_n or A_n the Cayley diameter is <= n^2/2 + 4n. Lean: HasDiameterBound for all n for both groups (floor division harmless). Faithful. Disproof at n=61 for S_61: generators x->30-x, x->31-x, (0 30) (involutions, generate S_61), and every word for x->2x has length >= 2176 > 2104. The paper says no examples contradict the bound; web search found no reported counterexample. Proof about 16 KB (a lower-bound invariant, not a bare finite check). No earlier counterexample found as of this review; corrections welcome.",
+   "routine": false,
+   "confidence": "moderate"
+  },
+  "arxiv-2308.00850": {
+   "date": "2026-12-12",
+   "pr": 54708,
+   "evidence": [
+    "https://arxiv.org/abs/2308.00850",
+    "https://arxiv.org/pdf/2308.00850v5"
+   ],
+   "note": "Conjecture (abstract and Section 7 of v5): pseudopalindromic prefixes of any binary generalized pseudostandard sequence have a minimal string attractor of size at most four. Lean: w_0 = empty, w_{n+1} = (w_n delta_{n+1})^{theta_{n+1}} with shortest palindromic/antipalindromic closure (Definition 3 of the paper), standard string attractor definition; faithful. Disproof: Delta starts 0,0,1,1,1,0, Theta starts R,R,R,E,E,R; w_6 = 001001101110001001101100100011101100100 (length 39). My own brute force confirms no attractor of size <= 4 exists (minimum 5, e.g. {8,13,18,23,28}). Any finite directive prefix extends to an infinite bi-sequence, so this is a genuine counterexample. Paper (DMTCS 2024, v5) still states the conjecture; no counterexample found in a web search. Finite check, routine. No earlier counterexample found as of this review; corrections welcome.",
+   "routine": true,
+   "confidence": "high"
+  },
+  "arxiv-2308.13882": {
+   "date": "2026-12-12",
+   "pr": 41202,
+   "evidence": [
+    "https://arxiv.org/abs/2308.13882",
+    "https://arxiv.org/pdf/2308.13882v2"
+   ],
+   "note": "Conjecture 2 (Grytczuk-Pawlik-Pleszczynski): every even ternary word is a shuffle gamma-square for a dihedral gamma. Lean uses the paper's gamma(W) = w_{gamma_1}...w_{gamma_n}, gamma-similarity U = gamma(V) or V = gamma(U), a split into two complementary increasing subwords, and D_n = rotations i->c+i and reflections i->c-i of Fin n (the standard labelling); faithful. Counterexample W = aaabbacc (n=4). My own brute force confirms it and finds 48 even ternary words of length 8 that are not dihedral shuffle squares (none of length <= 6). Odd that the authors' experiments missed length 8, but I find no alternative reading of their written definitions that rescues it. Finite check, routine. No earlier counterexample found as of this review; corrections welcome.",
+   "routine": true,
+   "confidence": "moderate"
+  },
+  "arxiv-2201.08908": {
+   "date": "2026-12-12",
+   "pr": 61339,
+   "evidence": [
+    "https://arxiv.org/abs/2201.08908"
+   ],
+   "note": "Egge-Polley Conjecture 3.4: chi(Delta334(SL3(Z))) = 4. Lean: vertices are integer 3x3 matrices with det 1, A^3=1, A != 1; A~B iff A != B and (AB)^4 = 1 (or (BA)^4 = 1, equivalent by conjugacy). Dropping the identity is forced (it is only adjacent to itself) and the edge rule is the paper's. Faithful. Disproof: an explicit finite subgraph that is not 4-colourable (decision tree in the proof). My own check: parsing 45 of its 46 listed matrices (all satisfy A^3=I), the induced subgraph with 171 edges is already not 4-colourable by exhaustive backtracking, so chi >= 5. The published paper (Involve 2022) gives 4 <= chi <= 8 and conjectures 4; no later result found. Finite check, routine. No earlier disproof found as of this review; corrections welcome.",
+   "routine": true,
+   "confidence": "high"
+  },
+  "arxiv-2108.05873": {
+   "date": "2026-12-12",
+   "pr": 63739,
+   "evidence": [
+    "https://arxiv.org/abs/2108.05873",
+    "https://arxiv.org/pdf/2108.05873v1"
+   ],
+   "note": "Section 4 open problem: prove Theorem 3.16 ((AB)^[dagger] = B^[dagger] A^[dagger] iff any condition of Theorem 3.5) without the rank equality, or find a counterexample. Lean: invertible Hermitian (possibly indefinite) weights, adjoint N^-1 A* M, the four weighted Penrose equations, and condition (iv) of Theorem 3.5 (BB^[dagger]A^[*]AB = A^[*]AB and A^[dagger]ABB^[*]A^[*] = BB^[*]A^[*]) exactly as printed; since the conditions of 3.5 are equivalent (proved in the paper), (iv) suffices. Faithful. Counterexample: middle weight J=diag(1,1,-1), A=[1,0,0], B=(1,1,1)^T, X=e1, Y=[1,1,-1]. I checked by hand: X=A^[dagger], Y=B^[dagger] (B^[*]B = 1), AB=1=YX so the reverse order law holds, but BB^[dagger]A^[*]AB = (1,1,1)^T != e1 = A^[*]AB. So the rank hypothesis cannot be dropped (the 'counter example' branch of the question). Short explicit example, routine. Searched for follow-ups (the paper appeared in Filomat 2023); no earlier counterexample found as of this review; corrections welcome.",
+   "routine": true,
+   "confidence": "moderate"
+  },
+  "arxiv-2001.05138": {
+   "date": "2026-12-12",
+   "pr": 57675,
+   "evidence": [
+    "https://arxiv.org/abs/2001.05138",
+    "https://arxiv.org/pdf/2001.05138v1",
+    "https://arxiv.org/abs/2610.22783"
+   ],
+   "note": "Lau-Shiu-Ng Conjecture 3.1: every tree with k>=2 pendant vertices, other than certain caterpillars, spiders and lobsters, has chi_la = k+1. The exceptions are unspecified; Lean takes the most favourable reading (all caterpillars, spiders and lobsters are exempt; trees via parent arrays, labels a permutation of 1..|E|), so a counterexample refutes every reading. Counterexample: a 14-edge tree with 8 leaves and two adjacent degree-5 vertices, not a caterpillar, lobster or spider (checked by decide). Argument: the 8 leaf colours are distinct labels <= 14, the two adjacent hubs have sums >= 15 and differ, so >= 10 = k+2 colours. Correct and short. The 2026 paper arXiv:2610.22783 refutes a different (leaf <= l+2) conjecture with caterpillars only, which does not touch this one. Routine. No earlier counterexample found as of this review; corrections welcome.",
+   "routine": true,
+   "confidence": "moderate"
+  },
+  "arxiv-2006.01502": {
+   "date": "2026-12-12",
+   "pr": 63969,
+   "evidence": [
+    "https://arxiv.org/abs/2006.01502",
+    "https://arxiv.org/pdf/2006.01502v1"
+   ],
+   "note": "Eliahou-Revuelta Conjecture 5.6: L(n) = S(n-1)+1, i.e. every sequence in N+ of length S(n-1)+1 and average <= n has sdeg(A-hat) >= n. Lean states the 'that is' form with sumfree allowing x=y, A-hat = block sums, S(m) as the largest N with [1,N] coverable by m sumfree sets; faithful (and with Prop. 5.3's lower bound equivalent to L(n)=S(n-1)+1). Counterexample n=4 (S(3)=13): A = (1,1,6,1,1,1,6,1,1,1,7,1,1,1), length 14, sum 30 <= 56; my own check confirms its block sums are covered by three sumfree sets {2,6,7,10,11,25,26,29,30}, {1,3,8,12,18,22,28}, {9,13,15,...,27}, so sdeg <= 3, and the proof also certifies S(3)=13. Finite check, routine. No earlier counterexample found as of this review; corrections welcome.",
+   "routine": true,
+   "confidence": "high"
+  },
+  "oeis-a101044": {
+   "date": "2026-12-12",
+   "pr": 86751,
+   "evidence": [
+    "https://oeis.org/A101044",
+    "https://oeis.org/A020483"
+   ],
+   "note": "A101044 lists the order in which odd primes first appear in A020483 (least prime q with q+2n prime); conjecture: all primes appear. Lean: every prime p equals IsLeast {q prime | q+2n prime} for some n (n=0 gives 2). Faithful, and it does not need the open existence claim of A020483 for every n. Proof is the expected CRT + Dirichlet argument (make q+2n composite for each prime q<p, keep p+2n prime). OEIS still says conjectured; no earlier written proof found as of this review; corrections welcome. Short argument, routine.",
+   "routine": true,
+   "confidence": "moderate"
+  },
+  "oeis-a248897": {
+   "date": "2026-12-12",
+   "pr": 69774,
+   "evidence": [
+    "https://oeis.org/A248897"
+   ],
+   "note": "Bala (Dec 13 2021): for k>=0, 2*sqrt(3)*Pi/9 = (3/2)^k k! Sum_{n in Z} (-1)^n / Prod_{j=0..k}(3n+3j+1). Lean states it for k>=1 with a tsum over Z (absolutely summable for k>=1). The k=0 case is only conditionally convergent (a tsum would give a junk value) and is Euler's classical pi/sin identity at a=1/3, so omitting it loses nothing open. The identity follows from the partial-fraction expansion of 1/Prod(x+3j) and index shifts, so it is routine. Entry still says Conjecture; no earlier proof found as of this review; corrections welcome.",
+   "routine": true,
+   "confidence": "moderate"
+  },
+  "oeis-a251419": {
+   "date": "2026-12-12",
+   "pr": 81417,
+   "evidence": [
+    "https://oeis.org/A251419",
+    "https://arxiv.org/abs/2605.30655"
+   ],
+   "note": "Lean defines TG_n as {(i,j): 0<=j<=i<=n-1} with the six triangular-lattice neighbours, a(n) = minimum dominating set size, and states both Wagon's formula a(n) = floor((n^2+7n-23)/14) for n>=14 and Huchala's equivalent rational g.f. (with a(0)=0 for the offset). Faithful to the entry. The proof is a large computer-assisted certificate (about 520 KB: periodic upper-bound patterns plus lower-bound certificates), no axioms or native_decide. This would determine the domination number of triangular grids for all n (an analogue of Goncalves et al. for square grids). Literature: a 2026 preprint (arXiv:2605.30655) gives only upper bounds for this graph and says earlier published bounds were wrong; no exact determination found. No earlier proof found as of this review; corrections welcome.",
+   "routine": false,
+   "confidence": "moderate"
+  },
+  "oeis-a180710": {
+   "date": "2026-12-12",
+   "pr": 44107,
+   "evidence": [
+    "https://oeis.org/A180710"
+   ],
+   "note": "A180710: a(1)=1, a(n)=sigma(2^(n-1) a(n-1)); comment: Conjecture sigma(n) | a(n) for n>=1. Lean states exactly this (a(0)=0 unused). Disproof at n=64: sigma(64)=127 does not divide a(64), certified in Lean from a table of kernel-checked factorizations of the iterates (no native_decide). I could not independently refactor the iterates (they are very large), but the statement is faithful and the certificate is kernel-checked. Entry still lists the conjecture with 14 terms only. Finite check, routine. No earlier counterexample found as of this review; corrections welcome.",
+   "routine": true,
+   "confidence": "moderate"
+  },
+  "oeis-a316679": {
+   "date": "2026-12-12",
+   "pr": 58079,
+   "evidence": [
+    "https://oeis.org/A316679",
+    "https://oeis.org/A316650",
+    "https://oeis.org/A316650/b316650.txt"
+   ],
+   "note": "Conjecture (A316679, also in A316678/A316680): iterating the A316650 map (n -> quotient of n by its digit sum, concatenated with the remainder), every integer reaches a fixed point or grows forever. Lean: step as in the entry's Mathematica code, 'grow forever' read as tending to infinity; faithful. My check: the step agrees with all 2000 terms of the A316650 b-file, and 1376 -> 8016 -> 5346 -> 2970 -> 1650 -> 1376 is a 5-cycle (seeds 1376, 1650, 2883, 2970 below 3000 end in it), which is neither. No mention of cycles in A316650/78/79/80. Finite check, routine. Note: the community review says the disproof was PR #58340 and #58079 was the statement PR. No earlier counterexample found as of this review; corrections welcome.",
+   "routine": true,
+   "confidence": "high"
+  },
+  "oeis-a324863": {
+   "date": "2026-12-12",
+   "pr": 120953,
+   "evidence": [
+    "https://oeis.org/A324863",
+    "https://oeis.org/A324861",
+    "https://oeis.org/A324876",
+    "https://oeis.org/A324866"
+   ],
+   "note": "Karttunen's conjecture in A324863: a(n) = Max_{d|n} A324861(d) (and the max is always attained an odd number of times). Lean: A156552 via ascending prime factors (I checked small values), A324866 = k OR (sigma(k)-k), A324876 = XOR over d with n/d squarefree, A324861/A324863 = bit lengths, main = the formula. Faithful to the PARI definitions. My own Python (PARI definitions, sympy) at n = 57122 = 2*13^4: a(n) = 10 but the max over divisors is 11, attained twice; it also reproduces the entry's 3675 and 7623 (max attained 3 times). Both readings fail. Finite check, routine. No earlier counterexample found as of this review; corrections welcome.",
+   "routine": true,
+   "confidence": "high"
+  },
+  "oeis-a329168": {
+   "date": "2026-12-12",
+   "pr": 128131,
+   "evidence": [
+    "https://oeis.org/A329168"
+   ],
+   "note": "Jinyuan Wang's chain conjecture (A329168): for k>1, with p(1) a prime factor of k^2+1, p(i+1) a prime factor of k^(f(i)+1)+1 greater than p(i), f(i+1)=f(i)p(i+1), always k^(f(i)+1) == -1 mod f(i). Lean states it for every chain prefix; faithful (any finite chain extends). Counterexample k=8, p = 13, 29, 37: f(3)=13949 and 8^13950 mod 13949 = 11062 != 13948. I verified this and also the k=4 chain 17, 433, 26177 given in the statement docstring (4^(f+1) mod 192688897 = 76541547), so it fails in the entry's own case k=4. Entry still lists the conjecture. Finite check, routine. No earlier counterexample found as of this review; corrections welcome.",
+   "routine": true,
+   "confidence": "high"
+  },
+  "oeis-a350905": {
+   "date": "2026-12-12",
+   "pr": 117967,
+   "evidence": [
+    "https://oeis.org/A350905",
+    "https://oeis.org/A350176"
+   ],
+   "note": "Conjecture (A350905): all terms of the intersection with A350176 are prime. Lean: k>=3, C(k,3) | C(3^k-3,2) and C(k,3) | C(3^k-2,3) imply k prime; faithful to both %N lines and the offset. Disproof: k = (3^m+1)/2 with m = 1064655718296975200 = 5t, so k is composite (3^(m/5)+1 divides 3^m+1); the only numeric input is 3^m == 1 mod 4m(m-1), which I checked in Python, and a short divisibility argument gives 6*C(k,3) | 3^k-3. This also answers the entries' 'Are all terms prime?' questions negatively. Short argument plus one modular certificate, routine. No earlier counterexample found as of this review; corrections welcome.",
+   "routine": true,
+   "confidence": "high"
+  },
+  "oeis-a365688": {
+   "date": "2026-12-12",
+   "pr": 246162,
+   "evidence": [
+    "https://oeis.org/A365688"
+   ],
+   "note": "Schoenfield's conjectures (A365688): for primitive k^2 = u^4+v^4+w^4 (u,v,w>0, gcd 1): (1) k mod 8 = 1 (hence k mod 40 in {1,9}), (2) the two even numbers among u,v,w are divisible by 4. Lean states both for every primitive solution; faithful (exactly two even was already proved in the comment). The proof (about 7 KB) uses that odd prime factors of u^4+y^4 coprime to u are 1 mod 8, applied to (k-u^2)(k+u^2) = v^4+w^4. Entry still lists both as conjectures; no earlier proof found as of this review; corrections welcome. Short elementary argument, routine.",
+   "routine": true,
+   "confidence": "moderate"
+  },
+  "oeis-a380671": {
+   "date": "2026-12-12",
+   "pr": 53247,
+   "evidence": [
+    "https://oeis.org/A380671"
+   ],
+   "note": "A380671 comment: the sequence (smallest unused m coprime to n sharing a decimal digit with n) is conjectured to be a permutation with |n - a(n)| < 100. Lean: the greedy definition with a(0)=0, Statement = bijective and displacement < 100 for all n>0; faithful (one conjunctive claim). The disproof proves the permutation half and shows the displacement bound fails at some n below an explicit cutoff 102!*(10^200+1) (Jacobsthal-type argument: near a multiple of all primes <= 101 almost nothing is coprime). Genuine refutation of the conjecture as written, by a short argument, routine. No earlier refutation found as of this review; corrections welcome.",
+   "routine": true,
+   "confidence": "moderate"
+  },
+  "oeis-a308629": {
+   "date": "2026-12-12",
+   "pr": 80883,
+   "evidence": [
+    "https://oeis.org/A308629"
+   ],
+   "note": "Barsotti's conjecture (A308629): lim a(n)/n = 8/9 for the node gaps on the counterclockwise square spiral from (0,0),(1,0). Lean: spiralCell (I checked the first cells (1,0),(1,1),(0,1) and a(2)=2), greedy node rule, main = existence of the node sequence with gap/(n+1) -> 8/9; faithful (index shift does not change the limit). The disproof is a genuine asymptotic argument: an 8/9 limit forces three successive limit points forming an equilateral configuration with equal perimeter arcs, impossible on a square. Not a finite check. Note: the community review says the disproof was PR #110635 and #80883 is the statement PR. No earlier refutation found as of this review; corrections welcome.",
+   "routine": false,
+   "confidence": "moderate"
+  },
+  "mo-312158": {
+   "date": "2026-12-12",
+   "pr": 192093,
+   "evidence": [
+    "https://api.stackexchange.com/2.3/questions/312158?site=mathoverflow&filter=withbody",
+    "https://api.stackexchange.com/2.3/questions/312158/answers?site=mathoverflow&filter=withbody&sort=votes",
+    "https://api.stackexchange.com/2.3/questions/312158/comments?site=mathoverflow&filter=withbody",
+    "https://stacks.math.columbia.edu/tag/0DVG"
+   ],
+   "note": "Faithful: the Lean statement implements continuous inhomogeneous cochains, the asker's exact definition of a short exact sequence of topological G-modules (algebraically exact, induced topology on M', quotient map M->M''), and 'no long exact sequence' in the strongest sense (no homomorphisms delta at all making the sequence exact). It adds the extra requirement that all three modules are Hausdorff. Question 2 (M' quasi-compact) is explicitly excluded. The proof's example: G=V=(Z/2)^N, M'=finitely supported sequences, and a middle module built from a character vanishing on them. A Baire-category argument shows H^1 is not surjective while H^2 is injective. New: MO has 0 answers, comments only cite Segal's theory, and Stacks 0DVG says it is unclear whether long exact sequences exist and gives no example. I found no published explicit profinite counterexample.",
+   "routine": false,
+   "confidence": "moderate"
+  },
+  "oeis-a193658": {
+   "date": "2026-12-12",
+   "pr": 47823,
+   "evidence": [
+    "https://oeis.org/search?q=id:A193658&fmt=text",
+    "https://oeis.org/search?q=id:A001340&fmt=text"
+   ],
+   "note": "Faithful: the sequence is defined by the entry's own Mathematica program (r(k+1)=sum (k+i) r(k-i), a=binomial transform), which reproduces the DATA. The Lean statement gives the exact Mathar recurrence for n>=4 over Z, and I re-checked it numerically for n<30. New: OEIS (last edited 2015) still marks it 'Conjecture', and I found no proof. Routine: it is a holonomic recurrence for an explicitly defined sequence.",
+   "routine": true,
+   "confidence": "moderate"
+  },
+  "oeis-a230267": {
+   "date": "2026-12-12",
+   "pr": 73626,
+   "evidence": [
+    "https://oeis.org/search?q=id:A230267&fmt=text"
+   ],
+   "note": "Faithful: the sequence is defined literally by the entry's Small Basic program, the only computational definition, which generates the DATA. The geometric packing description is not formalized but is not computationally specified either. The Lean statement gives Stephan's conjectured g.f. as an exact power-series identity, and I checked the first 29 terms against the g.f. New: OEIS still says '(conjectured)'. Routine: the program has eventually periodic second differences, so the rational g.f. is a short computation.",
+   "routine": true,
+   "confidence": "moderate"
+  },
+  "oeis-a368246": {
+   "pr": 70927,
+   "evidence": [
+    "https://oeis.org/A368246",
+    "https://arxiv.org/abs/2509.26129v1"
+   ],
+   "note": "Kotesovec's conjecture in A368246: a(n) ~ c (n-1)! with c = exp(-gamma). The statement defines a cycle minimum of sigma on Fin n correctly (i <= sigma^k(i) for all k, number i+1), a(n) as the number of permutations of Fin n with cycle-minima sum n (a(0)=1 for the empty permutation, offset 0), and states IsEquivalent atTop between a(n) and exp(-gamma)*(n-1)!, exactly the conjecture. The proof (1,375 lines, no sorry/axiom/native_decide) goes through the generating polynomial prod (x^k + k - 1) and the limit of the coefficients of prod_{k>=2}(1 + x^k/(k-1)). The OEIS entry (last edited Jan 2024) still says 'conjecture'; web searches for the asymptotics of cycle-minima sums found nothing earlier (the arXiv 2509.26129 note on cycle statistics is about a different sum). No earlier proof found as of this review; corrections welcome.",
+   "routine": false,
+   "confidence": "moderate",
+   "date": "2026-12-12"
+  },
+  "oeis-a206818": {
+   "pr": 179873,
+   "evidence": [
+    "https://oeis.org/A206818"
+   ],
+   "note": "Kimberling's comment (A206815/A206818) conjectures that the first differences of the positions of {j+pi(j)} and of {k+(k+1)/log(k+1)} in their joint ranking lie in {1,2,3}. The numbers A206827/A206828 named in the comment now belong to unrelated sequences, and the entry's Mathematica program uses those labels for exactly these difference sequences d1, d2; the statement takes that reading, which is the only one consistent with the comment. Definitions match the program (offset 1, pi = primeCounting, natural log, rank = number of elements of the union <= v, union removes duplicates), and the claim is stated for all n >= 1, not just the program's cutoff. The proof (243 lines) is a spacing argument: consecutive values of each set are at most 2 apart and the other set's values are spaced by about 1, so at most two of them fit between. No proof in the entry or its links; no earlier proof found as of this review; corrections welcome.",
+   "routine": true,
+   "confidence": "moderate",
+   "date": "2026-12-12"
+  },
+  "oeis-a228884": {
+   "pr": 55815,
+   "evidence": [
+    "https://oeis.org/A228884"
+   ],
+   "note": "Zhi-Wei Sun's two conjectures on a(n) = det[gcd(i-j,n)]_{i,j=1..n} are stated faithfully: (i) for n >= 1, a(n) > 0 and phi(n)^phi(n) * Sum_{d|n} phi(d) n/d divides a(n); (ii) for composite n every prime divisor of a(n) is < n. The matrix definition (shifted indices do not change i-j, Int.gcd with n), the divisor b(n) and 'composite' (1 < n, not prime) match the entry. The proof (721 lines, no sorry/axiom/native_decide) uses the circulant structure (eigenvalues are Ramanujan-sum combinations grouped by gcd(k,n)). The entry still lists both parts as conjectures and only notes the easy divisibility by the Pillai sum; a web search for proofs of this Sun conjecture found nothing. No earlier proof found as of this review; corrections welcome.",
+   "routine": false,
+   "confidence": "moderate",
+   "date": "2026-12-12"
+  },
+  "oeis-a225516": {
+   "pr": 61598,
+   "evidence": [
+    "https://oeis.org/A225516",
+    "https://oeis.org/A225430"
+   ],
+   "note": "States the OEIS conjecture that A225516 is a permutation: the map n -> (odd part of the digit sum of A225430(n)^2 ... ) is formalized as a bijection (Set.BijOn) from the positive indices onto the primes >= 5, with A225430 defined as in the entry (smallest m at which a new prime equal to the odd part of the digit sum of m^2 first appears; checked against oeis.org/A225430). This matches the comment 'Conjecture: the sequence is a permutation of the primes > 3'. The proof (about 100 lines) shows every prime p >= 5 occurs as the odd part of some digit sum of a square, by explicit squares of numbers of the form 10^(k+1)-2 and similar, plus the ordering argument giving the bijection. The OEIS entry still lists it as a conjecture; no proof found in the entry, linked sequences, or a web search. No earlier proof found as of this review; corrections welcome.",
+   "routine": true,
+   "confidence": "moderate",
+   "date": "2026-12-12"
+  },
+  "arxiv-2510.00756": {
+   "pr": 177964,
+   "evidence": [
+    "https://arxiv.org/abs/2510.00756"
+   ],
+   "note": "States the conjecture of Pham and Timmins (arXiv:2510.00756, v1 1 Oct 2025) that the degree-zero part of the universal enveloping algebra of the Witt algebra W_{>=-1} = Der(C[X]) is left and right Noetherian, and disproves it. The Lean setup takes Witt = Derivation C C[X] C[X], forms its universal enveloping algebra, and takes the degree-zero part as the centralizer of the image of e_0 = X d/dX; I checked [e_0, e_n] = n e_n so this is the zero-weight subalgebra. The disproof (about 288 lines) builds a representation on A x (A tensor A) with explicit weight-vector witnesses and derives an infinite strictly ascending chain of right ideals, so the algebra is not right Noetherian (stated as the opposite ring not being Noetherian), which refutes 'left and right Noetherian'. arXiv shows only v1 with the conjecture still open; Sierra-Walton (arXiv:1304.0114) concerns the whole enveloping algebra, not its degree-zero part; a web search found no refutation. No earlier proof found as of this review; corrections welcome.",
+   "routine": false,
+   "confidence": "moderate",
+   "date": "2026-12-12"
+  },
+  "mo-256099": {
+   "pr": 213726,
+   "evidence": [
+    "https://mathoverflow.net/questions/256099"
+   ],
+   "note": "States, for n = k+1 >= 3, that no bilinear associative unital product on C^n makes the determinant (an n-linear form) a Hochschild coboundary with coefficients in the dual bimodule A* (as the asker specified in a comment); also that a bilinear non-associative product does so in every dimension >= 2 (answering the last part), and that dimension 1 fails. I checked the encoded differential against the Hochschild differential with A* coefficients: evaluating at a_0 gives sum_{i=0}^{k} (-1)^i g(..., a_i a_{i+1}, ...) + (-1)^{k+1} g(a_{k+1} a_0, a_1, ...), which is what 'bar' plus 'cyclic' compute, with the correct (n-1)-linear primitive. The proof (387 lines) shows the differential squares to zero for associative products, so a coboundary is a cocycle, and then uses the unit to show the determinant is not a cocycle; the non-associative part uses an explicit product and the determinant of the minor deleting the first column. MO has no answers (only clarifying comments). No earlier proof found as of this review; corrections welcome.",
+   "routine": true,
+   "confidence": "moderate",
+   "date": "2026-12-12"
+  },
+  "oeis-a284542": {
+   "pr": 54398,
+   "evidence": [
+    "https://oeis.org/A284542",
+    "https://oeis.org/A284542/b284542.txt"
+   ],
+   "note": "States both of Colin Barker's conjectures in the entry (the rational g.f. with denominator (1-x)(1-2x)(1+2x)(1+4x^2) and the recurrence a(n) = a(n-1) + 16a(n-4) - 16a(n-5) for n > 8) for the Rule 974 von Neumann automaton read along the left half x-axis. I re-simulated the Lean definition (outer-totalistic, bit c+2s of 974, single ON seed) and it matches the b-file for n = 0..39. The proof (359 lines) establishes the eventual periodic structure of the growing pattern along the axis and derives both formulas for all n. The entry still says 'Conjectures from Colin Barker'. No earlier proof found as of this review; corrections welcome.",
+   "routine": true,
+   "confidence": "moderate",
+   "date": "2026-12-12"
+  },
+  "oeis-a088910": {
+   "pr": 177139,
+   "evidence": [
+    "https://oeis.org/A088910"
+   ],
+   "note": "The entry conjectures that every n can be written as a signed sum of squares of at most 5 distinct primes (all terms <= 5). The statement says: for all n, some k with 1 <= k <= 5 admits such a representation, faithful (k >= 1 matches a(0) = 4). The disproof (812 lines, no sorry) shows n = 149416 needs at least 6 terms: primes > 5 have p^2 = 1 or 49 mod 120 and = 1 mod 24, which pins down the possible sign patterns with 2, 3, 5, and the remaining cases are killed by sums-of-two-squares obstructions mod 7 and 19 and by factoring the resulting differences of squares (e.g. the divisors of 37350). This refutes the original claim, not an over-strong variant. The OEIS entry still states the conjecture and gives no counterexample; a web search for 149416 with the sequence found nothing. No earlier proof found as of this review; corrections welcome.",
+   "routine": false,
+   "confidence": "moderate",
+   "date": "2026-12-12"
   }
  },
  "flagged": {
@@ -46482,6 +46881,191 @@
   "oeis-a131396": {
    "date": "2026-12-12",
    "reason": "Vacuity scan 12 Dec 2026: both notions are defined as `Prop := True`; main is True → True, proved by `trivial`. Vacuous."
+  },
+  "mo-391422": {
+   "date": "2026-12-12",
+   "pr": 170822,
+   "evidence": [
+    "https://api.stackexchange.com/2.3/questions/391422?site=mathoverflow&filter=withbody",
+    "https://api.stackexchange.com/2.3/questions/391422/answers?site=mathoverflow&filter=withbody&sort=votes",
+    "https://api.stackexchange.com/2.3/questions/391422/comments?site=mathoverflow&filter=withbody"
+   ],
+   "reason": "The question asks for the fibres of Phi(GSpin_{2n+1}) -> Phi(GL_{2^n}) under the spin representation, i.e. what invariants (like the similitude character for n=2) determine a GSpin lift. The Lean main is a generic group-theory tautology: for any topological group G, any subgroup H and any continuous rho, conjugates of rho landing in H correspond to a transporter set modulo H x centralizer. No GSpin, no spin representation, no Q_l-bar and no n appear. It is vacuous as an answer to the question.",
+   "confidence": "high"
+  },
+  "arxiv-2303.15045": {
+   "date": "2026-12-12",
+   "pr": 187565,
+   "evidence": [
+    "https://arxiv.org/abs/2303.15045"
+   ],
+   "reason": "The upstream open problem is whether AC is independent of ZF+VP. The Lean main is Lemma 2.8 of the paper itself: induction on formulas, where a class containing the atoms and closed under the formation rules contains every formula with a formation sequence. That is a routine syntactic lemma already proved in the source. It says nothing about AC, VP or independence.",
+   "confidence": "high"
+  },
+  "mo-341608": {
+   "date": "2026-12-12",
+   "pr": 208931,
+   "evidence": [
+    "https://api.stackexchange.com/2.3/questions/341608?site=mathoverflow&filter=withbody",
+    "https://api.stackexchange.com/2.3/questions/341608/answers?site=mathoverflow&filter=withbody&sort=votes",
+    "https://api.stackexchange.com/2.3/questions/341608/comments?site=mathoverflow&filter=withbody"
+   ],
+   "reason": "The question asks for a useful criterion for disjoint A-B paths covering all of A, in acyclic digraphs with paths of at most 3 vertices. The Lean 'criterion' fixes in advance an injective sink assignment a -> sink a and finite lists of admissible middle vertices, and then assumes the Hall condition on those lists. With sinks fixed, this is exactly Marshall Hall's theorem for infinite families of finite sets (a system of distinct representatives). It does not address choosing sinks, which is the actual difficulty. The MO answer already points to Aharoni-Berger linkages/hindrances (sufficient) and Aharoni's obstructions (necessary and sufficient, bipartite).",
+   "confidence": "high"
+  },
+  "mo-105910": {
+   "date": "2026-12-12",
+   "pr": 200493,
+   "evidence": [
+    "https://api.stackexchange.com/2.3/questions/105910?site=mathoverflow&filter=withbody",
+    "https://api.stackexchange.com/2.3/questions/105910/answers?site=mathoverflow&filter=withbody&sort=votes",
+    "https://api.stackexchange.com/2.3/questions/105910/comments?site=mathoverflow&filter=withbody"
+   ],
+   "reason": "The question asks for an ALGORITHM to register a rigid triangle to ~200 unlabeled 3D lines, minimizing the summed vertex-to-line distances. The Lean main only rewrites point-to-line distance as |(p-a) x v|/|v| inside an existential (a cost-budget feasibility equivalence). That is a tautological reformulation with no algorithm, complexity bound or optimality content. It does not capture the problem.",
+   "confidence": "high"
+  },
+  "mo-322350": {
+   "date": "2026-12-12",
+   "pr": 192754,
+   "evidence": [
+    "https://api.stackexchange.com/2.3/questions/322350?site=mathoverflow&filter=withbody",
+    "https://api.stackexchange.com/2.3/questions/322350/answers?site=mathoverflow&filter=withbody&sort=votes",
+    "https://api.stackexchange.com/2.3/questions/322350/comments?site=mathoverflow&filter=withbody"
+   ],
+   "reason": "The Lean RHS reads 'K acts transitively on V' literally (for all v,w in V there is k with phi(k)v=w), including v=0. That forces V=0, so the 'equivalence' fails trivially. The disproof takes V=C with trivial K and maps 0 to 1. The intended condition is transitivity on V\\{0} or on P(V), and G is transitive on P(E) iff K is transitive on P(V), which is standard. So the disproof refutes a misformalization, not the question. The genuine Question 2 (P(T*M) for Hermitian symmetric M) was already answered negatively on MO (Sp(V) acting on P(T*P(V))).",
+   "confidence": "high"
+  },
+  "mo-298971": {
+   "pr": null,
+   "evidence": [
+    "https://mathoverflow.net/questions/298971"
+   ],
+   "reason": "The MO question is open-ended: it asks for interesting conditions on operations f_1..f_k (equivalently on f, g) under which the iterated closure c_{f_k}...c_{f_1}(S) is closed under every f_i. The Lean statement proves one sufficient condition, 'Distributes' (the later operation distributes through the earlier one in every argument), plus its induction along a list. That condition is the asker's own third example (mu distributing over sigma) generalized to any arity; it gives no characterization and does not even cover the asker's group example. The proof is a short induction (68 lines). It re-proves a condition stated in the question rather than answering it. PR: the proof file was added by the direct '[site] 41 files (claim c2026120603442976582941)' commit f9476bf330 on main (2026-12-06), not by #173839 (which does not contain proofs/mo-298971.lean) nor #153333 (statement only).",
+   "routine": true,
+   "confidence": "moderate",
+   "date": "2026-12-12"
+  },
+  "mo-349306": {
+   "pr": 185911,
+   "evidence": [
+    "https://mathoverflow.net/questions/349306"
+   ],
+   "reason": "The question asks what the surface area of the superellipsoid (x/a)^m+(y/b)^n+(z/c)^p=1 (distinct exponents) is, by analogy with the Gamma-function formula for the supersphere; the answer on MO notes that only (hyper)elliptic-type integrals are expected. The Lean statement only (i) parametrizes each octant by (u,v) -> (a u^(1/m), b v^(1/n), c (1-u-v)^(1/p)) and (ii) says that the area, defined as the parametric area of those eight patches, equals 8 times the same double integral with the cross product written out. That is the defining integral unfolded (a Jacobian computation), not an evaluation or a closed form, and the 'surface area' is the statement's own parametric definition (even integer exponents only). The open question is not stated.",
+   "routine": true,
+   "confidence": "high",
+   "date": "2026-12-12"
+  },
+  "mo-306911": {
+   "pr": 203369,
+   "evidence": [
+    "https://mathoverflow.net/questions/306911"
+   ],
+   "reason": "The question (vague, edited) asks which conditions on a topological space X let points of the Stone-Cech compactification / ultrafilters be identified with measures on the power set or the Borel sets of X. The Lean statement proves (1) the {0,1} indicator of an ultrafilter determines it, (2) that indicator is finitely additive with total mass 1, both textbook facts that Andreas Blass points out in a comment hold for any set, and (3) Ultrafilter.extend stoneCechUnit is injective iff X is discrete, a reformulation the statement invents (it is a few lines: a non-principal ultrafilter converging to a non-isolated point has the same image). None of this addresses the measure-theoretic identification asked about (Gerald Edgar's comments point to realcompactness and Gillman-Jerison). The 56-line proof is standard filter facts. PR: proofs/mo-306911.lean was added by #203369 (#171863 does not add it).",
+   "routine": true,
+   "confidence": "high",
+   "date": "2026-12-12"
+  },
+  "mo-452511": {
+   "pr": null,
+   "evidence": [
+    "https://mathoverflow.net/questions/452511"
+   ],
+   "reason": "The question asks whether composition arrows on hom(m,n) are unique given only (a) a genuine V-category, (b) tau functorial, (c) the hom-functor compatibility; the asker says uniqueness was only obtained after imposing further conditions on the composition. The Lean statement proves ExistsUnique of operations satisfying Nice D E (composition is defined to evaluate by iterated evaluation: (D.a).hom >> un(c) = L.map(ev) >> ev) plus a further compatibility on all parameterized arrows. 'Nice' fixes the mate of the composition outright, so uniqueness is immediate by injectivity of the adjunction (the proof is 34 lines). It is exactly the extra-condition uniqueness the asker already had, not uniqueness under (a)-(c). PR: proofs/mo-452511.lean entered main through the direct commit 'Merge main into site submissions (shadow fixes)' (c0e7c34426, 2 Dec 2026), not #170822; no PR number found.",
+   "routine": true,
+   "confidence": "high",
+   "date": "2026-12-12"
+  },
+  "mo-130128": {
+   "pr": 244265,
+   "evidence": [
+    "https://mathoverflow.net/questions/130128"
+   ],
+   "reason": "The question asks whether the asker's 2x2 'common plus private noise' factorization of [[I,X],[X^T,I]] has a name and how to generalize it to 3x3 (or more) block matrices, i.e. how to factor such a matrix. The Lean statement fixes one narrow reading (scalar blocks, a single shared factor M of rank <= 1 plus a diagonal) and shows one positive definite matrix (all off-diagonal entries -1/4) has no such form. That is the classical one-factor-model obstruction (the product of the three off-diagonal entries must be a square, hence >= 0), proved in 35 lines. It neither finds a generalization nor shows no reasonable generalization exists (pairwise shared factors are not considered).",
+   "routine": true,
+   "confidence": "moderate",
+   "date": "2026-12-12"
+  },
+  "mo-218808": {
+   "pr": 92412,
+   "evidence": [
+    "https://mathoverflow.net/questions/218808"
+   ],
+   "reason": "The question asks for the Stiefel-Whitney classes of the vector bundle eta = O(n) x_{S_{n+1}} R^{n+1} -> O(n)/S_{n+1}. The Lean statement only proves a set-level bijection: for any group G, subgroup H and H-set V whose action extends to G, the quotient G x_H V is in bijection with G/H x V. There is no topology, vector-bundle structure or characteristic class, and the bijection is a few lines. It is the general principle that the existing MO answer (answer 218948) already uses to show the bundle is trivial, so even the intended conclusion was already on the page.",
+   "routine": true,
+   "confidence": "high",
+   "date": "2026-12-12"
+  },
+  "mo-402357": {
+   "pr": 254954,
+   "evidence": [
+    "https://mathoverflow.net/questions/402357"
+   ],
+   "reason": "The statement's own docstring says the question (can these facts be recovered analytically from the Dirichlet series zeta(s)zeta(s-1) - 2 zeta(s-1)?) is not what is stated. What is stated are the three facts the post itself calls 'very easy to prove' (no perfect number is a prime power, none is 3 mod 4, none is 2 mod 3), proved elementarily by divisor pairing. Background facts, not the open question.",
+   "routine": true,
+   "confidence": "high",
+   "date": "2026-12-12"
+  },
+  "oeis-a263563": {
+   "pr": null,
+   "evidence": [
+    "https://oeis.org/A263563",
+    "https://oeis.org/A263563/a263563.pl.txt",
+    "https://oeis.org/A263563/b263563.txt"
+   ],
+   "reason": "The conjecture is that A263563 is a permutation of the positive integers. The statement's SelfDescribing requires the digit string D to be the plain concatenation of the terms and a(n) to be readable at position n. That is not the sequence's definition: in the OEIS example table and the author's Perl program each term is read at its own position from a single overlapping digit string (the program shifts the string by one digit per term), not from the concatenation. A263563 itself fails the Lean definition: the concatenation 1..9,10,11,110,... has digits 1,1,1 at positions 12-14, so a(12)=110 cannot be read at position 12. The disproof exploits this: it shows the lexicographically least sequence under the Lean definition is 1,...,11,111,1111,... (repunits), which misses 12. That says nothing about A263563 or the actual conjecture.",
+   "routine": false,
+   "confidence": "high",
+   "date": "2026-12-12"
+  },
+  "mo-79322": {
+   "pr": 203029,
+   "evidence": [
+    "https://mathoverflow.net/questions/79322"
+   ],
+   "reason": "The question asks for an algorithm to find the divisors of n lying in a range (or the divisor nearest a target) that is better than iterating over all divisors, i.e. a complexity question. The statement only proves the correctness of the naive method (trial division up to sqrt(n) together with complementary divisors lists exactly the divisors of n). That is precisely the iteration the asker wants to avoid, and no complexity or improvement claim is formalized; MO answers relate the real question to factoring/knapsack-type hardness. Weaker than, and essentially unrelated to, the open question.",
+   "routine": true,
+   "confidence": "high",
+   "date": "2026-12-12"
+  },
+  "mo-431236": {
+   "pr": 98541,
+   "evidence": [
+    "https://mathoverflow.net/questions/431236"
+   ],
+   "reason": "The formalized claim is the asker's struck-out side remark that 5 coset representatives of D_9 suffice for the lattice Lambda; it is refuted trivially (e_5 has odd coordinate sum), and Noam Elkies' comment on the question already pointed out that 16 cosets are needed. The actual question, a fast closest-point (decoding) algorithm for Lambda given one for D_9, is not stated at all.",
+   "routine": true,
+   "confidence": "high",
+   "date": "2026-12-12"
+  },
+  "mo-286423": {
+   "pr": 175051,
+   "evidence": [
+    "https://mathoverflow.net/questions/286423"
+   ],
+   "reason": "The question asks for an explicit arithmetic criterion, depending only on the binary cubic form F, analogous to sum_{n|m} (D/n) >= 1, for m to be an ideal norm. The formal 'criterion' is: some index-m additive subgroup of (Z/m)^3 is stable under the two multiplication maps given by the Delone-Faddeev table of F. Since an ideal of norm m contains m O_K, this is just the definition of 'ideal of index m' transported to O_K/mO_K (the proof is the routine correspondence theorem). It restates the asked quantity rather than answering the question; the multiplication-table hypotheses are consistent (checked against the Delone-Faddeev table), so the issue is triviality, not falsity.",
+   "routine": true,
+   "confidence": "high",
+   "date": "2026-12-12"
+  },
+  "mo-42134": {
+   "pr": 255396,
+   "evidence": [
+    "https://mathoverflow.net/questions/42134"
+   ],
+   "reason": "The question asks (a) whether V_n = {s_1 = ... = s_{n-1} = 1} is a submanifold of dimension n^2-n+1 and (b) whether SO_n and O_n^- are linked in V_n. The statement is a conjunction of checkable identities: the 2x2 conformal/anticonformal singular value formulas, an explicit disk for n = 2, the Gram identity for Q(I-(1-s)vv^T), injectivity of that parametrization for 0<s<1, integer arithmetic n(n+1)/2 vs n^2-n+1, and that e0e0^T+e1e1^T is not rank one. Neither the linking question for n >= 3 nor the manifold/dimension claim is actually formalized (no topology, no dimension notion; 'refuting n^2-n+1' is pure arithmetic). The dimension part was moreover already answered on MO by David Speyer's 2010 answer (dimension at most C(n,2)+n), and the n = 2 linking is the asker's own exercise.",
+   "routine": true,
+   "confidence": "high",
+   "date": "2026-12-12"
+  },
+  "mo-267607": {
+   "pr": 203951,
+   "evidence": [
+    "https://mathoverflow.net/questions/267607"
+   ],
+   "reason": "The question asks when -Delta + V with a quartic homogeneous potential (e.g. V = x^4 + y^4 - lambda x^2 y^2) on R^2 is essentially self-adjoint, especially for lambda > 2. The statement only proves the elementary fact that V >= 0 iff lambda <= 2 and that V is unbounded below for lambda > 2; its own docstring says it 'concerns the potential only, not self-adjointness of the operator'. This formalizes background, not the open question.",
+   "routine": true,
+   "confidence": "high",
+   "date": "2026-12-12"
   }
  },
  "known": {
@@ -84536,7 +85120,116 @@
     "https://www.erdosproblems.com/341"
    ],
    "reason": "The statement is faithful (integer sequences with a_n = -max_{i+j=n}(a_i+a_j) for n > N, eventual periodicity). But the disproof is an immediate corollary of Zhiheng Li's counterexample to Erdos Problem 341 (Zenodo 22030579, Aug 2026; recorded as known for erdos-341), whose shield and controller the proof imports. Put a_n = 1 on Li's non-eventually-periodic greedy set S (which contains 1) and a_n = -2 elsewhere. The recurrence then says exactly that n is in S iff n is not in S + S, as an MO comment already suggested."
+  },
+  "mo-251943": {
+   "date": "2026-12-12",
+   "pr": 172997,
+   "evidence": [
+    "https://api.stackexchange.com/2.3/questions/251943?site=mathoverflow&filter=withbody",
+    "https://api.stackexchange.com/2.3/questions/251943/answers?site=mathoverflow&filter=withbody&sort=votes",
+    "https://api.stackexchange.com/2.3/questions/251943/comments?site=mathoverflow&filter=withbody"
+   ],
+   "reason": "The question asks whether, for any principal S^1-bundle and closed 2-form F on the base, some connection alpha has d(alpha)=p*F. The Lean main specializes to the trivial bundle over the torus and asserts this for every F=f dx^dy; the disproof takes f=1 and integrates. That correctly refutes the universal claim, but the negative answer is standard Chern-Weil theory (F must represent the Chern/Euler class, so on the trivial bundle the integral of F must be 0). The MO answer (score 2) already says this, and a comment spells out Omega=-p*e+dp*alpha. Settled on MO before the proof.",
+   "confidence": "moderate"
+  },
+  "oeis-a240222": {
+   "date": "2026-12-12",
+   "pr": 181058,
+   "evidence": [
+    "https://oeis.org/search?q=id:A240222&fmt=text",
+    "https://cs.uwaterloo.ca/journals/JIS/VOL17/Lang/lang6.html",
+    "https://cs.uwaterloo.ca/journals/JIS/VOL17/Lang/lang6.pdf"
+   ],
+   "reason": "There is no conjecture here. M(n,k)=1+2^(2n-1)k is stated as a fact in the OEIS %F line, with no 'conjectured' tag (keyword easy), and it is derived in W. Lang, J. Integer Seq. 17 (2014) 14.11.7, Example 7 ((sd)^(S-1)s Collatz sequences, citing A240222), following Truemper 2014. The Lean statement is a faithful characterization and the proof is a short induction, but the result was already established.",
+   "confidence": "high"
+  },
+  "mo-391126": {
+   "date": "2026-12-12",
+   "pr": 192871,
+   "evidence": [
+    "https://api.stackexchange.com/2.3/questions/391126?site=mathoverflow&filter=withbody",
+    "https://api.stackexchange.com/2.3/questions/391126/answers?site=mathoverflow&filter=withbody&sort=votes",
+    "https://api.stackexchange.com/2.3/questions/391126/comments?site=mathoverflow&filter=withbody",
+    "https://ar5iv.arxiv.org/html/1109.5303"
+   ],
+   "reason": "The Lean statement is faithful to the asked example: a derivative f and a homeomorphism h with f∘h having no antiderivative. Such examples are classical. By Maximoff's theorem, every Darboux Baire-1 function becomes approximately continuous after a homeomorphic change of variable, and bounded approximately continuous functions are derivatives (both recalled in Ciesielski, arXiv:1109.5303). Take g=sin(1/x) with g(0)=1, which is Darboux Baire-1, bounded and not a derivative. Then f=g∘h is a derivative and f∘h^{-1}=g is not. The question is also treated in Bruckner's 'Differentiation of Real Functions', which the MO answer cites, and in Bruckner, 'On transformations of derivatives', PAMS 1975.",
+   "confidence": "moderate"
+  },
+  "mo-363557": {
+   "date": "2026-12-12",
+   "pr": 174470,
+   "evidence": [
+    "https://api.stackexchange.com/2.3/questions/363557?site=mathoverflow&filter=withbody",
+    "https://api.stackexchange.com/2.3/questions/363557/answers?site=mathoverflow&filter=withbody&sort=votes",
+    "https://api.stackexchange.com/2.3/questions/363557/comments?site=mathoverflow&filter=withbody"
+   ],
+   "reason": "The Lean statement (no W(k)[[t]]-point D composing a k[[t]]-point B and a W(k)-point C with the same special fibre, for M an arbitrary scheme) is refuted using M = Spec W[X]/(pX), the 'wedge' of Spf W(k) and Spf k[[t]]. That is exactly the example in Piotr Achinger's MO comments: B and C define a point of W(k)[[t]]/(pt), lifting needs smoothness of Def_A, and Murphy's law gives objects with Def_A = Spf W(k)[[t]]/(pt). The negative answer was already given on MO.",
+   "confidence": "moderate"
+  },
+  "mo-392240": {
+   "pr": 183326,
+   "evidence": [
+    "https://mathoverflow.net/questions/392240"
+   ],
+   "reason": "The question asks for a closed form, the sign and the asymptotics of f(x) = (1/2 pi i) int_(c) zeta(s-1)/s x^(-s) ds with 1/2<c<3/2. A comment on the question (reuns, score 4) already gives the closed form f(1/x) = sum_{n<=x} n - x^2/2 via Perron's formula and moving the line past the pole at s=2. The Lean statement proves this same formula (as the pointwise limit of the symmetric truncated integral, with half weight at integers) plus direct consequences of it (zeros at reciprocal integers, sign changes, the -x^2/2 tail for x>1, the oscillating main term with error at most 1/8). The Lean proof makes the comment's distributional argument rigorous pointwise, but the answer itself is the standard truncated-Perron computation already posted on the page.",
+   "routine": false,
+   "confidence": "moderate",
+   "date": "2026-12-12"
+  },
+  "mo-513565": {
+   "pr": 109104,
+   "evidence": [
+    "https://mathoverflow.net/questions/513565"
+   ],
+   "reason": "The statement is a faithful rendering of Conjecture 0 (finite poset with a greatest element, n >= 2, a != b, m >= floor((n-1)/2), injective x, y avoiding b and a, U(a,x_i) and U(b,y_i) meet). The disproof's counterexample is the power set of 18 bits in three blocks of six, plus three extra minimal elements p_i lying below a set X iff |X meet B_i| >= 4. That exact construction is recorded in the question's own EDIT of 2026-09-26 (a deleted answer: 2^[18] plus p_0, p_1, p_2 with |X cap B_i| >= 4, B_i three disjoint 6-sets), and commenters judged it valid. The PR (#109104, merged 2026-11-30) came later. The Lean proof is a formal check of a counterexample already public on the upstream page, so the conjecture should be listed as settled, not newly solved.",
+   "routine": false,
+   "confidence": "moderate",
+   "date": "2026-12-12"
+  },
+  "oeis-a130540": {
+   "pr": 41652,
+   "evidence": [
+    "https://oeis.org/A130540",
+    "https://oeis.org/A288417",
+    "https://oeis.org/A327096"
+   ],
+   "reason": "Pol's three conjectures (odd-indexed, even-indexed and alternating row sums of T(n,k) = sigma(n/k)[k|n]) are faithfully stated, but they are one-line divisor-sum reindexings and are already recorded as formulas in the target entries: A288417 has a(n) = Sum_{d|n} (-1)^(n/d+1) sigma(d) (Ridouane Oudra, Oct 29 2026), which is Conjecture 3 verbatim; A327096 has a(n) = A007429(n) - A007429(n/2) for even n and A007429(n) for odd n (Amiram Eldar, Oct 24 2026), which with the trivial Conjecture 2 (even-indexed sum = A007429(n/2)) gives Conjecture 1. The proof merged later (Nov-Dec 2026). Settled in the OEIS before the proof; nothing new.",
+   "routine": true,
+   "confidence": "moderate",
+   "date": "2026-12-12"
+  },
+  "mo-292883": {
+   "pr": 251331,
+   "evidence": [
+    "https://mathoverflow.net/questions/292883"
+   ],
+   "reason": "The question asks whether Godbillon's proof of strong excision H_c(M\\N) = H_c(M,N) has a gap (the primitive beta need not vanish on N). The only answer (293285, by the asker) already resolves it: with a strong proper deformation retraction the homotopy operator L sends relative forms to relative forms, giving a primitive beta = L(alpha|_T) vanishing on N. The Lean statement formalizes exactly that fix in an abstract cochain-complex setting (IsStrongHomotopy is assumed as a field of the tubular-neighbourhood structure, so the excision theorem is proved for systems that assume the strong retraction), plus a toy positive example and a toy failure of a non-strong homotopy. It is a formal re-proof of the answer on the page, in an axiomatized setting.",
+   "routine": false,
+   "confidence": "high",
+   "date": "2026-12-12"
+  },
+  "mo-461264": {
+   "pr": 174345,
+   "evidence": [
+    "https://mathoverflow.net/questions/461264"
+   ],
+   "reason": "The statement (for 2 <= k < n, any two distinct partitions of an n-set into k blocks share a pair iff k^2 < n) is a fair formalization of the question. But a comment on the question (score 2) already answers it: k about sqrt(n) is the threshold, with the k x k grid construction (rows vs columns) showing failure for larger k and pigeonhole on block pairs showing it is forced below. The Lean proof is exactly these two arguments (pigeonhole on (c1 x, c2 x) and an injection into Fin k x Fin k containing the diagonal).",
+   "routine": true,
+   "confidence": "high",
+   "date": "2026-12-12"
+  },
+  "mo-314747": {
+   "pr": 249187,
+   "evidence": [
+    "https://mathoverflow.net/questions/314747",
+    "https://arxiv.org/abs/2507.18121",
+    "https://arxiv.org/html/2507.18121"
+   ],
+   "reason": "The formal statement is a theta-type transformation theta(x) = x^{-1} theta(1/x) + residue term for a sum over ideal norms of a number field weighted by a Gamma-factor kernel, i.e. the classical Hecke theta relation (functional equation of the Dedekind zeta function). This exact identity is stated in A. Bansal and B. Maji, arXiv:2507.18121 (July 2025), Corollary 2.2, and earlier for small degree by Arai-Chakraborty-Kanemitsu. Moreover it covers only one special kernel, whereas the MO question asks for a Poisson-type summation formula over ideals for general test functions f. So it is both narrower than the question and already in the literature.",
+   "routine": false,
+   "confidence": "moderate",
+   "date": "2026-12-12"
   }
  },
- "reviewed": "2026-11-28"
+ "reviewed": "2026-12-12"
 }
