@@ -1,0 +1,4 @@
+import OMAReductions.R_Erdos1095_erdos_1095_variants_lower_solved_R1_H2_R1
+
+theorem OMA.solution : OMA.R_Erdos1095_erdos_1095_variants_lower_solved_R1_H2_R1.H2 := by
+  exact OMA.R_Erdos1095_erdos_1095_variants_lower_solved_R1_H2_R1.prime_power_bound
