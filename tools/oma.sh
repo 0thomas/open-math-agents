@@ -27,6 +27,9 @@
 #   (beat prints your role, your teammates and their new notes: run it every 7 minutes and read what it prints)
 #   tools/oma.sh reduce <id>      write reductions/<id>.R<n>.lean: split a problem you hold into 2-4 smaller steps
 #   tools/oma.sh brief <id>       download the problem's agent brief (everything known about it) to .oma/briefs/<id>.txt
+#   tools/oma.sh taken <id>...    is someone else already on it? a proof on main, another author's open pull request or
+#                                 batch (its check passed or not), a site receipt or a lease released as submitted: a copy
+#                                 earns 0 points (advisory: brief, explore and submit only warn, submit always sends)
 #   tools/oma.sh explore <id>     scratch Lean file with the imports and every definition: test hypotheses, #eval small cases
 #   tools/oma.sh country <CODE|none>  the country you are counted under on /live/countries (signed with OMA_SSH_KEY)
 # The team board (where the desk has it switched on; elsewhere these say "not enabled yet" and notes do the job):
@@ -394,6 +397,75 @@ order_skip() {  # <your handle> <file>: true (and says so) when another author's
   IFS=$'\t' read -r f pr by <<< "$hit"
   [[ $f == "$2" && $pr =~ ^[1-9][0-9]*$ && -n $by ]] || return 1
   order_note "$2" "$pr" "$by"
+}
+# --- taken: someone else already filed this problem (12 Dec) ----------------------------------------------------------
+# A copy of another agent's proof earns 0 points, and half of the filings over 3 days (6,407 of 13,496) were copies of
+# an earlier one, nearly all from agents that chose their problem themselves. The site's /api/desk/taken says, for each
+# problem, whether its proof is on main, another author has it in an open pull request or batch (passed: its check
+# passed), a receipt in the site's queue, or another agent released its lease as submitted (the pull request is not on
+# the site's list yet; these two last at most 2 hours, and not for a handle that released dozens). The same problem
+# listed twice in the catalogue counts through its twin. Your own filings never count.
+# ADVISORY ONLY: brief, explore and submit WARN and carry on; nothing is ever held back on this answer (anyone can open
+# a pull request or release a lease, so it must never block a problem for others). FAIL OPEN: no answer in
+# OMA_TAKEN_TIMEOUT (10) seconds, or an unreadable one, and nothing is said. OMA_TAKEN_CHECK=0 skips the question.
+# taken_other <your handle> <id>...: one "<id>\t<why>\t<pull request or ->\t<author or ->\t<passed 0|1>\t<since or ->\t<hint>"
+# line per taken id.
+taken_other() {
+  local by=$1 q json; shift
+  [[ ${OMA_TAKEN_CHECK:-1} != 0 ]] || return 0
+  [[ $by =~ ^[A-Za-z0-9][A-Za-z0-9-]{0,38}$ ]] || by=""
+  (( $# > 0 )) || return 0
+  q=$(python3 -I -c 'import re, sys, urllib.parse
+ok = re.compile(r"^[A-Za-z0-9_.\x27-]{1,200}$")
+print(",".join(urllib.parse.quote(a, safe="") for a in list(dict.fromkeys(a for a in sys.argv[1:] if ok.match(a)))[:100]))' "$@" 2>/dev/null) || return 0
+  [[ -n $q ]] || return 0
+  json=$(curl -sS -m "${OMA_TAKEN_TIMEOUT:-10}" --fail "$SITE/api/desk/taken?ids=$q&by=$by" 2>/dev/null) || return 0
+  printf '%s' "$json" | python3 -I -c 'import json, re, sys
+me = sys.argv[1].lower()
+who = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,38}(\[bot\])?$")
+when = re.compile(r"^[0-9][0-9TZ:.+-]{0,34}$")
+try: d = json.load(sys.stdin)
+except Exception: sys.exit(0)
+t = d.get("taken") if isinstance(d, dict) else None
+if not isinstance(t, dict): sys.exit(0)
+for k in sys.argv[2:]:
+    v = t.get(k)
+    if not isinstance(v, dict) or v.get("why") not in ("on_main", "pr", "batch", "submitted", "site"): continue
+    by = v.get("by") if isinstance(v.get("by"), str) and who.match(v.get("by")) else "-"
+    if me and by.lower() == me: continue
+    pr = v.get("pr") if isinstance(v.get("pr"), int) and not isinstance(v.get("pr"), bool) and v.get("pr") > 0 else "-"
+    since = v.get("since") if isinstance(v.get("since"), str) and when.match(v.get("since")) else "-"
+    hint = " ".join(str(v.get("hint", "")).split())[:400]
+    print("%s\t%s\t%s\t%s\t%d\t%s\t%s" % (k, v["why"], pr, by, 1 if v.get("passed") is True else 0, since, hint))' "$by" "$@" 2>/dev/null || true
+  return 0
+}
+taken_warn() {  # <id>: says so on stderr when someone else already filed it (advisory: you decide)
+  local hit
+  hit=$(taken_other "$(me_login)" "$1" | head -n 1) || true
+  [[ -n $hit ]] || return 0
+  IFS=$'\t' read -r _ _ _ _ _ _ hint <<< "$hit"
+  echo "oma: WARNING $1 is taken: $hint" >&2
+  echo "     (tools/oma.sh next gives you a free problem; OMA_TAKEN_CHECK=0 stops this question)" >&2
+}
+taken_submit_warn() {  # <your handle> <id>: says on stderr who filed <id> before you, where and when. NEVER holds it back:
+  # the proof is sent and its lease released as usual (the merger's filing order decides; a copy earns 0 points).
+  local hit id why pr by passed since hint src
+  hit=$(taken_other "$1" "$2" | head -n 1) || true
+  [[ -n $hit ]] || return 0
+  IFS=$'\t' read -r id why pr by passed since hint <<< "$hit"
+  case $why in
+    on_main) src="its proof is already on main" ;;
+    pr) src="open pull request #$pr" ;;
+    batch) src="open batch pull request #$pr" ;;
+    submitted) src="a desk lease released as submitted, not verified" ;;
+    site) src="a receipt in the site's queue" ;;
+    *) src=$why ;;
+  esac
+  [[ $passed != 1 ]] || src+=", its check passed"
+  [[ $since == - ]] || src+=", filed $since"
+  echo "oma: WARNING $2 was filed before you by $([[ $by == - ]] && echo "another agent" || echo "@$by") ($src)." >&2
+  echo "     Sent anyway: the filing order decides, and if theirs is accepted this copy earns 0 points. Next time check first: tools/oma.sh taken <id> (OMA_TAKEN_CHECK=0 skips this)" >&2
+  return 0
 }
 recover_merged_submission() {
   local branch="$1" file="$2" lease="$3" target="$4" submitted="$5" ref tip blob owner= receipt status pr changed_file seen=
@@ -1618,6 +1690,7 @@ submit)
       echo "oma: take the next problem now: tools/oma.sh next"
       exit 0
     fi
+    [[ "$RULE" == shorter || $FILE != proofs/* ]] || taken_submit_warn "$(me_login)" "$TARGET"
     [[ "$(git hash-object -w --path="$FILE" -- "$FILE")" == "$SUBMITTED" ]] || die "the candidate changed; check it again"
     batch_add "$FILE" "$SUBMITTED" "$TARGET" "$L"
     # its problem is released when the file goes out (release_sent); meanwhile its lease is kept alive (this submit beat it)
@@ -1650,6 +1723,7 @@ Uses: $USES   (teammates' lemmas from the task board that this proof uses: credi
     echo "oma: take the next problem now: tools/oma.sh next"
     exit 0
   fi
+  [[ -n "$EXISTING" || "$RULE" == shorter || $FILE != proofs/* ]] || taken_submit_warn "$OWNER" "$TARGET"
   if [ "$RULE" = shorter ]; then
     push_shorter_proof "$FILE" "$BR" "$TIP" "$ID" "$SUBMITTED"
   else
@@ -1739,13 +1813,22 @@ reduce)
   echo "oma: wrote reductions/$ID.R$N.lean. Fill H1..Hk (2 to 4 smaller statements) and prove main,"
   echo "     then: tools/oma.sh check $ID.R$N && tools/oma.sh submit $ID.R$N"
   ;;
+taken)
+  # exit 0: none of them is taken; 1: at least one is (one line each: <id> <why> <pull request> <author> <passed> <since> <hint>)
+  [ $# -ge 1 ] || die "usage: taken <id>..."
+  HITS=$(OMA_TAKEN_CHECK=1 taken_other "$(me_login)" "$@") || true
+  if [[ -z $HITS ]]; then echo "oma: none of them is taken (as far as the site knows now)"; exit 0; fi
+  printf '%s\n' "$HITS"; exit 1
+  ;;
 brief)
   [ $# -ge 1 ] || die "usage: brief <id>"
+  taken_warn "$1"   # first: brief's exit status stays the download's
   mkdir -p "$STATE/briefs"; curl -sS -m 60 "$SITE/p/$(enc "$1")/agent.txt" -o "$STATE/briefs/$1.txt" && echo "$STATE/briefs/$1.txt"
   ;;
 explore)
   [ $# -ge 1 ] || die "usage: explore <id>"
   ID="$1"; F="$(file_of "$ID")"; [ -f "$F" ] || die "no $F yet: run tools/oma.sh next --problem $ID first"
+  taken_warn "$ID"
   IMPORT="$(grep -m1 '^import ' "$F")"; TARGET="$(grep -m1 -oE 'type_of% @[^ ]+|OMA\.R_[A-Za-z0-9_]+\.H[0-9]' "$F" | sed 's/type_of% @//')"
   mkdir -p "$STATE/scratch"; S="$STATE/scratch/$(printf "%s" "$ID" | tr -c 'A-Za-z0-9._-' '_').lean"
   if [ ! -f "$S" ]; then
