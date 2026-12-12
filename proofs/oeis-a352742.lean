@@ -1100,7 +1100,7 @@ theorem small_even_excluded {m : ℕ} (hm : ¬ 10 ∣ m) (hs : ds m ≤ 4) (h32 
 theorem case_exclusions {m : ℕ} (h : cand m) (hn : ¬5 ∣ m) :
     7 ≤ ds m ∧ ¬ 5 ∣ ds m ∧ (3 ∣ ds m → 9 ∣ ds m) := by
   obtain ⟨h1,h10,hd⟩ := h
-  have hs := ds_positive (by omega : 0<m)
+  have hs := ds_positive (by omega : 0 < m)
   have h5 : ¬ 5 ∣ ds m := by
     intro hh
     exact hn ((hh.trans (dvd_pow_self (ds m) (by decide : 19 ≠ 0))).trans hd)
@@ -3669,8 +3669,8 @@ def p154 : Case := ⟨154,365505314372574589268856541220261128044544,32895478293
 theorem t154 : Target 154 := endAP (P:=p154) (ramp_leaf (by decide +kernel)) (by decide +kernel)
 end Dig19
 namespace Dig19
-def Entry19 (s : ℕ) := 7≤s → ¬ 5 ∣ s → (s%9≠3 ∧ s%9≠6) → Target s
-theorem skip19 {s : ℕ} (h : ¬(7≤s ∧ ¬ 5 ∣ s ∧ s%9≠3 ∧ s%9≠6)) : Entry19 s := fun a b c => False.elim (h ⟨a,b,c⟩)
+def Entry19 (s : ℕ) := 7 ≤ s → ¬ 5 ∣ s → (s%9≠3 ∧ s%9≠6) → Target s
+theorem skip19 {s : ℕ} (h : ¬(7 ≤ s ∧ ¬ 5 ∣ s ∧ s%9≠3 ∧ s%9≠6)) : Entry19 s := fun a b c => False.elim (h ⟨a,b,c⟩)
 theorem upto9 : All 10 Entry19 := (more (more (more (more (more (more (more (more (more (one (skip19 (by decide))) (skip19 (by decide))) (skip19 (by decide))) (skip19 (by decide))) (skip19 (by decide))) (skip19 (by decide))) (skip19 (by decide))) (fun _ _ _ => t7)) (fun _ _ _ => t8)) (fun _ _ _ => t9))
 theorem upto19 : All 20 Entry19 := (more (more (more (more (more (more (more (more (more (more upto9 (skip19 (by decide))) (fun _ _ _ => t11)) (skip19 (by decide))) (fun _ _ _ => t13)) (fun _ _ _ => t14)) (skip19 (by decide))) (fun _ _ _ => t16)) (fun _ _ _ => t17)) (fun _ _ _ => t18)) (fun _ _ _ => t19))
 theorem upto29 : All 30 Entry19 := (more (more (more (more (more (more (more (more (more (more upto19 (skip19 (by decide))) (skip19 (by decide))) (fun _ _ _ => t22)) (fun _ _ _ => t23)) (skip19 (by decide))) (skip19 (by decide))) (fun _ _ _ => t26)) (fun _ _ _ => t27)) (fun _ _ _ => t28)) (fun _ _ _ => t29))
@@ -3687,8 +3687,8 @@ theorem upto129 : All 130 Entry19 := (more (more (more (more (more (more (more (
 theorem upto139 : All 140 Entry19 := (more (more (more (more (more (more (more (more (more (more upto129 (skip19 (by decide))) (fun _ _ _ => t131)) (skip19 (by decide))) (fun _ _ _ => t133)) (fun _ _ _ => t134)) (skip19 (by decide))) (fun _ _ _ => t136)) (fun _ _ _ => t137)) (skip19 (by decide))) (fun _ _ _ => t139))
 theorem upto149 : All 150 Entry19 := (more (more (more (more (more (more (more (more (more (more upto139 (skip19 (by decide))) (skip19 (by decide))) (fun _ _ _ => t142)) (fun _ _ _ => t143)) (fun _ _ _ => t144)) (skip19 (by decide))) (fun _ _ _ => t146)) (skip19 (by decide))) (fun _ _ _ => t148)) (fun _ _ _ => t149))
 theorem upto154 : All 155 Entry19 := (more (more (more (more (more upto149 (skip19 (by decide))) (fun _ _ _ => t151)) (fun _ _ _ => t152)) (fun _ _ _ => t153)) (fun _ _ _ => t154))
-theorem noHit (m s : ℕ) (hs : 7≤s) (hs' : s<155) (h5 : ¬5∣s)
-    (h9 : s%9≠3 ∧ s%9≠6) (hm : m<155^19) (h10 : ¬10∣m) (hd : ds m=s)
+theorem noHit (m s : ℕ) (hs : 7 ≤ s) (hs' : s<155) (h5 : ¬ 5 ∣ s)
+    (h9 : s%9≠3 ∧ s%9≠6) (hm : m<155^19) (h10 : ¬ 10 ∣ m) (hd : ds m=s)
     (hk : ∃ k : ℕ, m=(if s%9=0 then 0 else s^19)+(if s%9=0 then s^19 else 9*s^19)*k) : False :=
   upto154 s hs' hs h5 h9 m hm h10 hd hk
 end Dig19
