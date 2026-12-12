@@ -2776,21 +2776,27 @@ private def pop (w : Nat) : Nat :=
   let c := Nat.land (Nat.add b (Nat.shiftRight b 4)) 0x0f0f0f0f0f0f0f0f
   Nat.land (Nat.shiftRight (Nat.mul c 0x0101010101010101) 56) 255
 
-private def raw (j : Nat) : Nat :=
-  let cell := Nat.shiftRight (packet (Nat.div j 2048)) (Nat.mul 80 (Nat.div (Nat.mod j 2048) 64))
-  let count := Nat.land (Nat.shiftRight cell 64) 65535
-  let mask := Nat.sub (Nat.shiftLeft 1 (Nat.mod j 64)) 1
-  Nat.add count (pop (Nat.land cell mask))
-
-private def small (n : Nat) : Nat := if 5≤n then 3 else if 3≤n then 2 else if 2≤n then 1 else 0
-
 def rankIndex (j : Nat) (f : Nat → Nat) : Nat :=
   match j with | 0 => f 0 | m+1 => f m.succ
 
 theorem rankIndex_eq (j : Nat) (f : Nat → Nat) : rankIndex j f = f j := by
   cases j <;> rfl
 
-def fast (n : Nat) : Nat := rankIndex (index n) raw + small n
+private def raw (j : Nat) : Nat :=
+  let cell := Nat.shiftRight (rankIndex (Nat.div j 2048) packet) (Nat.mul 80 (Nat.div (Nat.mod j 2048) 64))
+  let count := Nat.land (Nat.shiftRight cell 64) 65535
+  let mask := Nat.sub (Nat.shiftLeft 1 (Nat.mod j 64)) 1
+  Nat.add count (pop (Nat.land cell mask))
+
+private def small (n : Nat) : Nat := if 5≤n then 3 else if 3≤n then 2 else if 2≤n then 1 else 0
+
+private def indexNat (n : Nat) : Nat :=
+  Nat.add (Nat.mul 8 (Nat.div n 30))
+    (Nat.mod (Nat.shiftRight 703383147439395582067753010374709520 (Nat.mul 4 (Nat.mod n 30))) 16)
+
+theorem indexNat_eq (n : Nat) : indexNat n = index n := rfl
+
+def fast (n : Nat) : Nat := Nat.add (rankIndex (indexNat n) raw) (small n)
 end WheelTableA590
 
 namespace A165660FinCert
@@ -4204,12 +4210,12 @@ theorem fast_correct_of (allrows : covered 0 198704) (n : ℕ) (bound : n ≤ 74
         · simp [hp,mt (quick_ok bound).mp hp]
 end HonestPi
 section
-open WheelTableA590 (raw small pop)
+open WheelTableA590 (raw)
 
 private theorem sameWheelCount (n : ℕ) : WheelTableA590.fast n = HonestPi.fast n := by
-  simp only [WheelTableA590.fast, WheelTableA590.rankIndex_eq, HonestPi.fast, raw,
-    SmallOracleRaw.raw, SmallOracleRaw.packet,
-    pop, SmallOracleRaw.pop, small, HonestPi.small]
+  rw [WheelTableA590.fast, WheelTableA590.indexNat_eq, WheelTableA590.rankIndex_eq, raw,
+    WheelTableA590.rankIndex_eq]
+  rfl
 
 end
 
