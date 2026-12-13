@@ -1,0 +1,4 @@
+import OMAReductions.R_Erdos1182_erdos_1182_variants_brandt_expects_R1_H1_R1_H2_R1
+
+theorem OMA.solution : OMA.R_Erdos1182_erdos_1182_variants_brandt_expects_R1_H1_R1_H2_R1.H1 := by
+  exact OMA.R_Erdos1182_erdos_1182_variants_brandt_expects_R1_H1_R1_H2_R1.small_core

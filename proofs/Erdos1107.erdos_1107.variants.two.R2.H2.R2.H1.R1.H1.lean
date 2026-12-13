@@ -1,0 +1,4 @@
+import OMAReductions.R_Erdos1107_erdos_1107_variants_two_R2_H2_R2_H1_R1
+
+theorem OMA.solution : OMA.R_Erdos1107_erdos_1107_variants_two_R2_H2_R2_H1_R1.H1 := by
+  exact OMA.R_Erdos1107_erdos_1107_variants_two_R2_H2_R2_H1_R1.odd_local
