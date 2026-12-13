@@ -2,39 +2,24 @@ import FormalConjectures.WrittenOnTheWallII.Test
 
 open SimpleGraph Matrix Polynomial WrittenOnTheWallII.Test
 
-set_option maxHeartbeats 1000000 in
 theorem OMA.solution : type_of% @WrittenOnTheWallII.Test.house_cvetkovic := by
   classical
-  let f : ℝ[X] := X^3 - 2*X^2 - 2*X + 2
-  let A := HouseGraph.adjMatrix ℝ
-  have hA : A = !![0,1,0,1,0; 1,0,1,0,0; 0,1,0,1,1; 1,0,1,0,1; 0,0,1,1,0] := by
-    ext i j
-    change (if HouseGraph.Adj i j then (1 : ℝ) else 0) = _
-    fin_cases i <;> fin_cases j <;>
-      norm_num [HouseGraph, fromEdgeSet_adj, Sym2.eq_iff, Fin.ext_iff]
-  have hp : A.charpoly = X * (X+2) * f := by
-    rw [hA]
-    simp [f, Matrix.charpoly, Matrix.det_succ_row_zero, Fin.sum_univ_succ,
-      Matrix.charmatrix_apply, Fin.succAbove]
+  have h : (HouseGraph.adjMatrix ℝ).charpoly = X * (X + 2) * (X^3 - 2*X^2 - 2*X + 2) := by
+    simp [charpoly, det_succ_row_zero, Fin.sum_univ_succ, charmatrix_apply, Fin.succAbove,
+      HouseGraph]
     ring
-  obtain ⟨a, ha, hfa⟩ := intermediate_value_Icc (by norm_num : (-3/2 : ℝ) ≤ -1)
-    f.continuous.continuousOn (show (0 : ℝ) ∈ _ by norm_num [f])
-  obtain ⟨b, hb, hfb⟩ := intermediate_value_Icc' (by norm_num : (1/2 : ℝ) ≤ 1)
-    f.continuous.continuousOn (show (0 : ℝ) ∈ _ by norm_num [f])
-  obtain ⟨c, hc, hfc⟩ := intermediate_value_Icc (by norm_num : (2 : ℝ) ≤ 3)
-    f.continuous.continuousOn (show (0 : ℝ) ∈ _ by norm_num [f])
-  have hp' : A.charpoly.roots = (-2) ::ₘ a ::ₘ 0 ::ₘ b ::ₘ c ::ₘ 0 := by
-    refine roots_eq_of_natDegree_le_card_of_ne_zero
-      (S := ⟨(-2) ::ₘ a ::ₘ 0 ::ₘ b ::ₘ c ::ₘ 0, ?_⟩) ?_ (by change A.charpoly.natDegree ≤ 5; simp) (Matrix.charpoly_monic _).ne_zero
-    · simp only [Set.mem_Icc] at ha hb hc
-      simp [Multiset.nodup_cons]
-      grind
-    · intro x hx
-      simp only [Finset.mem_mk, Multiset.mem_cons, Multiset.notMem_zero, or_false] at hx
-      rcases hx with rfl | rfl | rfl | rfl | rfl <;> simp [hp, hfa, hfb, hfc]
-  change Multiset.countP (0 = ·) _ + min (Multiset.countP (0 < ·) _) (Multiset.countP (0 > ·) _) = 3
-  rw [hp']
-  simp only [Set.mem_Icc] at ha hb hc
-  simp only [Multiset.countP_cons, Multiset.countP_zero]
-  norm_num
-  split_ifs <;> (first | decide | linarith)
+  let g (x : ℝ) := x^3 - 2*x^2 - 2*x + 2
+  have f (u v : ℝ) (k : u ≤ v) (m : 0 ∈ Set.uIcc (g u) (g v)) : ∃ x ∈ Set.Icc u v, g x = 0 :=
+    Set.uIcc_of_le k ▸ intermediate_value_uIcc (by fun_prop) m
+  obtain ⟨a, ha, fa⟩ := f (-3/2) (-1) (by norm_num) (by norm_num [g, Set.uIcc])
+  obtain ⟨b, hb, fb⟩ := f (1/2) 1 (by norm_num) (by norm_num [g, Set.uIcc])
+  obtain ⟨c, hc, fc⟩ := f 2 3 (by norm_num) (by norm_num [g, Set.uIcc])
+  let r : List ℝ := [a, b, c, -2, 0]
+  have q : (HouseGraph.adjMatrix ℝ).charpoly.roots = r := by
+    refine roots_eq_of_natDegree_le_card_of_ne_zero (S := (⟨r, by simp [r]; grind⟩ : Finset ℝ))
+      (fun x hx => ?_) (by change _ ≤ 5; simp) (charpoly_monic _).ne_zero
+    simp [r] at hx
+    rcases hx with rfl | rfl | rfl | rfl | rfl <;> simp [h, fa, fb, fc, g] at *
+  simp [cvetkovic, q, r, List.countP_cons]
+  clear h q f
+  grind
