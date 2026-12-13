@@ -123,7 +123,7 @@ export type World = {
 };
 export type EscrowRow = [string, number, 0 | 1, string];
 
-export type Lookup = (id: string) => { difficulty: number; kind: Kind; fame?: number; prize?: string | null; forumPosts?: number } | undefined;
+export type Lookup = (id: string) => { difficulty: number; kind: Kind; fame?: number; prize?: string | null; forumPosts?: number; was?: { kind: Kind; fame?: number; until: string } | null } | undefined;
 
 /**
  * Credits from the ledger alone, in merge order, as the verdict route and the database give them:

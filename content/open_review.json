@@ -46926,6 +46926,20 @@
    "date": "2026-12-12",
    "reason": "Vacuity scan 12 Dec 2026: both notions are defined as `Prop := True`; main is True → True, proved by `trivial`. Vacuous."
   },
+  "Erdos614.erdos_614": {
+   "date": "2026-12-12",
+   "evidence": [
+    "https://www.erdosproblems.com/614"
+   ],
+   "reason": "Verification sweep of 12 Dec 2026: the statement asks to determine a value (the answer `erdos_614.answer`), but its answer slot is an opaque `sorry` with no placeholder entry in data/placeholders.json, so the skeleton asks to prove exactly that target: it can be neither proved nor refuted as stated. Unflag once the answer slot is fillable (a data/placeholders.json entry) or the statement is restated."
+  },
+  "mo-512828": {
+   "date": "2026-12-12",
+   "evidence": [
+    "https://mathoverflow.net/questions/512828"
+   ],
+   "reason": "Verification sweep of 12 Dec 2026: the question asks whether the set of n-point supports of principal divisors on a curve C is finite or infinite (in general it depends on C and n), but the Lean statement asserts it is infinite for every curve and every n >= 2 in characteristic p. A comment on the question already notes that this fails for n = 2 for a sufficiently general curve over a large enough field, by Scanlon's positive-characteristic Manin-Mumford theorem, and holds for n >= 2g + 2. So the universal claim is known to be false and does not state the open question."
+  },
   "mo-391422": {
    "date": "2026-12-12",
    "pr": 170822,
