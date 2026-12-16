@@ -180,7 +180,9 @@ private theorem euler_even {n : ℕ} (hn : 8 ≤ n) {r : Equiv.Perm (Dart n)}
   exact aux _ _ (Nat.mod_lt _ (by decide)) (Nat.mod_lt _ (by decide)) he h
 
 private theorem estimate {n : ℕ} (hn : 8 ≤ n) {r : Equiv.Perm (Dart n)} (hr : IsRotation r)
-    (s : Finset (Dart n)) (hs : s.card ≤ 8)
+    (s : Finset (Dart n)) (tag : Dart n → ℕ)
+    (hs : s.card ≤ 3 * (s.image tag).card + 5)
+    (hc : ∀ d ∈ s, (r * reversal n) d ∈ s ∧ tag ((r * reversal n) d) = tag d)
     (hex : ∀ d, d ∉ s → ((r * reversal n) ^ (3 : ℕ)) d = d) :
     3 * faces r ≤ n * (n - 3) ∧ n * (n - 3) < 3 * faces r + 6 := by
   let ψ := r * reversal n
@@ -242,55 +244,68 @@ private theorem estimate {n : ℕ} (hn : 8 ≤ n) {r : Equiv.Perm (Dart n)} (hr 
     change (ψ ^ (k % 3)) q.out = d
     rw [← Nat.mod_add_div k 3, pow_add, pow_mul, mul_apply, hfix] at hk
     exact hk
-  by_cases hall : ∀ d, d ∈ A
-  · have := Finset.eq_univ_of_forall hall
-    rw [this, Finset.card_univ, hd] at ha
-    omega
-  push Not at hall
-  obtain ⟨d,hout⟩ := hall
-  let q : Q := Quotient.mk _ d
-  let B := Finset.univ.image (fun i : Fin 3 => slot (q,i))
-  have hb : B.card = 3 := by
-    have hi : Function.Injective (fun i : Fin 3 => slot (q,i)) :=
-      fun _ _ e => congrArg Prod.snd (hslot_inj e)
-    rw [Finset.card_image_of_injective _ hi, Finset.card_univ, Fintype.card_fin]
-  have hsub : B ⊆ A ∩ s := by
+  -- Every distinct tag supplies three slots in the intersection. Tags may
+  -- be reused on disjoint faces, so there is no need to test orbit equality.
+  let T := ↥(s.image tag)
+  have pick (i : T) : ∃ d ∈ s, tag d = i.val := Finset.mem_image.mp i.property
+  choose seed hseed htag using pick
+  let q : T → Q := fun i => Quotient.mk _ (seed i)
+  have reach (i : T) (x : Dart n) (h : ψ.SameCycle (seed i) x) :
+      x ∈ s ∧ tag x = i.val := by
+    obtain ⟨k,hk⟩ := h.exists_nat_pow_eq
+    rw [← hk]
+    clear hk
+    induction k with
+    | zero => exact ⟨hseed i, htag i⟩
+    | succ k ih =>
+      rw [pow_succ', mul_apply]
+      exact ⟨(hc _ ih.1).1, (hc _ ih.1).2.trans ih.2⟩
+  let f : T × Fin 3 → Dart n := fun p => slot (q p.1,p.2)
+  have hf (p : T × Fin 3) : f p ∈ s ∧ tag (f p) = p.1.val :=
+    reach _ _ (Quotient.exact (hslot (q p.1,p.2)).symm)
+  have hi : Function.Injective f := by
+    intro x y he
+    refine Prod.ext (Subtype.ext ?_) (congrArg (fun z : Q × Fin 3 => z.2)
+      (hslot_inj (a₁ := (q x.1,x.2)) (a₂ := (q y.1,y.2)) he))
+    exact (hf x).2.symm.trans ((congrArg tag he).trans (hf y).2)
+  have hsub : Finset.univ.image f ⊆ A ∩ s := by
     intro x hx
-    obtain ⟨i,_,rfl⟩ := Finset.mem_image.mp hx
-    refine Finset.mem_inter.mpr ⟨Finset.mem_image.mpr ⟨(q,i),Finset.mem_univ _,rfl⟩, ?_⟩
-    by_contra he
-    have hh : ψ.SameCycle (slot (q,i)) d := Quotient.exact (hslot (q,i))
-    obtain ⟨k,hk⟩ := hh.exists_nat_pow_eq
-    have ht : (ψ ^ (3 : ℕ)) (slot (q,i)) = slot (q,i) := hex _ he
-    apply hbad d hout
-    rw [← hk, ← mul_apply, ← pow_add, Nat.add_comm, pow_add, mul_apply, ht]
+    obtain ⟨p,_,rfl⟩ := Finset.mem_image.mp hx
+    exact Finset.mem_inter.mpr ⟨Finset.mem_image.mpr
+      ⟨(q p.1,p.2),Finset.mem_univ _,rfl⟩, (hf p).1⟩
   have hu : A ∪ s = Finset.univ := by
     apply Finset.eq_univ_of_forall
     intro x
     exact Finset.mem_union.mpr (or_iff_not_imp_left.mpr fun h =>
       Classical.byContradiction fun he => hbad x h (hex _ he))
-  have hi := Finset.card_le_card hsub
+  have hb := Finset.card_le_card hsub
+  rw [Finset.card_image_of_injective _ hi, Finset.card_univ, Fintype.card_prod,
+    Fintype.card_fin, Fintype.card_coe, mul_comm] at hb
   have hc := Finset.card_union_add_card_inter A s
   rw [hu, Finset.card_univ, hd] at hc
   omega
 
-/-- Odd orders. Only a local test on the third iterate is needed. -/
+/-- Odd orders. Outside a tagged invariant set, test the third iterate locally. -/
 def H1 : Prop :=
   ∀ n : ℕ, 11 ≤ n → n % 2 = 1 → n % 12 ≠ 9 →
-    ∃ (r : Equiv.Perm (Dart n)) (s : Finset (Dart n)), IsRotation r ∧
-      s.card ≤ 8 ∧ ∀ d, d ∉ s → ((r * reversal n) ^ (3 : ℕ)) d = d
+    ∃ (r : Equiv.Perm (Dart n)) (s : Finset (Dart n)) (tag : Dart n → ℕ),
+      IsRotation r ∧ s.card ≤ 3 * (s.image tag).card + 5 ∧
+      (∀ d ∈ s, (r * reversal n) d ∈ s ∧ tag ((r * reversal n) d) = tag d) ∧
+      ∀ d, d ∉ s → ((r * reversal n) ^ (3 : ℕ)) d = d
 
 /-- Even orders, where antipodal edges have order two under cyclic translation. -/
 def H2 : Prop :=
   ∀ n : ℕ, 11 ≤ n → n % 2 = 0 → n % 12 ≠ 0 →
-    ∃ (r : Equiv.Perm (Dart n)) (s : Finset (Dart n)), IsRotation r ∧
-      s.card ≤ 8 ∧ ∀ d, d ∉ s → ((r * reversal n) ^ (3 : ℕ)) d = d
+    ∃ (r : Equiv.Perm (Dart n)) (s : Finset (Dart n)) (tag : Dart n → ℕ),
+      IsRotation r ∧ s.card ≤ 3 * (s.image tag).card + 5 ∧
+      (∀ d ∈ s, (r * reversal n) d ∈ s ∧ tag ((r * reversal n) d) = tag d) ∧
+      ∀ d, d ∉ s → ((r * reversal n) ^ (3 : ℕ)) d = d
 
 theorem main : H1 → H2 → OMA.R_oeis_a394083_R1.H3 := by
   intro odd even n hn h0 h9
-  obtain ⟨r,s,hr,hs,hex⟩ :=
+  obtain ⟨r,s,tag,hr,hs,hc,hex⟩ :=
     if h : n % 2 = 0 then even n hn h h0 else odd n hn (by omega) h9
-  obtain ⟨hu,hl⟩ := estimate (by omega) hr s hs hex
+  obtain ⟨hu,hl⟩ := estimate (by omega) hr s tag hs hc hex
   have hp := euler_even (by omega) hr
   have hm : 8 * n ≤ n * (n - 3) := by
     rw [mul_comm 8]
