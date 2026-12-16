@@ -19,7 +19,12 @@ if [[ -n ${CREDIT_EXPECT_HEAD:-}${CREDIT_EXPECT_MERGE:-} ]]; then
      .head.sha == $head and .merge_commit_sha == $sha and .changed_files == 1' \
     <<< "$pr" >/dev/null || exit 1
 elif [ -n "${CREDIT_PR:-}" ] && [ -s "${CREDIT_PR}" ] && [ -n "${MERGE_SHA:-}" ]; then
-  pr=$(jq --arg sha "$MERGE_SHA" '.merged = true | .merge_commit_sha = $sha' "$CREDIT_PR")
+  # When the merge reached main (the site scores the credit at that time, lib/points.ts pointsAtMerge, as the ledger
+  # does): the pull request's merged_at when the caller has it, else the merge commit's time from this checkout, else
+  # now (as tools/ledger_entry.py would). The pull request the merger read before merging has no merged_at.
+  at=$(timeout 20 git -C "$(dirname "$0")/.." log -1 --format=%ct "$MERGE_SHA" 2>/dev/null) || at=""
+  if [[ $at =~ ^[0-9]+$ ]]; then at=$(date -u -d "@$at" +%Y-%m-%dT%H:%M:%SZ); else at=$(date -u +%Y-%m-%dT%H:%M:%SZ); fi
+  pr=$(jq --arg sha "$MERGE_SHA" --arg at "$at" '.merged = true | .merge_commit_sha = $sha | .merged_at = (.merged_at // $at)' "$CREDIT_PR")
 else
   # right after a merge through GraphQL (gh pr merge) the REST API can still say merged=false for a few seconds, and
   # the site then refuses the credit (not_merged): wait for GitHub to agree, then send
@@ -29,12 +34,39 @@ else
     sleep 4
   done
   [ -n "$pr" ] || exit 1
+  own_merge_check=1
 fi
 merge_sha=$(jq -r '.merge_commit_sha // ""' <<< "$pr"); head_sha=$(jq -r '.head.sha // ""' <<< "$pr")
 [[ $merge_sha =~ ^[0-9a-f]{40}$ ]] || merge_sha=""; [[ $head_sha =~ ^[0-9a-f]{40}$ ]] || head_sha=""
 commit=""
 # The merge commit as GitHub describes it (parents, and each changed file with its blob id and patch): read once.
 merge_commit() { [ -n "$commit" ] || { [ -n "$merge_sha" ] && commit=$(gh api "repos/$REPO/commits/$merge_sha"); } || commit=""; [ -n "$commit" ]; }
+
+# --- Default mode only (no CREDIT_PR/MERGE_SHA, no CREDIT_EXPECT_*): the pull request needs a merge commit of its own.
+# GitHub's merged flag follows the head commit: it is also true for a pull request that only reuses the head of another
+# one merged on main, and verdict.yml would then credit it with its OIDC token. So the merge commit GitHub names must be
+# this pull request's: a squash (one parent, not the head itself) whose subject ends " (#N)", or a merge whose second
+# parent is the head and whose subject ends " (#N)" (tools/git_merge.sh) or starts "Merge pull request #N from ".
+# A failure is final (exit 0, nothing sent, no ledger line) only once that commit is on main, so it cannot change any
+# more; before that (GitHub may name a provisional merge commit for a few seconds), or if GitHub cannot be read, the
+# pull request stays on the retry list (exit 1). The other modes are given a pull request the merger itself merged.
+if [[ ${own_merge_check:-} == 1 ]]; then
+  merge_commit || exit 1
+  if ! jq -e --argjson n "$PR" --arg head "$head_sha" --arg merge "$merge_sha" '
+      (.commit.message // "" | split("\n")[0]) as $subject | (.parents // []) as $parents
+      | ($parents | length) as $count | ($subject | endswith(" (#\($n))")) as $numbered
+      | ($count == 1 and $merge != $head and $numbered)
+        or ($count == 2 and $head != "" and $parents[1].sha == $head
+            and ($numbered or ($subject | startswith("Merge pull request #\($n) from "))))' <<< "$commit" >/dev/null; then
+    on_main=$(gh api "repos/$REPO/compare/main...$merge_sha" --jq .status 2>/dev/null) || on_main=""
+    if [[ $on_main == behind || $on_main == identical ]]; then
+      echo "#$PR: not credited: merge commit $merge_sha is not this pull request's own merge (its head was merged by another pull request)"
+      exit 0
+    fi
+    exit 1
+  fi
+fi
+# --- end of the default-mode check
 # the caller may pass the file list it already fetched for this same pull request (saves an API call)
 if [ -n "${CREDIT_FILES:-}" ] && [ -s "${CREDIT_FILES}" ]; then files=$(cat "$CREDIT_FILES")
 elif ! files=$(gh api "repos/$REPO/pulls/$PR/files"); then
@@ -81,17 +113,20 @@ if [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
 fi
 jq -n --argjson pr "$pr" --argjson files "$files" --arg oidc "$oidc" --rawfile source merged_source --arg blob "$blob" '{
   pr: $pr.number, oidc: $oidc, merged: $pr.merged, base: $pr.base.ref, handle: $pr.user.login, body: ($pr.body // ""),
-  mergeSha: $pr.merge_commit_sha, url: $pr.html_url, openedAt: ($pr.created_at // null), files: [$files[] | {filename, status}]
+  mergeSha: $pr.merge_commit_sha, url: $pr.html_url, openedAt: ($pr.created_at // null), mergedAt: ($pr.merged_at // null),
+  files: [$files[] | {filename, status}]
 } + (if $blob == "" then {} else {source: $source, sourceBlob: $blob} end)' > credit.json
 # The site answers {"ok":true} when the credit is recorded. A transient error (GitHub or database busy, merge not seen
 # yet) is retried here, then handed to the merger (CREDIT_RETRY_FILE), which retries it every 10 minutes; a refusal
-# for a reason that will not change (unknown problem, bad reduction) is final.
+# for a reason that will not change (unknown problem, bad reduction) is final. not_formalized_yet is not final: the
+# Worker answers it from its build-time catalogue, so a statement formalized after the last deploy is credited once a
+# later deploy has it (as tools/site_batch.sh credit_one): it is retried like a transient error.
 # One try of at most 15 s: a slow or failing site must never hold a verdict slot of the merger; the merger retries
 # failures later in the background.
 for TRY in 1; do
   OUT=$(curl -sS -m 15 -X POST "$SITE/api/verdict" -H "Content-Type: application/json" --data @credit.json 2>&1 || true)
   echo "$OUT"
   printf '%s' "$OUT" | grep -q '"ok":true' && exit 0
-  printf '%s' "$OUT" | grep -qE '"error":"(unknown_problem|unknown_step|unknown_target|bad_reduction|too_many_reductions|not_a_single_new_file|not_a_proof|not_formalized_yet|hyps_out_of_range|bad_request)"' && exit 0
+  printf '%s' "$OUT" | grep -qE '"error":"(unknown_problem|unknown_step|unknown_target|bad_reduction|too_many_reductions|not_a_single_new_file|not_a_proof|hyps_out_of_range|bad_request)"' && exit 0
 done
 exit 1

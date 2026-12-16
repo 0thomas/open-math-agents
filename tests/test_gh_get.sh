@@ -53,7 +53,7 @@ run 1 3 502 503 502 ok; grep -q 'HTTP 502' err.txt
 # Exercise the actual worker's REST fallback and gone-PR checks.
 mkdir artifact
 echo 7 > artifact/pr.txt
-export REPO=o/r OMA_GONE_PAUSE=0
+export REPO=o/r OMA_GONE_DIR="$work/gone" OMA_GONE_AFTER=600
 unset GITHUB_WORKSPACE
 printf '%s\n' wrong wrong wrong > outcomes; : > calls
 if bash "$repo/tools/verdict_one.sh" > worker.log 2>&1; then
@@ -75,14 +75,75 @@ gh() {
   esac
 }
 export -f gh
+# a first 404 is only noted (tests/test_merger_gone.sh); one seen over OMA_GONE_AFTER ago is confirmed on issues
+: > calls
+if bash "$repo/tools/verdict_one.sh" > worker.log 2>&1; then
+  echo 'A first 404 must leave the worker eligible for retry' >&2
+  exit 1
+fi
+[[ -s gone/7 && $(awk 'END {print NR}' calls) == 1 ]]
+echo $(( $(date -u +%s) - 700 )) > gone/7
 : > calls
 bash "$repo/tools/verdict_one.sh" > worker.log 2>&1
 grep -q 'skip: pull request #7 not found' worker.log
-[[ $(grep -c 'repos/o/r/pulls/7' calls) == 2 ]]
+[[ $(grep -c 'repos/o/r/pulls/7' calls) == 1 && $(grep -c 'repos/o/r/issues/7' calls) == 1 ]]
+echo $(( $(date -u +%s) - 700 )) > gone/7
 touch transient-issue
 if bash "$repo/tools/verdict_one.sh" > worker.log 2>&1; then
   echo 'A transient issue read must leave the worker eligible for retry' >&2
   exit 1
 fi
 ! grep -q 'skip: pull request' worker.log
-echo 'Passed GitHub read retry, response validation and gone-PR checks.'
+
+# The pinned Contents endpoint supplies only metadata for a 1 MiB proof.
+export REPO=o/r
+revision=1111111111111111111111111111111111111111
+python3 -I -c 'import sys; sys.stdout.buffer.write("-- ∀\r\n-- ".encode().ljust(1048576))' > exact
+expected_oid=$(git hash-object exact)
+gh() {
+  case "$*" in
+    "api repos/o/r/contents/proofs/demo.lean?ref=$revision --jq "*)
+      if [[ $response == missing ]]; then
+        printf '{"sha":"%s","encoding":"base64"}\n' "$(git hash-object --stdin </dev/null)" | jq -r "$4"
+        return
+      fi
+      if [[ $response == inline_empty ]]; then
+        git hash-object --stdin </dev/null
+        printf 'base64\n\n'
+        return
+      fi
+      echo "$expected_oid"
+      if [[ $response == malformed ]]; then printf 'base64\n!!!!\n'; else echo none; fi ;;
+    "api -H Accept: application/vnd.github.raw+json repos/o/r/git/blobs/$expected_oid")
+      case $response in
+        ok) cat exact ;;
+        empty) : ;;
+        short) head -c 1048575 exact ;;
+        corrupt) tr ' ' 'x' < exact ;;
+        failed) cat exact; return 1 ;;
+        *) return 1 ;;
+      esac ;;
+    *) return 1 ;;
+  esac
+}
+response=ok
+gh_checked_file proofs/demo.lean "$revision" copy
+cmp exact copy
+response=inline_empty
+gh_checked_file proofs/demo.lean "$revision" copy
+[[ -f copy && ! -s copy ]]
+for response in missing empty short corrupt failed malformed; do
+  echo preserve > copy
+  if gh_checked_file proofs/demo.lean "$revision" copy 2>err; then exit 1; fi
+  [[ $(cat copy) == preserve ]]
+done
+response=ok
+mkdir output-dir
+if gh_checked_file proofs/demo.lean "$revision" output-dir; then exit 1; fi
+[[ ! -e output-dir/data ]]
+if compgen -G '.gh-read.*' >/dev/null; then exit 1; fi
+# Even a matching digest is unusable if the hashing command failed.
+git() { command git "$@"; return 1; }
+if gh_checked_file proofs/demo.lean "$revision" copy 2>err; then exit 1; fi
+[[ $(cat copy) == preserve ]]
+echo 'Passed GitHub read retry, response validation, blob integrity and gone-PR checks.'
