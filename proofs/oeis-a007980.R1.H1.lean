@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a007980_R1
 
+open Finset
+
 -- Step oeis-a007980.R1.H1: hypothesis H1 of reduction oeis-a007980.R1.
 -- Vendors the merged root proof proofs/oeis-a007980.lean verbatim (OMA.solution -> OMA.root;
 -- statement import dropped because OMAReductions.R_oeis_a007980_R1 already imports it).
@@ -19,34 +21,34 @@ This proof uses just the standard triangle. It also handles repeated
 cevians and identifies the OEIS recurrence with the exact extremal count.
 -/
 
-namespace OMA.OeisA007980
+namespace OMA.Gx
 
-structure Cevian (vertices : Fin 3 → ℝ × ℝ) where
-  vertex : Fin 3
-  endpoint : ℝ × ℝ
-  endpoint_mem : endpoint ∈ openSegment ℝ (vertices (vertex + 1)) (vertices (vertex + 2))
+structure G (w : Fin 3 → ℝ × ℝ) where
+  v : Fin 3
+  e : ℝ × ℝ
+  m : e ∈ openSegment ℝ (w (v + 1)) (w (v + 2))
 
-def Cevian.points {vertices : Fin 3 → ℝ × ℝ} (c : Cevian vertices) : Set (ℝ × ℝ) :=
-  segment ℝ (vertices c.vertex) c.endpoint
+def G.Rw {w : Fin 3 → ℝ × ℝ} (c : G w) : Set (ℝ × ℝ) :=
+  segment ℝ (w c.v) c.e
 
-lemma fin3_cases (i : Fin 3) : i = 0 ∨ i = 1 ∨ i = 2 := by
+lemma Qd (i : Fin 3) : i = 0 ∨ i = 1 ∨ i = 2 := by
   fin_cases i <;> simp
 
-def stdVerts : Fin 3 → ℝ × ℝ
+def C : Fin 3 → ℝ × ℝ
   | 0 => (0, 0)
   | 1 => (1, 0)
   | 2 => (0, 1)
 
-def stdTri : Set (ℝ × ℝ) := {p | 0 < p.1 ∧ 0 < p.2 ∧ p.1 + p.2 < 1}
+def o : Set (ℝ × ℝ) := {p | 0 < p.1 ∧ 0 < p.2 ∧ p.1 + p.2 < 1}
 
-lemma stdTri_open : IsOpen stdTri := by
+lemma Rv : IsOpen o := by
   have h1 : IsOpen {p : ℝ × ℝ | 0 < p.1} := isOpen_lt continuous_const continuous_fst
   have h2 : IsOpen {p : ℝ × ℝ | 0 < p.2} := isOpen_lt continuous_const continuous_snd
   have h3 : IsOpen {p : ℝ × ℝ | p.1 + p.2 < 1} :=
     isOpen_lt (continuous_fst.add continuous_snd) continuous_const
   exact h1.inter (h2.inter h3)
 
-lemma stdTri_convex : Convex ℝ stdTri := by
+lemma Rq : Convex ℝ o := by
   intro p hp q hq a b ha hb hab
   rcases hp with ⟨hp1, hp2, hp3⟩
   rcases hq with ⟨hq1, hq2, hq3⟩
@@ -69,101 +71,101 @@ lemma stdTri_convex : Convex ℝ stdTri := by
       rw [hb1]; linarith
     · nlinarith
 
-noncomputable def regionCount {n : ℕ} (c : Fin n → Cevian stdVerts) : ℕ∞ :=
-  ENat.card (ConnectedComponents ↥(stdTri \ ⋃ i, (c i).points))
+noncomputable def Qx {n : ℕ} (c : Fin n → G C) : ℕ∞ :=
+  ENat.card (ConnectedComponents ↥(o \ ⋃ i, (c i).Rw))
 
 /-!
 ## 2. Coordinates, line equations, and pairwise intersections on the standard triangle
 -/
 
-def param (c : Cevian stdVerts) : ℝ :=
-  match c.vertex with
-  | 0 => c.endpoint.2
-  | 1 => c.endpoint.2
-  | 2 => c.endpoint.1
+def X (c : G C) : ℝ :=
+  match c.v with
+  | 0 => c.e.2
+  | 1 => c.e.2
+  | 2 => c.e.1
 
-lemma param_spec (c : Cevian stdVerts) :
-    0 < param c ∧ param c < 1 ∧
-      c.endpoint = match c.vertex with
-        | 0 => (1 - param c, param c)
-        | 1 => (0, param c)
-        | 2 => (param c, 0) := by
-  obtain ⟨u, v, hu, hv, huv, hpt⟩ := c.endpoint_mem
-  have hv_cases : c.vertex = 0 ∨ c.vertex = 1 ∨ c.vertex = 2 := fin3_cases c.vertex
+lemma l (c : G C) :
+    0 < X c ∧ X c < 1 ∧
+      c.e = match c.v with
+        | 0 => (1 - X c, X c)
+        | 1 => (0, X c)
+        | 2 => (X c, 0) := by
+  obtain ⟨u, v, hu, hv, huv, hpt⟩ := c.m
+  have hv_cases : c.v = 0 ∨ c.v = 1 ∨ c.v = 2 := Qd c.v
   rcases hv_cases with h | h | h
   · rw [h] at hpt
-    have hpt' : ((u : ℝ), (v : ℝ)) = c.endpoint := by
-      simpa [stdVerts] using hpt
-    have h1 : c.endpoint.1 = u := congrArg Prod.fst hpt'.symm
-    have h2 : c.endpoint.2 = v := congrArg Prod.snd hpt'.symm
-    have hp : param c = v := by simp [param, h, h2]
+    have hpt' : ((u : ℝ), (v : ℝ)) = c.e := by
+      simpa [C] using hpt
+    have h1 : c.e.1 = u := congrArg Prod.fst hpt'.symm
+    have h2 : c.e.2 = v := congrArg Prod.snd hpt'.symm
+    have hp : X c = v := by simp [X, h, h2]
     rw [h, hp]
     refine ⟨hv, by linarith, ?_⟩
     ext
     · simp [h1]; linarith
     · simp [h2]
   · rw [h] at hpt
-    have hpt' : ((0 : ℝ), (u : ℝ)) = c.endpoint := by
-      simpa [stdVerts] using hpt
-    have h1 : c.endpoint.1 = 0 := congrArg Prod.fst hpt'.symm
-    have h2 : c.endpoint.2 = u := congrArg Prod.snd hpt'.symm
-    have hp : param c = u := by simp [param, h, h2]
+    have hpt' : ((0 : ℝ), (u : ℝ)) = c.e := by
+      simpa [C] using hpt
+    have h1 : c.e.1 = 0 := congrArg Prod.fst hpt'.symm
+    have h2 : c.e.2 = u := congrArg Prod.snd hpt'.symm
+    have hp : X c = u := by simp [X, h, h2]
     rw [h, hp]
     refine ⟨hu, by linarith, ?_⟩
     ext
     · simp [h1]
     · simp [h2]
   · rw [h] at hpt
-    have hpt' : ((v : ℝ), (0 : ℝ)) = c.endpoint := by
-      simpa [stdVerts] using hpt
-    have h1 : c.endpoint.1 = v := congrArg Prod.fst hpt'.symm
-    have h2 : c.endpoint.2 = 0 := congrArg Prod.snd hpt'.symm
-    have hp : param c = v := by simp [param, h, h1]
+    have hpt' : ((v : ℝ), (0 : ℝ)) = c.e := by
+      simpa [C] using hpt
+    have h1 : c.e.1 = v := congrArg Prod.fst hpt'.symm
+    have h2 : c.e.2 = 0 := congrArg Prod.snd hpt'.symm
+    have hp : X c = v := by simp [X, h, h1]
     rw [h, hp]
     refine ⟨hv, by linarith, ?_⟩
     ext
     · simp [h1]
     · simp [h2]
 
-lemma cevian_ext {c₁ c₂ : Cevian stdVerts}
-    (hv : c₁.vertex = c₂.vertex) (hp : param c₁ = param c₂) : c₁ = c₂ := by
-  have h1 := (param_spec c₁).2.2
-  have h2 := (param_spec c₂).2.2
-  have hend : c₁.endpoint = c₂.endpoint := by
+lemma Rt {c₁ c₂ : G C}
+    (hv : c₁.v = c₂.v) (hp : X c₁ = X c₂) : c₁ = c₂ := by
+  have h1 := (l c₁).2.2
+  have h2 := (l c₂).2.2
+  have hend : c₁.e = c₂.e := by
     rw [h1, h2, hv, hp]
   cases c₁; cases c₂
   simp only at hv hend
   subst hv; subst hend; rfl
 
-def mkStdCevian (v : Fin 3) (t : ℝ) (ht0 : 0 < t) (ht1 : t < 1) : Cevian stdVerts where
-  vertex := v
-  endpoint := match v with
+def W (v : Fin 3) (t : ℝ) (ht0 : 0 < t) (ht1 : t < 1) : G C where
+  v := v
+  e := match v with
     | 0 => (1 - t, t)
     | 1 => (0, t)
     | 2 => (t, 0)
-  endpoint_mem := by
+  m := by
     fin_cases v
     · refine ⟨1 - t, t, by linarith, ht0, by ring, ?_⟩
-      ext <;> simp [stdVerts]
+      ext <;> simp [C]
     · refine ⟨t, 1 - t, ht0, by linarith, by ring, ?_⟩
-      ext <;> simp [stdVerts]
+      ext <;> simp [C]
     · refine ⟨1 - t, t, by linarith, ht0, by ring, ?_⟩
-      ext <;> simp [stdVerts]
+      ext <;> simp [C]
 
-lemma mkStdCevian_param (v : Fin 3) (t : ℝ) (ht0 : 0 < t) (ht1 : t < 1) :
-    param (mkStdCevian v t ht0 ht1) = t := by
+lemma Qa (v : Fin 3) (t : ℝ) (ht0 : 0 < t) (ht1 : t < 1) :
+    X (W v t ht0 ht1) = t := by
   fin_cases v <;> rfl
 
-def cevianFunc (c : Cevian stdVerts) (p : ℝ × ℝ) : ℝ :=
-  match c.vertex with
-  | 0 => param c * p.1 - (1 - param c) * p.2
-  | 1 => param c * (1 - p.1) - p.2
-  | 2 => param c * (1 - p.2) - p.1
+def A (c : G C) (p : ℝ × ℝ) : ℝ :=
+  match c.v with
+  | 0 => X c * p.1 - (1 - X c) * p.2
+  | 1 => X c * (1 - p.1) - p.2
+  | 2 => X c * (1 - p.2) - p.1
 
-lemma cevianFunc_affine (c : Cevian stdVerts) (p q : ℝ × ℝ) (s : ℝ) :
-    cevianFunc c ((1 - s) • p + s • q) = (1 - s) * cevianFunc c p + s * cevianFunc c q := by
-  unfold cevianFunc
-  cases c.vertex using Fin.cases with
+lemma Ql (c : G C) (p q : ℝ × ℝ) (s : ℝ) :
+    A c ((1 - s) • p + s • q) = (1 - s) * A c p + s * A c q := by
+  unfold A
+  cases c.v using Fin.cases with
   | zero => simp; ring
   | succ i =>
     cases i using Fin.cases with
@@ -173,9 +175,9 @@ lemma cevianFunc_affine (c : Cevian stdVerts) (p q : ℝ × ℝ) (s : ℝ) :
       | zero => simp; ring
       | succ k => exact Fin.elim0 k
 
-lemma cevianFunc_continuous (c : Cevian stdVerts) : Continuous (cevianFunc c) := by
-  unfold cevianFunc
-  cases c.vertex using Fin.cases with
+lemma Qu (c : G C) : Continuous (A c) := by
+  unfold A
+  cases c.v using Fin.cases with
   | zero => fun_prop
   | succ i =>
     cases i using Fin.cases with
@@ -185,10 +187,10 @@ lemma cevianFunc_continuous (c : Cevian stdVerts) : Continuous (cevianFunc c) :=
       | zero => fun_prop
       | succ k => exact Fin.elim0 k
 
-lemma cevianFunc_dir (c : Cevian stdVerts) :
-    ∃ v : ℝ × ℝ, ∀ p (ε : ℝ), cevianFunc c (p + ε • v) = cevianFunc c p + ε := by
-  unfold cevianFunc
-  cases c.vertex using Fin.cases with
+lemma Rp (c : G C) :
+    ∃ v : ℝ × ℝ, ∀ p (ε : ℝ), A c (p + ε • v) = A c p + ε := by
+  unfold A
+  cases c.v using Fin.cases with
   | zero => refine ⟨(1, -1), fun p ε => ?_⟩; simp; ring
   | succ i =>
     cases i using Fin.cases with
@@ -198,127 +200,127 @@ lemma cevianFunc_dir (c : Cevian stdVerts) :
       | zero => refine ⟨(-1, 0), fun p ε => ?_⟩; simp; ring
       | succ k => exact Fin.elim0 k
 
-def cevianRay (c : Cevian stdVerts) (s : ℝ) : ℝ × ℝ :=
-  (1 - s) • stdVerts c.vertex + s • c.endpoint
+def E (c : G C) (s : ℝ) : ℝ × ℝ :=
+  (1 - s) • C c.v + s • c.e
 
-def rayParam (c : Cevian stdVerts) (p : ℝ × ℝ) : ℝ :=
-  match c.vertex with
+def w (c : G C) (p : ℝ × ℝ) : ℝ :=
+  match c.v with
   | 0 => p.1 + p.2
   | 1 => 1 - p.1
   | 2 => 1 - p.2
 
-lemma cevianRay_mem_stdTri (c : Cevian stdVerts) {s : ℝ} (hs0 : 0 < s) (hs1 : s < 1) :
-    cevianRay c s ∈ stdTri ∧ cevianFunc c (cevianRay c s) = 0 := by
-  obtain ⟨ht0, ht1, hend⟩ := param_spec c
-  have hv : c.vertex = 0 ∨ c.vertex = 1 ∨ c.vertex = 2 := fin3_cases c.vertex
+lemma Qe (c : G C) {s : ℝ} (hs0 : 0 < s) (hs1 : s < 1) :
+    E c s ∈ o ∧ A c (E c s) = 0 := by
+  obtain ⟨ht0, ht1, hend⟩ := l c
+  have hv : c.v = 0 ∨ c.v = 1 ∨ c.v = 2 := Qd c.v
   rcases hv with h | h | h
-  · rw [cevianRay, cevianFunc, hend, h]
-    simp only [stdVerts, Prod.smul_mk, smul_eq_mul, mul_zero, Prod.mk_add_mk, zero_add]
+  · rw [E, A, hend, h]
+    simp only [C, Prod.smul_mk, smul_eq_mul, mul_zero, Prod.mk_add_mk, zero_add]
     refine ⟨⟨by nlinarith, by nlinarith, by nlinarith⟩, by ring⟩
-  · rw [cevianRay, cevianFunc, hend, h]
-    simp only [stdVerts, Prod.smul_mk, smul_eq_mul, mul_one, mul_zero, Prod.mk_add_mk, add_zero, zero_add]
+  · rw [E, A, hend, h]
+    simp only [C, Prod.smul_mk, smul_eq_mul, mul_one, mul_zero, Prod.mk_add_mk, add_zero, zero_add]
     refine ⟨⟨by linarith, by nlinarith, by nlinarith⟩, by ring⟩
-  · rw [cevianRay, cevianFunc, hend, h]
-    simp only [stdVerts, Prod.smul_mk, smul_eq_mul, mul_one, mul_zero, Prod.mk_add_mk, add_zero, zero_add]
+  · rw [E, A, hend, h]
+    simp only [C, Prod.smul_mk, smul_eq_mul, mul_one, mul_zero, Prod.mk_add_mk, add_zero, zero_add]
     refine ⟨⟨by nlinarith, by linarith, by nlinarith⟩, by ring⟩
 
-lemma rayParam_cevianRay (c : Cevian stdVerts) (s : ℝ) :
-    rayParam c (cevianRay c s) = s := by
-  obtain ⟨_, _, hend⟩ := param_spec c
-  have hv : c.vertex = 0 ∨ c.vertex = 1 ∨ c.vertex = 2 := fin3_cases c.vertex
+lemma Qy (c : G C) (s : ℝ) :
+    w c (E c s) = s := by
+  obtain ⟨_, _, hend⟩ := l c
+  have hv : c.v = 0 ∨ c.v = 1 ∨ c.v = 2 := Qd c.v
   rcases hv with h | h | h
-  · rw [rayParam, cevianRay, hend, h]; simp [stdVerts]; ring
-  · rw [rayParam, cevianRay, hend, h]; simp [stdVerts]
-  · rw [rayParam, cevianRay, hend, h]; simp [stdVerts]
+  · rw [w, E, hend, h]; simp [C]; ring
+  · rw [w, E, hend, h]; simp [C]
+  · rw [w, E, hend, h]; simp [C]
 
-lemma cevianRay_injective (c : Cevian stdVerts) : Function.Injective (cevianRay c) := by
+lemma Rh (c : G C) : Function.Injective (E c) := by
   intro s₁ s₂ h
-  have := congrArg (rayParam c) h
-  simpa [rayParam_cevianRay] using this
+  have := congrArg (w c) h
+  simpa [Qy] using this
 
-lemma cevianRay_rayParam {c : Cevian stdVerts} {p : ℝ × ℝ}
-    (hp : p ∈ stdTri) (h0 : cevianFunc c p = 0) :
-    0 < rayParam c p ∧ rayParam c p < 1 ∧ cevianRay c (rayParam c p) = p := by
-  obtain ⟨_, _, hend⟩ := param_spec c
+lemma Y {c : G C} {p : ℝ × ℝ}
+    (hp : p ∈ o) (h0 : A c p = 0) :
+    0 < w c p ∧ w c p < 1 ∧ E c (w c p) = p := by
+  obtain ⟨_, _, hend⟩ := l c
   rcases hp with ⟨hp1, hp2, hp3⟩
-  have hv : c.vertex = 0 ∨ c.vertex = 1 ∨ c.vertex = 2 := fin3_cases c.vertex
+  have hv : c.v = 0 ∨ c.v = 1 ∨ c.v = 2 := Qd c.v
   rcases hv with h | h | h
-  · rw [cevianFunc, h] at h0
-    rw [rayParam, cevianRay, hend, h]
+  · rw [A, h] at h0
+    rw [w, E, hend, h]
     refine ⟨by linarith, by linarith, ?_⟩
-    ext <;> simp [stdVerts] <;> linarith
-  · rw [cevianFunc, h] at h0
-    rw [rayParam, cevianRay, hend, h]
+    ext <;> simp [C] <;> linarith
+  · rw [A, h] at h0
+    rw [w, E, hend, h]
     refine ⟨by linarith, by linarith, ?_⟩
-    ext <;> simp [stdVerts] <;> linarith
-  · rw [cevianFunc, h] at h0
-    rw [rayParam, cevianRay, hend, h]
+    ext <;> simp [C] <;> linarith
+  · rw [A, h] at h0
+    rw [w, E, hend, h]
     refine ⟨by linarith, by linarith, ?_⟩
-    ext <;> simp [stdVerts] <;> linarith
+    ext <;> simp [C] <;> linarith
 
-lemma mpz {c : Cevian stdVerts} {p : ℝ × ℝ} (hp : p ∈ stdTri) :
-    p ∈ c.points ↔ cevianFunc c p = 0 := by
+lemma Qo {c : G C} {p : ℝ × ℝ} (hp : p ∈ o) :
+    p ∈ c.Rw ↔ A c p = 0 := by
   constructor
   · rintro ⟨u, v, hu, hv, huv, rfl⟩
     have hu' : u = 1 - v := by linarith
     rw [hu']
-    have h1 : (1 - v) • stdVerts c.vertex + v • c.endpoint = cevianRay c v := rfl
+    have h1 : (1 - v) • C c.v + v • c.e = E c v := rfl
     rw [h1]
-    obtain ⟨_, _, hend⟩ := param_spec c
-    have hvc : c.vertex = 0 ∨ c.vertex = 1 ∨ c.vertex = 2 := fin3_cases c.vertex
-    rcases hvc with h | h | h <;> (rw [cevianFunc, cevianRay, hend, h]; simp [stdVerts]; ring)
+    obtain ⟨_, _, hend⟩ := l c
+    have hvc : c.v = 0 ∨ c.v = 1 ∨ c.v = 2 := Qd c.v
+    rcases hvc with h | h | h <;> (rw [A, E, hend, h]; simp [C]; ring)
   · intro h0
-    obtain ⟨hs0, hs1, hray⟩ := cevianRay_rayParam hp h0
-    refine ⟨1 - rayParam c p, rayParam c p, by linarith, hs0.le, by ring, hray⟩
+    obtain ⟨hs0, hs1, hray⟩ := Y hp h0
+    refine ⟨1 - w c p, w c p, by linarith, hs0.le, by ring, hray⟩
 
-lemma same_vertex_disjoint {c₁ c₂ : Cevian stdVerts}
-    (hv : c₁.vertex = c₂.vertex) (hne : c₁ ≠ c₂) {p : ℝ × ℝ} (hp : p ∈ stdTri) :
-    ¬ (p ∈ c₁.points ∧ p ∈ c₂.points) := by
+lemma Qf {c₁ c₂ : G C}
+    (hv : c₁.v = c₂.v) (hne : c₁ ≠ c₂) {p : ℝ × ℝ} (hp : p ∈ o) :
+    ¬ (p ∈ c₁.Rw ∧ p ∈ c₂.Rw) := by
   rintro ⟨h1, h2⟩
-  rw [mpz hp] at h1 h2
-  have hne_p : param c₁ ≠ param c₂ := fun heq => hne (cevian_ext hv heq)
+  rw [Qo hp] at h1 h2
+  have hne_p : X c₁ ≠ X c₂ := fun heq => hne (Rt hv heq)
   rcases hp with ⟨hp1, hp2, hp3⟩
-  have hvc : c₁.vertex = 0 ∨ c₁.vertex = 1 ∨ c₁.vertex = 2 := fin3_cases c₁.vertex
+  have hvc : c₁.v = 0 ∨ c₁.v = 1 ∨ c₁.v = 2 := Qd c₁.v
   rcases hvc with h | h | h
-  · have h' : c₂.vertex = 0 := hv.symm.trans h
-    rw [cevianFunc, h] at h1; rw [cevianFunc, h'] at h2
-    have : (param c₁ - param c₂) * (p.1 + p.2) = 0 := by linarith
+  · have h' : c₂.v = 0 := hv.symm.trans h
+    rw [A, h] at h1; rw [A, h'] at h2
+    have : (X c₁ - X c₂) * (p.1 + p.2) = 0 := by linarith
     rcases mul_eq_zero.mp this with ha | hb
     · exact hne_p (sub_eq_zero.mp ha)
     · linarith
-  · have h' : c₂.vertex = 1 := hv.symm.trans h
-    rw [cevianFunc, h] at h1; rw [cevianFunc, h'] at h2
-    have : (param c₁ - param c₂) * (1 - p.1) = 0 := by linarith
+  · have h' : c₂.v = 1 := hv.symm.trans h
+    rw [A, h] at h1; rw [A, h'] at h2
+    have : (X c₁ - X c₂) * (1 - p.1) = 0 := by linarith
     rcases mul_eq_zero.mp this with ha | hb
     · exact hne_p (sub_eq_zero.mp ha)
     · linarith
-  · have h' : c₂.vertex = 2 := hv.symm.trans h
-    rw [cevianFunc, h] at h1; rw [cevianFunc, h'] at h2
-    have : (param c₁ - param c₂) * (1 - p.2) = 0 := by linarith
+  · have h' : c₂.v = 2 := hv.symm.trans h
+    rw [A, h] at h1; rw [A, h'] at h2
+    have : (X c₁ - X c₂) * (1 - p.2) = 0 := by linarith
     rcases mul_eq_zero.mp this with ha | hb
     · exact hne_p (sub_eq_zero.mp ha)
     · linarith
 
-lemma diff_vertex_unique_inter_01 {c₁ c₂ : Cevian stdVerts}
-    (h1 : c₁.vertex = 0) (h2 : c₂.vertex = 1) :
-    ∃! p : ℝ × ℝ, p ∈ stdTri ∧ p ∈ c₁.points ∧ p ∈ c₂.points := by
-  set a := param c₁
-  set b := param c₂
-  obtain ⟨ha0, ha1, _⟩ := param_spec c₁
-  obtain ⟨hb0, hb1, _⟩ := param_spec c₂
+lemma Qq {c₁ c₂ : G C}
+    (h1 : c₁.v = 0) (h2 : c₂.v = 1) :
+    ∃! p : ℝ × ℝ, p ∈ o ∧ p ∈ c₁.Rw ∧ p ∈ c₂.Rw := by
+  set a := X c₁
+  set b := X c₂
+  obtain ⟨ha0, ha1, _⟩ := l c₁
+  obtain ⟨hb0, hb1, _⟩ := l c₂
   set D := a + (1 - a) * b
   have hD : 0 < D := by nlinarith
   refine ⟨((1 - a) * b / D, a * b / D), ?_, ?_⟩
-  · have htri : ((1 - a) * b / D, a * b / D) ∈ stdTri := by
+  · have htri : ((1 - a) * b / D, a * b / D) ∈ o := by
       refine ⟨div_pos (by nlinarith) hD, div_pos (by nlinarith) hD, ?_⟩
       rw [← add_div, div_lt_one hD]
       dsimp only [D]; nlinarith
-    refine ⟨htri, (mpz htri).mpr ?_, (mpz htri).mpr ?_⟩
-    · rw [cevianFunc, h1]; field_simp [hD.ne']; dsimp only [a, b, D]; ring
-    · rw [cevianFunc, h2]; field_simp [hD.ne']; dsimp only [a, b, D]; ring
+    refine ⟨htri, (Qo htri).mpr ?_, (Qo htri).mpr ?_⟩
+    · rw [A, h1]; field_simp [hD.ne']; dsimp only [a, b, D]; ring
+    · rw [A, h2]; field_simp [hD.ne']; dsimp only [a, b, D]; ring
   · rintro ⟨x, y⟩ ⟨htri, hx1, hx2⟩
-    rw [mpz htri, cevianFunc, h1] at hx1
-    rw [mpz htri, cevianFunc, h2] at hx2
+    rw [Qo htri, A, h1] at hx1
+    rw [Qo htri, A, h2] at hx2
     ext
     · change x = (1 - a) * b / D
       rw [eq_div_iff hD.ne']
@@ -327,26 +329,26 @@ lemma diff_vertex_unique_inter_01 {c₁ c₂ : Cevian stdVerts}
       rw [eq_div_iff hD.ne']
       dsimp only [a, b, D] at hx1 hx2 ⊢; nlinarith
 
-lemma diff_vertex_unique_inter_02 {c₁ c₂ : Cevian stdVerts}
-    (h1 : c₁.vertex = 0) (h2 : c₂.vertex = 2) :
-    ∃! p : ℝ × ℝ, p ∈ stdTri ∧ p ∈ c₁.points ∧ p ∈ c₂.points := by
-  set a := param c₁
-  set b := param c₂
-  obtain ⟨ha0, ha1, _⟩ := param_spec c₁
-  obtain ⟨hb0, hb1, _⟩ := param_spec c₂
+lemma Qr {c₁ c₂ : G C}
+    (h1 : c₁.v = 0) (h2 : c₂.v = 2) :
+    ∃! p : ℝ × ℝ, p ∈ o ∧ p ∈ c₁.Rw ∧ p ∈ c₂.Rw := by
+  set a := X c₁
+  set b := X c₂
+  obtain ⟨ha0, ha1, _⟩ := l c₁
+  obtain ⟨hb0, hb1, _⟩ := l c₂
   set D := (1 - a) + a * b
   have hD : 0 < D := by nlinarith
   refine ⟨((1 - a) * b / D, a * b / D), ?_, ?_⟩
-  · have htri : ((1 - a) * b / D, a * b / D) ∈ stdTri := by
+  · have htri : ((1 - a) * b / D, a * b / D) ∈ o := by
       refine ⟨div_pos (by nlinarith) hD, div_pos (by nlinarith) hD, ?_⟩
       rw [← add_div, div_lt_one hD]
       dsimp only [D]; nlinarith
-    refine ⟨htri, (mpz htri).mpr ?_, (mpz htri).mpr ?_⟩
-    · rw [cevianFunc, h1]; field_simp [hD.ne']; dsimp only [a, b, D]; ring
-    · rw [cevianFunc, h2]; field_simp [hD.ne']; dsimp only [a, b, D]; ring
+    refine ⟨htri, (Qo htri).mpr ?_, (Qo htri).mpr ?_⟩
+    · rw [A, h1]; field_simp [hD.ne']; dsimp only [a, b, D]; ring
+    · rw [A, h2]; field_simp [hD.ne']; dsimp only [a, b, D]; ring
   · rintro ⟨x, y⟩ ⟨htri, hx1, hx2⟩
-    rw [mpz htri, cevianFunc, h1] at hx1
-    rw [mpz htri, cevianFunc, h2] at hx2
+    rw [Qo htri, A, h1] at hx1
+    rw [Qo htri, A, h2] at hx2
     ext
     · change x = (1 - a) * b / D
       rw [eq_div_iff hD.ne']
@@ -355,26 +357,26 @@ lemma diff_vertex_unique_inter_02 {c₁ c₂ : Cevian stdVerts}
       rw [eq_div_iff hD.ne']
       dsimp only [a, b, D] at hx1 hx2 ⊢; nlinarith
 
-lemma diff_vertex_unique_inter_12 {c₁ c₂ : Cevian stdVerts}
-    (h1 : c₁.vertex = 1) (h2 : c₂.vertex = 2) :
-    ∃! p : ℝ × ℝ, p ∈ stdTri ∧ p ∈ c₁.points ∧ p ∈ c₂.points := by
-  set a := param c₁
-  set b := param c₂
-  obtain ⟨ha0, ha1, _⟩ := param_spec c₁
-  obtain ⟨hb0, hb1, _⟩ := param_spec c₂
+lemma Qs {c₁ c₂ : G C}
+    (h1 : c₁.v = 1) (h2 : c₂.v = 2) :
+    ∃! p : ℝ × ℝ, p ∈ o ∧ p ∈ c₁.Rw ∧ p ∈ c₂.Rw := by
+  set a := X c₁
+  set b := X c₂
+  obtain ⟨ha0, ha1, _⟩ := l c₁
+  obtain ⟨hb0, hb1, _⟩ := l c₂
   set D := 1 - a * b
   have hD : 0 < D := by nlinarith
   refine ⟨(b * (1 - a) / D, a * (1 - b) / D), ?_, ?_⟩
-  · have htri : (b * (1 - a) / D, a * (1 - b) / D) ∈ stdTri := by
+  · have htri : (b * (1 - a) / D, a * (1 - b) / D) ∈ o := by
       refine ⟨div_pos (by nlinarith) hD, div_pos (by nlinarith) hD, ?_⟩
       rw [← add_div, div_lt_one hD]
       dsimp only [D]; nlinarith
-    refine ⟨htri, (mpz htri).mpr ?_, (mpz htri).mpr ?_⟩
-    · rw [cevianFunc, h1]; field_simp [hD.ne']; dsimp only [a, b, D]; ring
-    · rw [cevianFunc, h2]; field_simp [hD.ne']; dsimp only [a, b, D]; ring
+    refine ⟨htri, (Qo htri).mpr ?_, (Qo htri).mpr ?_⟩
+    · rw [A, h1]; field_simp [hD.ne']; dsimp only [a, b, D]; ring
+    · rw [A, h2]; field_simp [hD.ne']; dsimp only [a, b, D]; ring
   · rintro ⟨x, y⟩ ⟨htri, hx1, hx2⟩
-    rw [mpz htri, cevianFunc, h1] at hx1
-    rw [mpz htri, cevianFunc, h2] at hx2
+    rw [Qo htri, A, h1] at hx1
+    rw [Qo htri, A, h2] at hx2
     ext
     · change x = b * (1 - a) / D
       rw [eq_div_iff hD.ne']
@@ -383,65 +385,65 @@ lemma diff_vertex_unique_inter_12 {c₁ c₂ : Cevian stdVerts}
       rw [eq_div_iff hD.ne']
       dsimp only [a, b, D] at hx1 hx2 ⊢; nlinarith
 
-lemma diff_vertex_unique_inter {c₁ c₂ : Cevian stdVerts} (hv : c₁.vertex ≠ c₂.vertex) :
-    ∃! p : ℝ × ℝ, p ∈ stdTri ∧ p ∈ c₁.points ∧ p ∈ c₂.points := by
-  have h1 : c₁.vertex = 0 ∨ c₁.vertex = 1 ∨ c₁.vertex = 2 := fin3_cases c₁.vertex
-  have h2 : c₂.vertex = 0 ∨ c₂.vertex = 1 ∨ c₂.vertex = 2 := fin3_cases c₂.vertex
+lemma Qn {c₁ c₂ : G C} (hv : c₁.v ≠ c₂.v) :
+    ∃! p : ℝ × ℝ, p ∈ o ∧ p ∈ c₁.Rw ∧ p ∈ c₂.Rw := by
+  have h1 : c₁.v = 0 ∨ c₁.v = 1 ∨ c₁.v = 2 := Qd c₁.v
+  have h2 : c₂.v = 0 ∨ c₂.v = 1 ∨ c₂.v = 2 := Qd c₂.v
   rcases h1 with h1 | h1 | h1 <;> rcases h2 with h2 | h2 | h2
   · exact (hv (h1.trans h2.symm)).elim
-  · exact diff_vertex_unique_inter_01 h1 h2
-  · exact diff_vertex_unique_inter_02 h1 h2
-  · obtain ⟨p, ⟨ht, hp2, hp1⟩, huniq⟩ := diff_vertex_unique_inter_01 h2 h1
+  · exact Qq h1 h2
+  · exact Qr h1 h2
+  · obtain ⟨p, ⟨ht, hp2, hp1⟩, huniq⟩ := Qq h2 h1
     exact ⟨p, ⟨ht, hp1, hp2⟩, fun q ⟨hq, hq1, hq2⟩ => huniq q ⟨hq, hq2, hq1⟩⟩
   · exact (hv (h1.trans h2.symm)).elim
-  · exact diff_vertex_unique_inter_12 h1 h2
-  · obtain ⟨p, ⟨ht, hp2, hp1⟩, huniq⟩ := diff_vertex_unique_inter_02 h2 h1
+  · exact Qs h1 h2
+  · obtain ⟨p, ⟨ht, hp2, hp1⟩, huniq⟩ := Qr h2 h1
     exact ⟨p, ⟨ht, hp1, hp2⟩, fun q ⟨hq, hq1, hq2⟩ => huniq q ⟨hq, hq2, hq1⟩⟩
-  · obtain ⟨p, ⟨ht, hp2, hp1⟩, huniq⟩ := diff_vertex_unique_inter_12 h2 h1
+  · obtain ⟨p, ⟨ht, hp2, hp1⟩, huniq⟩ := Qs h2 h1
     exact ⟨p, ⟨ht, hp1, hp2⟩, fun q ⟨hq, hq1, hq2⟩ => huniq q ⟨hq, hq2, hq1⟩⟩
   · exact (hv (h1.trans h2.symm)).elim
 
-noncomputable def interPt (c₁ c₂ : Cevian stdVerts) : ℝ × ℝ :=
-  if h : c₁.vertex ≠ c₂.vertex then (diff_vertex_unique_inter h).choose else (0, 0)
+noncomputable def Qi (c₁ c₂ : G C) : ℝ × ℝ :=
+  if h : c₁.v ≠ c₂.v then (Qn h).choose else (0, 0)
 
-lemma interPt_spec {c₁ c₂ : Cevian stdVerts} (h : c₁.vertex ≠ c₂.vertex) :
-    interPt c₁ c₂ ∈ stdTri ∧ interPt c₁ c₂ ∈ c₁.points ∧ interPt c₁ c₂ ∈ c₂.points := by
-  rw [interPt, dif_pos h]
-  exact (diff_vertex_unique_inter h).choose_spec.1
+lemma Rd {c₁ c₂ : G C} (h : c₁.v ≠ c₂.v) :
+    Qi c₁ c₂ ∈ o ∧ Qi c₁ c₂ ∈ c₁.Rw ∧ Qi c₁ c₂ ∈ c₂.Rw := by
+  rw [Qi, dif_pos h]
+  exact (Qn h).choose_spec.1
 
-lemma interPt_eq_of_mem {c₁ c₂ : Cevian stdVerts} {p : ℝ × ℝ}
-    (h : c₁.vertex ≠ c₂.vertex) (hp : p ∈ stdTri) (h1 : p ∈ c₁.points) (h2 : p ∈ c₂.points) :
-    p = interPt c₁ c₂ := by
-  rw [interPt, dif_pos h]
-  exact (diff_vertex_unique_inter h).choose_spec.2 p ⟨hp, h1, h2⟩
+lemma Qg {c₁ c₂ : G C} {p : ℝ × ℝ}
+    (h : c₁.v ≠ c₂.v) (hp : p ∈ o) (h1 : p ∈ c₁.Rw) (h2 : p ∈ c₂.Rw) :
+    p = Qi c₁ c₂ := by
+  rw [Qi, dif_pos h]
+  exact (Qn h).choose_spec.2 p ⟨hp, h1, h2⟩
 
-lemma cevianFunc_ray_sign_change {c d : Cevian stdVerts} (hne : c ≠ d)
+lemma Rb {c d : G C} (hne : c ≠ d)
     {s₁ t s₂ : ℝ} (ht0 : 0 < t) (ht1 : t < 1) (hs₁ : s₁ < t) (hs₂ : t < s₂)
-    (hzero : cevianFunc d (cevianRay c t) = 0) :
-    (decide (0 < cevianFunc d (cevianRay c s₁))) ≠
-      (decide (0 < cevianFunc d (cevianRay c s₂))) := by
-  set a := cevianFunc d c.endpoint - cevianFunc d (stdVerts c.vertex)
-  have hlin : ∀ s : ℝ, cevianFunc d (cevianRay c s) = a * (s - t) := by
+    (hzero : A d (E c t) = 0) :
+    (decide (0 < A d (E c s₁))) ≠
+      (decide (0 < A d (E c s₂))) := by
+  set a := A d c.e - A d (C c.v)
+  have hlin : ∀ s : ℝ, A d (E c s) = a * (s - t) := by
     intro s
-    have h1 := cevianFunc_affine d (stdVerts c.vertex) c.endpoint s
-    have h2 := cevianFunc_affine d (stdVerts c.vertex) c.endpoint t
-    change cevianFunc d (cevianRay c s) = _ at h1
-    change cevianFunc d (cevianRay c t) = _ at h2
+    have h1 := Ql d (C c.v) c.e s
+    have h2 := Ql d (C c.v) c.e t
+    change A d (E c s) = _ at h1
+    change A d (E c t) = _ at h2
     dsimp only [a]; linarith
   have ha : a ≠ 0 := by
     intro ha0
-    have ht_mem := cevianRay_mem_stdTri c ht0 ht1
-    have hmid_mem := cevianRay_mem_stdTri c (show 0 < t / 2 by linarith) (show t / 2 < 1 by linarith)
-    have hdt : cevianRay c t ∈ d.points := (mpz ht_mem.1).mpr hzero
-    have hdm : cevianRay c (t / 2) ∈ d.points :=
-      (mpz hmid_mem.1).mpr (by rw [hlin, ha0, zero_mul])
-    have hct : cevianRay c t ∈ c.points := (mpz ht_mem.1).mpr ht_mem.2
-    have hcm : cevianRay c (t / 2) ∈ c.points := (mpz hmid_mem.1).mpr hmid_mem.2
-    by_cases hv : c.vertex = d.vertex
-    · exact same_vertex_disjoint hv hne ht_mem.1 ⟨hct, hdt⟩
-    · have heq1 := interPt_eq_of_mem hv ht_mem.1 hct hdt
-      have heq2 := interPt_eq_of_mem hv hmid_mem.1 hcm hdm
-      have hinj := cevianRay_injective c (heq1.trans heq2.symm)
+    have ht_mem := Qe c ht0 ht1
+    have hmid_mem := Qe c (show 0 < t / 2 by linarith) (show t / 2 < 1 by linarith)
+    have hdt : E c t ∈ d.Rw := (Qo ht_mem.1).mpr hzero
+    have hdm : E c (t / 2) ∈ d.Rw :=
+      (Qo hmid_mem.1).mpr (by rw [hlin, ha0, zero_mul])
+    have hct : E c t ∈ c.Rw := (Qo ht_mem.1).mpr ht_mem.2
+    have hcm : E c (t / 2) ∈ c.Rw := (Qo hmid_mem.1).mpr hmid_mem.2
+    by_cases hv : c.v = d.v
+    · exact Qf hv hne ht_mem.1 ⟨hct, hdt⟩
+    · have heq1 := Qg hv ht_mem.1 hct hdt
+      have heq2 := Qg hv hmid_mem.1 hcm hdm
+      have hinj := Rh c (heq1.trans heq2.symm)
       linarith
   rw [hlin s₁, hlin s₂]
   rcases lt_or_gt_of_ne ha with hneg | hpos
@@ -456,35 +458,35 @@ lemma cevianFunc_ray_sign_change {c d : Cevian stdVerts} (hne : c ≠ d)
 ## 3. Hyperplane arrangement regions via sign vectors
 -/
 
-def openCompl (S : Finset (Cevian stdVerts)) : Set (ℝ × ℝ) :=
-  stdTri \ ⋃ c ∈ S, c.points
+def K (S : Finset (G C)) : Set (ℝ × ℝ) :=
+  o \ ⋃ c ∈ S, c.Rw
 
-noncomputable def signVec (S : Finset (Cevian stdVerts)) (p : ℝ × ℝ) : S → Bool :=
-  fun c => decide (0 < cevianFunc c.1 p)
+noncomputable def J (S : Finset (G C)) (p : ℝ × ℝ) : S → Bool :=
+  fun c => decide (0 < A c.1 p)
 
-noncomputable def realized (S : Finset (Cevian stdVerts)) : Finset (S → Bool) := by
+noncomputable def L (S : Finset (G C)) : Finset (S → Bool) := by
   classical
-  exact Finset.univ.filter (fun σ => ∃ p ∈ openCompl S, signVec S p = σ)
+  exact univ.filter (fun σ => ∃ p ∈ K S, J S p = σ)
 
-lemma moc {S : Finset (Cevian stdVerts)} {p : ℝ × ℝ} :
-    p ∈ openCompl S ↔ p ∈ stdTri ∧ ∀ c ∈ S, cevianFunc c p ≠ 0 := by
-  simp only [openCompl, Set.mem_diff, Set.mem_iUnion, not_exists]
+lemma Rr {S : Finset (G C)} {p : ℝ × ℝ} :
+    p ∈ K S ↔ p ∈ o ∧ ∀ c ∈ S, A c p ≠ 0 := by
+  simp only [K, Set.mem_diff, Set.mem_iUnion, not_exists]
   constructor
   · rintro ⟨hp, hno⟩
-    exact ⟨hp, fun c hc h0 => hno c hc ((mpz hp).mpr h0)⟩
+    exact ⟨hp, fun c hc h0 => hno c hc ((Qo hp).mpr h0)⟩
   · rintro ⟨hp, hno⟩
-    exact ⟨hp, fun c hc hmem => hno c hc ((mpz hp).mp hmem)⟩
+    exact ⟨hp, fun c hc hmem => hno c hc ((Qo hp).mp hmem)⟩
 
-lemma signVec_fiber_open (S : Finset (Cevian stdVerts)) (σ : S → Bool) :
-    IsOpen {p : ℝ × ℝ | p ∈ openCompl S ∧ signVec S p = σ} := by
-  have heq : {p : ℝ × ℝ | p ∈ openCompl S ∧ signVec S p = σ} =
-      stdTri ∩ ⋂ c : S, if σ c then {p | 0 < cevianFunc c.1 p} else {p | cevianFunc c.1 p < 0} := by
+lemma Qt (S : Finset (G C)) (σ : S → Bool) :
+    IsOpen {p : ℝ × ℝ | p ∈ K S ∧ J S p = σ} := by
+  have heq : {p : ℝ × ℝ | p ∈ K S ∧ J S p = σ} =
+      o ∩ ⋂ c : S, if σ c then {p | 0 < A c.1 p} else {p | A c.1 p < 0} := by
     ext p
-    simp only [Set.mem_setOf_eq, Set.mem_inter_iff, Set.mem_iInter, moc]
+    simp only [Set.mem_setOf_eq, Set.mem_inter_iff, Set.mem_iInter, Rr]
     constructor
     · rintro ⟨⟨hp, hnz⟩, hsig⟩
       refine ⟨hp, fun c => ?_⟩
-      have hsc : decide (0 < cevianFunc c.1 p) = σ c := congrFun hsig c
+      have hsc : decide (0 < A c.1 p) = σ c := congrFun hsig c
       cases hval : σ c
       · simp only [Bool.false_eq_true, ↓reduceIte, Set.mem_setOf_eq]
         rw [hval, decide_eq_false_iff_not] at hsc
@@ -500,33 +502,33 @@ lemma signVec_fiber_open (S : Finset (Cevian stdVerts)) (σ : S → Bool) :
         · exact ne_of_gt h
       · have h := hall c
         cases hval : σ c <;> simp only [hval, Bool.false_eq_true, ↓reduceIte, Set.mem_setOf_eq] at h
-        · simp [signVec, not_lt.mpr h.le]
-        · simp [signVec, h]
+        · simp [J, not_lt.mpr h.le]
+        · simp [J, h]
   rw [heq]
-  refine stdTri_open.inter (isOpen_iInter_of_finite fun c => ?_)
+  refine Rv.inter (isOpen_iInter_of_finite fun c => ?_)
   cases σ c
-  · exact isOpen_lt (cevianFunc_continuous c.1) continuous_const
-  · exact isOpen_lt continuous_const (cevianFunc_continuous c.1)
+  · exact isOpen_lt (Qu c.1) continuous_const
+  · exact isOpen_lt continuous_const (Qu c.1)
 
-lemma signVec_fiber_convex (S : Finset (Cevian stdVerts)) (σ : S → Bool) :
-    Convex ℝ {p : ℝ × ℝ | p ∈ openCompl S ∧ signVec S p = σ} := by
+lemma Qw (S : Finset (G C)) (σ : S → Bool) :
+    Convex ℝ {p : ℝ × ℝ | p ∈ K S ∧ J S p = σ} := by
   intro p ⟨hp, hsp⟩ q ⟨hq, hsq⟩ a b ha hb hab
-  have hp_tri := (moc.mp hp).1
-  have hq_tri := (moc.mp hq).1
-  have htri : a • p + b • q ∈ stdTri := stdTri_convex hp_tri hq_tri ha hb hab
+  have hp_tri := (Rr.mp hp).1
+  have hq_tri := (Rr.mp hq).1
+  have htri : a • p + b • q ∈ o := Rq hp_tri hq_tri ha hb hab
   have ha' : a = 1 - b := by linarith
-  have hlin : ∀ c : S, cevianFunc c.1 (a • p + b • q) = a * cevianFunc c.1 p + b * cevianFunc c.1 q := by
+  have hlin : ∀ c : S, A c.1 (a • p + b • q) = a * A c.1 p + b * A c.1 q := by
     intro c
-    rw [ha', cevianFunc_affine]
+    rw [ha', Ql]
   have hsign : ∀ c : S,
-      (σ c = true → 0 < cevianFunc c.1 (a • p + b • q)) ∧
-      (σ c = false → cevianFunc c.1 (a • p + b • q) < 0) := by
+      (σ c = true → 0 < A c.1 (a • p + b • q)) ∧
+      (σ c = false → A c.1 (a • p + b • q) < 0) := by
     intro c
     have hp_c := congrFun hsp c
     have hq_c := congrFun hsq c
-    dsimp only [signVec] at hp_c hq_c
-    have hp_nz := (moc.mp hp).2 c.1 c.2
-    have hq_nz := (moc.mp hq).2 c.1 c.2
+    dsimp only [J] at hp_c hq_c
+    have hp_nz := (Rr.mp hp).2 c.1 c.2
+    have hq_nz := (Rr.mp hq).2 c.1 c.2
     rw [hlin c]
     constructor
     · intro ht
@@ -537,72 +539,72 @@ lemma signVec_fiber_convex (S : Finset (Cevian stdVerts)) (σ : S → Bool) :
       · nlinarith
     · intro hf
       rw [hf, decide_eq_false_iff_not] at hp_c hq_c
-      have hp_lt : cevianFunc c.1 p < 0 := lt_of_le_of_ne (not_lt.mp hp_c) hp_nz
-      have hq_lt : cevianFunc c.1 q < 0 := lt_of_le_of_ne (not_lt.mp hq_c) hq_nz
+      have hp_lt : A c.1 p < 0 := lt_of_le_of_ne (not_lt.mp hp_c) hp_nz
+      have hq_lt : A c.1 q < 0 := lt_of_le_of_ne (not_lt.mp hq_c) hq_nz
       rcases eq_or_lt_of_le ha with rfl | ha_pos
       · have hb1 : b = 1 := by linarith
         rw [hb1]; linarith
       · nlinarith
-  refine ⟨moc.mpr ⟨htri, fun c hc => ?_⟩, funext fun c => ?_⟩
+  refine ⟨Rr.mpr ⟨htri, fun c hc => ?_⟩, funext fun c => ?_⟩
   · cases hval : σ ⟨c, hc⟩
     · exact ne_of_lt ((hsign ⟨c, hc⟩).2 hval)
     · exact ne_of_gt ((hsign ⟨c, hc⟩).1 hval)
   · cases hval : σ c
-    · simp [signVec, not_lt.mpr ((hsign c).2 hval).le]
-    · simp [signVec, (hsign c).1 hval]
+    · simp [J, not_lt.mpr ((hsign c).2 hval).le]
+    · simp [J, (hsign c).1 hval]
 
-lemma card_connectedComponents_eq (S : Finset (Cevian stdVerts)) :
-    ENat.card (ConnectedComponents ↥(openCompl S)) = ((realized S).card : ℕ∞) := by
+lemma Qz (S : Finset (G C)) :
+    ENat.card (ConnectedComponents ↥(K S)) = ((L S).card : ℕ∞) := by
   classical
   have hclopen : ∀ σ : S → Bool,
-      IsClopen {x : ↥(openCompl S) | signVec S x.1 = σ} := by
+      IsClopen {x : ↥(K S) | J S x.1 = σ} := by
     intro σ
     refine ⟨?_, ?_⟩
     · rw [← isOpen_compl_iff]
-      have hcompl : ({x : ↥(openCompl S) | signVec S x.1 = σ})ᶜ =
-          ⋃ τ : {τ : S → Bool // τ ≠ σ}, {x : ↥(openCompl S) | signVec S x.1 = τ.1} := by
+      have hcompl : ({x : ↥(K S) | J S x.1 = σ})ᶜ =
+          ⋃ τ : {τ : S → Bool // τ ≠ σ}, {x : ↥(K S) | J S x.1 = τ.1} := by
         ext x
         simp only [Set.mem_compl_iff, Set.mem_setOf_eq, Set.mem_iUnion]
         constructor
-        · intro hne; exact ⟨⟨signVec S x.1, hne⟩, rfl⟩
+        · intro hne; exact ⟨⟨J S x.1, hne⟩, rfl⟩
         · rintro ⟨⟨τ, hne⟩, h⟩; exact h ▸ hne
       rw [hcompl]
       refine isOpen_iUnion fun τ => ?_
-      have hsub : {x : ↥(openCompl S) | signVec S x.1 = τ.1} =
-          Subtype.val ⁻¹' {p : ℝ × ℝ | p ∈ openCompl S ∧ signVec S p = τ.1} := by
+      have hsub : {x : ↥(K S) | J S x.1 = τ.1} =
+          Subtype.val ⁻¹' {p : ℝ × ℝ | p ∈ K S ∧ J S p = τ.1} := by
         ext x; simp [x.2]
       rw [hsub]
-      exact (signVec_fiber_open S τ.1).preimage continuous_subtype_val
-    · have hsub : {x : ↥(openCompl S) | signVec S x.1 = σ} =
-          Subtype.val ⁻¹' {p : ℝ × ℝ | p ∈ openCompl S ∧ signVec S p = σ} := by
+      exact (Qt S τ.1).preimage continuous_subtype_val
+    · have hsub : {x : ↥(K S) | J S x.1 = σ} =
+          Subtype.val ⁻¹' {p : ℝ × ℝ | p ∈ K S ∧ J S p = σ} := by
         ext x; simp [x.2]
       rw [hsub]
-      exact (signVec_fiber_open S σ).preimage continuous_subtype_val
-  have hwd : ∀ x y : ↥(openCompl S),
-      connectedComponent x = connectedComponent y → signVec S x.1 = signVec S y.1 := by
+      exact (Qt S σ).preimage continuous_subtype_val
+  have hwd : ∀ x y : ↥(K S),
+      connectedComponent x = connectedComponent y → J S x.1 = J S y.1 := by
     intro x y hxy
     have hmem : y ∈ connectedComponent x := hxy ▸ mem_connectedComponent
-    have hsub : connectedComponent x ⊆ {z : ↥(openCompl S) | signVec S z.1 = signVec S x.1} :=
-      (hclopen (signVec S x.1)).connectedComponent_subset (by simp)
+    have hsub : connectedComponent x ⊆ {z : ↥(K S) | J S z.1 = J S x.1} :=
+      (hclopen (J S x.1)).connectedComponent_subset (by simp)
     exact (hsub hmem).symm
-  let toFun : ConnectedComponents ↥(openCompl S) → ↥(realized S) :=
+  let toFun : ConnectedComponents ↥(K S) → ↥(L S) :=
     Quotient.lift
-      (fun x : ↥(openCompl S) =>
-        (⟨signVec S x.1, by
-          simp only [realized, Finset.mem_filter, Finset.mem_univ, true_and]
-          exact ⟨x.1, x.2, rfl⟩⟩ : ↥(realized S)))
+      (fun x : ↥(K S) =>
+        (⟨J S x.1, by
+          simp only [L, mem_filter, mem_univ, true_and]
+          exact ⟨x.1, x.2, rfl⟩⟩ : ↥(L S)))
       (fun x y hxy => Subtype.ext (hwd x y hxy))
   have hbij : Function.Bijective toFun := by
     constructor
     · intro a b hab
       refine Quotient.inductionOn₂ a b (fun x y h => ?_) hab
-      have hsig : signVec S x.1 = signVec S y.1 := congrArg Subtype.val h
+      have hsig : J S x.1 = J S y.1 := congrArg Subtype.val h
       apply Quotient.sound
       change connectedComponent x = connectedComponent y
-      let F : Set (ℝ × ℝ) := {p | p ∈ openCompl S ∧ signVec S p = signVec S x.1}
-      have hFsub : F ⊆ openCompl S := fun p hp => hp.1
-      have hFconn : IsPreconnected F := (signVec_fiber_convex S (signVec S x.1)).isPreconnected
-      let F' : Set ↥(openCompl S) := Subtype.val ⁻¹' F
+      let F : Set (ℝ × ℝ) := {p | p ∈ K S ∧ J S p = J S x.1}
+      have hFsub : F ⊆ K S := fun p hp => hp.1
+      have hFconn : IsPreconnected F := (Qw S (J S x.1)).isPreconnected
+      let F' : Set ↥(K S) := Subtype.val ⁻¹' F
       have hF'conn : IsPreconnected F' := by
         rw [Topology.IsInducing.subtypeVal.isPreconnected_image.symm]
         have himg : Subtype.val '' F' = F := by
@@ -616,7 +618,7 @@ lemma card_connectedComponents_eq (S : Finset (Cevian stdVerts)) :
       have hyF : y ∈ F' := ⟨y.2, hsig.symm⟩
       exact connectedComponent_eq (hF'conn.subset_connectedComponent hxF hyF)
     · rintro ⟨σ, hσ⟩
-      simp only [realized, Finset.mem_filter, Finset.mem_univ, true_and] at hσ
+      simp only [L, mem_filter, mem_univ, true_and] at hσ
       obtain ⟨p, hp, hsig⟩ := hσ
       refine ⟨ConnectedComponents.mk ⟨p, hp⟩, Subtype.ext hsig⟩
   rw [ENat.card_congr (Equiv.ofBijective toFun hbij)]
@@ -626,76 +628,76 @@ lemma card_connectedComponents_eq (S : Finset (Cevian stdVerts)) :
 ## 4. Zaslavsky insertion step
 -/
 
-noncomputable def interPts (S : Finset (Cevian stdVerts)) (c : Cevian stdVerts) : Finset (ℝ × ℝ) := by
+noncomputable def Qj (S : Finset (G C)) (c : G C) : Finset (ℝ × ℝ) := by
   classical
-  exact (S.filter (fun d => d.vertex ≠ c.vertex)).image (interPt c)
+  exact (S.filter (fun d => d.v ≠ c.v)).image (Qi c)
 
-lemma mem_interPts_iff {S : Finset (Cevian stdVerts)} {c : Cevian stdVerts} (hc : c ∉ S) {p : ℝ × ℝ} :
-    p ∈ interPts S c ↔ p ∈ stdTri ∧ p ∈ c.points ∧ ∃ d ∈ S, p ∈ d.points := by
+lemma Z {S : Finset (G C)} {c : G C} (hc : c ∉ S) {p : ℝ × ℝ} :
+    p ∈ Qj S c ↔ p ∈ o ∧ p ∈ c.Rw ∧ ∃ d ∈ S, p ∈ d.Rw := by
   classical
-  simp only [interPts, Finset.mem_image, Finset.mem_filter]
+  simp only [Qj, mem_image, mem_filter]
   constructor
   · rintro ⟨d, ⟨hdS, hdv⟩, rfl⟩
-    obtain ⟨ht, hcp, hdp⟩ := interPt_spec hdv.symm
+    obtain ⟨ht, hcp, hdp⟩ := Rd hdv.symm
     exact ⟨ht, hcp, d, hdS, hdp⟩
   · rintro ⟨ht, hcp, d, hdS, hdp⟩
     have hne : c ≠ d := fun heq => hc (heq ▸ hdS)
-    have hdv : d.vertex ≠ c.vertex := fun heq =>
-      same_vertex_disjoint heq.symm hne ht ⟨hcp, hdp⟩
-    exact ⟨d, ⟨hdS, hdv⟩, (interPt_eq_of_mem hdv.symm ht hcp hdp).symm⟩
+    have hdv : d.v ≠ c.v := fun heq =>
+      Qf heq.symm hne ht ⟨hcp, hdp⟩
+    exact ⟨d, ⟨hdS, hdv⟩, (Qg hdv.symm ht hcp hdp).symm⟩
 
-noncomputable def interParams (S : Finset (Cevian stdVerts)) (c : Cevian stdVerts) : Finset ℝ := by
+noncomputable def Qc (S : Finset (G C)) (c : G C) : Finset ℝ := by
   classical
-  exact (interPts S c).image (rayParam c)
+  exact (Qj S c).image (w c)
 
-lemma interParams_card {S : Finset (Cevian stdVerts)} {c : Cevian stdVerts} (hc : c ∉ S) :
-    (interParams S c).card = (interPts S c).card := by
+lemma Rm {S : Finset (G C)} {c : G C} (hc : c ∉ S) :
+    (Qc S c).card = (Qj S c).card := by
   classical
-  unfold interParams
-  refine Finset.card_image_of_injOn ?_
+  unfold Qc
+  refine card_image_of_injOn ?_
   intro p hp q hq heq
-  have hp' := (mem_interPts_iff hc).mp hp
-  have hq' := (mem_interPts_iff hc).mp hq
-  have h1 := (cevianRay_rayParam hp'.1 ((mpz hp'.1).mp hp'.2.1)).2.2
-  have h2 := (cevianRay_rayParam hq'.1 ((mpz hq'.1).mp hq'.2.1)).2.2
+  have hp' := (Z hc).mp hp
+  have hq' := (Z hc).mp hq
+  have h1 := (Y hp'.1 ((Qo hp'.1).mp hp'.2.1)).2.2
+  have h2 := (Y hq'.1 ((Qo hq'.1).mp hq'.2.1)).2.2
   rw [← h1, ← h2, heq]
 
-lemma interParams_mem_Ioo {S : Finset (Cevian stdVerts)} {c : Cevian stdVerts} (hc : c ∉ S)
-    {t : ℝ} (ht : t ∈ interParams S c) : 0 < t ∧ t < 1 := by
+lemma Ri {S : Finset (G C)} {c : G C} (hc : c ∉ S)
+    {t : ℝ} (ht : t ∈ Qc S c) : 0 < t ∧ t < 1 := by
   classical
-  rw [interParams, Finset.mem_image] at ht
+  rw [Qc, mem_image] at ht
   obtain ⟨p, hp, rfl⟩ := ht
-  have hp' := (mem_interPts_iff hc).mp hp
-  have h := cevianRay_rayParam hp'.1 ((mpz hp'.1).mp hp'.2.1)
+  have hp' := (Z hc).mp hp
+  have h := Y hp'.1 ((Qo hp'.1).mp hp'.2.1)
   exact ⟨h.1, h.2.1⟩
 
-lemma ray_mem_openCompl_iff {S : Finset (Cevian stdVerts)} {c : Cevian stdVerts} (hc : c ∉ S)
+lemma Qb {S : Finset (G C)} {c : G C} (hc : c ∉ S)
     {s : ℝ} (hs0 : 0 < s) (hs1 : s < 1) :
-    cevianRay c s ∈ openCompl S ↔ s ∉ interParams S c := by
+    E c s ∈ K S ↔ s ∉ Qc S c := by
   classical
-  have hray := cevianRay_mem_stdTri c hs0 hs1
-  have hcp : cevianRay c s ∈ c.points := (mpz hray.1).mpr hray.2
-  rw [moc]
+  have hray := Qe c hs0 hs1
+  have hcp : E c s ∈ c.Rw := (Qo hray.1).mpr hray.2
+  rw [Rr]
   constructor
   · intro ⟨_, hnz⟩ hmem
-    rw [interParams, Finset.mem_image] at hmem
+    rw [Qc, mem_image] at hmem
     obtain ⟨p, hp, heq⟩ := hmem
-    have hp' := (mem_interPts_iff hc).mp hp
-    have hpr : cevianRay c (rayParam c p) = p :=
-      (cevianRay_rayParam hp'.1 ((mpz hp'.1).mp hp'.2.1)).2.2
+    have hp' := (Z hc).mp hp
+    have hpr : E c (w c p) = p :=
+      (Y hp'.1 ((Qo hp'.1).mp hp'.2.1)).2.2
     rw [heq] at hpr
     obtain ⟨d, hdS, hdp⟩ := hp'.2.2
     rw [← hpr] at hdp
-    exact hnz d hdS ((mpz hray.1).mp hdp)
+    exact hnz d hdS ((Qo hray.1).mp hdp)
   · intro hnot
     refine ⟨hray.1, fun d hdS h0 => hnot ?_⟩
-    have hdp : cevianRay c s ∈ d.points := (mpz hray.1).mpr h0
-    have hp : cevianRay c s ∈ interPts S c :=
-      (mem_interPts_iff hc).mpr ⟨hray.1, hcp, d, hdS, hdp⟩
-    rw [interParams, Finset.mem_image]
-    exact ⟨cevianRay c s, hp, rayParam_cevianRay c s⟩
+    have hdp : E c s ∈ d.Rw := (Qo hray.1).mpr h0
+    have hp : E c s ∈ Qj S c :=
+      (Z hc).mpr ⟨hray.1, hcp, d, hdS, hdp⟩
+    rw [Qc, mem_image]
+    exact ⟨E c s, hp, Qy c s⟩
 
-lemma rank_surj_Ioo_aux : ∀ (n : ℕ) (T : Finset ℝ) (lo hi : ℝ),
+lemma Rk : ∀ (n : ℕ) (T : Finset ℝ) (lo hi : ℝ),
     lo < hi → T.card = n → (∀ t ∈ T, lo < t ∧ t < hi) →
     ∀ k : ℕ, k ≤ n →
       ∃ s : ℝ, lo < s ∧ s < hi ∧ s ∉ T ∧ (T.filter (· < s)).card = k := by
@@ -703,23 +705,23 @@ lemma rank_surj_Ioo_aux : ∀ (n : ℕ) (T : Finset ℝ) (lo hi : ℝ),
   induction n with
   | zero =>
     intro T lo hi hlohi hcard _ k hk
-    have hT : T = ∅ := Finset.card_eq_zero.mp hcard
+    have hT : T = ∅ := card_eq_zero.mp hcard
     have hk0 : k = 0 := by omega
     subst hT; subst hk0
     exact ⟨(lo + hi) / 2, by linarith, by linarith, by simp, by simp⟩
   | succ n ih =>
     intro T lo hi hlohi hcard hT k hk
-    have hne : T.Nonempty := Finset.card_pos.mp (by omega)
+    have hne : T.Nonempty := card_pos.mp (by omega)
     set m := T.max' hne
-    have hm_mem : m ∈ T := Finset.max'_mem T hne
-    have hm_le : ∀ x ∈ T, x ≤ m := fun x hx => Finset.le_max' T x hx
+    have hm_mem : m ∈ T := max'_mem T hne
+    have hm_le : ∀ x ∈ T, x ≤ m := fun x hx => le_max' T x hx
     have hm_Ioo := hT m hm_mem
     set V := T.erase m
     have hV_card : V.card = n := by
-      rw [Finset.card_erase_of_mem hm_mem, hcard]; omega
+      rw [card_erase_of_mem hm_mem, hcard]; omega
     have hV_Ioo : ∀ x ∈ V, lo < x ∧ x < m := fun x hx =>
-      ⟨(hT x (Finset.mem_of_mem_erase hx)).1,
-       lt_of_le_of_ne (hm_le x (Finset.mem_of_mem_erase hx)) (Finset.ne_of_mem_erase hx)⟩
+      ⟨(hT x (mem_of_mem_erase hx)).1,
+       lt_of_le_of_ne (hm_le x (mem_of_mem_erase hx)) (ne_of_mem_erase hx)⟩
     by_cases hkn : k = n + 1
     · subst hkn
       refine ⟨(m + hi) / 2, by linarith, by linarith, ?_, ?_⟩
@@ -727,7 +729,7 @@ lemma rank_surj_Ioo_aux : ∀ (n : ℕ) (T : Finset ℝ) (lo hi : ℝ),
         have := hm_le ((m + hi) / 2) hmem
         linarith
       · have hfilt : T.filter (· < (m + hi) / 2) = T := by
-          apply Finset.filter_true_of_mem
+          apply filter_true_of_mem
           intro x hx
           have := hm_le x hx
           linarith
@@ -738,10 +740,10 @@ lemma rank_surj_Ioo_aux : ∀ (n : ℕ) (T : Finset ℝ) (lo hi : ℝ),
       · intro hsT
         by_cases heq : s = m
         · linarith
-        · exact hsnotV (Finset.mem_erase.mpr ⟨heq, hsT⟩)
+        · exact hsnotV (mem_erase.mpr ⟨heq, hsT⟩)
       · have hfilt : T.filter (· < s) = V.filter (· < s) := by
           ext x
-          simp only [Finset.mem_filter, V, Finset.mem_erase]
+          simp only [mem_filter, V, mem_erase]
           constructor
           · rintro ⟨hxT, hxs⟩
             exact ⟨⟨by linarith, hxT⟩, hxs⟩
@@ -749,107 +751,107 @@ lemma rank_surj_Ioo_aux : ∀ (n : ℕ) (T : Finset ℝ) (lo hi : ℝ),
             exact ⟨hxT, hxs⟩
         rw [hfilt, hscard]
 
-noncomputable def splitSet (S : Finset (Cevian stdVerts)) (c : Cevian stdVerts) :
+noncomputable def Qh (S : Finset (G C)) (c : G C) :
     Finset (S → Bool) := by
   classical
-  exact (realized S).filter (fun σ =>
-    ∃ s : ℝ, 0 < s ∧ s < 1 ∧ cevianRay c s ∈ openCompl S ∧ signVec S (cevianRay c s) = σ)
+  exact (L S).filter (fun σ =>
+    ∃ s : ℝ, 0 < s ∧ s < 1 ∧ E c s ∈ K S ∧ J S (E c s) = σ)
 
-lemma card_splitSet_eq {S : Finset (Cevian stdVerts)} {c : Cevian stdVerts} (hc : c ∉ S) :
-    (splitSet S c).card = (interPts S c).card + 1 := by
+lemma Rn {S : Finset (G C)} {c : G C} (hc : c ∉ S) :
+    (Qh S c).card = (Qj S c).card + 1 := by
   classical
-  set T := interParams S c
-  have hT_Ioo : ∀ t ∈ T, 0 < t ∧ t < 1 := fun t ht => interParams_mem_Ioo hc ht
-  have hT_card : T.card = (interPts S c).card := interParams_card hc
+  set T := Qc S c
+  have hT_Ioo : ∀ t ∈ T, 0 < t ∧ t < 1 := fun t ht => Ri hc ht
+  have hT_card : T.card = (Qj S c).card := Rm hc
   have hex : ∀ k : Fin (T.card + 1),
       ∃ s : ℝ, 0 < s ∧ s < 1 ∧ s ∉ T ∧ (T.filter (· < s)).card = k.val :=
-    fun k => rank_surj_Ioo_aux T.card T 0 1 zero_lt_one rfl hT_Ioo k.val (Nat.le_of_lt_succ k.isLt)
+    fun k => Rk T.card T 0 1 zero_lt_one rfl hT_Ioo k.val (Nat.le_of_lt_succ k.isLt)
   choose pts hpts_pos hpts_lt hpts_notT hpts_rank using hex
-  let f : Fin (T.card + 1) → (S → Bool) := fun k => signVec S (cevianRay c (pts k))
-  have hf_mem : ∀ k : Fin (T.card + 1), f k ∈ splitSet S c := by
+  let f : Fin (T.card + 1) → (S → Bool) := fun k => J S (E c (pts k))
+  have hf_mem : ∀ k : Fin (T.card + 1), f k ∈ Qh S c := by
     intro k
-    have hcomp : cevianRay c (pts k) ∈ openCompl S :=
-      (ray_mem_openCompl_iff hc (hpts_pos k) (hpts_lt k)).mpr (hpts_notT k)
-    simp only [splitSet, realized, Finset.mem_filter, Finset.mem_univ, true_and]
-    exact ⟨⟨cevianRay c (pts k), hcomp, rfl⟩, pts k, hpts_pos k, hpts_lt k, hcomp, rfl⟩
+    have hcomp : E c (pts k) ∈ K S :=
+      (Qb hc (hpts_pos k) (hpts_lt k)).mpr (hpts_notT k)
+    simp only [Qh, L, mem_filter, mem_univ, true_and]
+    exact ⟨⟨E c (pts k), hcomp, rfl⟩, pts k, hpts_pos k, hpts_lt k, hcomp, rfl⟩
   have hdiff_of_between : ∀ {s₁ s₂ : ℝ},
       0 < s₁ → s₁ < 1 → 0 < s₂ → s₂ < 1 → s₁ ∉ T → s₂ ∉ T →
       (T.filter (· < s₁)).card < (T.filter (· < s₂)).card →
-      signVec S (cevianRay c s₁) ≠ signVec S (cevianRay c s₂) := by
+      J S (E c s₁) ≠ J S (E c s₂) := by
     intro s₁ s₂ hs₁0 hs₁1 hs₂0 hs₂1 hs₁T hs₂T hlt
     have hs12 : s₁ < s₂ := by
       by_contra hle
       push_neg at hle
       have hsub : T.filter (· < s₂) ⊆ T.filter (· < s₁) := by
         intro x hx
-        rw [Finset.mem_filter] at hx ⊢
+        rw [mem_filter] at hx ⊢
         exact ⟨hx.1, lt_of_lt_of_le hx.2 hle⟩
-      exact absurd (Finset.card_le_card hsub) (not_le_of_gt hlt)
+      exact absurd (card_le_card hsub) (not_le_of_gt hlt)
     have hsub : T.filter (· < s₁) ⊆ T.filter (· < s₂) := by
       intro x hx
-      rw [Finset.mem_filter] at hx ⊢
+      rw [mem_filter] at hx ⊢
       exact ⟨hx.1, lt_trans hx.2 hs12⟩
     have hssub : T.filter (· < s₁) ⊂ T.filter (· < s₂) :=
       Finset.ssubset_iff_subset_ne.mpr ⟨hsub, fun heq => by rw [heq] at hlt; exact lt_irrefl _ hlt⟩
-    obtain ⟨t, ht2, ht1⟩ := Finset.exists_of_ssubset hssub
-    rw [Finset.mem_filter] at ht1 ht2
+    obtain ⟨t, ht2, ht1⟩ := exists_of_ssubset hssub
+    rw [mem_filter] at ht1 ht2
     have htT : t ∈ T := ht2.1
     have ht_lt : t < s₂ := ht2.2
     have ht_gt : s₁ < t := by
       have hge : s₁ ≤ t := not_lt.mp (fun h => ht1 ⟨htT, h⟩)
       exact lt_of_le_of_ne hge (fun heq => hs₁T (heq ▸ htT))
-    have htT' : t ∈ interParams S c := htT
-    rw [interParams, Finset.mem_image] at htT'
+    have htT' : t ∈ Qc S c := htT
+    rw [Qc, mem_image] at htT'
     obtain ⟨p, hp, htp⟩ := htT'
-    have hp' := (mem_interPts_iff hc).mp hp
-    have hray_t : cevianRay c t = p := by
+    have hp' := (Z hc).mp hp
+    have hray_t : E c t = p := by
       rw [← htp]
-      exact (cevianRay_rayParam hp'.1 ((mpz hp'.1).mp hp'.2.1)).2.2
+      exact (Y hp'.1 ((Qo hp'.1).mp hp'.2.1)).2.2
     obtain ⟨d, hdS, hdp⟩ := hp'.2.2
     have hne : c ≠ d := fun heq => hc (heq ▸ hdS)
-    have hzero : cevianFunc d (cevianRay c t) = 0 := by
+    have hzero : A d (E c t) = 0 := by
       rw [hray_t]
-      exact (mpz hp'.1).mp hdp
+      exact (Qo hp'.1).mp hdp
     have htIoo := hT_Ioo t htT
     intro heq
     have hcon := congrFun heq ⟨d, hdS⟩
-    exact cevianFunc_ray_sign_change hne htIoo.1 htIoo.2 ht_gt ht_lt hzero hcon
+    exact Rb hne htIoo.1 htIoo.2 ht_gt ht_lt hzero hcon
   have hsame_of_rank_eq : ∀ {s₁ s₂ : ℝ},
       0 < s₁ → s₁ < 1 → 0 < s₂ → s₂ < 1 → s₁ ∉ T → s₂ ∉ T →
       (T.filter (· < s₁)).card = (T.filter (· < s₂)).card →
-      signVec S (cevianRay c s₁) = signVec S (cevianRay c s₂) := by
+      J S (E c s₁) = J S (E c s₂) := by
     intro s₁ s₂ hs₁0 hs₁1 hs₂0 hs₂1 hs₁T hs₂T hrank
     have hno_between : ∀ {a b : ℝ}, a < b →
         (T.filter (· < a)).card = (T.filter (· < b)).card →
         ∀ t ∈ T, ¬ (a < t ∧ t < b) := by
       intro a b hab heq t ht ⟨hat, htb⟩
       have hsub : T.filter (· < a) ⊆ T.filter (· < b) := by
-        intro x hx; rw [Finset.mem_filter] at hx ⊢; exact ⟨hx.1, lt_trans hx.2 hab⟩
+        intro x hx; rw [mem_filter] at hx ⊢; exact ⟨hx.1, lt_trans hx.2 hab⟩
       have hne : T.filter (· < a) ≠ T.filter (· < b) := by
         intro h
-        have hmem : t ∈ T.filter (· < a) := h ▸ Finset.mem_filter.mpr ⟨ht, htb⟩
-        rw [Finset.mem_filter] at hmem
+        have hmem : t ∈ T.filter (· < a) := h ▸ mem_filter.mpr ⟨ht, htb⟩
+        rw [mem_filter] at hmem
         linarith
-      have hlt := Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨hsub, hne⟩)
+      have hlt := card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨hsub, hne⟩)
       omega
-    have hcomp1 : cevianRay c s₁ ∈ openCompl S := (ray_mem_openCompl_iff hc hs₁0 hs₁1).mpr hs₁T
-    have hcomp2 : cevianRay c s₂ ∈ openCompl S := (ray_mem_openCompl_iff hc hs₂0 hs₂1).mpr hs₂T
+    have hcomp1 : E c s₁ ∈ K S := (Qb hc hs₁0 hs₁1).mpr hs₁T
+    have hcomp2 : E c s₂ ∈ K S := (Qb hc hs₂0 hs₂1).mpr hs₂T
     funext d
     by_contra hne
-    have hnz1 : cevianFunc d.1 (cevianRay c s₁) ≠ 0 := (moc.mp hcomp1).2 d.1 d.2
-    have hnz2 : cevianFunc d.1 (cevianRay c s₂) ≠ 0 := (moc.mp hcomp2).2 d.1 d.2
-    have hprod : cevianFunc d.1 (cevianRay c s₁) * cevianFunc d.1 (cevianRay c s₂) < 0 := by
-      by_cases h1 : 0 < cevianFunc d.1 (cevianRay c s₁)
-      · have h2 : ¬ (0 < cevianFunc d.1 (cevianRay c s₂)) := by
-          intro h2; apply hne; simp [signVec, h1, h2]
-        have h2lt : cevianFunc d.1 (cevianRay c s₂) < 0 := lt_of_le_of_ne (not_lt.mp h2) hnz2
+    have hnz1 : A d.1 (E c s₁) ≠ 0 := (Rr.mp hcomp1).2 d.1 d.2
+    have hnz2 : A d.1 (E c s₂) ≠ 0 := (Rr.mp hcomp2).2 d.1 d.2
+    have hprod : A d.1 (E c s₁) * A d.1 (E c s₂) < 0 := by
+      by_cases h1 : 0 < A d.1 (E c s₁)
+      · have h2 : ¬ (0 < A d.1 (E c s₂)) := by
+          intro h2; apply hne; simp [J, h1, h2]
+        have h2lt : A d.1 (E c s₂) < 0 := lt_of_le_of_ne (not_lt.mp h2) hnz2
         nlinarith
-      · have h2 : 0 < cevianFunc d.1 (cevianRay c s₂) := by
-          by_contra h2; apply hne; simp [signVec, h1, h2]
-        have h1lt : cevianFunc d.1 (cevianRay c s₁) < 0 := lt_of_le_of_ne (not_lt.mp h1) hnz1
+      · have h2 : 0 < A d.1 (E c s₂) := by
+          by_contra h2; apply hne; simp [J, h1, h2]
+        have h1lt : A d.1 (E c s₁) < 0 := lt_of_le_of_ne (not_lt.mp h1) hnz1
         nlinarith
-    set v₁ := cevianFunc d.1 (cevianRay c s₁)
-    set v₂ := cevianFunc d.1 (cevianRay c s₂)
+    set v₁ := A d.1 (E c s₁)
+    set v₂ := A d.1 (E c s₂)
     have hdiff_nz : v₁ - v₂ ≠ 0 := by
       intro h0
       have : v₁ = v₂ := sub_eq_zero.mp h0
@@ -871,18 +873,18 @@ lemma card_splitSet_eq {S : Finset (Cevian stdVerts)} {c : Cevian stdVerts} (hc 
     set t := (1 - α) * s₁ + α * s₂
     have ht0 : 0 < t := by nlinarith
     have ht1 : t < 1 := by nlinarith
-    have hray_comb : cevianRay c t = (1 - α) • cevianRay c s₁ + α • cevianRay c s₂ := by
-      ext <;> simp [cevianRay, t] <;> ring
-    have hzero : cevianFunc d.1 (cevianRay c t) = 0 := by
-      rw [hray_comb, cevianFunc_affine]
+    have hray_comb : E c t = (1 - α) • E c s₁ + α • E c s₂ := by
+      ext <;> simp [E, t] <;> ring
+    have hzero : A d.1 (E c t) = 0 := by
+      rw [hray_comb, Ql]
       change (1 - α) * v₁ + α * v₂ = 0
       dsimp only [α]
       field_simp [hdiff_nz]
       ring
     have htT : t ∈ T := by
       by_contra hnotT
-      have hcomp := (ray_mem_openCompl_iff hc ht0 ht1).mpr hnotT
-      exact (moc.mp hcomp).2 d.1 d.2 hzero
+      have hcomp := (Qb hc ht0 ht1).mpr hnotT
+      exact (Rr.mp hcomp).2 d.1 d.2 hzero
     rcases lt_trichotomy s₁ s₂ with hlt | rfl | hgt
     · exact hno_between hlt hrank t htT ⟨by nlinarith, by nlinarith⟩
     · exact hne rfl
@@ -895,112 +897,112 @@ lemma card_splitSet_eq {S : Finset (Cevian stdVerts)} {c : Cevian stdVerts} (hc 
         (hpts_notT k₁) (hpts_notT k₂) (by rw [hpts_rank k₁, hpts_rank k₂]; exact hlt) heq
     · exact hdiff_of_between (hpts_pos k₂) (hpts_lt k₂) (hpts_pos k₁) (hpts_lt k₁)
         (hpts_notT k₂) (hpts_notT k₁) (by rw [hpts_rank k₂, hpts_rank k₁]; exact hgt) heq.symm
-  have hsplit_eq : splitSet S c = Finset.univ.image f := by
+  have hsplit_eq : Qh S c = univ.image f := by
     ext σ
-    simp only [Finset.mem_image, Finset.mem_univ, true_and]
+    simp only [mem_image, mem_univ, true_and]
     constructor
     · intro hσ
-      simp only [splitSet, Finset.mem_filter] at hσ
+      simp only [Qh, mem_filter] at hσ
       obtain ⟨_, s, hs0, hs1, hcomp, hsig⟩ := hσ
-      have hsnotT : s ∉ T := (ray_mem_openCompl_iff hc hs0 hs1).mp hcomp
-      have hle : (T.filter (· < s)).card ≤ T.card := Finset.card_filter_le _ _
+      have hsnotT : s ∉ T := (Qb hc hs0 hs1).mp hcomp
+      have hle : (T.filter (· < s)).card ≤ T.card := card_filter_le _ _
       let k : Fin (T.card + 1) := ⟨(T.filter (· < s)).card, Nat.lt_succ_of_le hle⟩
       refine ⟨k, ?_⟩
       rw [← hsig]
       exact hsame_of_rank_eq (hpts_pos k) (hpts_lt k) hs0 hs1 (hpts_notT k) hsnotT (hpts_rank k)
     · rintro ⟨k, rfl⟩
       exact hf_mem k
-  rw [hsplit_eq, Finset.card_image_of_injective _ hf_inj, Finset.card_fin, hT_card]
+  rw [hsplit_eq, card_image_of_injective _ hf_inj, card_fin, hT_card]
 
 open Classical in
-lemma card_realized_insert {S : Finset (Cevian stdVerts)} {c : Cevian stdVerts} (hc : c ∉ S) :
-    (realized (insert c S)).card = (realized S).card + (interPts S c).card + 1 := by
+lemma Rf {S : Finset (G C)} {c : G C} (hc : c ∉ S) :
+    (L (insert c S)).card = (L S).card + (Qj S c).card + 1 := by
   classical
   let res : (↥(insert c S) → Bool) → (↥S → Bool) :=
-    fun τ d => τ ⟨d.1, Finset.mem_insert_of_mem d.2⟩
+    fun τ d => τ ⟨d.1, mem_insert_of_mem d.2⟩
   let extSign : (↥S → Bool) → Bool → (↥(insert c S) → Bool) :=
     fun σ b d => if h : d.1 ∈ S then σ ⟨d.1, h⟩ else b
   have hres_ext : ∀ σ b, res (extSign σ b) = σ := by
     intro σ b; funext d; simp [res, extSign, d.2]
-  have hext_self : ∀ σ b, extSign σ b ⟨c, Finset.mem_insert_self c S⟩ = b := by
+  have hext_self : ∀ σ b, extSign σ b ⟨c, mem_insert_self c S⟩ = b := by
     intro σ b; simp [extSign, hc]
-  have hext_res : ∀ τ, extSign (res τ) (τ ⟨c, Finset.mem_insert_self c S⟩) = τ := by
+  have hext_res : ∀ τ, extSign (res τ) (τ ⟨c, mem_insert_self c S⟩) = τ := by
     intro τ; funext d
     by_cases h : d.1 ∈ S
     · simp [extSign, res, h]
     · have hdc : d.1 = c := by
-        rcases Finset.mem_insert.mp d.2 with heq | hmem
+        rcases mem_insert.mp d.2 with heq | hmem
         · exact heq
         · exact (h hmem).elim
-      have hd_eq : d = ⟨c, Finset.mem_insert_self c S⟩ := Subtype.ext hdc
+      have hd_eq : d = ⟨c, mem_insert_self c S⟩ := Subtype.ext hdc
       rw [hd_eq]; simp [extSign, hc]
   have hne_ext : ∀ σ, extSign σ true ≠ extSign σ false := by
     intro σ heq
-    have := congrFun heq ⟨c, Finset.mem_insert_self c S⟩
+    have := congrFun heq ⟨c, mem_insert_self c S⟩
     simp [extSign, hc] at this
-  have hres_maps : ∀ τ ∈ realized (insert c S), res τ ∈ realized S := by
+  have hres_maps : ∀ τ ∈ L (insert c S), res τ ∈ L S := by
     intro τ hτ
-    simp only [realized, Finset.mem_filter, Finset.mem_univ, true_and] at hτ ⊢
+    simp only [L, mem_filter, mem_univ, true_and] at hτ ⊢
     obtain ⟨p, hp, hsig⟩ := hτ
-    have hpS : p ∈ openCompl S := by
-      rw [moc] at hp ⊢
-      exact ⟨hp.1, fun d hd => hp.2 d (Finset.mem_insert_of_mem hd)⟩
+    have hpS : p ∈ K S := by
+      rw [Rr] at hp ⊢
+      exact ⟨hp.1, fun d hd => hp.2 d (mem_insert_of_mem hd)⟩
     refine ⟨p, hpS, ?_⟩
     rw [← hsig]; funext d; rfl
-  have hboth_iff : ∀ σ ∈ realized S,
-      (extSign σ true ∈ realized (insert c S) ∧ extSign σ false ∈ realized (insert c S)) ↔
-        σ ∈ splitSet S c := by
+  have hboth_iff : ∀ σ ∈ L S,
+      (extSign σ true ∈ L (insert c S) ∧ extSign σ false ∈ L (insert c S)) ↔
+        σ ∈ Qh S c := by
     intro σ hσ
     constructor
     · rintro ⟨ht, hf⟩
-      simp only [realized, Finset.mem_filter, Finset.mem_univ, true_and] at ht hf
+      simp only [L, mem_filter, mem_univ, true_and] at ht hf
       obtain ⟨p, hp, hsp⟩ := ht
       obtain ⟨q, hq, hsq⟩ := hf
-      have hp_pos : 0 < cevianFunc c p := by
-        have h := congrFun hsp ⟨c, Finset.mem_insert_self c S⟩
+      have hp_pos : 0 < A c p := by
+        have h := congrFun hsp ⟨c, mem_insert_self c S⟩
         rw [hext_self] at h
         exact of_decide_eq_true h
-      have hq_neg : cevianFunc c q < 0 := by
-        have h := congrFun hsq ⟨c, Finset.mem_insert_self c S⟩
+      have hq_neg : A c q < 0 := by
+        have h := congrFun hsq ⟨c, mem_insert_self c S⟩
         rw [hext_self] at h
         have hle := not_lt.mp (of_decide_eq_false h)
-        exact lt_of_le_of_ne hle ((moc.mp hq).2 c (Finset.mem_insert_self c S))
-      have hpS : p ∈ openCompl S ∧ signVec S p = σ := by
-        refine ⟨moc.mpr ⟨(moc.mp hp).1,
-          fun d hd => (moc.mp hp).2 d (Finset.mem_insert_of_mem hd)⟩, ?_⟩
+        exact lt_of_le_of_ne hle ((Rr.mp hq).2 c (mem_insert_self c S))
+      have hpS : p ∈ K S ∧ J S p = σ := by
+        refine ⟨Rr.mpr ⟨(Rr.mp hp).1,
+          fun d hd => (Rr.mp hp).2 d (mem_insert_of_mem hd)⟩, ?_⟩
         funext d
-        have := congrFun hsp ⟨d.1, Finset.mem_insert_of_mem d.2⟩
-        simpa [signVec, extSign, d.2] using this
-      have hqS : q ∈ openCompl S ∧ signVec S q = σ := by
-        refine ⟨moc.mpr ⟨(moc.mp hq).1,
-          fun d hd => (moc.mp hq).2 d (Finset.mem_insert_of_mem hd)⟩, ?_⟩
+        have := congrFun hsp ⟨d.1, mem_insert_of_mem d.2⟩
+        simpa [J, extSign, d.2] using this
+      have hqS : q ∈ K S ∧ J S q = σ := by
+        refine ⟨Rr.mpr ⟨(Rr.mp hq).1,
+          fun d hd => (Rr.mp hq).2 d (mem_insert_of_mem hd)⟩, ?_⟩
         funext d
-        have := congrFun hsq ⟨d.1, Finset.mem_insert_of_mem d.2⟩
-        simpa [signVec, extSign, d.2] using this
-      set a := cevianFunc c p / (cevianFunc c p - cevianFunc c q)
+        have := congrFun hsq ⟨d.1, mem_insert_of_mem d.2⟩
+        simpa [J, extSign, d.2] using this
+      set a := A c p / (A c p - A c q)
       have ha0 : 0 < a := div_pos hp_pos (by linarith)
       have ha1 : a < 1 := (div_lt_one (by linarith)).mpr (by linarith)
       set r := (1 - a) • p + a • q
-      have hrS : r ∈ openCompl S ∧ signVec S r = σ :=
-        signVec_fiber_convex S σ hpS hqS (by linarith) ha0.le (by ring)
-      have hr0 : cevianFunc c r = 0 := by
-        rw [cevianFunc_affine]
+      have hrS : r ∈ K S ∧ J S r = σ :=
+        Qw S σ hpS hqS (by linarith) ha0.le (by ring)
+      have hr0 : A c r = 0 := by
+        rw [Ql]
         dsimp only [a]
-        field_simp [show cevianFunc c p - cevianFunc c q ≠ 0 by linarith]
+        field_simp [show A c p - A c q ≠ 0 by linarith]
         ring
-      obtain ⟨hs0, hs1, hray⟩ := cevianRay_rayParam (moc.mp hrS.1).1 hr0
-      simp only [splitSet, Finset.mem_filter]
-      exact ⟨hσ, rayParam c r, hs0, hs1, by rw [hray]; exact hrS.1, by rw [hray]; exact hrS.2⟩
+      obtain ⟨hs0, hs1, hray⟩ := Y (Rr.mp hrS.1).1 hr0
+      simp only [Qh, mem_filter]
+      exact ⟨hσ, w c r, hs0, hs1, by rw [hray]; exact hrS.1, by rw [hray]; exact hrS.2⟩
     · intro hsplit
-      simp only [splitSet, Finset.mem_filter] at hsplit
+      simp only [Qh, mem_filter] at hsplit
       obtain ⟨_, s, hs0, hs1, hrS, hsig⟩ := hsplit
-      set r := cevianRay c s
-      have hr0 : cevianFunc c r = 0 := (cevianRay_mem_stdTri c hs0 hs1).2
-      have hopen := signVec_fiber_open S σ
-      have hr_mem : r ∈ {p : ℝ × ℝ | p ∈ openCompl S ∧ signVec S p = σ} := ⟨hrS, hsig⟩
+      set r := E c s
+      have hr0 : A c r = 0 := (Qe c hs0 hs1).2
+      have hopen := Qt S σ
+      have hr_mem : r ∈ {p : ℝ × ℝ | p ∈ K S ∧ J S p = σ} := ⟨hrS, hsig⟩
       rw [Metric.isOpen_iff] at hopen
       obtain ⟨δ, hδ, hball⟩ := hopen r hr_mem
-      obtain ⟨v, hv⟩ := cevianFunc_dir c
+      obtain ⟨v, hv⟩ := Rp c
       set M := max |v.1| |v.2| + 1
       have hM : 0 < M := by positivity
       set ε := δ / (2 * M)
@@ -1022,320 +1024,320 @@ lemma card_realized_insert {S : Finset (Cevian stdVerts)} {c : Cevian stdVerts} 
         have hεM : ε * M < δ := by
           dsimp only [ε]; field_simp [hM.ne']; linarith
         exact max_lt (lt_of_le_of_lt hm1 hεM) (lt_of_le_of_lt hm2 hεM)
-      have hpos_mem : r + ε • v ∈ {p : ℝ × ℝ | p ∈ openCompl S ∧ signVec S p = σ} :=
+      have hpos_mem : r + ε • v ∈ {p : ℝ × ℝ | p ∈ K S ∧ J S p = σ} :=
         hball (hball_pt ε (by rw [abs_of_pos hε]))
-      have hneg_mem : r + (-ε) • v ∈ {p : ℝ × ℝ | p ∈ openCompl S ∧ signVec S p = σ} :=
+      have hneg_mem : r + (-ε) • v ∈ {p : ℝ × ℝ | p ∈ K S ∧ J S p = σ} :=
         hball (hball_pt (-ε) (by rw [abs_neg, abs_of_pos hε]))
       constructor
-      · simp only [realized, Finset.mem_filter, Finset.mem_univ, true_and]
+      · simp only [L, mem_filter, mem_univ, true_and]
         refine ⟨r + ε • v, ?_, ?_⟩
-        · rw [moc]
-          refine ⟨(moc.mp hpos_mem.1).1, fun d hd => ?_⟩
-          rcases Finset.mem_insert.mp hd with rfl | hdS
+        · rw [Rr]
+          refine ⟨(Rr.mp hpos_mem.1).1, fun d hd => ?_⟩
+          rcases mem_insert.mp hd with rfl | hdS
           · rw [hv, hr0, zero_add]; exact hε.ne'
-          · exact (moc.mp hpos_mem.1).2 d hdS
+          · exact (Rr.mp hpos_mem.1).2 d hdS
         · funext d
           by_cases h : d.1 ∈ S
           · simp only [extSign, dif_pos h]
             exact congrFun hpos_mem.2 ⟨d.1, h⟩
           · have hdc : d.1 = c := by
-              rcases Finset.mem_insert.mp d.2 with heq | hmem
+              rcases mem_insert.mp d.2 with heq | hmem
               · exact heq
               · exact (h hmem).elim
-            simp only [extSign, dif_neg h, signVec, hdc, hv, hr0, zero_add, hε, decide_true]
-      · simp only [realized, Finset.mem_filter, Finset.mem_univ, true_and]
+            simp only [extSign, dif_neg h, J, hdc, hv, hr0, zero_add, hε, decide_true]
+      · simp only [L, mem_filter, mem_univ, true_and]
         refine ⟨r + (-ε) • v, ?_, ?_⟩
-        · rw [moc]
-          refine ⟨(moc.mp hneg_mem.1).1, fun d hd => ?_⟩
-          rcases Finset.mem_insert.mp hd with rfl | hdS
+        · rw [Rr]
+          refine ⟨(Rr.mp hneg_mem.1).1, fun d hd => ?_⟩
+          rcases mem_insert.mp hd with rfl | hdS
           · rw [hv, hr0, zero_add]; linarith
-          · exact (moc.mp hneg_mem.1).2 d hdS
+          · exact (Rr.mp hneg_mem.1).2 d hdS
         · funext d
           by_cases h : d.1 ∈ S
           · simp only [extSign, dif_pos h]
             exact congrFun hneg_mem.2 ⟨d.1, h⟩
           · have hdc : d.1 = c := by
-              rcases Finset.mem_insert.mp d.2 with heq | hmem
+              rcases mem_insert.mp d.2 with heq | hmem
               · exact heq
               · exact (h hmem).elim
-            simp only [extSign, dif_neg h, signVec, hdc, hv, hr0, zero_add]
+            simp only [extSign, dif_neg h, J, hdc, hv, hr0, zero_add]
             exact decide_eq_false (by linarith)
-  have hat_least_one : ∀ σ ∈ realized S,
-      extSign σ true ∈ realized (insert c S) ∨ extSign σ false ∈ realized (insert c S) := by
+  have hat_least_one : ∀ σ ∈ L S,
+      extSign σ true ∈ L (insert c S) ∨ extSign σ false ∈ L (insert c S) := by
     intro σ hσ
     have hσ' := hσ
-    simp only [realized, Finset.mem_filter, Finset.mem_univ, true_and] at hσ'
+    simp only [L, mem_filter, mem_univ, true_and] at hσ'
     obtain ⟨p, hp, hsig⟩ := hσ'
-    by_cases h0 : cevianFunc c p = 0
-    · obtain ⟨hs0, hs1, hray⟩ := cevianRay_rayParam (moc.mp hp).1 h0
-      have hsp : σ ∈ splitSet S c := by
-        simp only [splitSet, Finset.mem_filter]
-        exact ⟨hσ, rayParam c p, hs0, hs1, by rw [hray]; exact hp, by rw [hray]; exact hsig⟩
+    by_cases h0 : A c p = 0
+    · obtain ⟨hs0, hs1, hray⟩ := Y (Rr.mp hp).1 h0
+      have hsp : σ ∈ Qh S c := by
+        simp only [Qh, mem_filter]
+        exact ⟨hσ, w c p, hs0, hs1, by rw [hray]; exact hp, by rw [hray]; exact hsig⟩
       exact Or.inl ((hboth_iff σ hσ).mpr hsp).1
-    · have hp_ins : p ∈ openCompl (insert c S) := by
-        rw [moc]
-        refine ⟨(moc.mp hp).1, fun d hd => ?_⟩
-        rcases Finset.mem_insert.mp hd with rfl | hdS
+    · have hp_ins : p ∈ K (insert c S) := by
+        rw [Rr]
+        refine ⟨(Rr.mp hp).1, fun d hd => ?_⟩
+        rcases mem_insert.mp hd with rfl | hdS
         · exact h0
-        · exact (moc.mp hp).2 d hdS
-      have hsig_ins : signVec (insert c S) p = extSign σ (decide (0 < cevianFunc c p)) := by
+        · exact (Rr.mp hp).2 d hdS
+      have hsig_ins : J (insert c S) p = extSign σ (decide (0 < A c p)) := by
         funext d
         by_cases h : d.1 ∈ S
         · simp only [extSign, dif_pos h]
           exact congrFun hsig ⟨d.1, h⟩
         · have hdc : d.1 = c := by
-            rcases Finset.mem_insert.mp d.2 with heq | hmem
+            rcases mem_insert.mp d.2 with heq | hmem
             · exact heq
             · exact (h hmem).elim
-          simp only [extSign, dif_neg h, signVec, hdc]
-      cases hb : decide (0 < cevianFunc c p)
-      · right; simp only [realized, Finset.mem_filter, Finset.mem_univ, true_and]
+          simp only [extSign, dif_neg h, J, hdc]
+      cases hb : decide (0 < A c p)
+      · right; simp only [L, mem_filter, mem_univ, true_and]
         exact ⟨p, hp_ins, by rw [← hb]; exact hsig_ins⟩
-      · left; simp only [realized, Finset.mem_filter, Finset.mem_univ, true_and]
+      · left; simp only [L, mem_filter, mem_univ, true_and]
         exact ⟨p, hp_ins, by rw [← hb]; exact hsig_ins⟩
-  have hfiber_card : ∀ σ ∈ realized S,
-      ((realized (insert c S)).filter (fun τ => res τ = σ)).card =
-        1 + if σ ∈ splitSet S c then 1 else 0 := by
+  have hfiber_card : ∀ σ ∈ L S,
+      ((L (insert c S)).filter (fun τ => res τ = σ)).card =
+        1 + if σ ∈ Qh S c then 1 else 0 := by
     intro σ hσ
-    have hsub : (realized (insert c S)).filter (fun τ => res τ = σ) ⊆
+    have hsub : (L (insert c S)).filter (fun τ => res τ = σ) ⊆
         {extSign σ true, extSign σ false} := by
       intro τ hτ
-      rw [Finset.mem_filter] at hτ
+      rw [mem_filter] at hτ
       have heq := hext_res τ
       rw [hτ.2] at heq
-      cases hb : τ ⟨c, Finset.mem_insert_self c S⟩ <;>
+      cases hb : τ ⟨c, mem_insert_self c S⟩ <;>
         (rw [hb] at heq; simp [← heq])
-    by_cases hsp : σ ∈ splitSet S c
+    by_cases hsp : σ ∈ Qh S c
     · rw [if_pos hsp]
       have hboth := (hboth_iff σ hσ).mpr hsp
-      have heq : (realized (insert c S)).filter (fun τ => res τ = σ) =
+      have heq : (L (insert c S)).filter (fun τ => res τ = σ) =
           {extSign σ true, extSign σ false} := by
-        apply Finset.Subset.antisymm hsub
+        apply Subset.antisymm hsub
         intro τ hτ
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hτ
+        simp only [mem_insert, mem_singleton] at hτ
         rcases hτ with rfl | rfl
-        · exact Finset.mem_filter.mpr ⟨hboth.1, hres_ext σ true⟩
-        · exact Finset.mem_filter.mpr ⟨hboth.2, hres_ext σ false⟩
-      rw [heq, Finset.card_pair (hne_ext σ)]
+        · exact mem_filter.mpr ⟨hboth.1, hres_ext σ true⟩
+        · exact mem_filter.mpr ⟨hboth.2, hres_ext σ false⟩
+      rw [heq, card_pair (hne_ext σ)]
     · rw [if_neg hsp, add_zero]
-      have hnot_both : ¬ (extSign σ true ∈ realized (insert c S) ∧
-          extSign σ false ∈ realized (insert c S)) := fun h => hsp ((hboth_iff σ hσ).mp h)
+      have hnot_both : ¬ (extSign σ true ∈ L (insert c S) ∧
+          extSign σ false ∈ L (insert c S)) := fun h => hsp ((hboth_iff σ hσ).mp h)
       rcases hat_least_one σ hσ with ht | hf
-      · have hnf : extSign σ false ∉ realized (insert c S) := fun h => hnot_both ⟨ht, h⟩
-        have heq : (realized (insert c S)).filter (fun τ => res τ = σ) = {extSign σ true} := by
-          apply Finset.Subset.antisymm
+      · have hnf : extSign σ false ∉ L (insert c S) := fun h => hnot_both ⟨ht, h⟩
+        have heq : (L (insert c S)).filter (fun τ => res τ = σ) = {extSign σ true} := by
+          apply Subset.antisymm
           · intro τ hτ
             have hmem := hsub hτ
-            simp only [Finset.mem_insert, Finset.mem_singleton] at hmem ⊢
+            simp only [mem_insert, mem_singleton] at hmem ⊢
             rcases hmem with rfl | rfl
             · rfl
-            · exact (hnf (Finset.mem_filter.mp hτ).1).elim
+            · exact (hnf (mem_filter.mp hτ).1).elim
           · intro τ hτ
-            rw [Finset.mem_singleton] at hτ; subst hτ
-            exact Finset.mem_filter.mpr ⟨ht, hres_ext σ true⟩
-        rw [heq, Finset.card_singleton]
-      · have hnt : extSign σ true ∉ realized (insert c S) := fun h => hnot_both ⟨h, hf⟩
-        have heq : (realized (insert c S)).filter (fun τ => res τ = σ) = {extSign σ false} := by
-          apply Finset.Subset.antisymm
+            rw [mem_singleton] at hτ; subst hτ
+            exact mem_filter.mpr ⟨ht, hres_ext σ true⟩
+        rw [heq, card_singleton]
+      · have hnt : extSign σ true ∉ L (insert c S) := fun h => hnot_both ⟨h, hf⟩
+        have heq : (L (insert c S)).filter (fun τ => res τ = σ) = {extSign σ false} := by
+          apply Subset.antisymm
           · intro τ hτ
             have hmem := hsub hτ
-            simp only [Finset.mem_insert, Finset.mem_singleton] at hmem ⊢
+            simp only [mem_insert, mem_singleton] at hmem ⊢
             rcases hmem with rfl | rfl
-            · exact (hnt (Finset.mem_filter.mp hτ).1).elim
+            · exact (hnt (mem_filter.mp hτ).1).elim
             · rfl
           · intro τ hτ
-            rw [Finset.mem_singleton] at hτ; subst hτ
-            exact Finset.mem_filter.mpr ⟨hf, hres_ext σ false⟩
-        rw [heq, Finset.card_singleton]
-  rw [Finset.card_eq_sum_card_fiberwise hres_maps]
-  rw [Finset.sum_congr rfl hfiber_card, Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul, mul_one]
-  have hsplit_sub : splitSet S c ⊆ realized S := Finset.filter_subset _ _
-  rw [Finset.sum_boole, Finset.filter_mem_eq_inter, Finset.inter_eq_right.mpr hsplit_sub]
+            rw [mem_singleton] at hτ; subst hτ
+            exact mem_filter.mpr ⟨hf, hres_ext σ false⟩
+        rw [heq, card_singleton]
+  rw [card_eq_sum_card_fiberwise hres_maps]
+  rw [sum_congr rfl hfiber_card, sum_add_distrib, sum_const, smul_eq_mul, mul_one]
+  have hsplit_sub : Qh S c ⊆ L S := filter_subset _ _
+  rw [sum_boole, filter_mem_eq_inter, inter_eq_right.mpr hsplit_sub]
   simp only [Nat.cast_id]
-  rw [card_splitSet_eq hc]
+  rw [Rn hc]
   omega
 
 /-!
 ## 5. Exact region formula, double counting, Turan bound, and general position
 -/
 
-noncomputable def allCrossings (S : Finset (Cevian stdVerts)) : Finset (ℝ × ℝ) := by
+noncomputable def U (S : Finset (G C)) : Finset (ℝ × ℝ) := by
   classical
-  exact ((S ×ˢ S).filter (fun p => p.1.vertex ≠ p.2.vertex)).image (fun p => interPt p.1 p.2)
+  exact ((S ×ˢ S).filter (fun p => p.1.v ≠ p.2.v)).image (fun p => Qi p.1 p.2)
 
-noncomputable def mult (S : Finset (Cevian stdVerts)) (p : ℝ × ℝ) : ℕ := by
+noncomputable def Qk (S : Finset (G C)) (p : ℝ × ℝ) : ℕ := by
   classical
-  exact (S.filter (fun c => p ∈ c.points)).card
+  exact (S.filter (fun c => p ∈ c.Rw)).card
 
-lemma mem_allCrossings_iff {S : Finset (Cevian stdVerts)} {p : ℝ × ℝ} :
-    p ∈ allCrossings S ↔ p ∈ stdTri ∧ ∃ c₁ ∈ S, ∃ c₂ ∈ S, c₁ ≠ c₂ ∧ p ∈ c₁.points ∧ p ∈ c₂.points := by
+lemma Ru {S : Finset (G C)} {p : ℝ × ℝ} :
+    p ∈ U S ↔ p ∈ o ∧ ∃ c₁ ∈ S, ∃ c₂ ∈ S, c₁ ≠ c₂ ∧ p ∈ c₁.Rw ∧ p ∈ c₂.Rw := by
   classical
-  simp only [allCrossings, Finset.mem_image, Finset.mem_filter, Finset.mem_product, Prod.exists]
+  simp only [U, mem_image, mem_filter, mem_product, Prod.exists]
   constructor
   · rintro ⟨c₁, c₂, ⟨⟨hc1, hc2⟩, hdv⟩, rfl⟩
-    obtain ⟨ht, h1, h2⟩ := interPt_spec hdv
-    exact ⟨ht, c₁, hc1, c₂, hc2, fun h => hdv (congrArg Cevian.vertex h), h1, h2⟩
+    obtain ⟨ht, h1, h2⟩ := Rd hdv
+    exact ⟨ht, c₁, hc1, c₂, hc2, fun h => hdv (congrArg G.v h), h1, h2⟩
   · rintro ⟨ht, c₁, hc1, c₂, hc2, hne, h1, h2⟩
-    have hdv : c₁.vertex ≠ c₂.vertex := fun hv => same_vertex_disjoint hv hne ht ⟨h1, h2⟩
-    exact ⟨c₁, c₂, ⟨⟨hc1, hc2⟩, hdv⟩, (interPt_eq_of_mem hdv ht h1 h2).symm⟩
+    have hdv : c₁.v ≠ c₂.v := fun hv => Qf hv hne ht ⟨h1, h2⟩
+    exact ⟨c₁, c₂, ⟨⟨hc1, hc2⟩, hdv⟩, (Qg hdv ht h1 h2).symm⟩
 
-lemma mult_ge_two_of_mem_allCrossings {S : Finset (Cevian stdVerts)} {p : ℝ × ℝ}
-    (hp : p ∈ allCrossings S) : 2 ≤ mult S p := by
+lemma Qv {S : Finset (G C)} {p : ℝ × ℝ}
+    (hp : p ∈ U S) : 2 ≤ Qk S p := by
   classical
-  obtain ⟨_, c₁, hc1, c₂, hc2, hne, h1, h2⟩ := mem_allCrossings_iff.mp hp
-  have hsub : ({c₁, c₂} : Finset (Cevian stdVerts)) ⊆ S.filter (fun c => p ∈ c.points) := by
+  obtain ⟨_, c₁, hc1, c₂, hc2, hne, h1, h2⟩ := Ru.mp hp
+  have hsub : ({c₁, c₂} : Finset (G C)) ⊆ S.filter (fun c => p ∈ c.Rw) := by
     intro c hc
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hc
+    simp only [mem_insert, mem_singleton] at hc
     rcases hc with rfl | rfl
-    · exact Finset.mem_filter.mpr ⟨hc1, h1⟩
-    · exact Finset.mem_filter.mpr ⟨hc2, h2⟩
-  have := Finset.card_le_card hsub
-  rwa [Finset.card_pair hne] at this
+    · exact mem_filter.mpr ⟨hc1, h1⟩
+    · exact mem_filter.mpr ⟨hc2, h2⟩
+  have := card_le_card hsub
+  rwa [card_pair hne] at this
 
-lemma card_realized_formula (S : Finset (Cevian stdVerts)) :
-    (realized S).card = 1 + S.card + ∑ p ∈ allCrossings S, (mult S p - 1) := by
+lemma Re (S : Finset (G C)) :
+    (L S).card = 1 + S.card + ∑ p ∈ U S, (Qk S p - 1) := by
   classical
   induction S using Finset.induction_on with
   | empty =>
-    have hempty : allCrossings ∅ = ∅ := by simp [allCrossings]
-    rw [hempty, Finset.sum_empty, Finset.card_empty]
-    have hreal : realized ∅ = Finset.univ := by
+    have hempty : U ∅ = ∅ := by simp [U]
+    rw [hempty, sum_empty, card_empty]
+    have hreal : L ∅ = univ := by
       ext σ
-      simp only [realized, Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
-      refine ⟨(1 / 4, 1 / 4), ?_, funext fun x => Finset.notMem_empty x.1 x.2 |>.elim⟩
-      rw [moc]
-      exact ⟨⟨by norm_num, by norm_num, by norm_num⟩, fun c hc => (Finset.notMem_empty c hc).elim⟩
-    rw [hreal, Finset.card_univ]
+      simp only [L, mem_filter, mem_univ, true_and, iff_true]
+      refine ⟨(1 / 4, 1 / 4), ?_, funext fun x => notMem_empty x.1 x.2 |>.elim⟩
+      rw [Rr]
+      exact ⟨⟨by norm_num, by norm_num, by norm_num⟩, fun c hc => (notMem_empty c hc).elim⟩
+    rw [hreal, card_univ]
     simp
   | @insert c S hc ih =>
-    rw [card_realized_insert hc, ih, Finset.card_insert_of_notMem hc]
-    have hsub_cross : allCrossings S ⊆ allCrossings (insert c S) := by
+    rw [Rf hc, ih, card_insert_of_notMem hc]
+    have hsub_cross : U S ⊆ U (insert c S) := by
       intro p hp
-      obtain ⟨ht, c₁, hc1, c₂, hc2, hne, h1, h2⟩ := mem_allCrossings_iff.mp hp
-      exact mem_allCrossings_iff.mpr
-        ⟨ht, c₁, Finset.mem_insert_of_mem hc1, c₂, Finset.mem_insert_of_mem hc2, hne, h1, h2⟩
-    have hsub_inter : interPts S c ⊆ allCrossings (insert c S) := by
+      obtain ⟨ht, c₁, hc1, c₂, hc2, hne, h1, h2⟩ := Ru.mp hp
+      exact Ru.mpr
+        ⟨ht, c₁, mem_insert_of_mem hc1, c₂, mem_insert_of_mem hc2, hne, h1, h2⟩
+    have hsub_inter : Qj S c ⊆ U (insert c S) := by
       intro p hp
-      obtain ⟨ht, hcp, d, hdS, hdp⟩ := (mem_interPts_iff hc).mp hp
-      exact mem_allCrossings_iff.mpr
-        ⟨ht, c, Finset.mem_insert_self c S, d, Finset.mem_insert_of_mem hdS,
+      obtain ⟨ht, hcp, d, hdS, hdp⟩ := (Z hc).mp hp
+      exact Ru.mpr
+        ⟨ht, c, mem_insert_self c S, d, mem_insert_of_mem hdS,
           fun heq => hc (heq ▸ hdS), hcp, hdp⟩
-    have hpt : ∀ p ∈ allCrossings (insert c S),
-        mult (insert c S) p - 1 =
-          (mult S p - 1) + if p ∈ interPts S c then 1 else 0 := by
+    have hpt : ∀ p ∈ U (insert c S),
+        Qk (insert c S) p - 1 =
+          (Qk S p - 1) + if p ∈ Qj S c then 1 else 0 := by
       intro p hp
-      by_cases hpi : p ∈ interPts S c
+      by_cases hpi : p ∈ Qj S c
       · rw [if_pos hpi]
-        obtain ⟨ht, hcp, d, hdS, hdp⟩ := (mem_interPts_iff hc).mp hpi
-        have hmult_ins : mult (insert c S) p = mult S p + 1 := by
-          unfold mult
-          rw [Finset.filter_insert, if_pos hcp, Finset.card_insert_of_notMem]
-          intro hmem; exact hc (Finset.mem_filter.mp hmem).1
-        have hmult_pos : 1 ≤ mult S p := Finset.card_pos.mpr ⟨d, Finset.mem_filter.mpr ⟨hdS, hdp⟩⟩
+        obtain ⟨ht, hcp, d, hdS, hdp⟩ := (Z hc).mp hpi
+        have hmult_ins : Qk (insert c S) p = Qk S p + 1 := by
+          unfold Qk
+          rw [filter_insert, if_pos hcp, card_insert_of_notMem]
+          intro hmem; exact hc (mem_filter.mp hmem).1
+        have hmult_pos : 1 ≤ Qk S p := card_pos.mpr ⟨d, mem_filter.mpr ⟨hdS, hdp⟩⟩
         omega
       · rw [if_neg hpi, add_zero]
-        have hnotc : p ∉ c.points := by
+        have hnotc : p ∉ c.Rw := by
           intro hcp
-          obtain ⟨ht, c₁, hc1, c₂, hc2, hne, h1, h2⟩ := mem_allCrossings_iff.mp hp
-          rcases Finset.mem_insert.mp hc1 with rfl | hc1S
-          · rcases Finset.mem_insert.mp hc2 with rfl | hc2S
+          obtain ⟨ht, c₁, hc1, c₂, hc2, hne, h1, h2⟩ := Ru.mp hp
+          rcases mem_insert.mp hc1 with rfl | hc1S
+          · rcases mem_insert.mp hc2 with rfl | hc2S
             · exact hne rfl
-            · exact hpi ((mem_interPts_iff hc).mpr ⟨ht, hcp, c₂, hc2S, h2⟩)
-          · exact hpi ((mem_interPts_iff hc).mpr ⟨ht, hcp, c₁, hc1S, h1⟩)
-        have hmult_eq : mult (insert c S) p = mult S p := by
-          unfold mult
-          rw [Finset.filter_insert, if_neg hnotc]
+            · exact hpi ((Z hc).mpr ⟨ht, hcp, c₂, hc2S, h2⟩)
+          · exact hpi ((Z hc).mpr ⟨ht, hcp, c₁, hc1S, h1⟩)
+        have hmult_eq : Qk (insert c S) p = Qk S p := by
+          unfold Qk
+          rw [filter_insert, if_neg hnotc]
         rw [hmult_eq]
-    have hzero_new : ∀ p ∈ allCrossings (insert c S), p ∉ allCrossings S → mult S p - 1 = 0 := by
+    have hzero_new : ∀ p ∈ U (insert c S), p ∉ U S → Qk S p - 1 = 0 := by
       intro p hp hnot
-      have hle : mult S p ≤ 1 := by
+      have hle : Qk S p ≤ 1 := by
         by_contra hgt
         push_neg at hgt
-        obtain ⟨c₁, hc1, c₂, hc2, hne⟩ := Finset.one_lt_card.mp hgt
-        rw [Finset.mem_filter] at hc1 hc2
-        have ht := (mem_allCrossings_iff.mp hp).1
-        exact hnot (mem_allCrossings_iff.mpr ⟨ht, c₁, hc1.1, c₂, hc2.1, hne, hc1.2, hc2.2⟩)
+        obtain ⟨c₁, hc1, c₂, hc2, hne⟩ := one_lt_card.mp hgt
+        rw [mem_filter] at hc1 hc2
+        have ht := (Ru.mp hp).1
+        exact hnot (Ru.mpr ⟨ht, c₁, hc1.1, c₂, hc2.1, hne, hc1.2, hc2.2⟩)
       omega
     have hsum_eq :
-        ∑ p ∈ allCrossings (insert c S), (mult (insert c S) p - 1) =
-          (∑ p ∈ allCrossings S, (mult S p - 1)) + (interPts S c).card := by
-      rw [Finset.sum_congr rfl hpt, Finset.sum_add_distrib]
+        ∑ p ∈ U (insert c S), (Qk (insert c S) p - 1) =
+          (∑ p ∈ U S, (Qk S p - 1)) + (Qj S c).card := by
+      rw [sum_congr rfl hpt, sum_add_distrib]
       congr 1
-      · exact (Finset.sum_subset hsub_cross hzero_new).symm
-      · rw [Finset.sum_boole, Finset.filter_mem_eq_inter, Finset.inter_eq_right.mpr hsub_inter]
+      · exact (sum_subset hsub_cross hzero_new).symm
+      · rw [sum_boole, filter_mem_eq_inter, inter_eq_right.mpr hsub_inter]
         simp
     omega
 
-lemma double_count_pairs (S : Finset (Cevian stdVerts)) :
-    ∑ p ∈ allCrossings S, mult S p * (mult S p - 1) =
-      2 * ((S.filter (·.vertex = 0)).card * (S.filter (·.vertex = 1)).card +
-           (S.filter (·.vertex = 1)).card * (S.filter (·.vertex = 2)).card +
-           (S.filter (·.vertex = 2)).card * (S.filter (·.vertex = 0)).card) := by
+lemma Rj (S : Finset (G C)) :
+    ∑ p ∈ U S, Qk S p * (Qk S p - 1) =
+      2 * ((S.filter (·.v = 0)).card * (S.filter (·.v = 1)).card +
+           (S.filter (·.v = 1)).card * (S.filter (·.v = 2)).card +
+           (S.filter (·.v = 2)).card * (S.filter (·.v = 0)).card) := by
   classical
-  set P := (S ×ˢ S).filter (fun q => q.1.vertex ≠ q.2.vertex)
-  have hmaps : ∀ q ∈ P, interPt q.1 q.2 ∈ allCrossings S := fun q hq =>
-    Finset.mem_image_of_mem _ hq
+  set P := (S ×ˢ S).filter (fun q => q.1.v ≠ q.2.v)
+  have hmaps : ∀ q ∈ P, Qi q.1 q.2 ∈ U S := fun q hq =>
+    mem_image_of_mem _ hq
   have hP_card : P.card =
-      ∑ p ∈ allCrossings S, (P.filter (fun q => interPt q.1 q.2 = p)).card :=
-    Finset.card_eq_sum_card_fiberwise hmaps
-  have hfiber : ∀ p ∈ allCrossings S,
-      (P.filter (fun q => interPt q.1 q.2 = p)).card = mult S p * (mult S p - 1) := by
+      ∑ p ∈ U S, (P.filter (fun q => Qi q.1 q.2 = p)).card :=
+    card_eq_sum_card_fiberwise hmaps
+  have hfiber : ∀ p ∈ U S,
+      (P.filter (fun q => Qi q.1 q.2 = p)).card = Qk S p * (Qk S p - 1) := by
     intro p hp
-    have ht := (mem_allCrossings_iff.mp hp).1
-    set Sp := S.filter (fun c => p ∈ c.points)
-    have heq : P.filter (fun q => interPt q.1 q.2 = p) = (Sp ×ˢ Sp).filter (fun q => q.1 ≠ q.2) := by
+    have ht := (Ru.mp hp).1
+    set Sp := S.filter (fun c => p ∈ c.Rw)
+    have heq : P.filter (fun q => Qi q.1 q.2 = p) = (Sp ×ˢ Sp).filter (fun q => q.1 ≠ q.2) := by
       ext ⟨c₁, c₂⟩
-      simp only [P, Sp, Finset.mem_filter, Finset.mem_product]
+      simp only [P, Sp, mem_filter, mem_product]
       constructor
       · rintro ⟨⟨⟨hc1, hc2⟩, hdv⟩, hint⟩
-        obtain ⟨_, h1, h2⟩ := interPt_spec hdv
+        obtain ⟨_, h1, h2⟩ := Rd hdv
         rw [hint] at h1 h2
-        exact ⟨⟨⟨hc1, h1⟩, ⟨hc2, h2⟩⟩, fun h => hdv (congrArg Cevian.vertex h)⟩
+        exact ⟨⟨⟨hc1, h1⟩, ⟨hc2, h2⟩⟩, fun h => hdv (congrArg G.v h)⟩
       · rintro ⟨⟨⟨hc1, h1⟩, ⟨hc2, h2⟩⟩, hne⟩
-        have hdv : c₁.vertex ≠ c₂.vertex := fun hv => same_vertex_disjoint hv hne ht ⟨h1, h2⟩
-        exact ⟨⟨⟨hc1, hc2⟩, hdv⟩, (interPt_eq_of_mem hdv ht h1 h2).symm⟩
+        have hdv : c₁.v ≠ c₂.v := fun hv => Qf hv hne ht ⟨h1, h2⟩
+        exact ⟨⟨⟨hc1, hc2⟩, hdv⟩, (Qg hdv ht h1 h2).symm⟩
     rw [heq]
     have hdiag : ((Sp ×ˢ Sp).filter (fun q => q.1 = q.2)).card = Sp.card := by
       have heq_diag : (Sp ×ˢ Sp).filter (fun q => q.1 = q.2) = Sp.image (fun c => (c, c)) := by
         ext ⟨a, b⟩
-        simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_image, Prod.mk.injEq]
+        simp only [mem_filter, mem_product, mem_image, Prod.mk.injEq]
         constructor
         · rintro ⟨⟨ha, _⟩, rfl⟩; exact ⟨a, ha, rfl, rfl⟩
         · rintro ⟨c, hc, rfl, rfl⟩; exact ⟨⟨hc, hc⟩, rfl⟩
-      rw [heq_diag, Finset.card_image_of_injective _ (fun a b h => congrArg Prod.fst h)]
-    have hsplit := Finset.card_filter_add_card_filter_not (s := Sp ×ˢ Sp) (p := fun q => q.1 = q.2)
-    rw [Finset.card_product, hdiag] at hsplit
+      rw [heq_diag, card_image_of_injective _ (fun a b h => congrArg Prod.fst h)]
+    have hsplit := card_filter_add_card_filter_not (s := Sp ×ˢ Sp) (p := fun q => q.1 = q.2)
+    rw [card_product, hdiag] at hsplit
     have hmul : Sp.card * Sp.card = Sp.card + Sp.card * (Sp.card - 1) := by
       cases h : Sp.card with
       | zero => simp
       | succ k => simp [Nat.mul_succ]; ring
     change ((Sp ×ˢ Sp).filter (fun q => ¬ q.1 = q.2)).card = Sp.card * (Sp.card - 1)
     omega
-  rw [← Finset.sum_congr rfl hfiber, ← hP_card]
+  rw [← sum_congr rfl hfiber, ← hP_card]
   -- Count P directly by vertex pairs
-  set S0 := S.filter (·.vertex = 0)
-  set S1 := S.filter (·.vertex = 1)
-  set S2 := S.filter (·.vertex = 2)
+  set S0 := S.filter (·.v = 0)
+  set S1 := S.filter (·.v = 1)
+  set S2 := S.filter (·.v = 2)
   have hpart : S = S0 ∪ (S1 ∪ S2) := by
     ext c
-    simp only [S0, S1, S2, Finset.mem_union, Finset.mem_filter]
+    simp only [S0, S1, S2, mem_union, mem_filter]
     constructor
     · intro hc
-      have hv : c.vertex = 0 ∨ c.vertex = 1 ∨ c.vertex = 2 := fin3_cases c.vertex
+      have hv : c.v = 0 ∨ c.v = 1 ∨ c.v = 2 := Qd c.v
       rcases hv with h | h | h
       · exact Or.inl ⟨hc, h⟩
       · exact Or.inr (Or.inl ⟨hc, h⟩)
       · exact Or.inr (Or.inr ⟨hc, h⟩)
     · rintro (⟨hc, _⟩ | ⟨hc, _⟩ | ⟨hc, _⟩) <;> exact hc
-  have hsame : ((S ×ˢ S).filter (fun q => q.1.vertex = q.2.vertex)).card =
+  have hsame : ((S ×ˢ S).filter (fun q => q.1.v = q.2.v)).card =
       S0.card * S0.card + S1.card * S1.card + S2.card * S2.card := by
-    have heq : (S ×ˢ S).filter (fun q => q.1.vertex = q.2.vertex) =
+    have heq : (S ×ˢ S).filter (fun q => q.1.v = q.2.v) =
         (S0 ×ˢ S0) ∪ ((S1 ×ˢ S1) ∪ (S2 ×ˢ S2)) := by
       ext ⟨a, b⟩
-      simp only [S0, S1, S2, Finset.mem_filter, Finset.mem_product, Finset.mem_union]
+      simp only [S0, S1, S2, mem_filter, mem_product, mem_union]
       constructor
       · rintro ⟨⟨ha, hb⟩, hv⟩
-        have h : a.vertex = 0 ∨ a.vertex = 1 ∨ a.vertex = 2 := fin3_cases a.vertex
+        have h : a.v = 0 ∨ a.v = 1 ∨ a.v = 2 := Qd a.v
         rcases h with h | h | h
         · exact Or.inl ⟨⟨ha, h⟩, ⟨hb, hv.symm.trans h⟩⟩
         · exact Or.inr (Or.inl ⟨⟨ha, h⟩, ⟨hb, hv.symm.trans h⟩⟩)
@@ -1344,37 +1346,37 @@ lemma double_count_pairs (S : Finset (Cevian stdVerts)) :
           exact ⟨⟨ha, hb⟩, h1.trans h2.symm⟩
     rw [heq]
     have hd12 : Disjoint (S1 ×ˢ S1) (S2 ×ˢ S2) := by
-      rw [Finset.disjoint_left]; rintro ⟨a, b⟩ h1 h2
-      simp only [S1, S2, Finset.mem_product, Finset.mem_filter] at h1 h2
+      rw [disjoint_left]; rintro ⟨a, b⟩ h1 h2
+      simp only [S1, S2, mem_product, mem_filter] at h1 h2
       exact absurd (h1.1.2.symm.trans h2.1.2) (by decide)
     have hd0 : Disjoint (S0 ×ˢ S0) ((S1 ×ˢ S1) ∪ (S2 ×ˢ S2)) := by
-      rw [Finset.disjoint_left]; rintro ⟨a, b⟩ h0 h12
-      simp only [S0, S1, S2, Finset.mem_union, Finset.mem_product, Finset.mem_filter] at h0 h12
+      rw [disjoint_left]; rintro ⟨a, b⟩ h0 h12
+      simp only [S0, S1, S2, mem_union, mem_product, mem_filter] at h0 h12
       rcases h12 with h1 | h2
       · exact absurd (h0.1.2.symm.trans h1.1.2) (by decide)
       · exact absurd (h0.1.2.symm.trans h2.1.2) (by decide)
-    rw [Finset.card_union_of_disjoint hd0, Finset.card_union_of_disjoint hd12,
-      Finset.card_product, Finset.card_product, Finset.card_product]
+    rw [card_union_of_disjoint hd0, card_union_of_disjoint hd12,
+      card_product, card_product, card_product]
     omega
   have hS_card : S.card = S0.card + S1.card + S2.card := by
     have hd12 : Disjoint S1 S2 := by
-      rw [Finset.disjoint_left]; intro a h1 h2
-      simp only [S1, S2, Finset.mem_filter] at h1 h2
+      rw [disjoint_left]; intro a h1 h2
+      simp only [S1, S2, mem_filter] at h1 h2
       exact absurd (h1.2.symm.trans h2.2) (by decide)
     have hd0 : Disjoint S0 (S1 ∪ S2) := by
-      rw [Finset.disjoint_left]; intro a h0 h12
-      simp only [S0, S1, S2, Finset.mem_union, Finset.mem_filter] at h0 h12
+      rw [disjoint_left]; intro a h0 h12
+      simp only [S0, S1, S2, mem_union, mem_filter] at h0 h12
       rcases h12 with h1 | h2
       · exact absurd (h0.2.symm.trans h1.2) (by decide)
       · exact absurd (h0.2.symm.trans h2.2) (by decide)
     conv_lhs => rw [hpart]
-    rw [Finset.card_union_of_disjoint hd0, Finset.card_union_of_disjoint hd12]
+    rw [card_union_of_disjoint hd0, card_union_of_disjoint hd12]
     omega
-  have hsplit := Finset.card_filter_add_card_filter_not (s := S ×ˢ S) (p := fun q => q.1.vertex = q.2.vertex)
-  rw [Finset.card_product, hsame, hS_card] at hsplit
-  change ((S ×ˢ S).filter (fun q => ¬ q.1.vertex = q.2.vertex)).card = _
+  have hsplit := card_filter_add_card_filter_not (s := S ×ˢ S) (p := fun q => q.1.v = q.2.v)
+  rw [card_product, hsame, hS_card] at hsplit
+  change ((S ×ˢ S).filter (fun q => ¬ q.1.v = q.2.v)).card = _
   nlinarith
-lemma turan_exact (n : ℕ) :
+lemma Rs (n : ℕ) :
     (n / 3) + ((n + 1) / 3) + ((n + 2) / 3) = n ∧
       (n / 3) * ((n + 1) / 3) + ((n + 1) / 3) * ((n + 2) / 3) + ((n + 2) / 3) * (n / 3) = n ^ 2 / 3 := by
   obtain ⟨q, rfl | rfl | rfl⟩ : ∃ q, n = 3 * q ∨ n = 3 * q + 1 ∨ n = 3 * q + 2 :=
@@ -1404,7 +1406,7 @@ lemma turan_exact (n : ℕ) :
     rw [h1, h2, h3, hsq]
     constructor <;> ring
 
-lemma exists_distinct_Ioo_avoid (F : Finset ℝ) (k : ℕ) :
+lemma Qm (F : Finset ℝ) (k : ℕ) :
     ∃ f : Fin k → ℝ, Function.Injective f ∧ ∀ i, 0 < f i ∧ f i < 1 ∧ f i ∉ F := by
   classical
   induction k with
@@ -1412,11 +1414,11 @@ lemma exists_distinct_Ioo_avoid (F : Finset ℝ) (k : ℕ) :
     exact ⟨Fin.elim0, fun i => Fin.elim0 i, fun i => Fin.elim0 i⟩
   | succ k ih =>
     obtain ⟨f, hfinj, hfspec⟩ := ih
-    let B : Finset ℝ := F ∪ Finset.univ.image f
+    let B : Finset ℝ := F ∪ univ.image f
     have hinf : (Set.Ioo (0 : ℝ) 1).Infinite := Set.Ioo_infinite zero_lt_one
-    obtain ⟨x, hxIoo, hxnotB⟩ := (hinf.diff (Finset.finite_toSet B)).nonempty
-    simp only [Set.mem_Ioo, Finset.mem_coe, B, Finset.mem_union, Finset.mem_image,
-      Finset.mem_univ, true_and, not_or, not_exists] at hxIoo hxnotB
+    obtain ⟨x, hxIoo, hxnotB⟩ := (hinf.diff (finite_toSet B)).nonempty
+    simp only [Set.mem_Ioo, mem_coe, B, mem_union, mem_image,
+      mem_univ, true_and, not_or, not_exists] at hxIoo hxnotB
     let g : Fin (k + 1) → ℝ := Fin.snoc f x
     refine ⟨g, ?_, ?_⟩
     · intro i j
@@ -1436,272 +1438,272 @@ lemma exists_distinct_Ioo_avoid (F : Finset ℝ) (k : ℕ) :
       · simp only [g, Fin.snoc_castSucc]
         exact hfspec i'
 
-lemma exists_general_position_std (n : ℕ) :
-    ∃ c : Fin n → Cevian stdVerts, Function.Injective c ∧
-      regionCount c = ((1 + n + n ^ 2 / 3 : ℕ) : ℕ∞) := by
+lemma Ra (n : ℕ) :
+    ∃ c : Fin n → G C, Function.Injective c ∧
+      Qx c = ((1 + n + n ^ 2 / 3 : ℕ) : ℕ∞) := by
   classical
   set n0 := n / 3
   set n1 := (n + 1) / 3
   set n2 := (n + 2) / 3
-  obtain ⟨hsum, hturan⟩ := turan_exact n
-  obtain ⟨f0, hf0_inj, hf0_spec⟩ := exists_distinct_Ioo_avoid ∅ n0
-  obtain ⟨f1, hf1_inj, hf1_spec⟩ := exists_distinct_Ioo_avoid ∅ n1
-  let c0 : Fin n0 → Cevian stdVerts := fun i => mkStdCevian 0 (f0 i) (hf0_spec i).1 (hf0_spec i).2.1
-  let c1 : Fin n1 → Cevian stdVerts := fun j => mkStdCevian 1 (f1 j) (hf1_spec j).1 (hf1_spec j).2.1
+  obtain ⟨hsum, hturan⟩ := Rs n
+  obtain ⟨f0, hf0_inj, hf0_spec⟩ := Qm ∅ n0
+  obtain ⟨f1, hf1_inj, hf1_spec⟩ := Qm ∅ n1
+  let c0 : Fin n0 → G C := fun i => W 0 (f0 i) (hf0_spec i).1 (hf0_spec i).2.1
+  let c1 : Fin n1 → G C := fun j => W 1 (f1 j) (hf1_spec j).1 (hf1_spec j).2.1
   let F : Finset ℝ :=
-    (Finset.univ : Finset (Fin n0 × Fin n1)).image
-      (fun ij => let p := interPt (c0 ij.1) (c1 ij.2); p.1 / (1 - p.2))
-  obtain ⟨f2, hf2_inj, hf2_spec⟩ := exists_distinct_Ioo_avoid F n2
-  let c2 : Fin n2 → Cevian stdVerts := fun k => mkStdCevian 2 (f2 k) (hf2_spec k).1 (hf2_spec k).2.1
+    (univ : Finset (Fin n0 × Fin n1)).image
+      (fun ij => let p := Qi (c0 ij.1) (c1 ij.2); p.1 / (1 - p.2))
+  obtain ⟨f2, hf2_inj, hf2_spec⟩ := Qm F n2
+  let c2 : Fin n2 → G C := fun k => W 2 (f2 k) (hf2_spec k).1 (hf2_spec k).2.1
   let eSum : Fin n0 ⊕ Fin n1 ⊕ Fin n2 ≃ Fin n :=
     (Equiv.sumCongr (Equiv.refl _) finSumFinEquiv).trans
       (finSumFinEquiv.trans (finCongr (by omega)))
-  let g : Fin n0 ⊕ Fin n1 ⊕ Fin n2 → Cevian stdVerts
+  let g : Fin n0 ⊕ Fin n1 ⊕ Fin n2 → G C
     | Sum.inl i => c0 i
     | Sum.inr (Sum.inl j) => c1 j
     | Sum.inr (Sum.inr k) => c2 k
   have hg_inj : Function.Injective g := by
     intro a b hab
     rcases a with i | (j | k) <;> rcases b with i' | (j' | k')
-    · have hp := congrArg param hab
-      simp only [g, c0, mkStdCevian_param] at hp
+    · have hp := congrArg X hab
+      simp only [g, c0, Qa] at hp
       exact congrArg Sum.inl (hf0_inj hp)
-    · have hv := congrArg Cevian.vertex hab; simp [g, c0, c1, mkStdCevian] at hv
-    · have hv := congrArg Cevian.vertex hab; simp [g, c0, c2, mkStdCevian] at hv
-    · have hv := congrArg Cevian.vertex hab; simp [g, c0, c1, mkStdCevian] at hv
-    · have hp := congrArg param hab
-      simp only [g, c1, mkStdCevian_param] at hp
+    · have hv := congrArg G.v hab; simp [g, c0, c1, W] at hv
+    · have hv := congrArg G.v hab; simp [g, c0, c2, W] at hv
+    · have hv := congrArg G.v hab; simp [g, c0, c1, W] at hv
+    · have hp := congrArg X hab
+      simp only [g, c1, Qa] at hp
       exact congrArg (Sum.inr ∘ Sum.inl) (hf1_inj hp)
-    · have hv := congrArg Cevian.vertex hab; simp [g, c1, c2, mkStdCevian] at hv
-    · have hv := congrArg Cevian.vertex hab; simp [g, c0, c2, mkStdCevian] at hv
-    · have hv := congrArg Cevian.vertex hab; simp [g, c1, c2, mkStdCevian] at hv
-    · have hp := congrArg param hab
-      simp only [g, c2, mkStdCevian_param] at hp
+    · have hv := congrArg G.v hab; simp [g, c1, c2, W] at hv
+    · have hv := congrArg G.v hab; simp [g, c0, c2, W] at hv
+    · have hv := congrArg G.v hab; simp [g, c1, c2, W] at hv
+    · have hp := congrArg X hab
+      simp only [g, c2, Qa] at hp
       exact congrArg (Sum.inr ∘ Sum.inr) (hf2_inj hp)
-  let c : Fin n → Cevian stdVerts := g ∘ eSum.symm
+  let c : Fin n → G C := g ∘ eSum.symm
   have hc_inj : Function.Injective c := hg_inj.comp eSum.symm.injective
-  let S : Finset (Cevian stdVerts) := Finset.univ.image c
+  let S : Finset (G C) := univ.image c
   have hS_card : S.card = n := by
-    rw [Finset.card_image_of_injective _ hc_inj, Finset.card_fin]
-  have hS_img : S = Finset.univ.image g := by
+    rw [card_image_of_injective _ hc_inj, card_fin]
+  have hS_img : S = univ.image g := by
     ext x
-    simp only [S, Finset.mem_image, Finset.mem_univ, true_and, c, Function.comp_apply]
+    simp only [S, mem_image, mem_univ, true_and, c, Function.comp_apply]
     exact ⟨fun ⟨i, hi⟩ => ⟨eSum.symm i, hi⟩, fun ⟨a, ha⟩ => ⟨eSum a, by simpa using ha⟩⟩
-  have hS0 : (S.filter (·.vertex = 0)).card = n0 := by
-    have heq : S.filter (·.vertex = 0) = Finset.univ.image c0 := by
+  have hS0 : (S.filter (·.v = 0)).card = n0 := by
+    have heq : S.filter (·.v = 0) = univ.image c0 := by
       ext x
       rw [hS_img]
-      simp only [Finset.mem_filter, Finset.mem_image, Finset.mem_univ, true_and]
+      simp only [mem_filter, mem_image, mem_univ, true_and]
       constructor
       · rintro ⟨⟨a, rfl⟩, hv⟩
         rcases a with i | (j | k)
         · exact ⟨i, rfl⟩
-        · simp [g, c1, mkStdCevian] at hv
-        · simp [g, c2, mkStdCevian] at hv
+        · simp [g, c1, W] at hv
+        · simp [g, c2, W] at hv
       · rintro ⟨i, rfl⟩
         exact ⟨⟨Sum.inl i, rfl⟩, rfl⟩
-    rw [heq, Finset.card_image_of_injective _ (fun i j h => by
-      have hp := congrArg param h; simp only [c0, mkStdCevian_param] at hp; exact hf0_inj hp),
-      Finset.card_fin]
-  have hS1 : (S.filter (·.vertex = 1)).card = n1 := by
-    have heq : S.filter (·.vertex = 1) = Finset.univ.image c1 := by
+    rw [heq, card_image_of_injective _ (fun i j h => by
+      have hp := congrArg X h; simp only [c0, Qa] at hp; exact hf0_inj hp),
+      card_fin]
+  have hS1 : (S.filter (·.v = 1)).card = n1 := by
+    have heq : S.filter (·.v = 1) = univ.image c1 := by
       ext x
       rw [hS_img]
-      simp only [Finset.mem_filter, Finset.mem_image, Finset.mem_univ, true_and]
+      simp only [mem_filter, mem_image, mem_univ, true_and]
       constructor
       · rintro ⟨⟨a, rfl⟩, hv⟩
         rcases a with i | (j | k)
-        · simp [g, c0, mkStdCevian] at hv
+        · simp [g, c0, W] at hv
         · exact ⟨j, rfl⟩
-        · simp [g, c2, mkStdCevian] at hv
+        · simp [g, c2, W] at hv
       · rintro ⟨j, rfl⟩
         exact ⟨⟨Sum.inr (Sum.inl j), rfl⟩, rfl⟩
-    rw [heq, Finset.card_image_of_injective _ (fun i j h => by
-      have hp := congrArg param h; simp only [c1, mkStdCevian_param] at hp; exact hf1_inj hp),
-      Finset.card_fin]
-  have hS2 : (S.filter (·.vertex = 2)).card = n2 := by
-    have heq : S.filter (·.vertex = 2) = Finset.univ.image c2 := by
+    rw [heq, card_image_of_injective _ (fun i j h => by
+      have hp := congrArg X h; simp only [c1, Qa] at hp; exact hf1_inj hp),
+      card_fin]
+  have hS2 : (S.filter (·.v = 2)).card = n2 := by
+    have heq : S.filter (·.v = 2) = univ.image c2 := by
       ext x
       rw [hS_img]
-      simp only [Finset.mem_filter, Finset.mem_image, Finset.mem_univ, true_and]
+      simp only [mem_filter, mem_image, mem_univ, true_and]
       constructor
       · rintro ⟨⟨a, rfl⟩, hv⟩
         rcases a with i | (j | k)
-        · simp [g, c0, mkStdCevian] at hv
-        · simp [g, c1, mkStdCevian] at hv
+        · simp [g, c0, W] at hv
+        · simp [g, c1, W] at hv
         · exact ⟨k, rfl⟩
       · rintro ⟨k, rfl⟩
         exact ⟨⟨Sum.inr (Sum.inr k), rfl⟩, rfl⟩
-    rw [heq, Finset.card_image_of_injective _ (fun i j h => by
-      have hp := congrArg param h; simp only [c2, mkStdCevian_param] at hp; exact hf2_inj hp),
-      Finset.card_fin]
-  have hmult2 : ∀ p ∈ allCrossings S, mult S p = 2 := by
+    rw [heq, card_image_of_injective _ (fun i j h => by
+      have hp := congrArg X h; simp only [c2, Qa] at hp; exact hf2_inj hp),
+      card_fin]
+  have hmult2 : ∀ p ∈ U S, Qk S p = 2 := by
     intro p hp
-    have hge := mult_ge_two_of_mem_allCrossings hp
-    have hle : mult S p ≤ 2 := by
+    have hge := Qv hp
+    have hle : Qk S p ≤ 2 := by
       by_contra hgt
       push_neg at hgt
-      have ht := (mem_allCrossings_iff.mp hp).1
-      set Sp := S.filter (fun x => p ∈ x.points)
-      have hv_inj : Set.InjOn Cevian.vertex (Sp : Set (Cevian stdVerts)) := by
+      have ht := (Ru.mp hp).1
+      set Sp := S.filter (fun x => p ∈ x.Rw)
+      have hv_inj : Set.InjOn G.v (Sp : Set (G C)) := by
         intro x hx y hy hxy
         by_contra hne
-        exact same_vertex_disjoint hxy hne ht
-          ⟨(Finset.mem_filter.mp hx).2, (Finset.mem_filter.mp hy).2⟩
-      have hcard_img : (Sp.image Cevian.vertex).card = Sp.card :=
-        Finset.card_image_of_injOn hv_inj
-      have hsub_univ : Sp.image Cevian.vertex ⊆ Finset.univ := Finset.subset_univ _
-      have heq_univ : Sp.image Cevian.vertex = Finset.univ := by
-        apply Finset.eq_of_subset_of_card_le hsub_univ
-        rw [Finset.card_fin, hcard_img]
+        exact Qf hxy hne ht
+          ⟨(mem_filter.mp hx).2, (mem_filter.mp hy).2⟩
+      have hcard_img : (Sp.image G.v).card = Sp.card :=
+        card_image_of_injOn hv_inj
+      have hsub_univ : Sp.image G.v ⊆ univ := subset_univ _
+      have heq_univ : Sp.image G.v = univ := by
+        apply eq_of_subset_of_card_le hsub_univ
+        rw [card_fin, hcard_img]
         exact hgt
-      have hmem0 : (0 : Fin 3) ∈ Sp.image Cevian.vertex := heq_univ ▸ Finset.mem_univ _
-      have hmem1 : (1 : Fin 3) ∈ Sp.image Cevian.vertex := heq_univ ▸ Finset.mem_univ _
-      have hmem2 : (2 : Fin 3) ∈ Sp.image Cevian.vertex := heq_univ ▸ Finset.mem_univ _
-      obtain ⟨x0, hx0, hv0⟩ := Finset.mem_image.mp hmem0
-      obtain ⟨x1, hx1, hv1⟩ := Finset.mem_image.mp hmem1
-      obtain ⟨x2, hx2, hv2⟩ := Finset.mem_image.mp hmem2
-      rw [Finset.mem_filter, hS_img, Finset.mem_image] at hx0 hx1 hx2
+      have hmem0 : (0 : Fin 3) ∈ Sp.image G.v := heq_univ ▸ mem_univ _
+      have hmem1 : (1 : Fin 3) ∈ Sp.image G.v := heq_univ ▸ mem_univ _
+      have hmem2 : (2 : Fin 3) ∈ Sp.image G.v := heq_univ ▸ mem_univ _
+      obtain ⟨x0, hx0, hv0⟩ := mem_image.mp hmem0
+      obtain ⟨x1, hx1, hv1⟩ := mem_image.mp hmem1
+      obtain ⟨x2, hx2, hv2⟩ := mem_image.mp hmem2
+      rw [mem_filter, hS_img, mem_image] at hx0 hx1 hx2
       obtain ⟨⟨a0, _, rfl⟩, hp0⟩ := hx0
       obtain ⟨⟨a1, _, rfl⟩, hp1⟩ := hx1
       obtain ⟨⟨a2, _, rfl⟩, hp2⟩ := hx2
       obtain ⟨i, rfl⟩ : ∃ i, a0 = Sum.inl i := by
         rcases a0 with i | (j | k)
         · exact ⟨i, rfl⟩
-        · simp [g, c1, mkStdCevian] at hv0
-        · simp [g, c2, mkStdCevian] at hv0
+        · simp [g, c1, W] at hv0
+        · simp [g, c2, W] at hv0
       obtain ⟨j, rfl⟩ : ∃ j, a1 = Sum.inr (Sum.inl j) := by
         rcases a1 with i' | (j | k)
-        · simp [g, c0, mkStdCevian] at hv1
+        · simp [g, c0, W] at hv1
         · exact ⟨j, rfl⟩
-        · simp [g, c2, mkStdCevian] at hv1
+        · simp [g, c2, W] at hv1
       obtain ⟨k, rfl⟩ : ∃ k, a2 = Sum.inr (Sum.inr k) := by
         rcases a2 with i' | (j' | k)
-        · simp [g, c0, mkStdCevian] at hv2
-        · simp [g, c1, mkStdCevian] at hv2
+        · simp [g, c0, W] at hv2
+        · simp [g, c1, W] at hv2
         · exact ⟨k, rfl⟩
-      have hp_eq : p = interPt (c0 i) (c1 j) :=
-        interPt_eq_of_mem (show (0 : Fin 3) ≠ 1 by decide) ht hp0 hp1
-      have hfunc2 := (mpz ht).mp hp2
-      change cevianFunc (c2 k) p = 0 at hfunc2
-      rw [cevianFunc] at hfunc2
-      have hv2' : (c2 k).vertex = 2 := rfl
-      rw [hv2', mkStdCevian_param] at hfunc2
+      have hp_eq : p = Qi (c0 i) (c1 j) :=
+        Qg (show (0 : Fin 3) ≠ 1 by decide) ht hp0 hp1
+      have hfunc2 := (Qo ht).mp hp2
+      change A (c2 k) p = 0 at hfunc2
+      rw [A] at hfunc2
+      have hv2' : (c2 k).v = 2 := rfl
+      rw [hv2', Qa] at hfunc2
       have h1py : 1 - p.2 ≠ 0 := by rcases ht with ⟨h1, h2, h3⟩; linarith
       have hf2_eq : f2 k = p.1 / (1 - p.2) := by
         rw [eq_div_iff h1py]; linarith
       have hf2_memF : f2 k ∈ F := by
         rw [hf2_eq, hp_eq]
-        exact Finset.mem_image.mpr ⟨(i, j), Finset.mem_univ _, rfl⟩
+        exact mem_image.mpr ⟨(i, j), mem_univ _, rfl⟩
       exact (hf2_spec k).2.2 hf2_memF
     omega
-  have hsum_mult : ∑ p ∈ allCrossings S, (mult S p - 1) = n ^ 2 / 3 := by
-    have hdc := double_count_pairs S
+  have hsum_mult : ∑ p ∈ U S, (Qk S p - 1) = n ^ 2 / 3 := by
+    have hdc := Rj S
     rw [hS0, hS1, hS2, hturan] at hdc
-    have h2 : ∑ p ∈ allCrossings S, mult S p * (mult S p - 1) =
-        2 * ∑ p ∈ allCrossings S, (mult S p - 1) := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun p hp => ?_
+    have h2 : ∑ p ∈ U S, Qk S p * (Qk S p - 1) =
+        2 * ∑ p ∈ U S, (Qk S p - 1) := by
+      rw [mul_sum]
+      refine sum_congr rfl fun p hp => ?_
       rw [hmult2 p hp]
     omega
-  have hreal : (realized S).card = 1 + n + n ^ 2 / 3 := by
-    rw [card_realized_formula S, hS_card, hsum_mult]
+  have hreal : (L S).card = 1 + n + n ^ 2 / 3 := by
+    rw [Re S, hS_card, hsum_mult]
   refine ⟨c, hc_inj, ?_⟩
-  unfold regionCount
-  have hset : stdTri \ ⋃ i, (c i).points = openCompl S := by
-    rw [openCompl]
+  unfold Qx
+  have hset : o \ ⋃ i, (c i).Rw = K S := by
+    rw [K]
     congr 1
     ext p
-    simp only [Set.mem_iUnion, S, Finset.mem_image, Finset.mem_univ, true_and]
+    simp only [Set.mem_iUnion, S, mem_image, mem_univ, true_and]
     exact ⟨fun ⟨i, hi⟩ => ⟨c i, ⟨i, rfl⟩, hi⟩, fun ⟨_, ⟨i, rfl⟩, hi⟩ => ⟨i, hi⟩⟩
-  rw [hset, card_connectedComponents_eq S, hreal]
+  rw [hset, Qz S, hreal]
 open OMA.S_oeis_a007980
 
-lemma mem_cevianSet_iff {p : ℝ × ℝ} (hp : p ∈ stdTri) (c : Cevian stdVerts) :
-    p ∈ cevianSet c.vertex (param c) ↔ p ∈ c.points := by
-  have hv (v : Fin 3) : stdVerts v = vertex v := by fin_cases v <;> rfl
-  have he : c.endpoint = oppositePoint c.vertex (param c) := by
-    have h := (param_spec c).2.2
-    rcases fin3_cases c.vertex with ht | ht | ht <;> rw [ht] at h ⊢ <;> exact h
-  have ray (s : ℝ) : cevianRay c s =
-      ((1 - s) * (vertex c.vertex).1 + s * (oppositePoint c.vertex (param c)).1,
-        (1 - s) * (vertex c.vertex).2 + s * (oppositePoint c.vertex (param c)).2) := by
-    rw [cevianRay, hv, he] <;> rfl
-  rw [mpz hp]
+lemma Rc {p : ℝ × ℝ} (hp : p ∈ o) (c : G C) :
+    p ∈ cevianSet c.v (X c) ↔ p ∈ c.Rw := by
+  have hv (v : Fin 3) : C v = vertex v := by fin_cases v <;> rfl
+  have he : c.e = oppositePoint c.v (X c) := by
+    have h := (l c).2.2
+    rcases Qd c.v with ht | ht | ht <;> rw [ht] at h ⊢ <;> exact h
+  have ray (s : ℝ) : E c s =
+      ((1 - s) * (vertex c.v).1 + s * (oppositePoint c.v (X c)).1,
+        (1 - s) * (vertex c.v).2 + s * (oppositePoint c.v (X c)).2) := by
+    rw [E, hv, he] <;> rfl
+  rw [Qo hp]
   constructor
   · rintro ⟨s, hs0, hs1, heq⟩
-    have hz := (cevianRay_mem_stdTri c hs0 hs1).2
+    have hz := (Qe c hs0 hs1).2
     rwa [ray s, ← heq] at hz
   · intro hz
-    obtain ⟨hs0, hs1, hs⟩ := cevianRay_rayParam hp hz
-    exact ⟨rayParam c p, hs0, hs1, hs.symm.trans (ray _)⟩
+    obtain ⟨hs0, hs1, hs⟩ := Y hp hz
+    exact ⟨w c p, hs0, hs1, hs.symm.trans (ray _)⟩
 
-noncomputable def givenCount {n : ℕ} (d : Fin n → Fin 3 × ℝ) : ℕ :=
+noncomputable def Rg {n : ℕ} (d : Fin n → Fin 3 × ℝ) : ℕ :=
   Nat.card (ConnectedComponents ↥(openTriangle \ ⋃ i, cevianSet (d i).1 (d i).2))
 
-lemma givenCount_coords {n : ℕ} (c : Fin n → Cevian stdVerts) :
-    givenCount (fun i => ((c i).vertex, param (c i))) = (regionCount c).toNat := by
-  have hset : openTriangle \ ⋃ i, cevianSet (c i).vertex (param (c i)) =
-      stdTri \ ⋃ i, (c i).points := by
+lemma Rl {n : ℕ} (c : Fin n → G C) :
+    Rg (fun i => ((c i).v, X (c i))) = (Qx c).toNat := by
+  have hset : openTriangle \ ⋃ i, cevianSet (c i).v (X (c i)) =
+      o \ ⋃ i, (c i).Rw := by
     ext p
     simp only [Set.mem_diff, Set.mem_iUnion, not_exists]
     constructor
     · rintro ⟨hp, hn⟩
-      exact ⟨hp, fun i hi => hn i ((mem_cevianSet_iff hp (c i)).mpr hi)⟩
+      exact ⟨hp, fun i hi => hn i ((Rc hp (c i)).mpr hi)⟩
     · rintro ⟨hp, hn⟩
-      exact ⟨hp, fun i hi => hn i ((mem_cevianSet_iff hp (c i)).mp hi)⟩
-  unfold givenCount regionCount
-  change Nat.card (ConnectedComponents ↥(openTriangle \ ⋃ i, cevianSet (c i).vertex (param (c i)))) = _
+      exact ⟨hp, fun i hi => hn i ((Rc hp (c i)).mp hi)⟩
+  unfold Rg Qx
+  change Nat.card (ConnectedComponents ↥(openTriangle \ ⋃ i, cevianSet (c i).v (X (c i)))) = _
   rw [hset] <;> rfl
-def closedCount (n : ℕ) : ℤ := ((1 + n + n ^ 2 / 3 : ℕ) : ℤ)
+def N (n : ℕ) : ℤ := ((1 + n + n ^ 2 / 3 : ℕ) : ℤ)
 
-lemma closedCount_residue (q r : ℕ) : closedCount (3*q+r) =
+lemma H (q r : ℕ) : N (3*q+r) =
     1 + 3*(q : ℤ) + (r : ℤ) + 3*(q : ℤ)^2 + 2*(q : ℤ)*r + ((r^2/3 : ℕ) : ℤ) := by
   have hdiv : (3*q+r)^2 / 3 = 3*q^2 + 2*q*r + r^2/3 := by
     have hh : (3*q+r)^2 = r^2 + (3*q^2 + 2*q*r)*3 := by ring
     rw [hh]
     omega
-  unfold closedCount
+  unfold N
   rw [hdiv]
   push_cast <;> ring
 
-lemma closedCount_step (n : ℕ) : closedCount (n+5) =
-    2 * closedCount (n+4) - closedCount (n+3) + closedCount (n+2) -
-      2 * closedCount (n+1) + closedCount n := by
+lemma Ro (n : ℕ) : N (n+5) =
+    2 * N (n+4) - N (n+3) + N (n+2) -
+      2 * N (n+1) + N n := by
   obtain ⟨q, h | h | h⟩ : ∃ q, n = 3*q ∨ n = 3*q+1 ∨ n = 3*q+2 := ⟨n/3, by omega⟩
   · subst n
-    change closedCount (3*q+5) = 2 * closedCount (3*q+4) - closedCount (3*q+3) + closedCount (3*q+2) - 2 * closedCount (3*q+1) + closedCount (3*q+0)
-    rw [closedCount_residue q 0, closedCount_residue q 1, closedCount_residue q 2, closedCount_residue q 3, closedCount_residue q 4, closedCount_residue q 5]
+    change N (3*q+5) = 2 * N (3*q+4) - N (3*q+3) + N (3*q+2) - 2 * N (3*q+1) + N (3*q+0)
+    rw [H q 0, H q 1, H q 2, H q 3, H q 4, H q 5]
     norm_num <;> ring
   · subst n
-    change closedCount (3*q+6) = 2 * closedCount (3*q+5) - closedCount (3*q+4) + closedCount (3*q+3) - 2 * closedCount (3*q+2) + closedCount (3*q+1)
-    rw [closedCount_residue q 1, closedCount_residue q 2, closedCount_residue q 3, closedCount_residue q 4, closedCount_residue q 5, closedCount_residue q 6]
+    change N (3*q+6) = 2 * N (3*q+5) - N (3*q+4) + N (3*q+3) - 2 * N (3*q+2) + N (3*q+1)
+    rw [H q 1, H q 2, H q 3, H q 4, H q 5, H q 6]
     norm_num <;> ring
   · subst n
-    change closedCount (3*q+7) = 2 * closedCount (3*q+6) - closedCount (3*q+5) + closedCount (3*q+4) - 2 * closedCount (3*q+3) + closedCount (3*q+2)
-    rw [closedCount_residue q 2, closedCount_residue q 3, closedCount_residue q 4, closedCount_residue q 5, closedCount_residue q 6, closedCount_residue q 7]
+    change N (3*q+7) = 2 * N (3*q+6) - N (3*q+5) + N (3*q+4) - 2 * N (3*q+3) + N (3*q+2)
+    rw [H q 2, H q 3, H q 4, H q 5, H q 6, H q 7]
     norm_num <;> ring
 
-lemma recurrence_eq : ∀ n : ℕ, a n = closedCount n
+lemma Qp : ∀ n : ℕ, a n = N n
   | 0 => by decide
   | 1 => by decide
   | 2 => by decide
   | 3 => by decide
   | 4 => by decide
   | n + 5 => by
-      rw [a, recurrence_eq (n+4), recurrence_eq (n+3), recurrence_eq (n+2),
-        recurrence_eq (n+1), recurrence_eq n]
-      exact (closedCount_step n).symm
+      rw [a, Qp (n+4), Qp (n+3), Qp (n+2),
+        Qp (n+1), Qp n]
+      exact (Ro n).symm
 
-end OMA.OeisA007980
+end OMA.Gx
 
-open OMA.OeisA007980 OMA.S_oeis_a007980 in
+open OMA.Gx OMA.S_oeis_a007980 in
 theorem OMA.solution : OMA.R_oeis_a007980_R1.H1 := by
   classical
   intro n
-  rw [recurrence_eq, closedCount, Int.toNat_natCast]
-  obtain ⟨c, -, hc⟩ := exists_general_position_std n
-  refine ⟨fun i => ((c i).vertex, param (c i)), fun i =>
-    ⟨(param_spec (c i)).1, (param_spec (c i)).2.1⟩, ?_⟩
-  show _ = givenCount fun i => ((c i).vertex, param (c i))
-  simp only [givenCount_coords, hc, ENat.toNat_natCast]
+  rw [Qp, N, Int.toNat_natCast]
+  obtain ⟨c, -, hc⟩ := Ra n
+  refine ⟨fun i => ((c i).v, X (c i)), fun i =>
+    ⟨(l (c i)).1, (l (c i)).2.1⟩, ?_⟩
+  show _ = Rg fun i => ((c i).v, X (c i))
+  simp only [Rl, hc, ENat.toNat_natCast]
