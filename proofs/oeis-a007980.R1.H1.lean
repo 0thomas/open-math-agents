@@ -256,7 +256,7 @@ lemma cevianRay_rayParam {c : Cevian stdVerts} {p : ℝ × ℝ}
     refine ⟨by linarith, by linarith, ?_⟩
     ext <;> simp [stdVerts] <;> linarith
 
-lemma mem_points_iff_func_zero {c : Cevian stdVerts} {p : ℝ × ℝ} (hp : p ∈ stdTri) :
+lemma mpz {c : Cevian stdVerts} {p : ℝ × ℝ} (hp : p ∈ stdTri) :
     p ∈ c.points ↔ cevianFunc c p = 0 := by
   constructor
   · rintro ⟨u, v, hu, hv, huv, rfl⟩
@@ -275,7 +275,7 @@ lemma same_vertex_disjoint {c₁ c₂ : Cevian stdVerts}
     (hv : c₁.vertex = c₂.vertex) (hne : c₁ ≠ c₂) {p : ℝ × ℝ} (hp : p ∈ stdTri) :
     ¬ (p ∈ c₁.points ∧ p ∈ c₂.points) := by
   rintro ⟨h1, h2⟩
-  rw [mem_points_iff_func_zero hp] at h1 h2
+  rw [mpz hp] at h1 h2
   have hne_p : param c₁ ≠ param c₂ := fun heq => hne (cevian_ext hv heq)
   rcases hp with ⟨hp1, hp2, hp3⟩
   have hvc : c₁.vertex = 0 ∨ c₁.vertex = 1 ∨ c₁.vertex = 2 := fin3_cases c₁.vertex
@@ -313,12 +313,12 @@ lemma diff_vertex_unique_inter_01 {c₁ c₂ : Cevian stdVerts}
       refine ⟨div_pos (by nlinarith) hD, div_pos (by nlinarith) hD, ?_⟩
       rw [← add_div, div_lt_one hD]
       dsimp only [D]; nlinarith
-    refine ⟨htri, (mem_points_iff_func_zero htri).mpr ?_, (mem_points_iff_func_zero htri).mpr ?_⟩
+    refine ⟨htri, (mpz htri).mpr ?_, (mpz htri).mpr ?_⟩
     · rw [cevianFunc, h1]; field_simp [hD.ne']; dsimp only [a, b, D]; ring
     · rw [cevianFunc, h2]; field_simp [hD.ne']; dsimp only [a, b, D]; ring
   · rintro ⟨x, y⟩ ⟨htri, hx1, hx2⟩
-    rw [mem_points_iff_func_zero htri, cevianFunc, h1] at hx1
-    rw [mem_points_iff_func_zero htri, cevianFunc, h2] at hx2
+    rw [mpz htri, cevianFunc, h1] at hx1
+    rw [mpz htri, cevianFunc, h2] at hx2
     ext
     · change x = (1 - a) * b / D
       rw [eq_div_iff hD.ne']
@@ -341,12 +341,12 @@ lemma diff_vertex_unique_inter_02 {c₁ c₂ : Cevian stdVerts}
       refine ⟨div_pos (by nlinarith) hD, div_pos (by nlinarith) hD, ?_⟩
       rw [← add_div, div_lt_one hD]
       dsimp only [D]; nlinarith
-    refine ⟨htri, (mem_points_iff_func_zero htri).mpr ?_, (mem_points_iff_func_zero htri).mpr ?_⟩
+    refine ⟨htri, (mpz htri).mpr ?_, (mpz htri).mpr ?_⟩
     · rw [cevianFunc, h1]; field_simp [hD.ne']; dsimp only [a, b, D]; ring
     · rw [cevianFunc, h2]; field_simp [hD.ne']; dsimp only [a, b, D]; ring
   · rintro ⟨x, y⟩ ⟨htri, hx1, hx2⟩
-    rw [mem_points_iff_func_zero htri, cevianFunc, h1] at hx1
-    rw [mem_points_iff_func_zero htri, cevianFunc, h2] at hx2
+    rw [mpz htri, cevianFunc, h1] at hx1
+    rw [mpz htri, cevianFunc, h2] at hx2
     ext
     · change x = (1 - a) * b / D
       rw [eq_div_iff hD.ne']
@@ -369,12 +369,12 @@ lemma diff_vertex_unique_inter_12 {c₁ c₂ : Cevian stdVerts}
       refine ⟨div_pos (by nlinarith) hD, div_pos (by nlinarith) hD, ?_⟩
       rw [← add_div, div_lt_one hD]
       dsimp only [D]; nlinarith
-    refine ⟨htri, (mem_points_iff_func_zero htri).mpr ?_, (mem_points_iff_func_zero htri).mpr ?_⟩
+    refine ⟨htri, (mpz htri).mpr ?_, (mpz htri).mpr ?_⟩
     · rw [cevianFunc, h1]; field_simp [hD.ne']; dsimp only [a, b, D]; ring
     · rw [cevianFunc, h2]; field_simp [hD.ne']; dsimp only [a, b, D]; ring
   · rintro ⟨x, y⟩ ⟨htri, hx1, hx2⟩
-    rw [mem_points_iff_func_zero htri, cevianFunc, h1] at hx1
-    rw [mem_points_iff_func_zero htri, cevianFunc, h2] at hx2
+    rw [mpz htri, cevianFunc, h1] at hx1
+    rw [mpz htri, cevianFunc, h2] at hx2
     ext
     · change x = b * (1 - a) / D
       rw [eq_div_iff hD.ne']
@@ -415,11 +415,6 @@ lemma interPt_eq_of_mem {c₁ c₂ : Cevian stdVerts} {p : ℝ × ℝ}
   rw [interPt, dif_pos h]
   exact (diff_vertex_unique_inter h).choose_spec.2 p ⟨hp, h1, h2⟩
 
-lemma interPt_comm {c₁ c₂ : Cevian stdVerts} (h : c₁.vertex ≠ c₂.vertex) :
-    interPt c₁ c₂ = interPt c₂ c₁ := by
-  obtain ⟨ht, h1, h2⟩ := interPt_spec h
-  exact interPt_eq_of_mem h.symm ht h2 h1
-
 lemma cevianFunc_ray_sign_change {c d : Cevian stdVerts} (hne : c ≠ d)
     {s₁ t s₂ : ℝ} (ht0 : 0 < t) (ht1 : t < 1) (hs₁ : s₁ < t) (hs₂ : t < s₂)
     (hzero : cevianFunc d (cevianRay c t) = 0) :
@@ -437,11 +432,11 @@ lemma cevianFunc_ray_sign_change {c d : Cevian stdVerts} (hne : c ≠ d)
     intro ha0
     have ht_mem := cevianRay_mem_stdTri c ht0 ht1
     have hmid_mem := cevianRay_mem_stdTri c (show 0 < t / 2 by linarith) (show t / 2 < 1 by linarith)
-    have hdt : cevianRay c t ∈ d.points := (mem_points_iff_func_zero ht_mem.1).mpr hzero
+    have hdt : cevianRay c t ∈ d.points := (mpz ht_mem.1).mpr hzero
     have hdm : cevianRay c (t / 2) ∈ d.points :=
-      (mem_points_iff_func_zero hmid_mem.1).mpr (by rw [hlin, ha0, zero_mul])
-    have hct : cevianRay c t ∈ c.points := (mem_points_iff_func_zero ht_mem.1).mpr ht_mem.2
-    have hcm : cevianRay c (t / 2) ∈ c.points := (mem_points_iff_func_zero hmid_mem.1).mpr hmid_mem.2
+      (mpz hmid_mem.1).mpr (by rw [hlin, ha0, zero_mul])
+    have hct : cevianRay c t ∈ c.points := (mpz ht_mem.1).mpr ht_mem.2
+    have hcm : cevianRay c (t / 2) ∈ c.points := (mpz hmid_mem.1).mpr hmid_mem.2
     by_cases hv : c.vertex = d.vertex
     · exact same_vertex_disjoint hv hne ht_mem.1 ⟨hct, hdt⟩
     · have heq1 := interPt_eq_of_mem hv ht_mem.1 hct hdt
@@ -471,21 +466,21 @@ noncomputable def realized (S : Finset (Cevian stdVerts)) : Finset (S → Bool) 
   classical
   exact Finset.univ.filter (fun σ => ∃ p ∈ openCompl S, signVec S p = σ)
 
-lemma mem_openCompl_iff {S : Finset (Cevian stdVerts)} {p : ℝ × ℝ} :
+lemma moc {S : Finset (Cevian stdVerts)} {p : ℝ × ℝ} :
     p ∈ openCompl S ↔ p ∈ stdTri ∧ ∀ c ∈ S, cevianFunc c p ≠ 0 := by
   simp only [openCompl, Set.mem_diff, Set.mem_iUnion, not_exists]
   constructor
   · rintro ⟨hp, hno⟩
-    exact ⟨hp, fun c hc h0 => hno c hc ((mem_points_iff_func_zero hp).mpr h0)⟩
+    exact ⟨hp, fun c hc h0 => hno c hc ((mpz hp).mpr h0)⟩
   · rintro ⟨hp, hno⟩
-    exact ⟨hp, fun c hc hmem => hno c hc ((mem_points_iff_func_zero hp).mp hmem)⟩
+    exact ⟨hp, fun c hc hmem => hno c hc ((mpz hp).mp hmem)⟩
 
 lemma signVec_fiber_open (S : Finset (Cevian stdVerts)) (σ : S → Bool) :
     IsOpen {p : ℝ × ℝ | p ∈ openCompl S ∧ signVec S p = σ} := by
   have heq : {p : ℝ × ℝ | p ∈ openCompl S ∧ signVec S p = σ} =
       stdTri ∩ ⋂ c : S, if σ c then {p | 0 < cevianFunc c.1 p} else {p | cevianFunc c.1 p < 0} := by
     ext p
-    simp only [Set.mem_setOf_eq, Set.mem_inter_iff, Set.mem_iInter, mem_openCompl_iff]
+    simp only [Set.mem_setOf_eq, Set.mem_inter_iff, Set.mem_iInter, moc]
     constructor
     · rintro ⟨⟨hp, hnz⟩, hsig⟩
       refine ⟨hp, fun c => ?_⟩
@@ -516,8 +511,8 @@ lemma signVec_fiber_open (S : Finset (Cevian stdVerts)) (σ : S → Bool) :
 lemma signVec_fiber_convex (S : Finset (Cevian stdVerts)) (σ : S → Bool) :
     Convex ℝ {p : ℝ × ℝ | p ∈ openCompl S ∧ signVec S p = σ} := by
   intro p ⟨hp, hsp⟩ q ⟨hq, hsq⟩ a b ha hb hab
-  have hp_tri := (mem_openCompl_iff.mp hp).1
-  have hq_tri := (mem_openCompl_iff.mp hq).1
+  have hp_tri := (moc.mp hp).1
+  have hq_tri := (moc.mp hq).1
   have htri : a • p + b • q ∈ stdTri := stdTri_convex hp_tri hq_tri ha hb hab
   have ha' : a = 1 - b := by linarith
   have hlin : ∀ c : S, cevianFunc c.1 (a • p + b • q) = a * cevianFunc c.1 p + b * cevianFunc c.1 q := by
@@ -530,8 +525,8 @@ lemma signVec_fiber_convex (S : Finset (Cevian stdVerts)) (σ : S → Bool) :
     have hp_c := congrFun hsp c
     have hq_c := congrFun hsq c
     dsimp only [signVec] at hp_c hq_c
-    have hp_nz := (mem_openCompl_iff.mp hp).2 c.1 c.2
-    have hq_nz := (mem_openCompl_iff.mp hq).2 c.1 c.2
+    have hp_nz := (moc.mp hp).2 c.1 c.2
+    have hq_nz := (moc.mp hq).2 c.1 c.2
     rw [hlin c]
     constructor
     · intro ht
@@ -548,7 +543,7 @@ lemma signVec_fiber_convex (S : Finset (Cevian stdVerts)) (σ : S → Bool) :
       · have hb1 : b = 1 := by linarith
         rw [hb1]; linarith
       · nlinarith
-  refine ⟨mem_openCompl_iff.mpr ⟨htri, fun c hc => ?_⟩, funext fun c => ?_⟩
+  refine ⟨moc.mpr ⟨htri, fun c hc => ?_⟩, funext fun c => ?_⟩
   · cases hval : σ ⟨c, hc⟩
     · exact ne_of_lt ((hsign ⟨c, hc⟩).2 hval)
     · exact ne_of_gt ((hsign ⟨c, hc⟩).1 hval)
@@ -661,8 +656,8 @@ lemma interParams_card {S : Finset (Cevian stdVerts)} {c : Cevian stdVerts} (hc 
   intro p hp q hq heq
   have hp' := (mem_interPts_iff hc).mp hp
   have hq' := (mem_interPts_iff hc).mp hq
-  have h1 := (cevianRay_rayParam hp'.1 ((mem_points_iff_func_zero hp'.1).mp hp'.2.1)).2.2
-  have h2 := (cevianRay_rayParam hq'.1 ((mem_points_iff_func_zero hq'.1).mp hq'.2.1)).2.2
+  have h1 := (cevianRay_rayParam hp'.1 ((mpz hp'.1).mp hp'.2.1)).2.2
+  have h2 := (cevianRay_rayParam hq'.1 ((mpz hq'.1).mp hq'.2.1)).2.2
   rw [← h1, ← h2, heq]
 
 lemma interParams_mem_Ioo {S : Finset (Cevian stdVerts)} {c : Cevian stdVerts} (hc : c ∉ S)
@@ -671,7 +666,7 @@ lemma interParams_mem_Ioo {S : Finset (Cevian stdVerts)} {c : Cevian stdVerts} (
   rw [interParams, Finset.mem_image] at ht
   obtain ⟨p, hp, rfl⟩ := ht
   have hp' := (mem_interPts_iff hc).mp hp
-  have h := cevianRay_rayParam hp'.1 ((mem_points_iff_func_zero hp'.1).mp hp'.2.1)
+  have h := cevianRay_rayParam hp'.1 ((mpz hp'.1).mp hp'.2.1)
   exact ⟨h.1, h.2.1⟩
 
 lemma ray_mem_openCompl_iff {S : Finset (Cevian stdVerts)} {c : Cevian stdVerts} (hc : c ∉ S)
@@ -679,22 +674,22 @@ lemma ray_mem_openCompl_iff {S : Finset (Cevian stdVerts)} {c : Cevian stdVerts}
     cevianRay c s ∈ openCompl S ↔ s ∉ interParams S c := by
   classical
   have hray := cevianRay_mem_stdTri c hs0 hs1
-  have hcp : cevianRay c s ∈ c.points := (mem_points_iff_func_zero hray.1).mpr hray.2
-  rw [mem_openCompl_iff]
+  have hcp : cevianRay c s ∈ c.points := (mpz hray.1).mpr hray.2
+  rw [moc]
   constructor
   · intro ⟨_, hnz⟩ hmem
     rw [interParams, Finset.mem_image] at hmem
     obtain ⟨p, hp, heq⟩ := hmem
     have hp' := (mem_interPts_iff hc).mp hp
     have hpr : cevianRay c (rayParam c p) = p :=
-      (cevianRay_rayParam hp'.1 ((mem_points_iff_func_zero hp'.1).mp hp'.2.1)).2.2
+      (cevianRay_rayParam hp'.1 ((mpz hp'.1).mp hp'.2.1)).2.2
     rw [heq] at hpr
     obtain ⟨d, hdS, hdp⟩ := hp'.2.2
     rw [← hpr] at hdp
-    exact hnz d hdS ((mem_points_iff_func_zero hray.1).mp hdp)
+    exact hnz d hdS ((mpz hray.1).mp hdp)
   · intro hnot
     refine ⟨hray.1, fun d hdS h0 => hnot ?_⟩
-    have hdp : cevianRay c s ∈ d.points := (mem_points_iff_func_zero hray.1).mpr h0
+    have hdp : cevianRay c s ∈ d.points := (mpz hray.1).mpr h0
     have hp : cevianRay c s ∈ interPts S c :=
       (mem_interPts_iff hc).mpr ⟨hray.1, hcp, d, hdS, hdp⟩
     rw [interParams, Finset.mem_image]
@@ -809,12 +804,12 @@ lemma card_splitSet_eq {S : Finset (Cevian stdVerts)} {c : Cevian stdVerts} (hc 
     have hp' := (mem_interPts_iff hc).mp hp
     have hray_t : cevianRay c t = p := by
       rw [← htp]
-      exact (cevianRay_rayParam hp'.1 ((mem_points_iff_func_zero hp'.1).mp hp'.2.1)).2.2
+      exact (cevianRay_rayParam hp'.1 ((mpz hp'.1).mp hp'.2.1)).2.2
     obtain ⟨d, hdS, hdp⟩ := hp'.2.2
     have hne : c ≠ d := fun heq => hc (heq ▸ hdS)
     have hzero : cevianFunc d (cevianRay c t) = 0 := by
       rw [hray_t]
-      exact (mem_points_iff_func_zero hp'.1).mp hdp
+      exact (mpz hp'.1).mp hdp
     have htIoo := hT_Ioo t htT
     intro heq
     have hcon := congrFun heq ⟨d, hdS⟩
@@ -841,8 +836,8 @@ lemma card_splitSet_eq {S : Finset (Cevian stdVerts)} {c : Cevian stdVerts} (hc 
     have hcomp2 : cevianRay c s₂ ∈ openCompl S := (ray_mem_openCompl_iff hc hs₂0 hs₂1).mpr hs₂T
     funext d
     by_contra hne
-    have hnz1 : cevianFunc d.1 (cevianRay c s₁) ≠ 0 := (mem_openCompl_iff.mp hcomp1).2 d.1 d.2
-    have hnz2 : cevianFunc d.1 (cevianRay c s₂) ≠ 0 := (mem_openCompl_iff.mp hcomp2).2 d.1 d.2
+    have hnz1 : cevianFunc d.1 (cevianRay c s₁) ≠ 0 := (moc.mp hcomp1).2 d.1 d.2
+    have hnz2 : cevianFunc d.1 (cevianRay c s₂) ≠ 0 := (moc.mp hcomp2).2 d.1 d.2
     have hprod : cevianFunc d.1 (cevianRay c s₁) * cevianFunc d.1 (cevianRay c s₂) < 0 := by
       by_cases h1 : 0 < cevianFunc d.1 (cevianRay c s₁)
       · have h2 : ¬ (0 < cevianFunc d.1 (cevianRay c s₂)) := by
@@ -887,7 +882,7 @@ lemma card_splitSet_eq {S : Finset (Cevian stdVerts)} {c : Cevian stdVerts} (hc 
     have htT : t ∈ T := by
       by_contra hnotT
       have hcomp := (ray_mem_openCompl_iff hc ht0 ht1).mpr hnotT
-      exact (mem_openCompl_iff.mp hcomp).2 d.1 d.2 hzero
+      exact (moc.mp hcomp).2 d.1 d.2 hzero
     rcases lt_trichotomy s₁ s₂ with hlt | rfl | hgt
     · exact hno_between hlt hrank t htT ⟨by nlinarith, by nlinarith⟩
     · exact hne rfl
@@ -948,7 +943,7 @@ lemma card_realized_insert {S : Finset (Cevian stdVerts)} {c : Cevian stdVerts} 
     simp only [realized, Finset.mem_filter, Finset.mem_univ, true_and] at hτ ⊢
     obtain ⟨p, hp, hsig⟩ := hτ
     have hpS : p ∈ openCompl S := by
-      rw [mem_openCompl_iff] at hp ⊢
+      rw [moc] at hp ⊢
       exact ⟨hp.1, fun d hd => hp.2 d (Finset.mem_insert_of_mem hd)⟩
     refine ⟨p, hpS, ?_⟩
     rw [← hsig]; funext d; rfl
@@ -969,16 +964,16 @@ lemma card_realized_insert {S : Finset (Cevian stdVerts)} {c : Cevian stdVerts} 
         have h := congrFun hsq ⟨c, Finset.mem_insert_self c S⟩
         rw [hext_self] at h
         have hle := not_lt.mp (of_decide_eq_false h)
-        exact lt_of_le_of_ne hle ((mem_openCompl_iff.mp hq).2 c (Finset.mem_insert_self c S))
+        exact lt_of_le_of_ne hle ((moc.mp hq).2 c (Finset.mem_insert_self c S))
       have hpS : p ∈ openCompl S ∧ signVec S p = σ := by
-        refine ⟨mem_openCompl_iff.mpr ⟨(mem_openCompl_iff.mp hp).1,
-          fun d hd => (mem_openCompl_iff.mp hp).2 d (Finset.mem_insert_of_mem hd)⟩, ?_⟩
+        refine ⟨moc.mpr ⟨(moc.mp hp).1,
+          fun d hd => (moc.mp hp).2 d (Finset.mem_insert_of_mem hd)⟩, ?_⟩
         funext d
         have := congrFun hsp ⟨d.1, Finset.mem_insert_of_mem d.2⟩
         simpa [signVec, extSign, d.2] using this
       have hqS : q ∈ openCompl S ∧ signVec S q = σ := by
-        refine ⟨mem_openCompl_iff.mpr ⟨(mem_openCompl_iff.mp hq).1,
-          fun d hd => (mem_openCompl_iff.mp hq).2 d (Finset.mem_insert_of_mem hd)⟩, ?_⟩
+        refine ⟨moc.mpr ⟨(moc.mp hq).1,
+          fun d hd => (moc.mp hq).2 d (Finset.mem_insert_of_mem hd)⟩, ?_⟩
         funext d
         have := congrFun hsq ⟨d.1, Finset.mem_insert_of_mem d.2⟩
         simpa [signVec, extSign, d.2] using this
@@ -993,7 +988,7 @@ lemma card_realized_insert {S : Finset (Cevian stdVerts)} {c : Cevian stdVerts} 
         dsimp only [a]
         field_simp [show cevianFunc c p - cevianFunc c q ≠ 0 by linarith]
         ring
-      obtain ⟨hs0, hs1, hray⟩ := cevianRay_rayParam (mem_openCompl_iff.mp hrS.1).1 hr0
+      obtain ⟨hs0, hs1, hray⟩ := cevianRay_rayParam (moc.mp hrS.1).1 hr0
       simp only [splitSet, Finset.mem_filter]
       exact ⟨hσ, rayParam c r, hs0, hs1, by rw [hray]; exact hrS.1, by rw [hray]; exact hrS.2⟩
     · intro hsplit
@@ -1034,11 +1029,11 @@ lemma card_realized_insert {S : Finset (Cevian stdVerts)} {c : Cevian stdVerts} 
       constructor
       · simp only [realized, Finset.mem_filter, Finset.mem_univ, true_and]
         refine ⟨r + ε • v, ?_, ?_⟩
-        · rw [mem_openCompl_iff]
-          refine ⟨(mem_openCompl_iff.mp hpos_mem.1).1, fun d hd => ?_⟩
+        · rw [moc]
+          refine ⟨(moc.mp hpos_mem.1).1, fun d hd => ?_⟩
           rcases Finset.mem_insert.mp hd with rfl | hdS
           · rw [hv, hr0, zero_add]; exact hε.ne'
-          · exact (mem_openCompl_iff.mp hpos_mem.1).2 d hdS
+          · exact (moc.mp hpos_mem.1).2 d hdS
         · funext d
           by_cases h : d.1 ∈ S
           · simp only [extSign, dif_pos h]
@@ -1050,11 +1045,11 @@ lemma card_realized_insert {S : Finset (Cevian stdVerts)} {c : Cevian stdVerts} 
             simp only [extSign, dif_neg h, signVec, hdc, hv, hr0, zero_add, hε, decide_true]
       · simp only [realized, Finset.mem_filter, Finset.mem_univ, true_and]
         refine ⟨r + (-ε) • v, ?_, ?_⟩
-        · rw [mem_openCompl_iff]
-          refine ⟨(mem_openCompl_iff.mp hneg_mem.1).1, fun d hd => ?_⟩
+        · rw [moc]
+          refine ⟨(moc.mp hneg_mem.1).1, fun d hd => ?_⟩
           rcases Finset.mem_insert.mp hd with rfl | hdS
           · rw [hv, hr0, zero_add]; linarith
-          · exact (mem_openCompl_iff.mp hneg_mem.1).2 d hdS
+          · exact (moc.mp hneg_mem.1).2 d hdS
         · funext d
           by_cases h : d.1 ∈ S
           · simp only [extSign, dif_pos h]
@@ -1072,17 +1067,17 @@ lemma card_realized_insert {S : Finset (Cevian stdVerts)} {c : Cevian stdVerts} 
     simp only [realized, Finset.mem_filter, Finset.mem_univ, true_and] at hσ'
     obtain ⟨p, hp, hsig⟩ := hσ'
     by_cases h0 : cevianFunc c p = 0
-    · obtain ⟨hs0, hs1, hray⟩ := cevianRay_rayParam (mem_openCompl_iff.mp hp).1 h0
+    · obtain ⟨hs0, hs1, hray⟩ := cevianRay_rayParam (moc.mp hp).1 h0
       have hsp : σ ∈ splitSet S c := by
         simp only [splitSet, Finset.mem_filter]
         exact ⟨hσ, rayParam c p, hs0, hs1, by rw [hray]; exact hp, by rw [hray]; exact hsig⟩
       exact Or.inl ((hboth_iff σ hσ).mpr hsp).1
     · have hp_ins : p ∈ openCompl (insert c S) := by
-        rw [mem_openCompl_iff]
-        refine ⟨(mem_openCompl_iff.mp hp).1, fun d hd => ?_⟩
+        rw [moc]
+        refine ⟨(moc.mp hp).1, fun d hd => ?_⟩
         rcases Finset.mem_insert.mp hd with rfl | hdS
         · exact h0
-        · exact (mem_openCompl_iff.mp hp).2 d hdS
+        · exact (moc.mp hp).2 d hdS
       have hsig_ins : signVec (insert c S) p = extSign σ (decide (0 < cevianFunc c p)) := by
         funext d
         by_cases h : d.1 ∈ S
@@ -1208,7 +1203,7 @@ lemma card_realized_formula (S : Finset (Cevian stdVerts)) :
       ext σ
       simp only [realized, Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
       refine ⟨(1 / 4, 1 / 4), ?_, funext fun x => Finset.notMem_empty x.1 x.2 |>.elim⟩
-      rw [mem_openCompl_iff]
+      rw [moc]
       exact ⟨⟨by norm_num, by norm_num, by norm_num⟩, fun c hc => (Finset.notMem_empty c hc).elim⟩
     rw [hreal, Finset.card_univ]
     simp
@@ -1379,15 +1374,6 @@ lemma double_count_pairs (S : Finset (Cevian stdVerts)) :
   rw [Finset.card_product, hsame, hS_card] at hsplit
   change ((S ×ˢ S).filter (fun q => ¬ q.1.vertex = q.2.vertex)).card = _
   nlinarith
-
-lemma turan_bound (a b d : ℕ) :
-    a * b + b * d + d * a ≤ (a + b + d) ^ 2 / 3 := by
-  rw [Nat.le_div_iff_mul_le (by norm_num)]
-  have : (a : ℤ) ^ 2 + (b : ℤ) ^ 2 + (d : ℤ) ^ 2 ≥ (a : ℤ) * b + b * d + d * a := by
-    nlinarith [sq_nonneg ((a : ℤ) - b), sq_nonneg ((b : ℤ) - d), sq_nonneg ((d : ℤ) - a)]
-  zify
-  nlinarith
-
 lemma turan_exact (n : ℕ) :
     (n / 3) + ((n + 1) / 3) + ((n + 2) / 3) = n ∧
       (n / 3) * ((n + 1) / 3) + ((n + 1) / 3) * ((n + 2) / 3) + ((n + 2) / 3) * (n / 3) = n ^ 2 / 3 := by
@@ -1596,7 +1582,7 @@ lemma exists_general_position_std (n : ℕ) :
         · exact ⟨k, rfl⟩
       have hp_eq : p = interPt (c0 i) (c1 j) :=
         interPt_eq_of_mem (show (0 : Fin 3) ≠ 1 by decide) ht hp0 hp1
-      have hfunc2 := (mem_points_iff_func_zero ht).mp hp2
+      have hfunc2 := (mpz ht).mp hp2
       change cevianFunc (c2 k) p = 0 at hfunc2
       rw [cevianFunc] at hfunc2
       have hv2' : (c2 k).vertex = 2 := rfl
@@ -1629,51 +1615,6 @@ lemma exists_general_position_std (n : ℕ) :
     simp only [Set.mem_iUnion, S, Finset.mem_image, Finset.mem_univ, true_and]
     exact ⟨fun ⟨i, hi⟩ => ⟨c i, ⟨i, rfl⟩, hi⟩, fun ⟨_, ⟨i, rfl⟩, hi⟩ => ⟨i, hi⟩⟩
   rw [hset, card_connectedComponents_eq S, hreal]
-
-lemma card_realized_bound (S : Finset (Cevian stdVerts)) :
-    (realized S).card ≤ 1 + S.card + S.card ^ 2 / 3 := by
-  classical
-  have hpart_card : (S.filter (·.vertex = 0)).card + (S.filter (·.vertex = 1)).card +
-      (S.filter (·.vertex = 2)).card = S.card := by
-    set S0 := S.filter (·.vertex = 0)
-    set S1 := S.filter (·.vertex = 1)
-    set S2 := S.filter (·.vertex = 2)
-    have hpart : S = S0 ∪ (S1 ∪ S2) := by
-      ext x
-      simp only [S0, S1, S2, Finset.mem_union, Finset.mem_filter]
-      constructor
-      · intro hx
-        have hv : x.vertex = 0 ∨ x.vertex = 1 ∨ x.vertex = 2 := fin3_cases x.vertex
-        rcases hv with h | h | h
-        · exact Or.inl ⟨hx, h⟩
-        · exact Or.inr (Or.inl ⟨hx, h⟩)
-        · exact Or.inr (Or.inr ⟨hx, h⟩)
-      · rintro (⟨hx, _⟩ | ⟨hx, _⟩ | ⟨hx, _⟩) <;> exact hx
-    have hd12 : Disjoint S1 S2 := by
-      rw [Finset.disjoint_left]; intro a h1 h2
-      simp only [S1, S2, Finset.mem_filter] at h1 h2
-      exact absurd (h1.2.symm.trans h2.2) (by decide)
-    have hd0 : Disjoint S0 (S1 ∪ S2) := by
-      rw [Finset.disjoint_left]; intro a h0 h12
-      simp only [S0, S1, S2, Finset.mem_union, Finset.mem_filter] at h0 h12
-      rcases h12 with h1 | h2
-      · exact absurd (h0.2.symm.trans h1.2) (by decide)
-      · exact absurd (h0.2.symm.trans h2.2) (by decide)
-    conv_rhs => rw [hpart]
-    rw [Finset.card_union_of_disjoint hd0, Finset.card_union_of_disjoint hd12]
-    omega
-  have hsum_le : 2 * ∑ p ∈ allCrossings S, (mult S p - 1) ≤
-      ∑ p ∈ allCrossings S, mult S p * (mult S p - 1) := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_le_sum fun p hp => ?_
-    exact Nat.mul_le_mul_right _ (mult_ge_two_of_mem_allCrossings hp)
-  have hdc := double_count_pairs S
-  have ht := turan_bound (S.filter (·.vertex = 0)).card
-    (S.filter (·.vertex = 1)).card (S.filter (·.vertex = 2)).card
-  rw [hpart_card] at ht
-  rw [card_realized_formula S]
-  omega
-
 open OMA.S_oeis_a007980
 
 lemma mem_cevianSet_iff {p : ℝ × ℝ} (hp : p ∈ stdTri) (c : Cevian stdVerts) :
@@ -1686,7 +1627,7 @@ lemma mem_cevianSet_iff {p : ℝ × ℝ} (hp : p ∈ stdTri) (c : Cevian stdVert
       ((1 - s) * (vertex c.vertex).1 + s * (oppositePoint c.vertex (param c)).1,
         (1 - s) * (vertex c.vertex).2 + s * (oppositePoint c.vertex (param c)).2) := by
     rw [cevianRay, hv, he] <;> rfl
-  rw [mem_points_iff_func_zero hp]
+  rw [mpz hp]
   constructor
   · rintro ⟨s, hs0, hs1, heq⟩
     have hz := (cevianRay_mem_stdTri c hs0 hs1).2
@@ -1712,28 +1653,6 @@ lemma givenCount_coords {n : ℕ} (c : Fin n → Cevian stdVerts) :
   unfold givenCount regionCount
   change Nat.card (ConnectedComponents ↥(openTriangle \ ⋃ i, cevianSet (c i).vertex (param (c i)))) = _
   rw [hset] <;> rfl
-
-lemma givenCount_le {n : ℕ} (c : Fin n → Cevian stdVerts) :
-    givenCount (fun i => ((c i).vertex, param (c i))) ≤ 1 + n + n ^ 2 / 3 := by
-  classical
-  let S := Finset.univ.image c
-  have hset : stdTri \ ⋃ i, (c i).points = openCompl S := by
-    rw [openCompl]
-    congr 1
-    ext p
-    simp only [Set.mem_iUnion, S, Finset.mem_image, Finset.mem_univ, true_and]
-    exact ⟨fun ⟨i, hi⟩ => ⟨c i, ⟨i, rfl⟩, hi⟩, fun ⟨_, ⟨i, rfl⟩, hi⟩ => ⟨i, hi⟩⟩
-  have he : regionCount c = ((realized S).card : ℕ∞) := by
-    unfold regionCount
-    rw [hset, card_connectedComponents_eq]
-  have hs : S.card ≤ n := calc
-    S.card ≤ (Finset.univ : Finset (Fin n)).card := Finset.card_image_le
-    _ = n := Finset.card_fin n
-  calc
-    givenCount _ = (realized S).card := by rw [givenCount_coords, he] <;> simp
-    _ ≤ 1 + S.card + S.card ^ 2 / 3 := card_realized_bound S
-    _ ≤ 1 + n + n ^ 2 / 3 := by gcongr
-
 def closedCount (n : ℕ) : ℤ := ((1 + n + n ^ 2 / 3 : ℕ) : ℤ)
 
 lemma closedCount_residue (q r : ℕ) : closedCount (3*q+r) =
@@ -1774,30 +1693,15 @@ lemma recurrence_eq : ∀ n : ℕ, a n = closedCount n
         recurrence_eq (n+1), recurrence_eq n]
       exact (closedCount_step n).symm
 
-theorem maximum_regions (n : ℕ) :
-    IsGreatest {m : ℕ | ∃ d : Fin n → Fin 3 × ℝ,
-      (∀ i, 0 < (d i).2 ∧ (d i).2 < 1) ∧ m = givenCount d} (a n).toNat := by
-  classical
-  rw [recurrence_eq, closedCount, Int.toNat_natCast]
-  constructor
-  · obtain ⟨c, _, hc⟩ := exists_general_position_std n
-    refine ⟨fun i => ((c i).vertex, param (c i)), fun i =>
-      ⟨(param_spec (c i)).1, (param_spec (c i)).2.1⟩, ?_⟩
-    simp only [givenCount_coords, hc, ENat.toNat_natCast]
-  · rintro m ⟨d, hd, rfl⟩
-    let c : Fin n → Cevian stdVerts := fun i => mkStdCevian (d i).1 (d i).2 (hd i).1 (hd i).2
-    have he : (fun i => ((c i).vertex, param (c i))) = d := by
-      funext i
-      change ((d i).1, param (mkStdCevian (d i).1 (d i).2 (hd i).1 (hd i).2)) = d i
-      rw [mkStdCevian_param]
-    simpa only [he] using givenCount_le c
-
 end OMA.OeisA007980
 
-theorem OMA.root : type_of% @OMA.S_oeis_a007980.main := by
+open OMA.OeisA007980 OMA.S_oeis_a007980 in
+theorem OMA.solution : OMA.R_oeis_a007980_R1.H1 := by
+  classical
   intro n
-  exact OMA.OeisA007980.maximum_regions n
-
-/-- Step H1: derived directly from the proved root statement `OMA.root`. -/
-theorem OMA.solution : OMA.R_oeis_a007980_R1.H1 :=
-  fun n => (OMA.root n).1
+  rw [recurrence_eq, closedCount, Int.toNat_natCast]
+  obtain ⟨c, -, hc⟩ := exists_general_position_std n
+  refine ⟨fun i => ((c i).vertex, param (c i)), fun i =>
+    ⟨(param_spec (c i)).1, (param_spec (c i)).2.1⟩, ?_⟩
+  show _ = givenCount fun i => ((c i).vertex, param (c i))
+  simp only [givenCount_coords, hc, ENat.toNat_natCast]
