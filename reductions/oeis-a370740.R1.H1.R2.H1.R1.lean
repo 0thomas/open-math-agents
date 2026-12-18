@@ -34,6 +34,8 @@ def H2 : Prop :=
         ((terms i).getLastD 1) ^ 2 ≤ t i → next (terms i) < t i →
         4 * next (terms i) ≤ 3 * t i
 
+section
+
 private theorem last_eq (i : ℕ) : (terms i).getLastD 1 = a (i + 1) := by
   cases i with
   | zero => rfl
@@ -58,8 +60,6 @@ private theorem before {i m : ℕ} (hm : m ∈ terms i) (h : 1 < m) :
   obtain ⟨j, hj⟩ := exists_next_of_a_gt_one hr (by omega)
   have := a_injOn_positive (show 1 ≤ j + 2 by omega) hr ((a_add_two j).trans hj)
   exact ⟨j, by omega, hj.trans he⟩
-
-section
 
 variable {t : ℕ → ℕ} (ht : ∀ i, t i = sInf {q : ℕ | IsPrimorial q ∧ q ∉ terms i})
 include ht
