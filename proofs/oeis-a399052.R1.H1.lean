@@ -911,3 +911,4 @@ theorem finite_witness : OMA.R_oeis_a399052_R1.H1 := by
 end OMA.OeisA399052Certificate
 
 theorem OMA.solution : OMA.R_oeis_a399052_R1.H1 := OMA.OeisA399052Certificate.finite_witness
+
