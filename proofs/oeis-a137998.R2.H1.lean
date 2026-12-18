@@ -405,3 +405,4 @@ theorem OMA.solution : OMA.R_oeis_a137998_R2.H1 := by
   · obtain ⟨q, rfl⟩ : ∃ q, n = 10+q := ⟨n-10, by omega⟩
     simpa only [Good, pow_add, show (10:ℕ)^38=M by decide] using
       valid1 (16^10) (by decide) (by decide) certificate q (by omega)
+
