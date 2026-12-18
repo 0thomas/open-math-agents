@@ -1,6 +1,7 @@
 import FormalConjectures.ErdosProblems.«657»
 
-/-! Behrend's construction, embedded in the reals. Shortens the existing proof (credit: @B221393). -/
+-- Shorter proof of Erdős Problem 657 — dim one upper
+-- Credit: @B221393
 
 open Real Filter Finset
 
