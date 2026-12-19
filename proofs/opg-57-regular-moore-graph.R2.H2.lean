@@ -1,7 +1,7 @@
 import OMAReductions.R_opg_57_regular_moore_graph_R2
 
 -- Step opg-57-regular-moore-graph.R2.H2: equality in the Moore bound for diameter 2.
--- Credit: @Miaozhh233
+-- Credit: @jacobtop-tcg
 
 namespace MooreTwo
 open SimpleGraph
