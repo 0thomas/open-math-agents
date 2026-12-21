@@ -12,6 +12,10 @@ Write y = d*a, M = d*b. Then a < b, a and b are coprime, and w = d+a+b.
 Each prime factor of e divides exactly one of d and b. In particular,
 no odd cycle can attain its maximum at a prime power.
 
+The normalized maximum b is at least five. If b = 3, then y = d.
+Four inverse steps exclude this for d at least 72. Smaller d are
+settled by forward computation in the kernel.
+
 If e divides d, w lies in the progression d + 2*e*t with b < 2*e*t < 2*b.
 Otherwise take the factor h = e / gcd(e,d) of b. It is coprime to d
 and w lies in the progression b + 2*h*t with d < 2*h*t < d+b.
@@ -93,7 +97,7 @@ lemma peak_not_prime_power {y m w v : ℕ} (oy : Odd y) (om : Odd m)
     (ew : w = y.gcd m + (y+m)/y.gcd m)
     (ev : v = m.gcd w + (m+w)/m.gcd w)
     (byy : y ≤ m) (bw : w ≤ m) (bv : v ≤ m) : ¬IsPrimePow m := by
-  obtain ⟨d,a,b,_,oa,_,hd,ab,cop,_,mb,w',he⟩ := peak_data oy om ew ev byy bw bv
+  obtain ⟨d,a,b,_,oa,_,hd,ab,cop,ya,mb,w',he⟩ := peak_data oy om ew ev byy bw bv
   rw [mb, w'] at he
   rw [mb]
   exact not_prime_power cop hd (lt_of_le_of_lt oa.pos ab) he
@@ -150,14 +154,123 @@ lemma peak_progression {d a b : ℕ} (od : Odd d) (oa : Odd a) (ob : Odd b)
       ((Nat.dvd_add_iff_left hb).mpr hw)
     exact Or.inr ⟨h,t,hh,hb,hc,by omega,by omega,by omega⟩
 
+section Inverse
+
+open OMA.R_oeis_a351871_R3
+
+lemma backward {u x y : ℕ} (ox : Odd x)
+    (rec : y = u.gcd x + (u+x)/u.gcd x) :
+    ∃ g : ℕ, Odd g ∧ g ∣ x ∧ g < y ∧ (g = x ∨ 3*g ≤ x) ∧ u+x+g^2=g*y := by
+  let g := u.gcd x
+  have gx : g ∣ x := Nat.gcd_dvd_right _ _
+  have og : Odd g := ox.of_dvd_nat gx
+  have eq : u+x+g^2=g*y := by
+    rw [rec]
+    change u+x+g^2=g*(g+(u+x)/g)
+    rw [mul_add, Nat.mul_div_cancel' (Nat.dvd_add (Nat.gcd_dvd_left _ _) gx)]
+    ring
+  have gy : g < y := by
+    by_contra! hy
+    nlinarith only [eq,ox.pos,Nat.mul_le_mul_left g hy]
+  refine ⟨g,og,gx,gy,?_,eq⟩
+  obtain ⟨k,hk⟩ := gx
+  have ko := Nat.odd_iff.mp (ox.of_dvd_nat (show k ∣ x from ⟨g,hk.trans (mul_comm _ _)⟩))
+  by_cases k1 : k = 1
+  · left; rw [hk,k1,mul_one]
+  · right; rw [hk,mul_comm g k]; exact Nat.mul_le_mul_right _ (by omega)
+
+lemma lower (g y l : ℕ) (a : l ≤ g) (b : g+l ≤ y) :
+    l*y+g^2 ≤ g*y+l^2 := by
+  have aux := Nat.mul_le_mul_left (g-l) b
+  rw [Nat.sub_mul,Nat.sub_mul] at aux
+  have := Nat.sub_add_cancel (Nat.mul_le_mul_right (g+l) a)
+  have := Nat.sub_add_cancel (Nat.mul_le_mul_right y a)
+  nlinarith
+
+/-- If the last pair is d, 3d then the incoming gcd is 1. One more step
+back forces gcd 3 or 5. Neither allows a full bounded predecessor chain. -/
+lemma large {s t u x d : ℕ} (big : 72 ≤ d)
+    (ot : Odd t) (ou : Odd u) (ox : Odd x) (od : Odd d)
+    (bs : s ≤ 3*d) (bt : t ≤ 3*d) (bu : u ≤ 3*d) (bx : x ≤ 3*d)
+    (et : u = s.gcd t + (s+t)/s.gcd t)
+    (eu : x = t.gcd u + (t+u)/t.gcd u)
+    (ex : d = u.gcd x + (u+x)/u.gcd x)
+    (ed : 3*d = x.gcd d + (x+d)/x.gcd d) : False := by
+  obtain ⟨j,oj,jd,_,_,ej⟩ := backward od ed
+  have j1 : j = 1 := by
+    have hj := Nat.le_of_dvd od.pos jd
+    by_contra j1
+    have low : 3 ≤ j := by have := Nat.odd_iff.mp oj; omega
+    nlinarith only [ej, bx, big, Nat.mul_le_mul_left j hj, Nat.mul_le_mul_right d low]
+  rw [j1] at ej
+  have hx : x+1=2*d := by omega
+  obtain ⟨g,og,gx,gd,rg,eg⟩ := backward ox ex
+  have hg : g = 3 ∨ g = 5 := by
+    have not1 : g ≠ 1 := by rintro rfl; omega
+    have small : g < 7 := by
+      by_contra! h
+      have aux := lower g d 7 h (by omega)
+      omega
+    have := Nat.odd_iff.mp og
+    omega
+  obtain ⟨k,ok,ku,kx,rk,ek⟩ := backward ou eu
+  rcases hg with rfl | rfl
+  · have hu : u+8 = d := by omega
+    have k1 : k = 1 := by
+      by_contra h
+      have kl : 3 ≤ k := by have := Nat.odd_iff.mp ok; omega
+      have aux := lower k x 3 kl (by omega)
+      omega
+    rw [k1] at ek
+    have ht : t = d+6 := by omega
+    obtain ⟨l,ol,lt,lu,rl,el⟩ := backward ot et
+    have low : 5 ≤ l := by
+      have not1 : l ≠ 1 := by rintro rfl; omega
+      have not3 : l ≠ 3 := by rintro rfl; omega
+      have := Nat.odd_iff.mp ol
+      omega
+    have aux := lower l u 5 low (by omega)
+    omega
+  · have hu : u+24 = 3*d := by omega
+    have kl : 3 ≤ k := by
+      have not1 : k ≠ 1 := by rintro rfl; omega
+      have := Nat.odd_iff.mp ok
+      omega
+    have aux := lower k x 3 kl (by omega)
+    omega
+
+set_option maxRecDepth 4000 in
+set_option maxHeartbeats 2000000 in
+theorem small : ∀ d : Fin 72, Odd d.val → ∃ n : Fin 10,
+    3*d.val < term d.val (3*d.val) n.val := by
+  simp only [Nat.odd_iff]
+  decide +kernel
+
+theorem three_impossible {x y i : ℕ} (ox : Odd x) (oy : Odd y)
+    (peak : term x y (i+5) = 3 * term x y (i+4))
+    (top : ∀ j, term x y j ≤ term x y (i+5)) : False := by
+  let d := term x y (i+4)
+  have odd := term_odd ox oy
+  have od : Odd d := odd _
+  have b (j : ℕ) : term x y j ≤ 3*d := (top j).trans_eq peak
+  by_cases big : 72 ≤ d
+  · exact large (s := term x y i) big (odd (i+1)) (odd (i+2)) (odd (i+3)) od
+      (b _) (b _) (b _) (b _) rfl rfl rfl peak.symm
+  obtain ⟨n,hn⟩ := small ⟨d,by omega⟩ od
+  change 3*d < (st (term x y (i+4)) (3*term x y (i+4)) n.val).1 at hn
+  rw [← peak, rebase] at hn
+  exact (top (i+4+n.val)).not_gt hn
+
+end Inverse
+
 /-- The second gcd divides the first. -/
-def H1 : Prop := ∀ d b e t : ℕ, Odd d → Odd b → 1 < d → 1 < b →
+def H1 : Prop := ∀ d b e t : ℕ, Odd d → Odd b → 1 < d → 5 ≤ b →
   1 < e → e ∣ d → e.Coprime b → e = Nat.gcd (d*b) (d+2*e*t) →
   b < 2*e*t → 2*e*t < 2*b → (2*e*t-b).Coprime b →
   ∃ n : ℕ, d*b < term (d*b) (d+2*e*t) n
 
 /-- The second gcd has a nontrivial factor from the normalized peak. -/
-def H2 : Prop := ∀ d b h t : ℕ, Odd d → Odd b → 1 < d → 1 < b →
+def H2 : Prop := ∀ d b h t : ℕ, Odd d → Odd b → 1 < d → 5 ≤ b →
   1 < h → h ∣ b → h.Coprime d →
   d < 2*h*t → 2*h*t < d+b → (2*h*t-d).Coprime b →
   ∃ n : ℕ, d*b < term (d*b) (b+2*h*t) n
@@ -166,10 +279,17 @@ lemma grow (h₁ : H1) (h₂ : H2) {y m w v : ℕ} (oy : Odd y) (om : Odd m)
     (ew : w = y.gcd m + (y+m)/y.gcd m)
     (ev : v = m.gcd w + (m+w)/m.gcd w)
     (byy : y ≤ m) (bw : w ≤ m) (bv : v ≤ m) :
-    ∃ n : ℕ, m < term m w n := by
-  obtain ⟨d,a,b,od,oa,ob,hd,ab,cop,_,mb,w',he⟩ := peak_data oy om ew ev byy bw bv
+    m ≠ 3*y → ∃ n : ℕ, m < term m w n := by
+  intro h3
+  obtain ⟨d,a,b,od,oa,ob,hd,ab,cop,ya,mb,w',he⟩ := peak_data oy om ew ev byy bw bv
   rw [mb,w'] at he ⊢
-  have hb : 1 < b := lt_of_le_of_lt oa.pos ab
+  have hb : 5 ≤ b := by
+    have ha := Nat.odd_iff.mp oa
+    have ho := Nat.odd_iff.mp ob
+    by_contra! low
+    have hba : b = 3 ∧ a = 1 := by omega
+    apply h3
+    rw [mb,ya,hba.1,hba.2,mul_one,mul_comm]
   rcases peak_progression od oa ob ab cop he with
     ⟨e,t,he,ed,ec,eq,lo,hi,hw⟩ | ⟨h,t,hh,hb',hc,lo,hi,hw⟩
   · rw [hw] at eq ⊢
@@ -183,14 +303,26 @@ theorem main : H1 → H2 → OMA.R_oeis_a351871_R3.H1 := by
   intro h₁ h₂ p hp x _ y _ ox oy ret
   have h : st x y 0 = st x y (0+p) := by simpa only [zero_add,st] using ret.symm
   have per : Function.Periodic (term x y) p := OMA.R_oeis_a351871_R3.period_at h
-  obtain ⟨i,_,top⟩ := exists_max_image (range p) (fun k => term x y (k+2))
+  obtain ⟨r,_,top⟩ := exists_max_image (range p) (fun k => term x y (k+2))
     ⟨0, mem_range.mpr hp⟩
+  let i := r+p+p+p
+  have rotate : term x y (i+2) = term x y (r+2) := by
+    rw [show i+2 = r+2+p+p+p by unfold i; omega, per, per, per]
   have bound (j : ℕ) : term x y j ≤ term x y (i+2) := by
+    rw [rotate]
     obtain ⟨k,hk,e⟩ := OMA.R_oeis_a351871_R3.shifted_cover hp per j
     exact e.trans_le (top k (mem_range.mpr hk))
   have odd := OMA.R_oeis_a351871_R3.term_odd ox oy
+  have away : term x y (i+2) ≠ 3 * term x y (i+1) := by
+    intro bad
+    apply three_impossible (i := i-3) ox oy
+    · rw [show i-3+5 = i+2 by unfold i; omega,
+          show i-3+4 = i+1 by unfold i; omega]
+      exact bad
+    · rw [show i-3+5 = i+2 by unfold i; omega]
+      exact bound
   obtain ⟨n,big⟩ := grow h₁ h₂ (odd (i+1)) (odd (i+2)) (w := term x y (i+3))
-    (v := term x y (i+4)) rfl rfl (bound _) (bound _) (bound _)
+    (v := term x y (i+4)) rfl rfl (bound _) (bound _) (bound _) away
   change term x y (i+2) < (st (term x y (i+2)) (term x y (i+2+1)) n).1 at big
   rw [OMA.R_oeis_a351871_R3.rebase] at big
   exact (bound _).not_gt big
