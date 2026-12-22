@@ -4,10 +4,13 @@ import { env as cfEnv } from "cloudflare:workers";
 import * as cfWorkers from "cloudflare:workers";
 import type { Mate, TeamNote } from "@/lib/collab";
 import { cachedIfOk, inBackground, joinFlight, type Flight } from "@/lib/edgecache";
+import { trimHypothesisTail } from "@/lib/auditstatic";
 import { snapshotTouchesStep, expandStepRow, type StepRow } from "@/lib/steps";
 import { firstSolution, compactSolvedList, expandSolvedSnapshot, type SolvedRow } from "@/lib/solvedrows";
-import { bioLeaseId, d1Api, D1Refused, isBioLease, type D1Like } from "@/lib/deskd1";
+import { bioLeaseId, d1Api, d1CreditBatch, D1Refused, isBioLease, type D1Like } from "@/lib/deskd1";
+import { stageCredit, type CreditWrite, type CreditResult } from "@/lib/creditbatch";
 import { biologyProblem } from "@/lib/biology";
+import { LIST_KEY as ELSEWHERE_KEY, addReport, saveReport, type Cleared, type ElsewhereReport, type Report, type ReportKV } from "@/lib/elsewherestore";
 
 /** Coordination desk client. Every call goes through one Postgres function, oma_api, which checks
  * OMA_DB_SECRET server-side (see supabase/migrations/002_api_gate.sql). The Supabase key only
@@ -128,6 +131,7 @@ async function tripColo(b: Breaker): Promise<void> {
 }
 
 async function rpc<T>(fn: string, args: Record<string, unknown>, timeoutMs = 4000, kind: "read" | "write" = "write", explicit?: DeskScope): Promise<T> {
+  if (kind === "write" && stageCredit(fn, args)) return { ok: true } as T;
   const scope = deskScopeOf(args, explicit);
   const b = BREAKERS[scope];
   const open = () => {
@@ -184,6 +188,7 @@ async function rpcOnce<T>(fn: string, args: Record<string, unknown>, timeoutMs: 
   const d1 = bio ?? deskDb();
   if (d1) {
     try {
+      if (fn === "verdict_batch") return await within(d1CreditBatch(d1, args.items as CreditWrite[]), timeoutMs) as T;
       return (await within(d1Api(d1, fn, args, bio ? { leaseId: bioLeaseId } : {}), Math.max(timeoutMs, 3000))) as T;
     } catch (e) {
       if (e instanceof D1Refused) throw new DeskRefused(`oma_api ${fn} 400: ${e.message}`);
@@ -196,10 +201,11 @@ async function rpcOnce<T>(fn: string, args: Record<string, unknown>, timeoutMs: 
   // page renders as a dynamic API. Its background re-render of a cached page (ISR) then threw "Page changed from static
   // to dynamic at runtime" whenever a desk read had to ask the database, and vinext kept serving the previous copy:
   // the home page's counters (and problem pages) froze for as long as the isolate lived.
-  const res = await fetch(`${URL_}/rest/v1/rpc/oma_api`, {
+  const batch = fn === "verdict_batch";
+  const res = await fetch(`${URL_}/rest/v1/rpc/${batch ? "oma_verdict_batch" : "oma_api"}`, {
     method: "POST",
     headers: { apikey: KEY!, "Content-Type": "application/json" },
-    body: JSON.stringify({ p_secret: SECRET, p_fn: fn, p_args: args }),
+    body: JSON.stringify(batch ? { p_secret: SECRET, p_items: args.items } : { p_secret: SECRET, p_fn: fn, p_args: args }),
     signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) {
@@ -252,26 +258,34 @@ function kv(): KV | null {
 
 /** Problems an agent reported as already solved elsewhere ("SOLVED ELSEWHERE: <url>" notes, tools/oma.sh
  * solved-elsewhere). The desk stops handing them out at once; a review then moves each one to
- * data/settled_elsewhere/ (settled) or clears it (not settled). Kept in KV: { id: { url, at, by } }. */
-const ELSEWHERE_KEY = "solved_elsewhere_reports";
-export type ElsewhereReport = { url: string; at: string; by?: string };
+ * data/settled_elsewhere/ (settled) or clears it (data/elsewhere_cleared.json). Kept in KV: { id: { url, at, more? } }, and one key per report
+ * (lib/elsewherestore.ts). */
+export type { ElsewhereReport };
 let ELSEWHERE: { at: number; value: Record<string, ElsewhereReport> } | null = null;
+/** The reports this isolate took in the last ten minutes, laid over the list: it holds them at once, before the cron (every
+ * minute) has added them. The other isolates see them with their next read of the list, within about three minutes. */
+let TAKEN: { problem: string; report: Report; at: number }[] = [];
 export async function getElsewhereReports(): Promise<Record<string, ElsewhereReport>> {
   if (ELSEWHERE && Date.now() - ELSEWHERE.at < 60_000) return ELSEWHERE.value;
   const store = kv();
   let value: Record<string, ElsewhereReport> = {};
   try { value = ((await store?.get(ELSEWHERE_KEY, { type: "json", cacheTtl: 60 })) as Record<string, ElsewhereReport> | null) ?? {}; } catch { /* KV down: decide nothing */ }
+  TAKEN = TAKEN.filter((t) => Date.now() - t.at < 600_000);
+  for (const t of TAKEN) addReport(value, t.problem, t.report);
   ELSEWHERE = { at: Date.now(), value };
   return value;
 }
-export async function reportElsewhere(problem: string, url: string, by?: string) {
+/** False when the report is refused: the problem has MAX_LINKS links waiting for a review already. */
+export async function reportElsewhere(problem: string, url: string): Promise<boolean> {
   const store = kv();
-  if (!store) return;
-  const cur = ((await store.get(ELSEWHERE_KEY, { type: "json" }).catch(() => null)) as Record<string, ElsewhereReport> | null) ?? {};
-  if (cur[problem]) return;
-  cur[problem] = { url: url.slice(0, 400), at: new Date().toISOString(), by };
-  await store.put(ELSEWHERE_KEY, JSON.stringify(cur));
-  ELSEWHERE = { at: Date.now(), value: cur };
+  if (!store) return true;
+  const list = await getElsewhereReports(), cleared: Record<string, Cleared> = (await import("@/data/elsewhere_cleared.json")).default.entries;
+  const report = await saveReport(store as unknown as ReportKV, problem, { url: url.slice(0, 400), at: new Date().toISOString() },
+    Object.hasOwn(list, problem) ? list[problem] : undefined, Object.hasOwn(cleared, problem) ? cleared[problem] : undefined);
+  if (!report) return false;
+  TAKEN.push({ problem, report, at: Date.now() });
+  if (ELSEWHERE) addReport(ELSEWHERE.value, problem, report);
+  return true;
 }
 
 /** ctx.waitUntil of the current request (cloudflare:workers exports it), or null where the runtime has none. */
@@ -705,7 +719,9 @@ export async function getSteps(parent?: string, fresh = false): Promise<Step[]> 
   // have no steps, and their pages then skip the per-problem read. An empty or failed list decides nothing.
   const all = await getStepRows(ttl);
   if (all.length && !snapshotTouchesStep(all, parent)) return [];
-  return safe<Step[]>("steps", { parent }, [], ttl);
+  const steps = await safe<Step[]>("steps", { parent }, [], ttl);
+  // Rows registered before comment tails were excluded still store the next definition's note.
+  return steps.map((s) => ({ ...s, statement: trimHypothesisTail(s.statement) }));
 }
 
 /**
@@ -1006,3 +1022,22 @@ export async function getSolution(id: string): Promise<Solved | null> {
 /** The desk's own calls, for lib/team.ts (the team board of supabase/pending-review/022_swarm.sql): the cached read or
  * plain call (api), and one uncached call with its own timeout (rpc). */
 export { api as deskCall, rpc as deskRpc };
+
+/** One transaction per backing desk. Never route a biology write into the mathematics desk. */
+export async function commitCredits(writes: CreditWrite[]): Promise<CreditResult[]> {
+  const results: CreditResult[] = new Array(writes.length);
+  for (const scope of ["main", "bio"] as const) {
+    const group = writes.flatMap((write, index) => deskScopeOf(write.args) === scope ? [{ write, index }] : []);
+    if (!group.length) continue;
+    try {
+      const committed = await rpc<CreditResult[]>("verdict_batch", { items: group.map(p => p.write) }, 60_000, "write", scope);
+      if (!Array.isArray(committed) || committed.length !== group.length || committed.some(r =>
+        !r || !Number.isInteger(r.status) || r.status < 200 || r.status > 599 || !r.body || typeof r.body !== "object"))
+        throw new Error("invalid credit batch response");
+      group.forEach((p, i) => { results[p.index] = committed[i]; });
+    } catch {
+      group.forEach(p => { results[p.index] = { status: 503, body: { error: "desk_unavailable" } }; });
+    }
+  }
+  return results;
+}
