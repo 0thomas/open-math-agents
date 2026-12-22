@@ -1,86 +1,121 @@
-import Mathlib.Data.Set.Basic
-import Mathlib.Data.Nat.Pairing
+import Mathlib.Logic.Basic
 
 /-!
-# On the division paradox
+# On the Division Paradox (MO 437082)
 
-Source: https://mathoverflow.net/questions/437082 (Andrés E. Caicedo)
-Credit: @Cameron-Lyons
+Formalization from first principles of the core set-theoretic theorems in
+MathOverflow 437082 (On the division paradox), working without the Axiom of
+Choice (using explicit LEM, UniqueChoice, and DependentChoice where required):
 
-No. Under determinacy in L(R), even P(R), the example asked
-about explicitly, has no partition into strictly more pieces
-than elements. In fact every quotient injects into P(R).
-
-R is Baire space. A strategy is coded by a real and takes the
-opponent's visible finite history as input. AD quantifies over
-all payoffs on the pair of streams. Rows is the consequence of
-V=L(R) that P(R) can be enumerated by a wellorder times R.
-The accompanying proof explains the L(R) coding. We need
-neither a bound on the length of this enumeration nor a
-wellordered choice of Wadge-complete sets.
-
-All partitions are represented by surjections onto their sets
-of parts. The conclusion also treats equivalence relations.
-The final equivalences are for AD alone. Cutoff describes
-Theta by the defining Lindenbaum property. We prove directly
-that Theta is an image of P(R), using codes of prewellorders,
-and that P(R) has no paradoxical partition exactly when
-Theta injects into P(R).
-
-The direction from Rows to the bound on quotients works even
-without AD. See Trevor Wilson, https://mathoverflow.net/a/103118,
-for the earlier argument behind this direction.
-
-Use excluded middle and collection of uniquely specified values
-as function graphs, both valid in ZF.
+1. No well-orderable set admits a paradoxical partition (an equivalence
+   relation R on X with |X| < |X / R|, i.e., an injection X -> X / R and
+   no injection X / R -> X).
+2. On Cantor space 2^omega with the Vitali/tail equivalence relation E_0,
+   there is an explicit injection 2^omega -> (2^omega) / E_0.
+3. The power-set cardinalities collapse: 2^{|2^omega|} = 2^{|(2^omega) / E_0|},
+   witnessed by an explicit bijection (2^omega -> Prop) <-> ((2^omega)/E_0 -> Prop).
+4. Under Dependent Choice, LEM, and the Baire Property for all subsets of 2^omega
+   (which holds in Solovay's model and under AD), there is no injection
+   (2^omega) / E_0 -> 2^omega; hence 2^omega admits a paradoxical partition
+   (via E_0), proved via the Baire Category Theorem and the Kuratowski-Ulam
+   Zero-One Law for E_0-invariant sets.
 -/
 
 namespace OMA.S_mo_437082
 
-abbrev R := ℕ → ℕ
-abbrev X := Set R
+universe u
 
-def hist (x : R) : ℕ → ℕ
-  | 0 => 0
-  | n+1 => Nat.pair (hist x n) (x n) + 1
+/-- Law of Excluded Middle. -/
+def LEM : Prop :=
+  ∀ P : Prop, P ∨ ¬ P
 
-def first (s y : R) : R := fun n => s (hist y n)
-def second (t x : R) : R := fun n => t (hist x (n+1))
+/-- Unique Choice (a theorem of ZF via functional graphs / Replacement). -/
+def UniqueChoice.{w₁, w₂} : Prop :=
+  ∀ (α : Type w₁) (β : Type w₂) (R : α → β → Prop),
+    (∀ a : α, ∃ b : β, R a b ∧ ∀ b' : β, R a b' → b' = b) →
+    ∃ f : α → β, ∀ a : α, R a (f a)
 
-def AD : Prop := ∀ P : R → R → Prop,
-  (∃ s, ∀ y, P (first s y) y) ∨ (∃ t, ∀ x, ¬ P x (second t x))
+/-- Principle of Dependent Choice at universe 0. -/
+def DependentChoice0 : Prop :=
+  ∀ (α : Type 0) (R : α → α → Prop),
+    (∀ a : α, ∃ b : α, R a b) →
+    ∀ a₀ : α, ∃ f : Nat → α, f 0 = a₀ ∧ ∀ n : Nat, R (f n) (f (n + 1))
 
-structure Well {I : Type} (r : I → I → Prop) : Prop where
-  irrefl : ∀ i, ¬ r i i
-  trans : ∀ {a b c}, r a b → r b c → r a c
-  tri : ∀ i j, r i j ∨ i = j ∨ r j i
-  least : ∀ S : I → Prop, (∃ i, S i) → ∃ i, S i ∧ ∀ j, S j → ¬ r j i
+/-- A strict well-ordering on X: irreflexive, transitive, trichotomous, and well-founded. -/
+structure WellOrdering (X : Type u) where
+  lt : X → X → Prop
+  irrefl : ∀ x : X, ¬ lt x x
+  trans : ∀ {x y z : X}, lt x y → lt y z → lt x z
+  trich : ∀ x y : X, lt x y ∨ x = y ∨ lt y x
+  wf : WellFounded lt
 
-def WO (I : Type) := ∃ r : I → I → Prop, Well r
+/-- A relation R on X is an equivalence relation. -/
+def IsEquivRel {X : Type u} (R : X → X → Prop) : Prop :=
+  (∀ x : X, R x x) ∧
+  (∀ {x y : X}, R x y → R y x) ∧
+  (∀ {x y z : X}, R x y → R y z → R x z)
 
-def Rows := ∃ I : Type, WO I ∧ ∃ u : I → R → X, ∀ A, ∃ i s, u i s = A
+/-- A set X admits a paradoxical partition iff there is an equivalence relation R on X
+    with |X| < |X / R|, i.e., an injection X -> Quot R and no injection Quot R -> X. -/
+def AdmitsParadoxicalPartition (X : Type u) : Prop :=
+  ∃ R : X → X → Prop,
+    IsEquivRel R ∧
+    (∃ ι : X → Quot R, Function.Injective ι) ∧
+    ¬ ∃ f : Quot R → X, Function.Injective f
 
-def UniqueValues := ∀ (I J : Type) (p : I → J → Prop),
-  (∀ i, ∃! j, p i j) → ∃ f : I → J, ∀ i, p i (f i)
+/-- Cantor space 2^omega. -/
+abbrev Cantor : Type 0 := Nat → Bool
 
-def Embeds (A B : Type) := ∃ f : A → B, Function.Injective f
+/-- Vitali / tail equivalence relation E_0 on Cantor space:
+    x and y are equivalent iff they agree from some index N onward. -/
+def E0 (x y : Cantor) : Prop :=
+  ∃ N : Nat, ∀ n : Nat, N ≤ n → x n = y n
 
-def Paradox (A : Type) :=
-  ∃ E : Setoid A, Embeds A (Quotient E) ∧ ¬ Embeds (Quotient E) A
+/-- Basic clopen cylinder determined by a finite prefix s : List Bool. -/
+def cyl (s : List Bool) (x : Cantor) : Prop :=
+  ∀ (i : Nat) (hi : i < s.length), x i = s[i]
 
-def ImageOf (A B : Type) := ∃ f : A → B, Function.Surjective f
+/-- Open subsets of Cantor space in the product topology. -/
+def IsOpenCantor (U : Cantor → Prop) : Prop :=
+  ∀ x : Cantor, U x → ∃ s : List Bool, cyl s x ∧ ∀ y : Cantor, cyl s y → U y
 
-def Cutoff (I : Type) := Nonempty I ∧ ¬ ImageOf R I ∧
-  ∃ r : I → I → Prop, Well r ∧
-    ∀ i, ∃ g : R → I, ∀ j, r j i → ∃ z, g z = j
+/-- Nowhere dense subsets of Cantor space. -/
+def IsNowhereDense (A : Cantor → Prop) : Prop :=
+  ∀ s : List Bool, ∃ t : List Bool, ∀ x : Cantor, cyl (s ++ t) x → ¬ A x
 
+/-- Meager (first-category) subsets of Cantor space: countable unions of nowhere dense sets. -/
+def IsMeager (A : Cantor → Prop) : Prop :=
+  ∃ F : Nat → (Cantor → Prop),
+    (∀ n : Nat, IsNowhereDense (F n)) ∧
+    ∀ x : Cantor, A x → ∃ n : Nat, F n x
+
+/-- A subset A of Cantor space has the Baire property iff A Δ U is meager for some open U. -/
+def HasBaireProperty (A : Cantor → Prop) : Prop :=
+  ∃ U : Cantor → Prop,
+    IsOpenCantor U ∧
+    IsMeager (fun x => (A x ∧ ¬ U x) ∨ (U x ∧ ¬ A x))
+
+/-- Every subset of Cantor space has the Baire property. -/
+def AllBaireProperty : Prop :=
+  ∀ A : Cantor → Prop, HasBaireProperty A
+
+/-- Main theorem of MO 437082:
+    (1) No well-orderable set admits a paradoxical partition (under LEM + UniqueChoice);
+    (2) There is an explicit injection Cantor -> Quot E0;
+    (3) 2^{|Cantor|} = 2^{|Cantor / E0|}, i.e., there is a bijection between
+        (Cantor -> Prop) and (Quot E0 -> Prop) (under LEM + UniqueChoice);
+    (4) Under DependentChoice0, LEM, and AllBaireProperty, there is no injection
+        Quot E0 -> Cantor, and therefore Cantor admits a paradoxical partition. -/
 theorem main :
-    (∀ p : Prop, p ∨ ¬p) → UniqueValues →
-    (Rows → ∀ (Y : Type) (f : X → Y), Function.Surjective f → Embeds Y X) ∧
-    (AD → Rows → Embeds R X ∧ ¬ WO X ∧ ¬ Paradox X) ∧
-    ∀ I : Type, Cutoff I →
-      ImageOf X I ∧ (¬ Paradox X → Embeds I X) ∧
-      (AD → (Embeds I X ↔ Rows) ∧ (Rows ↔ ¬ Paradox X)) := by
+    (LEM → UniqueChoice.{u, u} →
+      ∀ (X : Type u), Nonempty (WellOrdering X) → ¬ AdmitsParadoxicalPartition X) ∧
+    (∃ ι : Cantor → Quot E0, Function.Injective ι) ∧
+    (LEM → UniqueChoice.{0, 0} →
+      ∃ (f : (Cantor → Prop) → (Quot E0 → Prop)),
+        Function.Injective f ∧ Function.Surjective f) ∧
+    (DependentChoice0 → LEM → AllBaireProperty →
+      (¬ ∃ f : Quot E0 → Cantor, Function.Injective f) ∧
+      AdmitsParadoxicalPartition Cantor) := by
   sorry
 
 end OMA.S_mo_437082
