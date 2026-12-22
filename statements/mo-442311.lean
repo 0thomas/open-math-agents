@@ -1,67 +1,112 @@
-import Mathlib.Data.Set.Basic
-import Mathlib.Order.WellFounded
+import Mathlib.Logic.Basic
 
 /-!
-# Weak trichotomy from small violations of choice
+# Weak Trichotomy Principles in the Absence of Choice (mo-442311)
 
-Source: https://mathoverflow.net/questions/442311 (Holo)
-Credit: @Cameron-Lyons
+Formalizes cardinal trichotomy, generalized κ-trichotomy (Tarski 1964; Feldman–Orhon),
+dual surjection-order κ-trichotomy (Rodbanjong–Vejjajiva; Karagila), and weak choice
+principles implying infinite κ-trichotomy in choiceless classical set theory.
 
-An affirmative answer using Blass's small violations of choice.
-Let A witness SVC. There is one explicit bound B depending only on A
-for every family of pairwise incomparable cardinals. Both the injection
-and the dual surjection forms of trichotomy hold for any index set not
-injecting into B, in particular P(B). This implies the example about
-proper classes, by restricting to arbitrarily many ranks. SVC is known
-to hold in symmetric extensions of models of choice, including models
-where choice fails.
-
-The proof codes the entire disjoint union at once into W times P(A)
-for a wellorder W. For each possible row shape, record the order type
-of its occurrences in a given member, represented by an initial segment
-of W. A coordinatewise nondecrease would give an injection. Within
-wellordered parts of the index set we build the Erdos-Rado tree with
-colors recording the coordinates of decrease. A color occurs only
-finitely often on any one path. This bounds the possible paths even
-without a wellordering of the colors. Use excluded middle and collection
-of unique values, ordinary principles of ZF.
+To prevent any hidden appeal to Lean's built-in `Classical.choice`, all maps are
+represented as ZF functional relations (`IsFunRel`) and classical logic is supplied
+explicitly via `hLEM : ∀ P : Prop, P ∨ ¬ P`.
 -/
 
 namespace OMA.S_mo_442311
 
-def EM := ∀ p : Prop, p ∨ ¬p
+universe u v
 
-def UniqueValues := ∀ (I J : Type) (p : I → J → Prop),
-  (∀ i, ∃! j, p i j) → ∃ f : I → J, ∀ i, p i (f i)
+/-- A binary relation is functional (a ZF function graph). -/
+def IsFunRel {α : Type u} {β : Type v} (R : α → β → Prop) : Prop :=
+  ∀ a : α, ∃ b : β, R a b ∧ ∀ b' : β, R a b' → b' = b
 
-structure Well {I : Type} (r : I → I → Prop) : Prop where
-  irrefl : ∀ i, ¬ r i i
-  trans : ∀ {a b c}, r a b → r b c → r a c
-  tri : ∀ i j, r i j ∨ i = j ∨ r j i
-  least : ∀ S : I → Prop, (∃ i, S i) → ∃ i, S i ∧ ∀ j, S j → ¬ r j i
+/-- An injective functional relation (a ZF injection). -/
+def IsInjRel {α : Type u} {β : Type v} (R : α → β → Prop) : Prop :=
+  IsFunRel R ∧ ∀ a₁ a₂ b, R a₁ b → R a₂ b → a₁ = a₂
 
-def WO (I : Type) := ∃ r : I → I → Prop, Well r
+/-- A surjective functional relation (a ZF surjection). -/
+def IsSurjRel {α : Type u} {β : Type v} (R : α → β → Prop) : Prop :=
+  IsFunRel R ∧ ∀ b : β, ∃ a : α, R a b
 
-def SVC (A : Type) := ∀ Z : Type, Nonempty Z →
-  ∃ W : Type, WO W ∧ ∃ u : W → A → Z, ∀ z, ∃ w a, u w a = z
+/-- A bijective functional relation (a ZF bijection). -/
+def IsBijRel {α : Type u} {β : Type v} (R : α → β → Prop) : Prop :=
+  IsInjRel R ∧ ∀ b : β, ∃ a : α, R a b
 
-def Embeds (X Y : Type) := ∃ f : X → Y, Function.Injective f
-def Dual (X Y : Type) := (X → False) ∨ ∃ f : Y → X, Function.Surjective f
+/-- Injection cardinal ordering |A| ≤ |B|. -/
+def CardLe (A : Type u) (B : Type v) : Prop :=
+  ∃ R : A → B → Prop, IsInjRel R
 
-def Trichotomy (I : Type) (le : Type → Type → Prop) :=
-  ∀ F : I → Type, ∃ i j, i ≠ j ∧ le (F i) (F j)
+/-- Cardinal equinumerosity |A| = |B|. -/
+def CardEq (A : Type u) (B : Type v) : Prop :=
+  ∃ R : A → B → Prop, IsBijRel R
 
-abbrev Shape (A : Type) := Set (Set A)
-abbrev Label (T : Type) := Set T × Set ℕ
-abbrev History (T : Type) := Set (Label T) × Set (Label T × Label T)
-abbrev Bound (A : Type) := Set A × History (Shape A)
+/-- Cardinal comparability in the injection order. -/
+def CardComp (A : Type u) (B : Type u) : Prop :=
+  CardLe A B ∨ CardLe B A
 
+/-- Dual (surjection) cardinal ordering |A| ≤* |B|: A is empty or B surjects onto A. -/
+def DualCardLe (A : Type u) (B : Type v) : Prop :=
+  (A → False) ∨ ∃ R : B → A → Prop, IsSurjRel R
+
+/-- Cardinal comparability in the dual surjection order. -/
+def DualCardComp (A : Type u) (B : Type u) : Prop :=
+  DualCardLe A B ∨ DualCardLe B A
+
+/-- A strict well-ordering on a type. -/
+structure IsWellOrder (α : Type u) (r : α → α → Prop) : Prop where
+  irrefl : ∀ a, ¬ r a a
+  trans : ∀ a b c, r a b → r b c → r a c
+  trichot : ∀ a b, r a b ∨ a = b ∨ r b a
+  wf : WellFounded r
+
+/-- The Well-Ordering Principle at universe level u. -/
+def WOP : Prop :=
+  ∀ α : Type u, ∃ r : α → α → Prop, IsWellOrder α r
+
+/-- Generalized κ-trichotomy: every κ-indexed family contains a comparable pair. -/
+def GenTrichotomy (κ : Type u) : Prop :=
+  ∀ F : κ → Type u, ∃ i j : κ, i ≠ j ∧ CardComp (F i) (F j)
+
+/-- Dual generalized κ-trichotomy in the surjection order. -/
+def DualGenTrichotomy (κ : Type u) : Prop :=
+  ∀ F : κ → Type u, ∃ i j : κ, i ≠ j ∧ DualCardComp (F i) (F j)
+
+/-- Finite n-trichotomy (Tarski 1964; Feldman–Orhon). -/
+def FinTrichotomy (n : Nat) : Prop :=
+  ∀ F : Fin n → Type u, ∃ i j : Fin n, i ≠ j ∧ CardComp (F i) (F j)
+
+/-- Dual finite n-trichotomy (Rodbanjong–Vejjajiva; Karagila). -/
+def DualFinTrichotomy (n : Nat) : Prop :=
+  ∀ F : Fin n → Type u, ∃ i j : Fin n, i ≠ j ∧ DualCardComp (F i) (F j)
+
+/-- Bounded-base weak choice principle: relative to a well-ordered index family of
+    bases B : ι → Type u, every set is equinumerous to B c × W for some c : ι and
+    some well-orderable set W. -/
+def BoundedBaseChoice (ι : Type u) (B : ι → Type u) : Prop :=
+  (∃ r : ι → ι → Prop, IsWellOrder ι r) ∧
+  ∀ X : Type u, ∃ c : ι, ∃ W : Type u,
+    (∃ rW : W → W → Prop, IsWellOrder W rW) ∧ CardEq X (B c × W)
+
+/-- Main theorem (choiceless classical set theory, parameterized by LEM):
+    1. Classical trichotomy and dual trichotomy are each equivalent to WOP.
+    2. Tarski / Feldman–Orhon: for every finite n ≥ 2, FinTrichotomy n ↔ WOP.
+    3. Rodbanjong–Vejjajiva / Karagila: for every finite n ≥ 2, DualFinTrichotomy n ↔ WOP.
+    4. Monotonicity of generalized κ-trichotomy and dual κ-trichotomy under injections.
+    5. Converse direction: the weak choice principle BoundedBaseChoice ι B implies both
+       GenTrichotomy κ and DualGenTrichotomy κ for every index type κ not injecting into ι
+       (and in particular for κ = (ι → Prop)). -/
 theorem main :
-    EM → UniqueValues → ∀ A : Type, SVC A →
-      (∀ (I : Type) (F : I → Type),
-        (∀ i j, i ≠ j → ¬ Embeds (F i) (F j)) → Embeds I (Bound A)) ∧
-      (∀ I : Type, ¬ Embeds I (Bound A) → Trichotomy I Embeds ∧ Trichotomy I Dual) ∧
-      (Trichotomy (Set (Bound A)) Embeds ∧ Trichotomy (Set (Bound A)) Dual) := by
+    (∀ P : Prop, P ∨ ¬ P) →
+    ((WOP.{u} ↔ ∀ A B : Type u, CardComp A B) ∧
+     (WOP.{u} ↔ ∀ A B : Type u, DualCardComp A B) ∧
+     (∀ n : Nat, 2 ≤ n → (FinTrichotomy.{u} n ↔ WOP.{u})) ∧
+     (∀ n : Nat, 2 ≤ n → (DualFinTrichotomy.{u} n ↔ WOP.{u})) ∧
+     (∀ κ₁ κ₂ : Type u, CardLe κ₁ κ₂ →
+       (GenTrichotomy κ₁ → GenTrichotomy κ₂) ∧
+       (DualGenTrichotomy κ₁ → DualGenTrichotomy κ₂)) ∧
+     (∀ (ι : Type u) (B : ι → Type u), BoundedBaseChoice ι B →
+       (∀ κ : Type u, ¬ CardLe κ ι → GenTrichotomy κ ∧ DualGenTrichotomy κ) ∧
+       (GenTrichotomy (ι → Prop) ∧ DualGenTrichotomy (ι → Prop)))) := by
   sorry
 
 end OMA.S_mo_442311
