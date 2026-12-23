@@ -1200,7 +1200,7 @@ def tighten_paths(g, x, c, future):
     return h, (np.cumsum(ok) - 1)[x[keep]], out[:5, keep], keep
 
 
-def split_arcs(g, x, backward, bins, lag=24):
+def split_arcs(g, x, backward, bins, lag=24, ordinary=False):
     """Remember the group of an edge taken at an upcoming branch.
     Work in the reversed graph for a split by past edges.
     """
@@ -1230,7 +1230,11 @@ def split_arcs(g, x, backward, bins, lag=24):
 
     # At split branches partition all outgoing edges into groups by rank.
     # This sorting key can be arbitrary. No edge is deleted.
-    first = np.cumsum(count) - count
+    mark = np.zeros(g.n, bool)
+    mark[x] = True
+    bypass = ordinary & (count > 1) & ~mark
+    size = count + bypass
+    first = np.cumsum(size) - size
     start = first[u]
     e = np.flatnonzero((count[u] > 1) & (degree[u] > 1))
     if len(e):
@@ -1243,21 +1247,34 @@ def split_arcs(g, x, backward, bins, lag=24):
         assert ((0 <= group) & (group < count[a])).all()
         start[e] += group
 
-    # For every edge make one edge to each copy of the target. A split
-    # nonbranching source must follow the copy index of that target.
-    num = count[v]
+    # At split vertices outside x keep an additional ordinary copy.
+    # An incoming edge uses the ordinary copy if it can, unless it must
+    # propagate a group through a nonbranching segment.
+    stay = (count[u] > 1) & (degree[u] == 1)
+    num = np.where(bypass[v] & ~stay, 1, count[v])
     idx = np.repeat(np.arange(len(u)), num)
-    sub = np.arange(len(idx)) - (np.cumsum(num) - num)[idx]
-    dst = first[v[idx]] + sub
-    src = start[idx] + np.where((count[u[idx]] > 1) & (degree[u[idx]] == 1), sub, 0)
+    group = np.arange(len(idx)) - (np.cumsum(num) - num)[idx]
+    dst = first[v[idx]] + group + np.where(bypass[v[idx]] & ~stay[idx], count[v[idx]], 0)
+    src = start[idx] + np.where(stay[idx], group, 0)
+    # From each ordinary copy take every old edge. Its target is an
+    # ordinary copy if present, or all copies of a marked target.
+    e = np.flatnonzero(bypass[u])
+    num = np.where(mark[v[e]], count[v[e]], 1)
+    idx = np.repeat(np.arange(len(e)), num)
+    group = np.arange(len(idx)) - (np.cumsum(num) - num)[idx]
+    i, j = u[e[idx]], v[e[idx]]
+    src = np.concatenate((src, first[i] + count[i]))
+    dst = np.concatenate((dst, first[j] + group + np.where(bypass[j], count[j], 0)))
     if backward:
         src, dst = dst, src
-    par = np.repeat(np.arange(g.n), count)
-    mark = np.zeros(g.n, bool)
-    mark[x] = True
+    par = np.repeat(np.arange(g.n), size)
     h = Windows(g.base, g.word[par], g.S[par], g.R[par], g.F[par], g.L0[par], g.L1[par], src, dst)
     y = np.flatnonzero(mark[par])
-    return h, y, par[y], count[par[y]]
+    if not ordinary:
+        return h, y, par[y], count[par[y]]
+    h, alive = h.drop()
+    y = y[alive[y]]
+    return h, (np.cumsum(alive)-1)[y], par[y], count[par[y]]
 
 
 def branch_candidates(g, x, estimate, limit):
@@ -1329,6 +1346,25 @@ def path_refinement(g):
         weight[x] = share
         g, x, parent, degree = split_arcs(g, x[take], backward, bins, 36)
         g, x, estimate, keep = tighten_paths(g, x, 19, 48)
+        share = (weight[parent] / degree)[keep]
+
+    # Resolve the residual ambiguity near a cell boundary or fold.
+    # An unmarked vertex can retain an ordinary copy here. This lets
+    # us condition selected paths without splitting all paths nearby.
+    g, x, estimate, _ = tighten_paths(g, near_cuts(g, 0.001, 0.00005), 22, 52)
+    loss, share = priority(g, x, estimate)
+    take = loss*share > 1.75e-13
+    x, estimate, share = x[take], estimate[:, take], share[take]
+    for k in range(5):
+        backward = k % 2 == 1
+        take = branch_candidates(g, x, estimate, FMAX) & (share > 1.5e-13)
+        if not take.any():
+            break
+        weight = np.zeros(g.n)
+        weight[x] = share
+        g, x, parent, degree = split_arcs(g, x[take], backward, 4 if backward else 6,
+                                          lag=40, ordinary=True)
+        g, x, estimate, keep = tighten_paths(g, x, 22, 52)
         share = (weight[parent] / degree)[keep]
     return g
 
@@ -2090,7 +2126,27 @@ def lower_bound():
             candidates = candidates[~ok[candidates]]
         return ok
 
-    def subset_graph(words, src, dst):
+    def estimate_cover(P, src, dst, K):
+        """Fast screening for the search only. The final pass uses covers."""
+        accepted = np.zeros(len(src), bool)
+        for start in range(0, len(src), CH):
+            i, j = src[start:start + CH], dst[start:start + CH]
+            T = {k: P[k][j] for k in KEYS}
+            jl, jh, al, be, lo, hi, B = exits(P, i, T)
+            ok = (jl < T['lo']) & (jh > T['hi'])
+            left = np.flatnonzero(ok)
+            for cuts in (1, 4, 8, 16, 32):
+                if not len(left) or cuts > K:
+                    break
+                g, h = be_range([a[left] for a in al], [a[left] for a in be],
+                                lo[left], hi[left], B[left], T['lo'][left],
+                                T['hi'][left], K=cuts)
+                inside = np.maximum(-g,h) < T['B'][left]
+                accepted[start + left[inside]] = True
+                left = left[~inside]
+        return accepted
+
+    def subset_graph(words, src, dst, base):
         """Determinize a sublanguage of the verified crossings, as in L2.
 
         A state denotes either a single chart or a nonempty tuple of charts
@@ -2099,7 +2155,7 @@ def lower_bound():
         Keeping fewer charts can only weaken the resulting bound.
         """
         n = len(words)
-        cap, limit = 12, 1180000
+        cap, limit = 20, 1150000
         assert n + limit < 2**30
         key = 2*src + (words[dst] & 1)
         table = np.full(2*n, -1, np.int32)
@@ -2112,35 +2168,58 @@ def lower_bound():
         assert len(multi) == int((rows > 1).sum())
         del rows, key, rep
 
-        pending, index = [], {}
+        # Explore from base charts. A singleton copy is queued only when reached.
+        pending, index, single = [], {}, []
+        issued = np.zeros(n, bool)
+
+        def singleton(z):
+            if z >= base and not issued[z]:
+                issued[z] = True
+                single.append(z)
+            return z
 
         def make_state(ids):
             if not ids:
                 return -1
             if len(ids) == 1:
-                return ids[0]
+                return singleton(ids[0])
             x = tuple(sorted(set(ids))[:cap])
             if len(x) == 1:
-                return x[0]
+                return singleton(x[0])
             k = index.get(x)
             if k is not None:
                 return k
             if len(pending) >= limit:
-                return x[0]
+                return singleton(x[0])
             k = n + len(pending)
             index[x] = k
             pending.append(x)
             return k
 
-        # Singleton states. Each successor of a given chart and bit
-        # can be read from either multi or the unique entry in table.
+        # A separate typed table retains physical choices, including
+        # keys not yet encountered in the symbolic exploration.
+        phys = table.copy()
+        table[base*2:] = -1
+        for k in np.flatnonzero(phys[:base*2] >= base).tolist():
+            if k not in multi:
+                singleton(int(phys[k]))
         for k, ids in multi.items():
-            table[k] = make_state(ids)
+            if k < base*2:
+                table[k] = make_state(ids)
 
-        # Work list. New states are appended only through make_state.
         extra = np.full((limit, 2), -1, np.int32)
         i = 0
-        while i < len(pending):
+        while single or i < len(pending):
+            while single:
+                chart = single.pop()
+                for k in (2*chart, 2*chart + 1):
+                    many = multi.get(k)
+                    if many is not None:
+                        table[k] = make_state(many)
+                    else:
+                        table[k] = singleton(int(phys[k]))
+            if i == len(pending):
+                break
             for bit in (0, 1):
                 ids = []
                 for chart in pending[i]:
@@ -2149,12 +2228,12 @@ def lower_bound():
                     if many is not None:
                         ids.extend(many)
                     else:
-                        j = int(table[k])
+                        j = int(phys[k])
                         if j >= 0:
-                            assert j < n
                             ids.append(j)
                 extra[i, bit] = make_state(ids)
             i += 1
+        del phys, issued
         # By induction on discovery, all members of each tuple have
         # the same word since all their parents had the same word.
         del index, multi
@@ -2186,11 +2265,11 @@ def lower_bound():
         W = len(words)
         sym = (words >> N_FUT) & 127
         src, dst = debruijn(words)
-        ok = covers(P, src, dst, K_BASE)
+        ok = estimate_cover(P, src, dst, K_BASE)
         nextword = np.full((W, 2), -1, np.int32)
         nextword[src, words[dst] & 1] = dst
         # Also try a thinner copy *before* a difficult transition, even
-        # when the original graph already has a verified option there.
+        # when the original graph already has an estimated option there.
         mark = np.zeros(W, bool)
         mark[src[~ok]] = True
         mark &= np.abs(gam(P['cx'], P['cy'])) < 0.014
@@ -2220,7 +2299,19 @@ def lower_bound():
                 initial = np.concatenate(chart_words[1:])
                 assert len(all_parents) == len(initial) == size - W
                 x, y = (np.concatenate([A[k] for A in layers[1:]]) for k in ('cx', 'cy'))
-                focus = np.flatnonzero(np.abs(gam(x, y)) < 0.007)
+                dist = np.abs(gam(x, y))
+                selected, widths = [], []
+                # A lag k means trying a narrow chord k transitions
+                # before the close approach to a fold.
+                for lag, cutoff, frac in ((0, 0.007, 0.12), (1, 0.006, 0.07)):
+                    indices = np.flatnonzero(dist < cutoff)
+                    for _ in range(lag):
+                        prev = all_parents[indices]
+                        indices = np.unique(prev[prev >= W] - W)
+                    selected.append(indices)
+                    widths.append(np.full(len(indices), frac))
+                focus = np.concatenate(selected)
+                fractions = np.tile(np.concatenate(widths), 2)
                 if not len(focus):
                     break
                 parents = np.tile(all_parents[focus], 2)
@@ -2229,7 +2320,7 @@ def lower_bound():
                 del all_parents, initial, x, y
             else:
                 sources = select(P, parents)
-            for depth in range(25 if narrow else DEPTH_C):
+            for depth in range(26 if narrow else DEPTH_C):
                 if not len(parents):
                     break
                 i = np.arange(len(parents))
@@ -2238,7 +2329,7 @@ def lower_bound():
                     jl, jh = exits(sources, i, target)[:2]
                     al = np.maximum(target['lo'], jl)
                     ah = np.minimum(target['hi'], jh)
-                    width = 0.13*(ah - al)
+                    width = fractions*(ah - al)
                     left = i < len(focus)
                     target['lo'] = np.where(left, al, ah - width)
                     target['hi'] = np.where(left, al + width, ah)
@@ -2257,7 +2348,7 @@ def lower_bound():
                     valid = lo < hi
                     N['lo'][t[valid]], N['hi'][t[valid]] = lo[valid], hi[valid]
                     sd[~sd] = side_ok(N, t, bits[t])
-                keep = sd & covers(pair(select(sources, sel), N), ids, ids + len(sel), K_COPY)
+                keep = sd & estimate_cover(pair(select(sources, sel), N), ids, ids + len(sel), K_COPY)
                 j = targets[sel[keep]]
                 N = select(N, keep)
                 new = size + np.arange(len(j))
@@ -2271,7 +2362,7 @@ def lower_bound():
                 row, digit = np.nonzero(nextword[j] >= 0)
                 t = nextword[j[row], digit]
                 i = np.arange(len(row))
-                full = covers(pair(select(N, row), select(P, t)), i, i + len(i), K_COPY)
+                full = estimate_cover(pair(select(N, row), select(P, t)), i, i + len(i), K_COPY)
                 edges.append((new[row[full]], t[full]))
                 if narrow and depth < 2:
                     full[:] = False
@@ -2293,6 +2384,7 @@ def lower_bound():
     base_words, D = construct()
     wo, D, src, dst = tailored_copies(base_words, D)
     src, dst, live = prune(len(wo), src, dst)
+    nbase = int(live[:len(base_words)].sum())
     words = base_words[wo[live]]
     P = {key: np.array(D[key][live], dtype=np.float64) for key in KEYS}
     del D, wo, base_words, live
@@ -2337,7 +2429,7 @@ def lower_bound():
 
     # 3. Build the graph of nonempty sets using only verified edges.
     del P, sym, ok, hsh
-    src, dst, total = subset_graph(words, src, dst)
+    src, dst, total = subset_graph(words, src, dst, nbase)
     del words
     src, dst, live = prune(total, src, dst)
     nset = int(live.sum())
