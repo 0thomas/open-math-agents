@@ -8,7 +8,7 @@ It excludes all solids on at most eleven vertices and exhibits a fourteen-vertex
 
 The main step beyond the earlier lower bound of eleven is to **couple the tetrahedron volumes in different partitions**. For a pair of apices, a four-dimensional lifting selects between their two cones on each boundary triangle. Ordering the resulting heights lets us test all the required moment identities together without assuming independent choices of volumes.
 
-The geometric part of the proof gives results with **no limit on the number of vertices**. Every tree of blocking arrows leading to a farthest vertex contains a path of at least **nine edges**. Even with the small errors in the arrows specified below it must contain an eight-edge path. The height is at least five for exact arrows. At height five at least **three different branches** from the root must each reach depth five. Thus height five requires at least sixteen vertices. At heights six through eight the diameter is at least ten. Thus at diameter nine the root must be an endpoint of a longest path.
+The geometric part of the proof gives results with **no limit on the number of vertices**. Every tree of blocking arrows leading to a farthest vertex contains a path of at least **nine edges**. Even with the small errors in the arrows specified below it must contain an eight-edge path. The height is at least five for exact arrows. At height five at least **three different branches** from the root must each reach depth five. Thus height five requires at least sixteen vertices. At heights six through eight the diameter is at least ten. At diameter nine the root must be an endpoint of a longest path, and its distance from the centroid must exceed $\sqrt{5}/2$ times that of every other vertex. The angle subtended at the centroid by the two farthest vertices has tangent greater than $9/50$.
 
 Among examples with **at most fifteen vertices**, the minimum height is **exactly six**. The second witness below attains it. Among examples with any nonidentity rotation symmetry the minimum height is also six, attained by the third witness on fifteen vertices.
 
@@ -481,17 +481,44 @@ The denominator at both ends of each chosen cell is checked positive and the upp
 
 This proves Claim 4. At sixteen vertices a height-five tree would have exactly three paths of length five joined at their root.
 
-## Diameter at heights six through eight
+## Trees of diameter nine
 
-**Claim 5.** At heights six, seven and eight the diameter is at least ten. Thus if a tree has diameter nine, its height must also be nine and the root is an endpoint of a longest path. There is no restriction on the number of vertices.
+**Claim 5.** At heights six, seven and eight the diameter is at least ten. Thus if a tree has diameter nine, its height must also be nine and the root is an endpoint of a longest path. In that case the ratio of the two largest vertex radii, in decreasing order, must be strictly greater than $\sqrt{5}/2$. The angle subtended at the centroid by the two farthest vertices has tangent greater than $9/50$. There is no restriction on the number of vertices.
 
 At height eight take the first five vertices $U,w,r,p,q$ on a longest path from the root. If the diameter is at most nine, every vertex lies within one step from $U$, two from $w$, three from $r$, four from $p$, or four from $q$. Indeed, a branch at $U$ off this path has length at most $9-8=1$, one at $w$ at most $9-7=2$, one at $r$ at most $9-6=3$, and one at $p$ at most $9-5=4$. The whole subtree at $q$ has height at most four. At heights seven and six pad the start with copies of the root to obtain the same covering. For the padded root use its last occurrence. The vertex $r$ here is the third position, which can differ from the root.
 
-The proof excludes this covering in four stages. Each uses a different reference vertex and divides all lengths by its length. The seventh list in the data gives six subdivisions. They concern the first step, the position of $w$ in the frame of $p$, the position of $U$ in that same frame, the step from $r$ to $p$, a smaller region for the last step, and finally the joint check on $r,p,q$.
+In fact we exclude a larger covering. In addition to these five sets, allow arbitrary vertices in the convex hull of two closed balls,
+$$
+ B(U,0.5\|U\|),\qquad B(1.72U,0.30\|U\|).
+$$
+
+The five positions still belong to the solid and obey the successive step conditions.
+
+To see the consequence at height and diameter nine, write $V$ for the root and $U$ for the next vertex on a path of length nine from it. The root has no other child, since that would give a path of length ten. Starting at $U$, the same five sets as at height eight cover all vertices except possibly $V$. The larger covering is impossible, so $\|V-U\|>\|U\|/2$. The step from $V$ to $U$ gives $U\cdot(V-U)\ge0$. Therefore
+$$
+ \|V\|^2=\|U\|^2+2U\cdot(V-U)+\|V-U\|^2>\tfrac54\|U\|^2.
+$$
+All vertices apart from $V,U$ are strict descendants of $U$, with strictly smaller radii.
+
+To bound the angle, use the frame of $U$ and write $V=(\lambda,z)$, where $z$ is transverse. We have $\lambda\ge1$. Every other vertex is within eight steps of $U$. Coning from $V$ and applying (4) in the negative axial direction gives
+$$
+ \lambda\le3\cos^9(\pi/9)<1.72.
+$$
+For the numerical inequality use $\pi>3.14$ and $\cos x\le1-x^2/2+x^4/24$ at $x=3.14/9$. If $\|z\|\le\lambda(9/50)$, then $V$ lies in the added convex hull. Indeed, it suffices by convexity to cover the two transverse disks at axial positions $1$ and $1.72$. The first lies in the first ball. At $1.72$ the transverse radius required is $1.72\cdot 0.18=0.3096$. Using weights $1/8$ and $7/8$ on the two balls gives a ball of center $1.63U$ and radius $0.325\|U\|$. It covers that disk since $0.09^2+0.3096^2<0.325^2$. This proves the claimed angle restriction.
+
+The proof excludes the larger covering in four stages. Each uses a different reference vertex and divides all lengths by its length. The seventh list in the data gives six subdivisions. They concern the first step, the position of $w$ in the frame of $p$, the position of $U$ in that same frame, the step from $r$ to $p$, a smaller region for the last step, and finally the joint check on $r,p,q$.
+
+Throughout Claim 5 the one-step set at $U$ includes the convex hull of the two additional balls. Thus for a normal $n$ use
+$$
+ \max\left\{\frac{n\cdot U+\|n\|\|U\|}{2},
+                  n\cdot U+\frac{\|n\|\|U\|}{2},
+                  1.72\,n\cdot U+0.30\|n\|\|U\|\right\}.
+$$
+The last two terms are the supports of the added balls. Their maximum enters only the final bound for the whole solid in each comparison or iteration. Intermediate steps along the marked paths are unchanged. All three terms are convex in $U$ and nondecreasing in the dot product and the product of lengths when those are bounded separately. In the frame of $U$ all relevant normals have negative axial coordinate, so the first term dominates. In the other frames the same corners and upper profiles bound all three terms. For the grid normals $(-40,j)$, if $A,D$ bound the unscaled dot product and length product in grid units, use the maximum of $(A+D)/80$, $(100A+50D)/4000$ and $(172A+30D)/4000$, rounded up. In the radial calculations only normals with negative axial coordinate enter the whole-solid estimate for (6) or the negative extent. The radial numerators are below $3\cdot10^{17}$ in absolute value since the unscaled normal length is below 60, the position length below two, the position scale is $10^7$ and the normal scale $10^6$.
 
 ### The first step
 
-In the frame of $U$, all vertices lie within one step of $U$ or seven steps of $w$. Use the single-mark test from Claim 3, with $w$ as the mark and these two upper supports from (4). In the frame of $w$ write $U=(u,v e_U)$ where $e_U$ is a unit transverse vector and $v\ge0$. Stage 11 of `visit8` gives
+In the frame of $U$, all vertices lie within the enlarged one-step set of $U$ or seven steps of $w$. Use the single-mark test from Claim 3, with $w$ as the mark and these two upper supports from (4). In the frame of $w$ write $U=(u,v e_U)$ where $e_U$ is a unit transverse vector and $v\ge0$. Stage 11 of `visit8` gives
 $$
  u\ge1,\qquad u^2+v^2\le 1.65^2,\qquad v\le1.05,\qquad u+v\le2.10.
 $$
@@ -572,7 +599,7 @@ $$
  X=\frac{a}{a^2+b^2},\qquad Y=\frac{b}{a^2+b^2},\qquad
  1\le X\le1.32,\qquad 0\le Y\le0.42,\qquad X+Y/2\le1.35.
 $$
-Here $X,Y$ are the axial coordinate and transverse radius of $r$ in that frame. The lower bound $X\ge1$ follows from the step. The other three upper bounds use a subdivision of the step disk with 123 strict comparisons and 84 leaves satisfying the restrictions directly. In the program this is stage 9 of `visit8`. In this section the letters $X,Y$ denote positions, independently of the earlier shear notation.
+Here $X,Y$ are the axial coordinate and transverse radius of $r$ in that frame. The lower bound $X\ge1$ follows from the step. The other three upper bounds use a subdivision of the step disk with 85 strict comparisons and 84 leaves satisfying the restrictions directly. Seven further leaves use the step from $w$ to $r$. In the frame of $r$ the axial coordinate of $w$ is at least one, but at most $aA+bB$ by projecting its coordinates from the frame of $p$. A rectangle can therefore be discarded if $aA+bB<1$ at the upper endpoints of $a,b$ and all three upper vertices for $A,B$. This is code $-7$. In the program this is stage 9 of `visit8`. In this section the letters $X,Y$ denote positions, independently of the earlier shear notation.
 
 In the frame of $p$ write $r=(X,Y e_r)$ and $q=(u,v e_q)$, with $v\ge0$ and unit transverse directions. Use $t,s\in[0,1]$ to specify $(u,v)$ in the step disk by the same formulas as in Claim 4. The fifth parameter is $C=e_r\cdot e_q\in[-1,1]$. If a transverse component vanishes choose any corresponding unit direction.
 
@@ -619,13 +646,24 @@ For $r$ use $H=E$. Always include the improved one-step bound from $U$. For the 
 
 The final two trees in the seventh list give the small-region subdivision and a main subdivision in $(X,Y,t,s,C)$. The main intervals start at $[1,1.32],[0,0.48],[0,1],[0,1],[-1,1]$, intersected at the leaves with the restrictions above. A node $[j,L,H]$ splits coordinate $j$ starting at zero. Use the midpoint, rounded down for the integer grids with denominators $R$ for $X,Y$ and 64 for $C$. Shared endpoints are included. The same format is used in the small region for $j=2,3$.
 
-The main subdivision has 5,918 leaves. Of these 153 use the small region, 2,707 use the middle reference and 3,058 use the initial reference. In the main tree negative codes invoke the small-region check, $n$ denotes the middle reference, and $50+n$ the initial one. In the small tree the codes $-5,-4$ denote the negative extent and near-step radial checks. Other leaves give $n$.
+The main subdivision has 5,919 leaves. Of these 153 use the small region, 2,708 use the middle reference and 3,058 use the initial reference. In the main tree negative codes invoke the small-region check, $n$ denotes the middle reference, and $50+n$ the initial one. In the small tree the codes $-5,-4$ denote the negative extent and near-step radial checks. Other leaves give $n$.
 
 In the two-step subdivision on $(a,b)$ the leaf $-6$ denotes the cap on the five-step estimate and $-10$ through $-13$ select the four segments in order. All slab endpoints in the three-step refinement are rounded outwards. The direction grid uses $-140\le j\le100$ in $-40x+jy$. The squared normal lengths are at most 21,200. Squared starting lengths of $w,r,q$ in the middle frame in units of $1/R^2$ are below $2R^2$. The length of each converted position of $q$ or $w$ in units of $1/R$ is bounded above by a checked integer below $1.6R$. Thus these squared products are below $5.5\cdot10^{18}$. The sign of the coefficient of $C$ selects the upper dot product and the coefficient of $v$ is rounded up, valid since $v\ge0$. The products before division in this dot product and the corresponding ones for $w$ are below $10^{17}$. All subsequent directional and polynomial checks use the same rounding and integer tests as in Claim 4.
 
 In the earlier joint subdivisions the largest uncut rectangle for $(u,v)$ gives $u^2+v^2\le 1.65^2+1.05^2=3.825$. The inverse map gives first coordinate at most one and second coordinate at most $1/2$ for the position of $w$ in the $U$ frame. The position $p$ in the $w$ frame, when obtained by inverting $A,B$, has rectangle bounds below $1.1$ and $0.45$ respectively. For the upper transverse bound one can use $0.48/(0.92^2+0.48^2)<0.45$. A length product for the two successive positions is checked below $1.7$ in `support11`. The mark corners in both tests using the later mark in the $U$ frame are checked to have squared length at most three. The component intervals are computed with arbitrary-precision integers. For a common bound on the squared product in `steps8` use $21200\cdot 3.825 R^2<8.2\cdot 10^{18}$. For the converted one-step bounds from $U$ the program uses separate upper square roots. The products with normal lengths before division are below $5\cdot10^{16}$. The one-sided comparisons have the same limits as the tilted tests in Claim 3.
 
 This proves Claim 5.
+
+## What remains at twelve and thirteen vertices
+
+The geometric arguments apply before testing any individual trees. Use rooted trees up to isomorphism. At these sizes the height is at least six. A diameter below nine is impossible and diameter nine requires height nine. Applying just these restrictions gives the following inventory.
+
+| Vertices | All rooted trees | Diameter 9 | Diameter 10 | Diameter 11 | Diameter 12 | Total left |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 12 | 4,766 | 42 | 49 | 6 | 0 | **97** |
+| 13 | 12,486 | 177 | 298 | 64 | 7 | **546** |
+
+To reproduce the lists, `remaining_trees(n)` yields the parent lists, including $-1$ for the root. The function `check_remaining` checks both rows. Of the 97 twelve-vertex trees, **89** have maximum degree at most three. This smaller list suffices for the eight-face question. As shown above, such a polyhedron would have twelve vertices of degree three, and one can always choose incident edges for the parents. The inventory makes no claim that any surviving tree can be realized.
 
 ## Integer checks and error bounds
 
