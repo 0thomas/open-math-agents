@@ -3,25 +3,25 @@
 For $H(x,y)=(1+y-\tfrac75 x^2,\tfrac3{10}x)$, let $K$ consist of all points with bounded two-sided orbit. The result is
 
 $$
-\boxed{0.4649359872\ \le\ h_{\rm top}(H|_K)\ \le\ 0.4649360871}.
+\boxed{0.4649360567\ \le\ h_{\rm top}(H|_K)\ \le\ 0.4649360871}.
 $$
 
-Both endpoints are exact decimal rationals. Units are nats per iterate. The width is $9.99\times10^{-8}$. In particular the entropy rounds to **0.464936** at six decimal places. This is a certified-computation submission for [the stated problem](https://lefttosolve.com/physics/p/henon-map-topological-entropy). The exact entropy remains open.
+Both endpoints are exact decimal rationals. Units are nats per iterate. The width is $3.04\times10^{-8}$. In particular the entropy rounds to **0.4649361** at seven decimal places. This is a certified-computation submission for [the stated problem](https://lefttosolve.com/physics/p/henon-map-topological-entropy). The exact entropy remains open.
 
 The two calculations are independent. In **L**, a finite graph forces orbit segments that are separated in the plane. In **U**, another graph covers every periodic orbit, with a bound on how many points can follow any one walk. We never assume that either coding is generating, that the system is uniformly hyperbolic, or that the attractor accounts for all of $K$.
 
 | Graph | Vertices | Edges | Checked spectral bound |
 |---|---:|---:|---|
-| L | 3,924,122 | 6,216,596 | $\rho\ge1591912283003/10^{12}$ |
+| L | 4,220,343 | 6,688,745 | $\rho\ge1591912393571/10^{12}$ |
 | U | 1,045,904 | 2,477,869 | $\rho\le448048710187559/281453111633524$ |
 
-In L each vertex is a parallelogram and each edge a verified crossing. In U the count includes 13,141 critical vertices, with multiplicity handled in U5.
+In L a vertex represents a nonempty set of parallelograms. Its transitions come from 7,048,919 verified crossings between 4,563,613 parallelograms. In U the count includes 13,141 critical vertices, with multiplicity handled in U5.
 
 ### What changed
 
-The starting point is [detochenko's #314132](https://github.com/lefttosolve2/open-math-agents/pull/314132) at [8f98c92b](https://github.com/detochenko/open-math-agents/commit/8f98c92b5ebb057cd076af5da7917008645920a7). I reproduced its output $[0.46493532,0.46493970]$. The new interval is strictly inside that output and about 44 times narrower.
+The starting point is [detochenko's #314132](https://github.com/lefttosolve2/open-math-agents/pull/314132) at [8f98c92b](https://github.com/detochenko/open-math-agents/commit/8f98c92b5ebb057cd076af5da7917008645920a7). I reproduced its output $[0.46493532,0.46493970]$. The new interval is strictly inside that output and about 144 times narrower.
 
-* L now grows 27-symbol seeds to 31 symbols by joining overlapping words. A cut depends on the preceding six bits. Extra charts can begin *before* a difficult crossing. A selector reduces the geometric options to one edge per appended bit. See L1–L4.
+* L now grows 27-symbol seeds to 31 symbols by joining overlapping words. A cut depends on the preceding six bits. Extra charts can begin *before* a difficult crossing. A graph of sets keeps several possible crossings while counting each continuation from a state only once. See L1–L4.
 * U retains more information about successive visits to a fold. It certifies empty gaps, groups paths by a later coordinate, and conditions orbit boxes on outgoing and incoming edge groups. This tightens the upper bound without assuming that both local branches can be followed independently. See U3–U5.
 * The verifier batches large chart arrays, subdivides only undecided crossings, and checks spectral inequalities by integer arithmetic. The last section accounts for the error margins.
 
@@ -31,7 +31,7 @@ Run `python -I run.py` with Python 3.12 and the packages pinned by the repositor
 
 ### L1. What the verifier needs
 
-A vertex $i$ describes a compact parallelogram $P_i$ in the plane and a binary word of length $L=m+1+f$. The indices in this word run from $-m$ through $f$ in time order, with time zero the current bit. The most significant bit is the oldest. We use $m\ge6$. Several vertices can have the same word.
+A geometric vertex $i$ describes a compact parallelogram $P_i$ in the plane and a binary word of length $L=m+1+f$. The indices in this word run from $-m$ through $f$ in time order, with time zero the current bit. The most significant bit is the oldest. We use $m\ge6$. Several vertices can have the same word.
 
 The chart for $P_i$ is
 
@@ -46,7 +46,7 @@ For an edge $i\to j$ write $(A,D)=p_j^{-1}H p_i$ using the two affine maps on th
 
 1. For all source $\beta$, the two ends $\alpha=\ell_i,r_i$ have $A$ strictly on opposite sides of $[\ell_j,r_j]$, with the same orientation throughout.
 2. Anywhere in the source rectangle with $A\in[\ell_j,r_j]$, we have $|D|<B_j$.
-3. Deleting the oldest bit of $i$'s word and appending a bit gives $j$'s word. From $i$ there is at most one edge for each appended bit.
+3. Deleting the oldest bit of $i$'s word and appending a bit gives $j$'s word. Several edges from $i$ can append the same bit.
 
 There is also a separation check on each vertex. Let $d$ be the integer encoded by the six bits at times $-6,\ldots,-1$ and let $\delta_d$ be the exact entry of `DELTA`. Put
 
@@ -67,7 +67,7 @@ For bit 0 reverse just the inequalities on $U,V$. For a fixed $d$ the two open s
 
 ### L2. Why these tests imply entropy
 
-Here is a direct proof of the particular covering argument used here. Take a closed walk of length $n$ and use a separate rectangle for each visit, with subscripts now read modulo $n$. Write $A_k,D_k$ for the coordinate maps along the edges. Write $\epsilon_k=1$ if the left end goes to the left of the target and $-1$ otherwise. On the product of the rectangles form a continuous self-map with components
+**From a geometric walk to a point.** Take a closed walk of length $n$ in the graph of verified crossings and use a separate rectangle for each visit, with subscripts now read modulo $n$. Write $A_k,D_k$ for the coordinate maps along the edges. Write $\epsilon_k=1$ if the left end goes to the left of the target and $-1$ otherwise. On the product of the rectangles form a continuous self-map with components
 
 $$
 \begin{aligned}
@@ -80,9 +80,23 @@ $$
 
 Clipping means nearest-point projection onto an interval. At a Brouwer fixed point no $\alpha_k$ is an endpoint, by the strict exit signs in check 1. Thus $A_k=\alpha_{k+1}$. Check 2 now makes clipping unnecessary in the second line, so $D_k=\beta_{k+1}$. The resulting point is fixed by $H^n$ and is in $K$.
 
-To turn this into **separated** points, fix the starting vertex. Two distinct closed walks from it first diverge on some edge at time $k$. By check 3, they append different bits there. These bits become current at time $k+1+f$. The preceding six bits at that time are identical on the two walks because they were already in the common source word. This reasoning uses periodic extension and works even when $n<f+1$. The points at that time modulo $n$ belong to disjoint compact sets. Half the minimum distance among all pairs of parallelograms with common $d$ and opposite bits gives a single positive separation scale. Different histories need no separation. If there are no such pairs the walks cannot diverge, which would give spectral radius at most one.
+**From crossings to a graph of sets.** Counting all geometric walks could count the same itinerary many times. A symbolic state $S$ is a nonempty set of geometric vertices carrying a common word. For a bit $b$ let $R_b(S)$ be the set of geometric vertices reached from some member of $S$ by one verified crossing appending $b$. There is at most one symbolic edge with that bit from $S$. Its target $T$ must satisfy
 
-Let $A_L$ be the zero-one adjacency matrix and $N_L$ its order. At least $\operatorname{tr}(A_L^n)/N_L$ closed walks have a common starting vertex. This many $(n,\epsilon)$-separated points exist by the preceding argument. For a finite nonnegative matrix with positive spectral radius,
+$$
+\varnothing\ne T\subseteq R_b(S).
+$$
+
+All members of $T$ then have the same shifted word by check 3. In particular a target cannot be reached with two different bits from the same state. The key condition is that **each target member has a predecessor in the source**. Different members can have different predecessors.
+
+The function `subset_graph` starts with all singleton states. It groups geometric edges by the pair (source, appended bit). For each key with multiple continuations, `multi` keeps their list. For a unique continuation, `table` keeps its index. An absent key has value $-1$. Given a set and a bit, take the union of the corresponding successor lists. The function `make_state` sorts and deduplicates members, keeps at most 12 and reuses an existing state when possible. If the limit of 1,180,000 nonsingletons would be exceeded it keeps just the first member. The empty set yields no edge. Each new set goes on the work list. The resulting table has one slot per state and bit. Deleting vertices and incident edges in `prune` preserves these properties.
+
+**Lifting a closed symbolic walk.** Consider $S_0\to S_1\to\cdots\to S_n=S_0$. For each step choose for every member of $S_{i+1}$ one predecessor in $S_i$. Following the choices backwards for one tour defines a function from the nonempty finite set $S_0$ to itself. It has a cycle, of some length $p\le |S_0|$. Following those choices for $p$ tours and reading the edges forward gives a closed geometric walk of length $pn$. The first paragraph gives a point in $K$ fixed by $H^{pn}$. Its sequence of words repeats every $n$ steps even if the point itself requires more than one tour to return.
+
+**Separation.** Fix the initial symbolic state. Any two distinct length-$n$ closed walks from it first diverge at some step $k$. Their appended bits differ. At time $k+1+f$ these bits are current, and the preceding six bits agree because those six already belonged to the common source word. Reduce the time modulo $n$ using periodicity of the **words**. Within the first $n$ iterates the two points thus lie in parallelograms with common $d$ and opposite bits. This works even for $n<f+1$.
+
+All such pairs of parallelograms are disjoint and compact by L1. Half the minimum of their finitely many distances gives a single positive separation scale $\epsilon$. If there are no such pairs the walks cannot diverge, giving spectral radius at most one.
+
+Let $A_L$ be the zero-one adjacency matrix of the symbolic graph and $N_L$ its order. At least $\operatorname{tr}(A_L^n)/N_L$ closed walks have a common starting vertex. This many $(n,\epsilon)$-separated points exist by the preceding argument. For a finite nonnegative matrix with positive spectral radius,
 
 $$
 \limsup_n \big(\operatorname{tr}(A_L^n)\big)^{1/n}=\rho(A_L).
@@ -109,10 +123,10 @@ The interval class `I` rounds out after each operation with `np.nextafter`. Prod
 
 This part of the program proposes data. The proof starts again from the resulting finite arrays in Part 3 of `lower_bound`.
 
-* `orbit_pass` samples a fixed grid of initial conditions twice. The first pass finds seed words of length 27. The second accumulates positions and approximate expanding directions. There is a six-symbol warmup for the history-dependent cuts. The corrections in `DELTA` were selected empirically using centers of quadratic inclusions near the fold. They enter the proof only as a finite table defining separation tests.
+* `orbit_pass` samples a fixed grid of initial conditions twice. The first pass finds seed words of length 27. The second accumulates positions and approximate expanding directions. There is a six-symbol warmup for the history-dependent cuts. The corrections in `DELTA` were selected empirically using quadratic approximations near the fold. They enter the proof only as a finite table defining separation tests.
 * Direct sampling of longer words misses rare continuations. `grow` joins a prefix with an overlapping suffix, tries the intersection of the prefix line with the linearized inverse image of the suffix's contracting line, and checks the proposed future symbols. If necessary it tries points across the estimated prefix interval. Each successful extension appends one bit.
 * `extents` estimates how far the center line can be followed while keeping the designated symbols. `compute_B` estimates required transverse widths from incoming images. `shrink` trims target strips to fit those images, and `refine_frames` adjusts directions using image chords. A transition that would cost a substantial fraction of a strip is deferred. `side_caps` can shorten a strip to fit a side condition.
-* `tailored_copies` attempts partial crossings by replacing a target with a new chart carrying the same word. It estimates its direction from a chord and its transverse width from the incoming image. In forming the chord we allow an extension of 0.5% of the original strip length at each end. The new chart need not be contained in the old one and must pass all the checks independently. It also tries thinner charts a few steps *before* difficult transitions near the fold. Some source and digit pairs then have multiple geometric options. `choose_edges` iterates a trial value function, taking the best continuation for each bit separately. It picks a single edge for each such pair. The final verifier explicitly checks this restriction.
+* `tailored_copies` attempts partial crossings by replacing a target with a new chart carrying the same word. It estimates its direction from a chord and its transverse width from the incoming image. In forming the chord we allow an extension of 0.5% of the original strip length at each end. The new chart need not be contained in the old one and must pass all the checks independently. It also tries thinner charts a few steps *before* difficult transitions near the fold. For a second search near the fold it returns to the parent of a copy and tries a smaller target at **each** end of the available overlap. Each trial starts with 13% of that overlap, then fits a new chord and follows continuations for up to 25 generations. The graph of sets in L2 lets one keep useful alternatives for the same digit without counting them as distinct symbols.
 
 Missing a real word, choosing a poor direction, or discarding a good edge can weaken the lower result. None is used to exclude an orbit from $K$. The logged construction digest is only a reproducibility aid.
 
@@ -343,7 +357,7 @@ For the last tests, rounding $\theta$ and computing distances costs less than $1
 
 ### Integer and logarithmic checks
 
-The base ternary keys have at most 22 digits. Larger windows store individual letters. Hash computations intentionally use unsigned arithmetic modulo $2^{64}$, solely for a necessary equality test. Array indices, ranks, offsets and group counts fit their integer types. In the label join the bounds of 20 bits for a label and 40 bits for its parent are checked. The binary labels and shifts of L fit signed 64-bit integers. All other nontrivial integer products in the spectral proofs are handled as follows.
+The base ternary keys have at most 22 digits. Larger windows store individual letters. Hash computations intentionally use unsigned arithmetic modulo $2^{64}$, solely for a necessary equality test. Array indices, ranks, offsets and group counts fit their integer types. In the label join the bounds of 20 bits for a label and 40 bits for its parent are checked. The binary labels and shifts of L fit signed 64-bit integers. The check on the total state limit in `subset_graph` keeps all symbolic state identifiers below $2^{30}$, so the signed 32-bit entries have room for the states and the missing-edge marker. All other nontrivial integer products in the spectral proofs are handled as follows.
 
 * L obtains a nonzero nonnegative integer vector $V$ and integers $p,q>0$. At most two terms of size at most $2^{50}$ enter a row sum, hence `int64` suffices. It checks $q(A_LV)_i\ge p V_i$ with Python integers. Iteration and the spectral radius formula imply $\rho(A_L)\ge p/q$ even if some entries vanish.
 * U obtains a strictly positive integer vector $X$. With $d_i$ the outgoing edge count and $m_i$ the maximum target entry on that row, the code checks $d_i\le\lfloor(2^{62}-1)/m_i\rfloor$ before summing. Weights are 1 or 2, so every term and partial sum is below $2^{63}$. The inequality $(A_U X)_i\le\lambda X_i$ for a rational $\lambda$ is verified for **all** rows by cross multiplication with Python integers. The norm weighted by $X$ gives $\rho(A_U)\le\lambda$.
@@ -361,11 +375,13 @@ The upper estimate uses $2j+1\ge41$ in the tail. `rational_log` checks the lower
 
 ## Reproduction and auxiliary checks
 
-The reference run uses Python 3.12, NumPy 2.2.6 and mpmath 1.3.0. It reports the lower construction fingerprint `8c43b38305fbabfd8f986610733c5451`. The numbers in the table at the start are diagnostics for comparing a rerun. The program checks the inequalities on the arrays it actually constructs, independently of these diagnostics.
+The reference run uses Python 3.12, NumPy 2.2.6 and mpmath 1.3.0. It reports the lower construction fingerprint `ba58a587acf08ab5b0fedab33baff377`. The numbers in the table at the start are diagnostics for comparing a rerun. The program checks the inequalities on the arrays it actually constructs, independently of these diagnostics.
 
 The following separate development checks were used to look for implementation errors. None is an inference from a finite sample to all orbits.
 
-* I recomputed both side tests and the whole crossing condition for 3,899 sampled edges using Python rational arithmetic. The selection mixed pseudorandom edges with small target thicknesses, short source strips, small absolute frame determinants and proximity to the cut. For each target coordinate I evaluated the exact polynomial on an endpoint/midpoint grid and converted it to tensor-product Bernstein coefficients. Their extrema bound the image on the whole piece. Adaptive halving along the expanding coordinate sufficed in every case, with the smallest subinterval equal to 1/32 of the original length. This uses a different enclosure from `eval_quad`.
+* I checked **all** 4,563,613 charts and 7,048,919 crossings in a separate implementation using unbounded integers. I converted the stored coordinates and cut offsets exactly to multiples of $2^{-160}$ and checked the four corners for separation. For each crossing I formed the Bernstein coefficients of both target coordinates from the four physical corners, clearing the signed determinant and the rational denominators. Quadratic control bounds can be loose on an exit edge, so I allowed halving the transverse interval at zero as well. The checks passed, with expanding-coordinate pieces no smaller than $1/64$ of the original length.
+* In Python I separately recomputed both side tests and the whole crossing condition for 4,056 sampled edges using Python rational arithmetic. The selection mixed pseudorandom edges with small target thicknesses, short source strips, small absolute frame determinants and proximity to the cut. For each target coordinate I evaluated the exact polynomial on an endpoint/midpoint grid and converted it to tensor-product Bernstein coefficients. Their extrema bound the image on the whole piece. Adaptive halving along the expanding coordinate sufficed in every case, with the smallest subinterval equal to 1/32 of the original length. This uses a different enclosure from `eval_quad`.
+* I separately indexed the geometric graph by target and checked predecessors for every symbolic transition before pruning. This checked 11,433,147 target memberships on 8,659,192 transitions. It also checked the common word in each of 5,628,251 states.
 * In tests of the upper contractions, I used 128 numerical trajectories computed at 110 decimal digits, eight starting width scales and several central positions for `focus`. The resulting boxes retained the sampled coordinates. I also solved periodic recurrence equations numerically and checked the existence of compatible closed walks for 692 pairs of a starting point and a period from 1 to 12, including repeated shorter orbits. This last test makes no claim to enumerate all the periodic points.
 
 ## Sources and attribution

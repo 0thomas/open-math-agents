@@ -10,8 +10,8 @@ tanaeem-moosa #327094 and the right-resolving copy idea of Cameron-Lyons
 
 Modified in this submission by 0thomas with Codex (gpt-6).
 L grows binary words by overlap, adjusts the partition by six past bits,
-tries extra chart copies before difficult transitions and selects a single
-edge per digit. All selected geometry and graph constraints are checked.
+tries extra chart copies near difficult transitions, and determinizes
+sets of charts. All selected geometry and graph constraints are checked.
 U conditions intervals on a later fold, splits by future and past edges,
 and contracts the resulting graph path intervals. Its search is followed
 by the multiplicity inequalities and integer spectral checks.
@@ -1571,15 +1571,15 @@ def lower_bound():
 
     # The proof uses the resulting binary64 entries as exact displacements.
     DELTA = np.array([
-        -1690,     0,     0,     0,     0,     0,     0,     1,
-            0,     0,     0,     0,     0,     0,    79,  -147,
-            0,     0,     0,     0,     0,   -16,     0,   224,
-            0,     0,     0,     0,     0,     0,    70,  -253,
-            0,     0,     0,     0,     0,     0,     0,   -77,
-            0,     0,   490,     0,     0,     0,    24,   -61,
-            0,     0,     0,     0,     0,   -22,     0,   229,
-            0,     0,   433,     0,   120,     0,    82,  -264,
-    ], dtype=np.float64) * 1e-6
+        -0.001691124,  0.000000000,  0.000000000,  0.000000000,  0.000000000,  0.000000000,  0.000000000,  0.000004021,
+         0.000000000,  0.000000000,  0.000000000,  0.000000000,  0.000000000,  0.000000000,  0.000078969, -0.000146505,
+         0.000000000,  0.000000000,  0.000000000,  0.000000000,  0.000000000, -0.000016240,  0.000000000,  0.000223666,
+         0.000000000,  0.000000000,  0.000000000,  0.000000000,  0.000000000,  0.000268101,  0.000070206, -0.000253896,
+         0.000000000,  0.000000000,  0.000000000,  0.000000000,  0.000000000,  0.000000000,  0.000000000, -0.000078266,
+         0.000000000,  0.000000000,  0.000489785,  0.000000000,  0.000000000,  0.000000000,  0.000023561, -0.000058942,
+         0.000000000,  0.000000000,  0.000000000,  0.000000000,  0.000071891, -0.000022189,  0.000000000,  0.000229715,
+         0.000000000,  0.000000000,  0.000430800,  0.000000000,  0.000136147,  0.000281393,  0.000082532, -0.000264909,
+    ], dtype=np.float64)
 
     def gam(x, y):
         """Unshifted float score. Compare to the displacement for the known past."""
@@ -2015,7 +2015,7 @@ def lower_bound():
         return words[idx], {key: P[key][idx] for key in KEYS}
 
     # Tailored copies.  If the image of a set i crosses only a part of the strip of the next word j, the transition
-    # i -> j fails.  It is replaced by i -> j*, where j* is a new set with the same word j: the part of the strip that
+    # i -> j fails.  It is replaced by i -> j*, where j* is a new set with the same word j: a part of the strip that
     # the image does cross, with its own frame (chord of the image) and thickness.  The image of j* crosses the strips
     # of the successors of j or a part of them, which gives further copies.  (Right-resolving copies: Cameron-Lyons,
     # #332512, who credits RickyDash, desk note 2902739.)
@@ -2090,31 +2090,96 @@ def lower_bound():
             candidates = candidates[~ok[candidates]]
         return ok
 
-    def choose_edges(words, src, dst):
-        """Unverified search. Among crossings with the same appended bit, choose
-        one according to an approximate continuation value. The proof sees only
-        the resulting graph and rechecks every edge in that graph.
+    def subset_graph(words, src, dst):
+        """Determinize a sublanguage of the verified crossings, as in L2.
+
+        A state denotes either a single chart or a nonempty tuple of charts
+        with the same word. For each bit take a nonempty SUBSET of the
+        successors with that bit, or omit the transition if there are none.
+        Keeping fewer charts can only weaken the resulting bound.
         """
+        n = len(words)
+        cap, limit = 12, 1180000
+        assert n + limit < 2**30
         key = 2*src + (words[dst] & 1)
-        many = np.bincount(key)[key] > 1
-        if not many.any():
-            return src, dst
-        a, b = src[many], dst[many]
-        groups, idx = np.unique(key[many], return_inverse=True)
-        s, t = src[~many], dst[~many]
-        order = np.argsort(idx, kind="stable")
-        start = np.r_[0, np.flatnonzero(np.diff(idx[order])) + 1]
-        r = np.ones(len(words))
-        for _ in range(120):
-            v = np.bincount(s, r[t], len(words))
-            high = np.maximum.reduceat(r[b[order]], start)
-            np.add.at(v, groups >> 1, high)
-            r = 0.25*r + 0.75*v/v.max()
-        high = np.maximum.reduceat(r[b[order]], start)
-        best = np.flatnonzero(r[b] == high[idx])
-        take = best[np.unique(idx[best], return_index=True)[1]]
-        say(f'Chose among alternate crossings for {len(take)} source and digit pairs')
-        return np.r_[s, a[take]], np.r_[t, b[take]]
+        table = np.full(2*n, -1, np.int32)
+        table[key] = dst
+        rows = np.bincount(key, minlength=2*n)
+        rep = np.flatnonzero(rows[key] > 1)
+        multi = {}
+        for k, j in zip(key[rep].tolist(), dst[rep].tolist()):
+            multi.setdefault(k, []).append(j)
+        assert len(multi) == int((rows > 1).sum())
+        del rows, key, rep
+
+        pending, index = [], {}
+
+        def make_state(ids):
+            if not ids:
+                return -1
+            if len(ids) == 1:
+                return ids[0]
+            x = tuple(sorted(set(ids))[:cap])
+            if len(x) == 1:
+                return x[0]
+            k = index.get(x)
+            if k is not None:
+                return k
+            if len(pending) >= limit:
+                return x[0]
+            k = n + len(pending)
+            index[x] = k
+            pending.append(x)
+            return k
+
+        # Singleton states. Each successor of a given chart and bit
+        # can be read from either multi or the unique entry in table.
+        for k, ids in multi.items():
+            table[k] = make_state(ids)
+
+        # Work list. New states are appended only through make_state.
+        extra = np.full((limit, 2), -1, np.int32)
+        i = 0
+        while i < len(pending):
+            for bit in (0, 1):
+                ids = []
+                for chart in pending[i]:
+                    k = 2*chart + bit
+                    many = multi.get(k)
+                    if many is not None:
+                        ids.extend(many)
+                    else:
+                        j = int(table[k])
+                        if j >= 0:
+                            assert j < n
+                            ids.append(j)
+                extra[i, bit] = make_state(ids)
+            i += 1
+        # By induction on discovery, all members of each tuple have
+        # the same word since all their parents had the same word.
+        del index, multi
+        table = np.concatenate((table, extra[:i].ravel()))
+        del pending, extra
+        k = np.flatnonzero(table >= 0)
+        dst = table[k].astype(np.int64)
+        src = k >> 1
+        assert len(dst) and dst.max() < n + i
+        say(f'{n+i} symbolic states ({i} nonsingletons), {len(src)} edges before pruning')
+        return src, dst, n + i
+
+    def prune(n, src, dst):
+        """Delete vertices that cannot occur on a cycle. Partial pruning suffices."""
+        live = np.ones(n, bool)
+        for _ in range(200):
+            e = live[src] & live[dst]
+            src, dst = src[e], dst[e]
+            nl = (np.bincount(src, minlength=n) > 0) & (np.bincount(dst, minlength=n) > 0)
+            if np.array_equal(nl, live):
+                break
+            live = nl
+        e = live[src] & live[dst]
+        new = np.cumsum(live) - 1
+        return new[src[e]], new[dst[e]], live
 
     def tailored_copies(words, P):
         """Keep earlier generations immutable. A new copy has only one incoming edge."""
@@ -2145,45 +2210,77 @@ def lower_bound():
         def pair(A, B):
             return {k: np.concatenate([A[k], B[k]]) for k in KEYS}
 
-        sources = select(P, parents)
-        for depth in range(DEPTH_C):
-            if not len(parents):
-                break
-            i = np.arange(len(parents))
-            with np.errstate(all="ignore"):
-                candidates, good = tailor(pair(sources, select(P, targets)), i, i + len(i))
-            sel = np.flatnonzero(good)
-            N = select(candidates, sel)
-            ids = np.arange(len(sel))
-            bits = sym[targets[sel]]
-            sd = side_ok(N, ids, bits)
-            if not sd.all():
-                t = ids[~sd]
-                lo, hi = side_caps(N, t, bits[t], 1e-12)
-                pad = 5e-05*(N['hi'][t] - N['lo'][t])
-                lo, hi = lo + pad, hi - pad
-                valid = lo < hi
-                N['lo'][t[valid]], N['hi'][t[valid]] = lo[valid], hi[valid]
-                sd[~sd] = side_ok(N, t, bits[t])
-            keep = sd & covers(pair(select(sources, sel), N), ids, ids + len(sel), K_COPY)
-            j = targets[sel[keep]]
-            N = select(N, keep)
-            new = size + np.arange(len(j))
-            size += len(j)
-            layers.append(N)
-            chart_words.append(j)
-            edges.append((parents[sel[keep]], new))
+        # Run two searches. First fit whole available chords. For a chord
+        # near the fold also try a narrow piece at either end, starting
+        # again from its parent chart. All search data are provisional.
+        origins = []
+        for narrow in (False, True):
+            if narrow:
+                all_parents = np.concatenate(origins)
+                initial = np.concatenate(chart_words[1:])
+                assert len(all_parents) == len(initial) == size - W
+                x, y = (np.concatenate([A[k] for A in layers[1:]]) for k in ('cx', 'cy'))
+                focus = np.flatnonzero(np.abs(gam(x, y)) < 0.007)
+                if not len(focus):
+                    break
+                parents = np.tile(all_parents[focus], 2)
+                targets = np.tile(initial[focus], 2)
+                sources = {k: np.concatenate([A[k] for A in layers])[parents] for k in KEYS}
+                del all_parents, initial, x, y
+            else:
+                sources = select(P, parents)
+            for depth in range(25 if narrow else DEPTH_C):
+                if not len(parents):
+                    break
+                i = np.arange(len(parents))
+                target = select(P, targets)
+                if narrow and depth == 0:
+                    jl, jh = exits(sources, i, target)[:2]
+                    al = np.maximum(target['lo'], jl)
+                    ah = np.minimum(target['hi'], jh)
+                    width = 0.13*(ah - al)
+                    left = i < len(focus)
+                    target['lo'] = np.where(left, al, ah - width)
+                    target['hi'] = np.where(left, al + width, ah)
+                with np.errstate(all="ignore"):
+                    candidates, good = tailor(pair(sources, target), i, i + len(i))
+                sel = np.flatnonzero(good)
+                N = select(candidates, sel)
+                ids = np.arange(len(sel))
+                bits = sym[targets[sel]]
+                sd = side_ok(N, ids, bits)
+                if not sd.all():
+                    t = ids[~sd]
+                    lo, hi = side_caps(N, t, bits[t], 1e-12)
+                    pad = 5e-5*(N['hi'][t] - N['lo'][t])
+                    lo, hi = lo + pad, hi - pad
+                    valid = lo < hi
+                    N['lo'][t[valid]], N['hi'][t[valid]] = lo[valid], hi[valid]
+                    sd[~sd] = side_ok(N, t, bits[t])
+                keep = sd & covers(pair(select(sources, sel), N), ids, ids + len(sel), K_COPY)
+                j = targets[sel[keep]]
+                N = select(N, keep)
+                new = size + np.arange(len(j))
+                size += len(j)
+                layers.append(N)
+                chart_words.append(j)
+                edges.append((parents[sel[keep]], new))
+                if not narrow:
+                    origins.append(edges[-1][0])
 
-            row, digit = np.nonzero(nextword[j] >= 0)
-            t = nextword[j[row], digit]
-            i = np.arange(len(row))
-            full = covers(pair(select(N, row), select(P, t)), i, i + len(i), K_COPY)
-            edges.append((new[row[full]], t[full]))
-            if depth < 4:
-                full &= ~mark[t]
-            parents = new[row[~full]]
-            targets = t[~full]
-            sources = select(N, row[~full])
+                row, digit = np.nonzero(nextword[j] >= 0)
+                t = nextword[j[row], digit]
+                i = np.arange(len(row))
+                full = covers(pair(select(N, row), select(P, t)), i, i + len(i), K_COPY)
+                edges.append((new[row[full]], t[full]))
+                if narrow and depth < 2:
+                    full[:] = False
+                if not narrow and depth < 4:
+                    full &= ~mark[t]
+                parents = new[row[~full]]
+                targets = t[~full]
+                sources = select(N, row[~full])
+        del nextword, mark, src, dst, use, ok
         D = {k: np.concatenate([layer[k] for layer in layers]) for k in KEYS}
         say(f'{size - W} tailored copies ({time.time()-T0:.1f} s)')
         return np.concatenate(chart_words), D, np.concatenate([x for x, _ in edges]), np.concatenate([y for _, y in edges])
@@ -2195,18 +2292,10 @@ def lower_bound():
     say('Henon map H(x,y) = (1 + y - (7/5) x^2, (3/10) x): certified lower bound for h_top(H|K)')
     base_words, D = construct()
     wo, D, src, dst = tailored_copies(base_words, D)
-    src, dst = choose_edges(base_words[wo], src, dst)
-    # sets that lie on no cycle do not matter: drop the ones without a way in or out (only saves time)
-    live = np.ones(len(wo), bool)
-    for _ in range(200):
-        e = live[src] & live[dst]; src = src[e]; dst = dst[e]
-        nl = (np.bincount(src, minlength=len(wo)) > 0) & (np.bincount(dst, minlength=len(wo)) > 0)
-        if np.array_equal(nl, live): break
-        live = nl
-    new = np.cumsum(live) - 1; e = live[src] & live[dst]; src = new[src[e]]; dst = new[dst[e]]
-    words = base_words[wo[live]]                # word of every set; several sets may carry the same word
+    src, dst, live = prune(len(wo), src, dst)
+    words = base_words[wo[live]]
     P = {key: np.array(D[key][live], dtype=np.float64) for key in KEYS}
-    del D, wo, base_words, live, new, e, nl
+    del D, wo, base_words, live
     nset = len(words); nf = N_FUT
     if words.dtype != np.int64 or src.dtype != np.int64 or dst.dtype != np.int64:
         raise SystemExit('FAIL: word or edge type')
@@ -2228,13 +2317,12 @@ def lower_bound():
     say(f'side condition: all {nset} h-sets lie strictly on the side of the curve given by '
         f'their current symbol ({time.time()-T0:.1f} s)')
 
-    # 2. edges i -> j: the word of j is the word of i shifted by one symbol; from every set there is at most
-    #    one edge for each appended symbol; and the covering relation N_i => N_j holds
+    # 2. Verify each physical edge as a shift and a covering relation.
+    # Multiple choices are allowed here. Resolve them after verification.
     mask = (1 << (L - 1)) - 1
     if not (len(src) == len(dst) > 0 and src.min() >= 0 and dst.min() >= 0 and max(src.max(), dst.max()) < nset):
         raise SystemExit('FAIL: edge list')
     if not np.array_equal(words[dst] >> 1, words[src] & mask): raise SystemExit('FAIL: an edge is not a shift')
-    if np.bincount(2*src + (words[dst] & 1)).max() > 1: raise SystemExit('FAIL: two edges with the same appended symbol')
     ok = covers(P, src, dst, K_COPY)
     src = src[ok]; dst = dst[ok]
     say(f'covering relations: {ok.sum()} of {len(ok)} edges verified ({time.time()-T0:.1f} s)')
@@ -2247,10 +2335,22 @@ def lower_bound():
     hsh.update(src.astype('<i8').tobytes()); hsh.update(dst.astype('<i8').tobytes())
     digest = hsh.hexdigest()[:32]
 
-    # 3. Spectral radius of the matrix A (A[i,j] = 1 iff i -> j is a verified edge).
+    # 3. Build the graph of nonempty sets using only verified edges.
+    del P, sym, ok, hsh
+    src, dst, total = subset_graph(words, src, dst)
+    del words
+    src, dst, live = prune(total, src, dst)
+    nset = int(live.sum())
+    del live
+    if not nset or not len(src):
+        raise SystemExit('FAIL: no symbolic cycles left')
+    say(f'{nset} symbolic states and {len(src)} edges after pruning')
+
+    # Spectral radius of the symbolic adjacency matrix A (edges counted).
     #    Collatz-Wielandt: if v >= 0, v != 0 is an integer vector with (A v)_i * q >= p * v_i
     #    for all i, then rho(A) >= p/q.  Checked in exact integer arithmetic (v_i = 0 allowed).
-    if len(src) == 0: raise SystemExit('FAIL: no covering relation verified')
+    if np.bincount(src).max() > 2:
+        raise SystemExit('FAIL: symbolic outdegree')
     v = np.ones(nset)
     for it in range(NPOW):
         w = np.bincount(src, weights=v[dst], minlength=nset)
