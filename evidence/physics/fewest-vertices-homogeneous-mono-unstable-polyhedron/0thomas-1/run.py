@@ -3,6 +3,7 @@
 import base64
 import json
 import lzma
+from bisect import bisect_left
 from collections import defaultdict
 from fractions import Fraction
 from functools import cache
@@ -13,7 +14,7 @@ from itertools import (
     permutations,
     product,
 )
-from math import gcd, isqrt, sqrt
+from math import gcd, isqrt
 
 import numpy as np
 
@@ -121,9 +122,8 @@ def check_paths():
 # Common exclusion for every tree of diameter at most seven, regardless
 # of the number of vertices. These tests use only Python integers.
 @cache
-def diameter_shapes(j, depths):
-    m = len(depths)
-    # Marks 0 through m-1 and a tag m+i for a path descending from i.
+def diameter_shapes(j):
+    # A template 0..4 and further branches of lengths 1,2,3,3.
     result = []
     # Each tuple is a partition index followed by its apex label(s).
     # All occurrences in a group use the same remaining positions.
@@ -135,24 +135,23 @@ def diameter_shapes(j, depths):
         ((2, 0, j),),
     ):
         used = {i for f, *a in group for i in a}
-        tags = sorted(
-            (set(range(m)) | {i + m for i, s in enumerate(depths) if s}) - used
-        )
+        tags = sorted({0, 1, 2, 3, 4, 6, 7, 8, 9} - used)
         for T in combinations_with_replacement(tags, 5 - len(group[0])):
-            if any(T.count(i) > 1 for i in range(m)):
+            if any(T.count(i) > 1 for i in range(5)):
                 continue
-            p = list(range(-1, m - 1))
+            p = [-1, 0, 1, 2, 3]
             base = []
             for t in T:
-                if t < m:
+                if t < 5:
                     base.append(t)
                 else:
-                    node = t - m
-                    for _ in range(depths[node]):
+                    node = t - 5
+                    for _ in range(min(node, 3)):
                         p.append(node)
                         node = len(p) - 1
                     base.append(node)
             result.append((p, [(f, a + base) for f, *a in group]))
+    require(len(result) == 327, "shape inventory")
     return result
 
 
@@ -164,8 +163,8 @@ def short_matrix(b, data, p, group, box, height, mult, inverse_margin):
     for f, T in group:
         # T starts with its supplying apex, or with zero for the pair.
         w = height if T[0] != 0 else 100
-        for i in range(b, b + len(d[0])):
-            for j in range(b, b + len(d[0])):
+        for i in range(b, 5):
+            for j in range(b, 5):
                 A[i][j] += w * H[f][i - b][j - b]
             for j in T:
                 A[i][j] += w * d[f][i - b]
@@ -188,21 +187,20 @@ def short_matrix(b, data, p, group, box, height, mult, inverse_margin):
     # Now clear the last denominator, including the root-root box terms.
     A = [[100 * x for x in row] for row in A]
     A[0][0] += sum(2 * l * h * t for (i, l, h), t in zip(box, mult[n - 1 :]))
-    if inverse_margin:
-        A = [[inverse_margin * x for x in row] for row in A]
-        A[0][0] -= 20000 * sum(mult[: n - 1])
+    A = [[inverse_margin * x for x in row] for row in A]
+    A[0][0] -= 20000 * sum(mult[: n - 1])
     return A
 
 
-def verify_short(r, inverse_margin, depths):
+def verify_short(r, inverse_margin):
     j, height, box, heads, local = r
-    require(type(j) is int and 1 <= j < len(depths), "short apex")
+    require(type(j) is int and 1 <= j <= 4, "short apex")
     require(type(height) is int and height > 0, "short height")
     require(len(heads) == 2, "two projections")
     for i, l, h in box:
         require(
             all(type(t) is int for t in (i, l, h))
-            and 1 <= i < len(depths)
+            and 1 <= i <= 4
             and -100 <= l < h <= 100,
             "short box",
         )
@@ -214,15 +212,10 @@ def verify_short(r, inverse_margin, depths):
             all(type(x) is int for M in H for row in M for x in row), "short matrices"
         )
         require(all(type(x) is int for x in z), "short scalars")
-        m = len(depths) - b
-        require(all(len(row) == m for row in d), "vector dimension")
-        require(
-            all(len(M) == m and all(len(row) == m for row in M) for M in H),
-            "matrix dimension",
-        )
+        m = 5 - b
         extra = [[-H[0][i][k] - H[1][i][k] for k in range(m)] for i in range(m)]
         blocks.append((d, H + [extra], z + [-sum(z)]))
-    shapes = diameter_shapes(j, depths)
+    shapes = diameter_shapes(j)
     require(len(shapes) == len(local), "short count")
     for (p, group), mult in zip(shapes, local):
         require(
@@ -241,7 +234,7 @@ def verify_short(r, inverse_margin, depths):
 
 
 def check_spine(data):
-    count = sum(verify_short(r, 200000, (0, 1, 2, 3, 3)) for r in data)
+    count = sum(verify_short(r, 200000) for r in data)
     # For integer endpoints, l <= i < h covers the closed cell [i,i+1].
     for i, j in product(range(-100, 100), repeat=2):
         require(
@@ -636,6 +629,240 @@ def covers(records):
     return True
 
 
+# Directional estimates do not use the eleven-label check. All coordinates
+# below are in units of 1/R. The supports themselves include the length of
+# the (integer) normal. In the tilted test only, normals are divided by S.
+R = 10**7
+DIR = 10**6
+S = 40
+D5 = 10**5
+
+
+def ceil_div(x, y):
+    return (x + y - 1) // y
+
+
+def sqrt_up(x):
+    return isqrt(x) + 1
+
+
+def bounded_norm(x, y):
+    t = x * x + y * y
+    s = np.sqrt(t).astype(np.int64) + 1
+    require(np.all((s >= 0) & (s < 3 * R)), "norm range")
+    require(np.all(s * s >= t), "norm rounding")
+    return s
+
+
+def section_bounds(h, a, b, L, M, balanced):
+    """Radial ceiling on each of L nonnegative axial intervals."""
+    # T at u >= i/M. Use normals (-d,s) and d > 0.
+    d = -a[: len(a) // 2]
+    s = b[: len(a) // 2]
+    num = (h[: len(d)] + d * R) * M
+    den = d[:, None] * M + np.outer(s, np.arange(M, dtype=np.int64))
+    t = ceil_div(num[:, None], den).min(axis=0)
+    require(0 < t[-1] < R and t[0] < 2 * R, "slope grid")
+    # Floor F(max(1,T)) in units 1/R. Prepare the integrals of the
+    # resulting step function multiplied by 1 and by u, respectively.
+    f = []
+    integral = [0]
+    first = [0]
+    for i, w in enumerate(t.tolist()):
+        z = max(w, R)
+        val = z**3 * (4 * R - 3 * z) // R**3
+        f.append(val)
+        integral.append(integral[-1] + val)
+        first.append(first[-1] + val * (2 * i + 1))
+    require(f == sorted(f) and f[-1] == R, "ordered slope values")
+    n = 0 if balanced else bisect_left(f, 0)
+    ans = []
+    q = (3 * L) ** 3
+    for j in range(L):
+        p = (3 * L + j) ** 3
+        z = ceil_div(p * (L - j) * R, q * L)
+        k = bisect_left(f, z)
+        A = z * k - integral[k] - integral[n]
+        B = z * k * k - first[k] + first[n]
+        require(A >= 0 and B >= 0, "directional integrals")
+        # A/(RM) and B/(2RM^2) bound the loss and give its signed
+        # first moment. Certify the increasing side of the quadratic.
+        aa = p * M * M * L
+        bb = q * A * M * L
+        cc = q * (L - j - 1) * B * R
+        y = max(
+            ceil_div((L - j) * k * R, L * M),
+            ceil_div(bb + sqrt_up(max(0, bb * bb - aa * cc)), aa),
+        )
+        require(
+            aa * y >= bb
+            and aa * y * y - 2 * bb * y + cc >= 0
+            and y * L * M >= (L - j) * k * R,
+            "section bound",
+        )
+        if balanced:
+            y = ceil_div(100 * y, 98)
+        ans.append(min(y, R))
+    return ans
+
+
+def radial_test(box=None):
+    """Reachable points from r and possibly q, with section constraints."""
+    balanced = box is None
+    if balanced:
+        N, L, M, steps, limit = 36, 4000, 8000, 5, 50
+    else:
+        N, L, M, steps, limit = 21, 250, 720, 4, 10
+    require(R % L == 0 and L % 2 == 0, "section grid")
+    u = np.arange(N, dtype=np.int64)
+    a = np.r_[u * 0 - N, np.arange(-N, N + 1), u * 0 + N]
+    b = np.r_[u, np.full(2 * N + 1, N), u[::-1]]
+    norm = np.array([sqrt_up(v * DIR**2) for v in (a * a + b * b).tolist()], np.int64)
+    lo = np.arange(-(L // 2), L, dtype=np.int64) * (R // L)
+    hi = lo + R // L
+    y = np.full(len(lo), R, np.int64)
+    min_axial = np.minimum(np.outer(a[1:-1], lo), np.outer(a[1:-1], hi))
+    h0 = ceil_div((norm + a * DIR) * R, 2 * DIR)
+    if not balanced:
+        l, w, r, v = box
+        length = min(sqrt_up(R * r), sqrt_up(r * r + v * v))
+        direct = a * np.where(a >= 0, r, l) + b * v
+        h0 = np.maximum(h0, ceil_div(norm * length + DIR * direct, 2 * DIR))
+    for iteration in range(limit):
+        h = h0
+        for _ in range(steps - 1):
+            # Slice the preceding bounds into slabs. On a slab, the
+            # next support is bounded using just the two top corners.
+            bound = ceil_div(h[1:-1, None] - min_axial, b[1:-1, None])
+            top = np.minimum(y, bound.min(axis=0))
+            use = (top >= 0) & (lo * N <= h[-1]) & (-hi * N <= h[0])
+            x = np.r_[lo[use], hi[use]]
+            z = np.r_[top[use], top[use]]
+            radius = bounded_norm(x, z)
+            twice = np.outer(norm, radius) + DIR * (np.outer(a, x) + np.outer(b, z))
+            h = ceil_div(twice.max(axis=1), 2 * DIR)
+        if 3 * h[0] < R * N:
+            return iteration + 1
+        new = section_bounds(h, a, b, L, M, balanced)
+        if not balanced and w > max(new[l * L // R : r * L // R + 1] or [0]):
+            return iteration + 1
+        y[-L:] = np.minimum(y[-L:], new)
+    raise ValueError("radial test did not close")
+
+
+@cache
+def cosine_table():
+    # The quintuple-angle polynomial increases on [80902/100000,1].
+    return [
+        ((16 * i**4 - 20 * i * i * D5**2 + 5 * D5**4) * i * R) // D5**5
+        for i in range(80902, D5 + 1)
+    ]
+
+
+@cache
+def four_support(a, b):
+    out = []
+    for j in range(-80, 71):
+        z = sqrt_up((a * a + b * b) * (S * S + j * j))
+        target = ceil_div((-a * S + b * j) * R, z)
+        i = 80902 + bisect_left(cosine_table(), target)
+        require(80902 <= i <= D5 and cosine_table()[i - 80902] >= target, "turn bound")
+        out.append(ceil_div(z * i**5, D5**5 * S))
+    return np.array(out, np.int64)
+
+
+def loss(t):
+    # Round up R*(1-F(max(t/R,1))).
+    w = np.maximum(0, t - R)
+    return ceil_div(ceil_div(w * w, R) * (R + 2 * t + 3 * ceil_div(t * t, R)), R)
+
+
+def linear_losses(h, f, M):
+    """Piecewise linear upper bounds for the loss on one side."""
+    i = np.arange(M, dtype=np.int64)
+    v = np.arange(len(h), dtype=np.int64)
+    # Choose one support line per cell. Any choice works if the
+    # endpoint and final support checks below succeed.
+    num = ((h + R) * (2 * M * S))[:, None]
+    den = 2 * M * S + np.outer(v, 2 * i + 1)
+    j = (num // den).argmin(axis=0)
+    u = (R + h[j]) * M * S
+    w = M * S + i * j
+    left = ceil_div(u, w)
+    right = ceil_div(u, w + j)
+    require(np.all((right > 0) & (right <= left) & (left <= 2 * R)), "support range")
+    P = np.maximum(0, f - R + loss(left))
+    Q = np.maximum(0, f - R + loss(right))
+    require(Q[-1] == 0, "far ray")
+    k = int(np.max(np.where(P + Q > 0, i + 1, 0)))
+    return int((P + Q).sum()), int(((3 * i + 1) * P + (3 * i + 2) * Q).sum()), k
+
+
+def tilted_test(box, t, M):
+    a, b, c, e = box
+    require(type(t) is int and 0 <= t <= 9, "tilt")
+    l = a + t * b // S
+    v = c + ceil_div(t * e, S)
+    require(0 <= l <= v < R and b >= 1, "tilted start")
+    h = np.maximum.reduce(
+        [four_support(x, y) for x in (a, c) for y in (b, e)] + [four_support(R, 0)]
+    )
+    j = 80 - t
+    p = (3 * R + l) ** 3
+    q = (3 * R) ** 3
+    f = ceil_div((R - l) * p, q)
+    pos, mp, k = linear_losses(h[j : j + 67], f, M)
+    neg, mn, _ = linear_losses(h[j - 66 : j + 1][::-1], 0, M)
+    require(b * M > (R - l) * k, "ray anchor")
+    d = R - (v if mp >= mn else l)
+    aa = 3 * M * M * p
+    bb = -3 * M * (pos + neg) * q
+    cc = d * (mp - mn) * q
+    require(2 * b * aa + bb > 0 and aa * b * b + bb * b + cc > 0, "tilted integral")
+
+
+def check_box(node, box):
+    a, b, c, e = box
+    kind = node[0]
+    if kind in (6, 7):
+        _, s, first, second = node
+        require(type(s) is int, "split")
+        if kind == 6:
+            require(a < s < c, "axial split")
+            return check_box(first, (a, b, s, e)) + check_box(second, (s, b, c, e))
+        require(b < s < e, "transverse split")
+        return check_box(first, (a, b, c, s)) + check_box(second, (a, s, c, e))
+    # Intersect with (x-1/2)^2+y^2 <= 1/4, rounding outward.
+    m = min(c, max(a, R // 2))
+    if kind == 0:
+        require(b * b > m * (R - m), "empty box")
+        return 0
+    require(b * b <= m * (R - m), "nonempty box")
+    h = sqrt_up(R * R - 4 * b * b)
+    small = (
+        max(a, (R - h) // 2),
+        b,
+        min(c, (R + h + 1) // 2),
+        min(e, sqrt_up(m * (R - m))),
+    )
+    if kind == 3:
+        radial_test(small)
+    else:
+        require(kind in (1, 2), "tilt record")
+        tilted_test(small, node[1], 72 if kind == 1 else 170)
+    return 1
+
+
+def check_heights(data):
+    require(len(data) == 50, "box list")
+    count = sum(
+        check_box(t, (i * R // 50, 0, (i + 1) * R // 50, R // 2))
+        for i, t in enumerate(data)
+    )
+    require(count == 486, "height boxes")
+    print("height boxes", count, "balanced iterations", radial_test())
+
+
 def difference(a, b):
     return tuple(x - y for x, y in zip(a, b))
 
@@ -650,9 +877,9 @@ def cross(a, b):
     return y * w - z * v, z * u - x * w, x * v - y * u
 
 
-def check_upper(vertices):
+def check_upper(vertices, parents=None):
     n = len(vertices)
-    require(n == 14 and len(set(vertices)) == n, "vertex count")
+    require(n in (14, 15) and len(set(vertices)) == n, "vertex count")
     require(
         all(len(v) == 3 and all(type(x) is int for x in v) for v in vertices),
         "integer coordinates",
@@ -681,14 +908,28 @@ def check_upper(vertices):
     require(len(corners) == n and len(facets) == 2 * n - 4 and volume > 0, "hull")
     edges = {pair for face in facets for pair in combinations(face, 2)}
     require(len(edges) == 3 * n - 6, "edges")
-    require(volume == 216973 * n**3, "six times volume")
     center = tuple(
         Fraction(moment[i] + 4 * volume * total[i], 4 * n * volume) for i in range(3)
     )
-    require(
-        center == tuple(Fraction(t, 867892) for t in (-26727889, 1583918, 254078)),
-        "centroid",
-    )
+    if parents is None:
+        require(n == 14 and volume == 216973 * n**3, "six times volume")
+        require(
+            center == tuple(Fraction(t, 867892) for t in (-26727889, 1583918, 254078)),
+            "centroid",
+        )
+    elif n == 14:
+        require(volume == 504911256939 * n**3, "second volume")
+    else:
+        require(
+            volume == 75762752 * n**3
+            and center == (Fraction(72029795, 75762752), 0, 0),
+            "symmetric example",
+        )
+        require(
+            all((x, -y, -z) in vertices for x, y, z in vertices)
+            and vertices[0] == (1100, 0, 0),
+            "half-turn",
+        )
     # 4*n*volume times the radial vectors based at the solid centroid.
     radii = [difference(tuple(4 * volume * t for t in v), moment) for v in P]
     maxima = []
@@ -702,7 +943,24 @@ def check_upper(vertices):
         if max(slopes) < 0:
             maxima.append(i)
     require(maxima == [0], "unstable vertex")
-    return 14
+    if parents is not None:
+        require(len(parents) == n - 1, "parent count")
+        depths = [0]
+        for i, j in enumerate(parents, 1):
+            require(0 <= j < i and (j, i) in edges, "parent edge")
+            require(
+                inner(radii[i], difference(vertices[j], vertices[i])) > 0,
+                "positive parent slope",
+            )
+            depths.append(1 + depths[j])
+        require(max(depths) == 6, "height of example")
+        for i, k in permutations(range(n), 2):
+            if depths[i] > depths[k] + 1:
+                require(
+                    inner(radii[i], difference(vertices[k], vertices[i])) < 0,
+                    "shorter path",
+                )
+    return n
 
 
 def allow_symmetry(p, records):
@@ -754,203 +1012,13 @@ def check_lower(records, short):
     return 12
 
 
-# Independent obstruction for two marked vertices and branches of lengths 3 and 4.
-
-# Rational units for C, the slope k, the step height z and the reward F.
-DEC = 100000
-CC = 34657
-SLOPE = 10**7
-LEVEL = 10**9
-FS = 6 * 10**9
-DELTA = (3 * CC - DEC) * FS // (6 * DEC)
-
-
-def three_steps(L2, W, K):
-    # Check 3 L - W + 2 sqrt(2 L (L-W)) <= 8 K by squaring twice.
-    # Inputs are scaled so that L=sqrt(L2) and W,K have matching units.
-    v = 8 * K + W
-    return (
-        v >= 0 and v * v >= 9 * L2 and (v * v + L2) ** 2 >= L2 * (48 * K - 2 * W) ** 2
-    )
-
-
-def parent_cover():
-    # Extended cap a>=1, a*a + b*b <= 25*a/24.
-    # 50 intervals of length 1/1200 in units of 1/2400000.
-    m = 2400000
-    cells = []
-    for i in range(1200, 1250):
-        a = i * (m // 1200)
-        hi = (i + 1) * (m // 1200)
-        b = isqrt(25 * a * m // 24 - a * a) + 1
-        L2 = 25 * hi * m // 24
-        require(three_steps(L2 * DEC**2, a * DEC, CC * m), "parent axial support")
-        cells.append((a, hi, b, L2))
-    return m, cells
-
-
-def support_bound(c, s, d5, cover):
-    # All support constants use denominator DEC.
-    m, cells = cover
-
-    def safe(z):
-        for a, hi, b, L2 in cells:
-            W = min(c * a, c * hi) - s * b
-            if not three_steps(L2 * (c * c + s * s) * DEC**2, W * DEC, z * m * d5):
-                return False
-        return True
-
-    if safe(DEC):
-        return DEC
-    lo, hi = DEC, 105000
-    require(safe(hi), "parent support")
-    while hi - lo > 1:
-        z = (lo + hi) // 2
-        if safe(z):
-            hi = z
-        else:
-            lo = z
-    return hi
-
-
-def slope_levels():
-    # c, s below have denominator d**5. Use tangencies to propose k,
-    # then verify the entire half-ray R >= k by a quadratic inequality.
-    require(
-        (64 * CC - 11 * DEC) > 0 and (64 * CC - 11 * DEC) ** 2 > 125 * DEC**2,
-        "cosine bound",
-    )
-    require(LEVEL % DEC == FS % (6 * DEC) == 0, "fixed scales")
-    levels = []
-    prev = 0
-    cover = parent_cover()
-    d = 1000
-    for n in range(d * 727 // 1000, d // 5, -1):
-        c = -(d**5) + 10 * n**2 * d**3 - 5 * n**4 * d
-        s = 5 * n * d**4 - 10 * n**3 * d**2 + n**5
-        if s < 0:
-            continue
-        x = (d**4 - 6 * n**2 * d**2 + n**4) * d**4
-        y = 4 * n * d**5 * (d * d - n * n)
-        den = (d * d + n * n) ** 4 - x
-        k = (SLOPE * y + den - 1) // den
-        g = c * SLOPE + s * k
-        require(0 <= n <= d and k > 0 and g > 0, "slope parameters")
-        h = support_bound(c, s, d**5, cover)
-        z = (s * k * DEC - h * d**5 * SLOPE) * LEVEL // (g * DEC) + CC * (LEVEL // DEC)
-        if z <= prev:
-            continue
-        z = min(z, 317000000)
-        # Clear denominators in the polynomial, variable SLOPE * R.
-        v = (DEC + CC) * (LEVEL // DEC) * s
-        w = (CC * (LEVEL // DEC) * c - d**5 * h * (LEVEL // DEC)) * SLOPE
-        aa = 9 * v - 38 * z * s
-        bb = 29 * k * v + 9 * w - 38 * z * c * SLOPE
-        cc = 29 * k * w
-        require(
-            aa >= 0 and 2 * aa * k + bb >= 0 and (aa * k + bb) * k + cc >= 0,
-            "slope polynomial",
-        )
-        require(not levels or k > levels[-1][0], "slope ordering")
-        levels.append((k, z - prev))
-        prev = z
-        if z == 317000000:
-            break
-    return levels
-
-
-def reward(a, b, m, levels):
-    # At (a/m,b/m), round the cubes down before summation.
-    v = b * SLOPE
-    total = 0
-    for k, jump in levels:
-        p = v - k * (m - a)
-        if p <= 0:
-            break
-        q = v + k * a
-        total += jump * (LEVEL * p**3 // q**3)
-    return min(FS * 9 // 1000, 27 * total * FS // (64 * LEVEL**2))
-
-
-def angle_box(a, b, m, levels):
-    f = reward(a, b, m, levels)
-    N = 10 * 36 * (FS // 1000)
-    # Endpoints alpha - gamma, alpha + gamma in units of 1/N.
-    t1 = 10 * (f - DELTA)
-    t2 = 19 * f + 10 * DELTA
-    Q = 10**6
-    # Suggest a common pair of tangents for the whole rectangle.
-    # This search can be replaced by any positive integers U, R.
-    A, B = 2 * a + 1, 2 * b + 1
-    d = A * A + B * B
-    x1, x2 = d * (N * N + t1 * t1), d * (N * N + t2 * t2)
-    y1, y2 = A * N + B * t1, A * N + B * t2
-    lo, hi = 0.0, 1.0
-    for _ in range(12):
-        t = (lo + hi) * 0.5
-        ell = sqrt(x1 * (1 - t) + x2 * t)
-        w = y1 * (1 - t) + y2 * t
-        v = sqrt(max(1.0e-10, 2 - 2 * w / ell))
-        if (3 * v + v * v + 2) * (x2 - x1) > 2 * ell * (v + 2) * (y2 - y1):
-            lo = t
-        else:
-            hi = t
-    U, R = max(1, round(ell / 2)), max(1, round(v * Q))
-    # Integer test with u=U/(m*N), v=R/Q, at every corner.
-    require(U > 0 and R > 0, "positive tangents")
-    P = 3 * (3 * R * Q + R * R + 2 * Q * Q)
-    W = 6 * U * (R * Q + 2 * Q * Q)
-    for T in (t1, t2):
-        for i, j in product((a, a + 1), (b, b + 1)):
-            x = (i * i + j * j) * (N * N + T * T)
-            y = i * N + j * T
-            if P * (x + U * U) - W * y >= 16 * U * R * Q * m * N:
-                return False
-    return True
-
-
-def check_height(data):
-    count = sum(verify_short(r, 0, (3, 4)) for r in data)
-    require(count == 200, "height inventory")
-    for i in range(96):
-        require(
-            any(all(l <= i < hi for _, l, hi in r[2]) for r in data), "height coverage"
-        )
-    levels = slope_levels()
-
-    def visit(a, b, n):
-        # Rectangle [a,a+1] x [b,b+1] divided by even n.
-        if a >= n:
-            # a^2+b^2-(25/24) a increases in both variables here.
-            if 24 * (a * a + b * b) > 25 * a * n:
-                return 0
-        else:
-            dx = min(abs(a - n // 2), abs(a + 1 - n // 2))
-            if 4 * (dx * dx + b * b) > n * n:
-                return 0
-        if angle_box(a, b, n, levels):
-            return 1
-        require(n < 16384, "four-step angle")
-        return sum(
-            visit(2 * a + i, 2 * b + j, n * 2) for i, j in product(range(2), repeat=2)
-        )
-
-    print(
-        "two-vertex test",
-        count,
-        "atoms",
-        len(levels),
-        "levels",
-        sum(visit(a, 0, 2) for a in range(3)),
-        "rectangles",
-    )
-
-
 def main():
     data = json.loads(lzma.decompress(base64.b85decode(CERTIFICATE)))
+    check_heights(data[2])
     lo = check_lower(*data[:2])
-    check_height(data[2])
     hi = check_upper(VERTICES)
+    check_upper(SIX, [0, 1, 2, 3, 4, 5, 0, 7, 8, 9, 10, 11, 5])
+    check_upper(SYMMETRIC, [0, 1, 2, 3, 4, 5, 5, 0, 8, 9, 10, 11, 12, 12])
     print(json.dumps({"interval": [str(lo), str(hi)]}))
 
 
@@ -969,6 +1037,41 @@ VERTICES = [
     (-15, -79, 1),
     (21, -72, 1),
     (51, -51, 1),
+]
+
+SIX = [
+    (24000, 0, 0),
+    (15297, 11526, -6),
+    (8556, 15289, -20),
+    (1970, 16088, -40),
+    (-3881, 14518, -63),
+    (-8349, 11172, 94),
+    (-10856, 7566, -100),
+    (15285, -11529, 12),
+    (8346, -15304, -2),
+    (1648, -15987, -23),
+    (-4297, -14178, -63),
+    (-8679, -10574, 95),
+    (-11097, -6315, -128),
+    (-11135, 5278, 127),
+]
+
+SYMMETRIC = [
+    (1100, 0, 0),
+    (708, 521, 0),
+    (403, 694, -1),
+    (106, 734, 0),
+    (-159, 668, -4),
+    (-363, 524, 7),
+    (-498, 270, 9),
+    (-483, 360, -7),
+    (708, -521, 0),
+    (403, -694, 1),
+    (106, -734, 0),
+    (-159, -668, 4),
+    (-363, -524, -7),
+    (-498, -270, -9),
+    (-483, -360, 7),
 ]
 
 # Compressed JSON with integer certificates. No solver code is embedded.
@@ -4045,7 +4148,7 @@ CERTIFICATE = (
     b"NmJ#OrJg7mDQJRgj8ZXvgyS@4ztrtIFvc|LPcjAbfM^CX7SSJ|_O$Z%ip^ryUT*<C{3oUJ%j`$RasxcxNPWU>NKYPg93C@HyqJXH"
     b"0E=*2&7Rj-#1q|v;6`a9^kMaYph|zO(VOZ6{h#S47rgr+^)x2iw%W{m+~}MdZv5-l8h56M)t8W53s)FNgAJI)D<d=R`-^5stN<sB"
     b"S#gqT9>m|oi#?7OKoxi3LB<Cvu=}rfN*|#-HVTGA(UapkzMR&z%{8yYzg&&?GeyW0nbAXoRPe|9AoBMt(=te_)6ENP+jX4Y8$(<D"
-    b"zk^teWA@O>Z;C3*Uj5uRmlbgtM?X(sJ($;^>p(WEkSO~*Oh#vYwuEPmn}InyY~=v1)ACn7j}clG<)GNncYnowrt_Kt%k;ePuqwrg"
+    b"zk^teWA@O>Z;C3*Uj5uRmlbgtM?X(sJ($;^>p(WEkSO~*Oh#vYwuEPmn}H>KV=Mr!)ACn7j}clG<)GNncYnowrt_Kt%k;ePuqwrg"
     b"79*nMVexZ^4{P37!500sp!9muZjtw#mpIF$!)Bx(J!zKbU&Grk@i0&taax&ocE1P9Uu62)VXFOL)6y;T`aN1j!gJm6?ob+ko(x<g"
     b"S<WCb$#{Dwdv3hbX_5l95(_0oW2-uWpZlN#Vw(;0?}j`Pj76NyPML6B3z!-`Pe)qyhp9M9G2*#A{O~p!f3hWD!79F!cWEXQdomWK"
     b"JnEn*4jPI{*N>B+ap5=c8HcM4$k77g=F%Mf5HT}UIl^*&f~m?rXN(AjT4<RY0^#0X*B~CHIkaZsI`22ORYHW=t?je~^H7>sWsrV$"
@@ -4342,59 +4445,28 @@ CERTIFICATE = (
     b"KT7!fY|ErT-b&`1^n9C;f{h>k;cD%tGesN_8PVAX7)lR}s9sOj?%sh5n!RK>R9j^DCv&cjBO3Vya~)T@q@<PU-@3KV5&`DN9{L&a"
     b"V*r`b3gdu3BQ2^eaes70kyO=5EuXiFn%|AnJq<7SE3ZA)sToapy9vX!=-Q%nZ~u)aZKR6eDhp)8iW5o<x<Pkjn}#R9!(8`g!2z<s"
     b"Q3g6e8IX{kZ#n&2RSi;u)Pr1X`=m}zPmHYci{qMKZrhMoEVM-TihQ#tPOYY)4MZQn5uBAr9s=#2Tpll|a~WQHD|@^m0;EYDt^-S^"
-    b"w4XRH{*Rf&8Ww$DvJC90&I2yZ@`R$}e^Gw$d)+LLm48X;`W}1soN-vS0zx^B_}T{ZB+U-SX{i>M1w!W!n%u*yGB<ndTE_GfvG1(k"
-    b"!6PPh`N4P6VVF)=4EDs+w**GgJ1}IQ9k_`@Q5kV%W86J(V08AO<oWi*e0}DMoWxD*&Xk6e=0&==aWGSoAtx$e^<Fw4W>}m5G0QBy"
-    b"`+uE#y|U(of2pytBZzZ?!CzaUYhYu=2F%AWCs73b;X`|r&;GFuNO=T?Y~6v;HC0LAbbse;Fleh1d*Og}T<si!ph%86;tHO&kq5`o"
-    b"Hm5YE`~4t5^UoS`{W&uMprA3bbB6k?JXTH=*%eg~Z2Mt~5B-C(5C9I47YU{HCM#|>k4T_dy@oP{mq|yQGW)#47H)ldIR*pBa<{bl"
-    b">`vs8P5iT`vr@$$K7o?!ZA9bhc13-pZ$*woTUlMDy&dzzff2D+pOYz~A9FevY)$~9rKvYwd_Vsw@Cr(38EDw*aXx}rNhW|HsFO^E"
-    b"uTFBx!fRWAlm86k(9g?kLaNg1Vm&Rrd#Cq43sA|p*fCu^11$i}qd&JEv@n?ubuY#&Xmp*Hz1NRheBd|((-u;ocW1O)Tvy)KqO#&U"
-    b"+Jo@dztH_mP=i~Z<xgto^t;2kqo0;iF|OZ_m(eq~y@uw2Fmho>RT#`}Se1>hB={t?SA29-HpEek^G<iCn={hBo%7BW4N)+><)|hq"
-    b"11UGg3JtJ-o6<=s5{Gmd^3er}xW%w-v5BdTfse0UGyk(k&MS8Ke^nr}Jxzb*JV01D5Z_GJ{gW|CZ^GN)=s$bFejVTj?jqZEF~I@B"
-    b"U5UWno&}XX8G7S_5S2)g8V~_>74H<NZ9O06Hq#~ok+jotc^NT%;Zo;#f<q97MRaih!jy}PlL#LyVZXGr?rG&`S7_C@%v*Uk1y~yz"
-    b"5#R6Q)U9H*qFr@UJKq!Bwp(Jc2PjO2N1>^7^gmL`ec%o;T+LRxsOy~&_tsL8(R=0YOi!>MHjJ7Poi4B*Z$%y0s#dg%3pBwK-{V<Y"
-    b"PDad+>?>^rxxn~-i9^lU-g^GP@`~#f0;KlIGLGVJati1Ocdl{Sn-JQ`a~mfq5`=OC3?3JRvT96YxY{9_?)fY(l6WZZU4J~NaM>%D"
-    b"yd``5tFPY@1Wfw{X@-ClPZ;T=+lo^y>s)@?3~(0m5$-nN;?7svGL7#d(@QF1apHaZp!B`xsu>UDmj5Y&Z?&1?<zE^S5=QO9{}6x("
-    b"RMJmvWG^amjO~u?pz})Fo6oht!5G@h#l)e}g~6__8zz5)ElZA|w}(&FU*G@_vX{%`^15|+jLO?I5$g(<C#&Kx?y`w>W=I;NI9z9+"
-    b"8FsZ808m>tmr#sP4#Dr3Tyq4bVJx+);S4Y|m+yBIYz(xL+84E&b&Jd$g07_nF;L9NhE~3W;%MB8|HyJR7N0yIqY~}hTTbFY{g(}t"
-    b"8*%6OThBGE@b?6Jsu`@W6u|N3KJt5&wR%ibJMk`d3s~GMf>|#@xP!{&cX~u!wY$3vZPW~3G*q{k0-IYeHj*|-NPO7n^Z`m`J~VXs"
-    b"RiT5I67ph@^1z$yaKDcgmi${QAIAM2mL`bHlbHH0vmBdH3WfG+ez{N%dSgs^$K=YPZM#AB8=XPonRZOJ_?~w8L|{vV6-WMoF@_xH"
-    b"_3L&G56pR9_)_dr40JZ~kp)eH>pnXEFx>M_XBzi+hmQt@`%39ETb1yvAiK_MCzUF*jFl1dCLnp~NhE*YLJ09k08Jt7eOxj`rlcp6"
-    b"i~Y++;HEP=9TM(O%R3|aT?i^Hv!gs1LVM(KBQtqYYESr`inEbrB2sgbuwIPTX<^Q0xH#WI?y#stZ*5*{U=x5EUM`KLT%(k)|AkQW"
-    b"=_9oaf~QnlX={F`CEU3gFFoM#jCMR(xZ0MLFE(g6HkZ4I<Zj(}Rh!Br6X*Vq#IwIb^JDERh=M{z=lPTmVTt)|(bAU*K?TIJQQoX@"
-    b"QWJ1u^dPCtCbj<}_eXQcir{FTwGCpJuSDOCXr*k0q$D0lCOf;iey+r%Z^=O6y$XRrY9A3^gE-`)7gL4dYy${deP%8A5yc#`3VyNW"
-    b"7?LmZ1WbIZLs!qyUhY2sHkajjc8=-;13VXiky4D2v}ULR!9BSE;+R&I$iu&#k<Kc+x4mT|UJo=}${!@$r?p+J8oB|<Av4{4jE0|o"
-    b"b+QC_ob+hQ^-OZTvP#I+;_CRkkKOOAGi%j?G_OS!`k<oIl-`!`47Pqcs>|unI5RB_o%x=ccE9dsxcFkemt<7Yv{O%S-A+%4E%T~j"
-    b"%t3&lqQU8+wNwpaV9Wt47^PF3eNZg&sET|H?u9hXS~I*Rb9=BPj-PO3wv>*#_~;A^#nphKUwDiq&o&;kP+01NT8#9aOu!NoCj-iM"
-    b"rtmQ$;>1wAV+92{MA^$&b7n@>I-xMN0HlV|Q|GJa`Rk4jCNtdt?nlH;K^u6|PV5^K4tu<IP;9ykwe|hi)#c*ClP9xtG!b~YrV&<E"
-    b"Nk0-d-<@r0YR`qlH3w<U<ENx`cn-WBgrL26M(lGFlF`qVcVba{#^~JM;}>H(V=i5S<fYHKRJRY=p|`qLth~(w>kL6{&6NbIFv);M"
-    b"`R1<N#lRL1)*3zJwWxR(H?JFx(hEEeBMZx3Px^~RD3tb2#V0y^<8Yc$!+=w3*gz?&XXIK|E?E~yRXLpN9VoiUy((Msxc5H`BJchX"
-    b"&$T*T>)YgLC?piR+NBKJbXg789L?}-B-VNnq-1+KvW!@Q>ZI~Cjj|=a(F!f=b`v|9!GJq6zaLg?SOZ)fNhC!E@Gkw(y;e~;eLQVA"
-    b"^=msm7W16nVwMXucxXTPU#X;@<A%r0kqFboO{)PLsZN-+_eS;0Q}nu?z$yx}`xOhKf2BAXc02<iY8n(kE#v89PR(FhvXq}VWUnAm"
-    b"Nw-*ib2bCQ6c%qnn(5in6Gf37&1(r7nrnsjHD<CtV0>TKM$HC^oKvwkaurG`bDTgRw{GqgCsrU_U2>s!(G1<U^|-s1BHDU09^o$&"
-    b"d9b9AR4E}>{-*P1QhQ18L!qd<>|?I<?x~ERn`}A;1O|y*?iRXG+V*AGBXoW-&^+Q}-}@&WGUAmz8?vzTRJ|_#Brr-`3lR0kQfx00"
-    b"d256)YNGe1;6|3A*V+70RGoN}=d4be8SIv<9iy_vccr^m+`0NMOH-I=BTGhvBE$*Wq#P$<D;{-dQ7U{wh=!daP@46R^hqO14fc&j"
-    b"*#Jd=2gkdX*ya)n5m_ofuj2x<Oe#ed1N=3Z_X|V^HvMz#wF=j_S#G{fJdy6mh8rRv#FjPrF?bmOQOnrc!-lU#lNFhsg;)3sL2h%w"
-    b"8-L`x5%484Qr}a9sCVk6vKmd&7c#BN+)Y-@1<Jxko%M1F;?R9)qF`$8Uy<(>DRi#Csxj#=>44O+Jp;U^Cm;~(nQEV{fPAvReO<-K"
-    b"HY5|iWJl=6&qxL7(<iV)iJJOUKg)ZmPBTQq!QYNdN_HLno;6tL3GO2y+lXK1<wRWzk_+xTQq28`Dzy(j{Z{-@!`#QRS3nuMs*`V_"
-    b"a3re|k#jM}A6}0EH`VpvZse3tP9+Jwu)P`~5w`V2ouLXRJ7)eF9YZF1pqjs5adjx;x;U(ufP(llUPp(MSYIr8wD3=SX(cE%8$HJ_"
-    b"HN$ZIsyfsAEGYYO+Ry*&Y2*hqE=!n^gk%7-l0gWWL+zprP%u-iM>&8IjOCn)itmx1T+Fk64$0r|xCc4R1sgD8uYhNMmHS*tZZ@#^"
-    b"-S-c_)$eRAm$Xt~IzO>9gT8|;kp5zW&`N|HOTFP1XbWjbXjTQ!;8lp66X^0#=FT@rw0UUqE<WJv50W31dpMhna4d@k+w_whh%9jf"
-    b"G>nf~LJ+*@SnTy4OeX3SaE9kspm`qi*%J-1E37)JN__s1=K$GVuUOMzl(m(!ZFpuO4$FocIjA|g)EyhuIX7EJ_|y@Mfy3XUFRteC"
-    b"a%R>Ug;)avkEzX^PeRNdpOJdgsOO+y&Qrsi)Ls&33A@AnJOpgwt)Jq}{We?C#xO8q5ZJzG*%q=tHLkG`yB_EM2|K0$N5cTMKv8vi"
-    b"R6!+w{4YDE<wz;Xr($8$GkV>kih@`R&E!5Dx{ty$y-|Ack|@H9_hT+9y7bQTsNzHzvUo#IXAa;QNef<N*aSOdP~UXUcJG6OzyPm~"
-    b"sd1E{9R;mUoo3tH%58tGjlZ{G3Lde&vOy&OB8J|ZMg6)V%kGViseKKBe|xDsFzskt{4?n%J00BaIyIDqtBKS1mh!dh$3+usf|yt+"
-    b"c6D*0Xy8v2>G)4j)6>sxH~>&YvTNAw4yL~0KvPbXV5`~rgAA@=TCZA}!WbHW!N9uNb{hPVTFZf_q-7u#tB-9EMYynoCU~N40}S;d"
-    b"Az^p=$LJhq(vQQ3lhbBxR67}b@1wnV(?5loD*{;qK)Gn_&g=>_7J^XiEHqUtvkHigSjo-7qJxojy}(XjK`SA7>YTZ@JDPE}36n%p"
-    b"D3-Sw&|=vImnY~o<ATRU!8}3akswYj*F$ckCBm-9jjwaS2F0_v_zbqEMgo@}Mr*^fR0Uf1qA|ydkYHs>dkYqYs|e$#wJ{%e{J`R}"
-    b"Vyx;u220igTBbZ%_>tM*`!r`!Rs>Y6H=VUZ%A%O9C&J173C33u-WS0wL#pCPb)p8~k1z$zqXYV^_DM6>Bh6Q#Bw)8?uq+pFfv@%P"
-    b"htQxHO+}QBfWVU5HVNUz!>0WT4UxUkbK-j~2sCbmZ!|>AmI^VXu)DO0(npdw-9te8-4JLuPg>7k*RO^ukbf5X(=nDa*e-<)rtFcu"
-    b"dt|)G3gV$p58Ox4x}YVlxaJHF3%I|z=K6&4H#8=bt%r@cq{+~+`QSe5cAjZvmQxYg%BT5})FCja(7Tz%<h&{_ZqiPn0&!wq%ZTjy"
-    b"N3j6<1%&}s&J#5hZ+syDNJ{SqNB1nqjm52<RUI)wC%g@o;+mc3sw}tcW~mm#y~uaZ`&5@rQa9y9de(l?8-$he;0sT{j|@Dg1eH}j"
-    b"&Czgtd0y+p2<hk$_6>MQeFt@adsH2jG7u&^FStJw=ITe1f#?z+xodZ&NetBcv=V-&krX?CtyEEsAnP`t-XXc7U#R`@ds_8x3EU$x"
-    b"9A<7>t!4y_ZfOw)ZUD$v*GZ>G;iw$>QaHWaB9b?ZEpa_?V)XEUj1e-@(N)}<T3w4oIF!cm@!r7^Myh&RR;ST7F^t63bLJS3H8Ug`"
-    b"I!o?wK_2!*1+y+&Y?@E>N6|Z#T9YD7h-@izHw#RYih)|m;xTVl@EBx~G$6!=>u1y7Q@=-QFu|T87)yPufwGcuwJ@V<D!LQGXIEpd"
-    b"F&hkrhV={<;hQR46N12fA5nz(teJ#h%MY{lnLQCGbt>f)KR%qz4$=ZgjV!Ul17D2!!oPuxFQmJZsCP3(`=MEavVy$k;yC<^k3$0k"
-    b"@CisCPS5}V00000$B`f^pkfA}00EWS5UsT=XPanevBYQl0ssI200dcD"
+    b"w4XRH{*Rf&8Ww$DvJC90&I2yZ@`R$}e^Gw$d)+LLm48X;`W}1soN-vS0zx^B_}T{YP9ne|lk%=c16J^@bd1}Q^0FMzp$^hp3mL*^"
+    b"+iXXo?+9tX)F21{+lg}D#K4iK!1Cvd<X{IQDY=+b2R25I5ANrVB!;s}CuJW~XCFNzF)LHghxR?b@5yV!vc!0O9~zW*MbFhdeCSoi"
+    b"u6YdP&;MPW#{1K9PM30sDN3YGKSlduQ8NK78>gT`pge@l>5Ge8E%AL*R=i7THOZgU<JOULKx{}W;-BF$nnXW<{lHjLy1yrNN5i3Z"
+    b"j7nCKi4R6DON=H1hraVyEEuDM!Nh3b!-8t>w&y_%#d0)B?XA(?pBex?LrG_&C+~V-JBb18BXP3IZ4IG20H5h7PMQ>K=Y2h}`skBm"
+    b"1kow7|InNj>otmuJ2F@g>{LJResxTK0Q}(+4&iIGlJ&zMo|w&$CwGX_WV#?!D#U(M##>gi_0{ZBXy|9}!zq+7;gZ1H_H$wTOh9Ix"
+    b"m@^Fr+2QnGxr(oSHDW51u@^cfsDezYo8f)no^ZjhC<|_VnfUTh<D!JW47Q76*iL3(yxa5IE`R1LEY|MYS~gxZUaw-nxG6+BD!o$J"
+    b"JLYq4FWyIwFlr{c1yj9iingK~;ORt#;y%R4w8fzu))@ma)Gj{;iOfzYyqBm?mOM8ZK6M)pGyt7=xiy5D6xNPD%1S)hhmF1@<kk$1"
+    b"iY4-Ht@I*ngGDLC1zW{(Ipzw8F-(0<%{dV6n6yvIy8G#Mu0^ki5SK6i7he$^UTZzE;_Ek3u@twm#se51187)S*eh{|6|lNXA5Cp)"
+    b"XL*COW!M;*ANz$&;+0n3ZM1w}m7gKp*WaA&KxGj-0IhaXYjtEpCsKhOM67lM>mk-QUdK<<W;Ri+RBf^T6J*K&6@aG@XyxTS3#BBu"
+    b"GNHP$)!mfp9yPBBjI+1Az7X7!_P}w$X5BIK*Cam%0J9MLGUVp#p-=b`W8Gkt6zkX&y;Be~X@!D#uvX{=$P~>R^Q44fvsM(@Ujgd~"
+    b"1Zakg3M5g)Y|#Og7<$95(;$qs)}!cfXW9p;^)u=CtpvYykdT7~Ir<r1Im=cLUJKVEbcipe=ZszqCg$opn~E5FatRI7EA6{MF0s{~"
+    b"K07g+*`3HR32_cQ)9{nk{Q*!LAh_9@CE&gX0I<wfoSDP%d4c3p2lJ}(BZ-gdP}?6GJR$P-O6Fw)awTlqi1}Io8--f=^9OGOvLI!N"
+    b"X_4XF(Ox_!fEZLOzpm#k9EO_^!wG$U7bl}i08&m)J^$!B1cp31R#z#Y*zs-Q?I&f=Hwsz7Lvv0Z`%AujFMiaztnK%N>h2mp1f@4&"
+    b"NPWmKM%wUh*kCp;T1B=>U4JF?8`HO!vbCkUo6@3cid>#9qvLXLRjn)s0!2>h`N@nYux!43wUsuRtfpY5r${{FKNGeVAMvJNeHC#{"
+    b"O3T^Lk|1T2asZ$7sl^!!2}GdUmr+=VTPbI80U0zBt0V9^tip!YayZh7#G!1!ICU>(qn~TaYt<%p+z#$N=A3mWxRDG~;XD9;hr&gV"
+    b"yosp;+x_mqI*YLga+jjA$9iW4>|%CSHEeHJRg}SGsd?qRM1uol>VL!p($zU9EymJfI*1gPPgM_wMA`q2!h8XIWnOI8z{PA$I_akf"
+    b"lA)`UnhQ4#d6udZt#2W$hJD7+t0kzyW*zSo1nCE&0$@{~$7N(6SRP=^DLjPUnQ1=VuWKx!ju)DbzH0lK7T^aTyeCXhmJkVSc-2r~"
+    b"&)wWH8<q?h>EuspER<UnMvUP<QmuxHF(|-PFz$>ycg~|H%mn1J01@3?+zagF;@b$LoJ?(2RrudoCF^Fb;x>DM17AI|4hNX#Pn;Tk"
+    b"n|9`N8y=>{v$3)ldG5zS*WZzqG6@Q2pn-QHpF5>g`YgKzU;>ws?2%ZLw~6RpIonZo;9D_^GePf<Y86Hfx)Q8Z>sQWDirz|p7iDEC"
+    b"$s+L6;moS;GX;@^fK%TUAsolmZU0vYs(t>rqDJZAKhW-ud+CZflGmx^O_gYX`Dp@b<Kh|dquqQ?)Y=mfy|_b=xMTDha;dHWvXdhc"
+    b"9!yq(Q|Pz4yc`af2_0!DK*Hl(JKv>eAQK)b+3DLB!8MtKNw0LNWWzQDI*2S<5H0v_?)!6m;_TtDPY<<vpXB!!&|;UCZj{XrS)c#_"
+    b";?N(8!cuNd00G>_5bljEA~kG}vBYQl0ssI200dcD"
 )
 
 

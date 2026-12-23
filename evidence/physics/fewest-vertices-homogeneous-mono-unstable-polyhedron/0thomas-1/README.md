@@ -8,7 +8,7 @@ It excludes all solids on at most eleven vertices and exhibits a fourteen-vertex
 
 The main step beyond the earlier lower bound of eleven is to **couple the tetrahedron volumes in different partitions**. For a pair of apices, a four-dimensional lifting selects between their two cones on each boundary triangle. Ordering the resulting heights lets us test all the required moment identities together without assuming independent choices of volumes.
 
-The same method gives a separate result with **no limit on the number of vertices**. Every tree of blocking arrows leading to a farthest vertex has diameter at least eight edges. The proof even permits a small error in every arrow, as quantified below. The height is at least five. At height five, two different branches at the root must reach depths five and four, respectively, or farther.
+The same method gives a separate result with **no limit on the number of vertices**. Every tree of blocking arrows leading to a farthest vertex has diameter at least eight edges. The proof even permits a small error in every arrow, as quantified below. A directional volume estimate proves a separate height bound. Every blocking tree has height at least five, and at height five two different branches from the root must both reach depth five. With any nonidentity rotation symmetry the minimum height is **exactly six**, attained by a fifteen-vertex example.
 
 Run `python3 -I run.py` with NumPy as specified in the [verification contract](https://lefttosolve.com/physics/p/fewest-vertices-homogeneous-mono-unstable-polyhedron/agent.txt). A failed check stops execution. The last line is an interval with exact endpoints.
 
@@ -20,7 +20,7 @@ Run `python3 -I run.py` with NumPy as specified in the [verification contract](h
 | Axial and transverse Gram matrices, with coordinate bounds | 43 | 152 |
 | Total | 1,842 | 332 |
 
-For the vertex lower bound, the program tests 235,652 groups of tetrahedra, giving 406,244 positive-definiteness checks in addition to the short path estimates. The proof below explains how these finite tests cover arbitrary face shapes and all possible volume weights.
+The program tests 235,652 groups of tetrahedra, giving 406,244 positive-definiteness checks in addition to the short path estimates. The proof below explains how these finite tests cover arbitrary face shapes and all possible volume weights.
 
 ## Why the tree check suffices
 
@@ -146,88 +146,129 @@ In (2) replace $C_i$ by $C_i-e_0e_0^\top/100000$ in the axial block only. The to
 
 This proves the claim. It applies also if the initial tree was padded by root leaves to eleven labels. In that case the partition identities for the padded input are understood by limits as above.
 
-## Why at least two long branches are needed at height five
+## Height and the two longest branches
 
-The diameter bound alone allows a tree of height four. We give an independent exclusion and a restriction on trees of height five. These arguments use the distribution of directions in the solid.
+Here is a second argument independent of the vertex count. All arrows in this part are exact. A step from $p$ to $z$ means $z\cdot(z-p)\le0$. A step may keep the point fixed. We normalize $r=(1,0,0)$ and write $(x,y)$ with $y\in\mathbb R^2$.
 
-**Claim.** Every blocking tree has height at least five. If the height is five, two paths starting at the root and taking different first edges must have lengths at least five and four, respectively. In particular a blocking tree of diameter eight must have height at least six.
+**Claim 1.** There cannot be two vertices $r,q$ (possibly equal) with an allowed step from $r$ to $q$ such that every vertex is reachable in four steps from one of them. Intermediate points must belong to the solid. Thus the height of every blocking tree is at least five. At height five, two paths of length five must start with different children of the root. The diameter is then ten.
 
-A step from $p$ to $z$ is allowed if $z\cdot(z-p)\le 0$. Steps of length zero are permitted. We exclude the following configuration. There are vertices $r,q$ with an allowed step from $r$ to $q$. Every vertex can be reached either from $r$ in three steps or from $q$ in four. Intermediate points can be any points of the solid. To obtain the claim, if the height is at most four, use $q=r$. At height five let $q$ be the child on a longest path. Unless the second path in the claim exists, all vertices outside the subtree at $q$ are within three steps from $r$.
+In fact for height at most four use $q=r$. At height five choose $q$ to be the first child on a longest path. Unless there is another such path outside that subtree, every remaining vertex is within four steps from $r$.
 
-Let $\rho=r\cdot q/\|r\|^2$. The step condition gives $0\le \rho\le 1$. For $\rho\le 24/25$, use the matrix method above with two marked positions $r,q$, ordinary cones at both positions, their mixed partition and axial splitting along $r$. Use path lengths **3 and 4** starting at the two marks respectively, with tags 2 and 3. This gives 25 atoms. Every endpoint used in the original partitions has such a path and repeated paths cause no difficulty, just as in the diameter test. The step inequalities are exact here, so the final relaxation and its scaling are omitted. The third list of certificates covers $[0,24/25]$ by eight boxes on $\rho$. The program checks the resulting 400 matrices and the interval coverage.
+**Claim 2.** Any nonidentity rotational symmetry of the solid forces height at least six. This bound is attained. More generally, suppose that for each $0\le a<1$ with a nonempty section, its largest transverse radius is $B>0$. We require, only for sections with positive radius, that the directions $e$ of points $(a,b e)$ with $b\ge 0.98 B$ have zero in their convex hull. Then the same lower bound holds.
 
-### For nearby vertices, normalize at the child
+Indeed, a rotation fixes the centroid and the unique unstable vertex. The orbit of any point attaining the section maximum satisfies the stated condition.
 
-Now take $\rho\ge 24/25$ and use $q=(1,0,0)$ by scaling and rotation about the centroid. Write points as $(x,y)$ with $y\in\mathbb R^2$. Every vertex is reachable in **three** steps from a point $p=(a,b e)$ of the solid, where $b\ge0$ and $e$ is a transverse unit vector. The possible starts belong to the following union.
+### The slope integral
 
-* For a four-step path from $q$, take the first point after $q$. Then $a^2+b^2\le a$.
-* For a three-step path from $r$, take $p=r$. Then $a\ge1$ by the step from $r$ to $q$, and $a^2+b^2\le25a/24$ by the bound on $\rho$.
+The proof uses an estimate on volume in a family of directions. We give its derivation because the weights, including those from the third dimension, matter here.
 
-For a path of $k$ steps from $p$ to $z$ and nonzero $w,p$, the angle estimate used in [PR 288843](https://github.com/lefttosolve2/open-math-agents/pull/288843) gives
-$$-w\cdot z\le \|w\|\|p\|\cos^{k+1}\!\left(\frac{\angle(-w,p)}{k+1}\right). \tag{3}$$
-Indeed, the ratio of successive lengths is at most the cosine of the turn. For a positive left side, include the final angle to $-w$ in the product. The angles sum to at least $\angle(-w,p)$, so concavity of $\log\cos$ gives (3). A path meeting zero stays there.
+Use $X=x$ or a shear $X=x+\lambda e\cdot y$ for a unit vector $e$ in the transverse plane. In either case the mean of $X$ is zero and its value at $r$ is one. On $X<1$ set
 
-Put $C=34657/100000$. For four steps from $q$ we have $x\ge-\cos^5(\pi/5)=-(11+5\sqrt5)/64>-C$. Also for $0\le t\le1$ set
-$$ c=-1+10t^2-5t^4,\qquad s=5t-10t^3+t^5.$$
-If $s\ge0$, the argument of $(1+it)^5=-c+is$ can be taken to be $5\arctan t\in[0,\pi]$. Apply (3) with $p=q$, $k=4$, $w=(c,-s n)$ for any unit transverse $n$. The factor $\|w\|$ cancels the cosine power, so $cx-s\|y\|\ge-1$ on this class.
+$$T=1-X,\qquad \omega=y/T,\qquad u=e\cdot\omega.$$
 
-For the other class use the double half-angle formula in (3) with $k=3$. For $L=\|p\|\|w\|$ and $W=p\cdot w$ it yields
-$$8(-w\cdot z)\le 3L-W+2\sqrt{2L(L-W)}.$$
-This expression increases with $L$ and decreases with $W$. The function `three_steps` checks that the right side is at most $8K$ by squaring twice. It tests $8K+W\ge3L$ and $((8K+W)^2+L^2)^2\ge L^2(48K-2W)^2$. These suffice after expanding the first square.
+Use $T(\omega)$ for the largest $T$ in the solid on this ray from $r$. The available slopes form a convex domain and $1/T(\omega)$ is convex. In fact the transformation $(X,y)\mapsto(y/(1-X),1/(1-X))$ carries the part of the solid with $X<1$ to the epigraph of this function. Convexity follows by taking segment combinations weighted proportionally to $1-X$ on the original segment. Boundaries of measure zero may be ignored.
 
-For $p=r$ cover $1\le a\le25/24$ by 50 equal subintervals $[l,h]$. Then $b\le\sqrt{25l/24-l^2}$ since the radicand decreases there. The function `parent_cover` rounds the bound on $b$ up and uses $\|p\|^2\le25h/24$. For $w=(1,0,0)$ take $W\ge l$ and verify $K=C$. For $w=(c,-s n)$ take $W\ge \min(cl,ch)-sb$ with the upper bound on $b$. For each parameter used below, `support_bound` finds and verifies a rational $K=K(t)\ge1$ covering all 50 intervals. Thus by convexity the **entire** solid satisfies
-$$ x\ge-C,\qquad c x-s\|y\|\ge -K(t) . \tag{4}$$
+The Jacobian for $(T,\omega)\mapsto(1-T,T\omega)$ is $T^2$ in absolute value. Integrating $(1-T)T^2$ along a ray gives $F(T(\omega))/12$, where
 
-### A lower bound on the mass in a direction
+$$F(T)=T^3(4-3T).$$
 
-Cone the boundary triangles from $q$, choose a tetrahedron proportional to volume, and let $B$ be uniform on its base triangle opposite $q$. Let $Z$ be a uniformly chosen corner of that triangle. For an independent $U$ of density $3u^2$ on $[0,1]$, $X=q+U(B-q)$ is uniform in the solid by parallel sections of a tetrahedron. Thus
-$$\mathbb E B=\mathbb E Z=-q/3.$$
-Write $n_B=B_y/\|B_y\|$ when $B_y\ne0$ and $B_x<1$, and take $n_B=0$ otherwise. Define
-$$ D=\tfrac12(C-1/3),\qquad A=\tfrac12\mathbb E[(C+B_x)n_B].$$
-In particular $\|A\|\le D$.
+Any region with $X\ge1$ has nonnegative contribution to the first moment. Thus a strictly positive integral of $F$ over the slope domain is impossible.
 
-For a start $p=(a,b e)$ as above and $k>0$, set $f_k(x,y)=e\cdot y-k(1-x)$. The events $f_k(B)\ge0$ and $f_k(X)\ge0$ agree almost surely, since $f_k(q)=0$. By [Grünbaum's centroid inequality](https://arxiv.org/abs/2410.12072) the part of the solid with $f_k(X)\ge -k=f_k(0)$ has at least $27/64$ of the volume. When $M=f_k(p)=b-(1-a)k>0$, contract this part about $p$ by $M/(M+k)$. It stays inside the solid and has $f_k\ge0$. Consequently
-$$\Pr(f_k(B)\ge0)\ge \frac{27}{64}\left(\frac{b-(1-a)k}{b+ak}\right)^3 \quad(M>0). \tag{5}$$
-Use zero as the bound if $M\le0$.
+Fix a point of the solid with $X=a$, $e\cdot y=b$, $0\le a<1$ and $b>0$. Call its slope $P$. Write
+$$d=1-a,\qquad U=b/d=e\cdot P,\qquad c=1+a/3.$$
+In particular $T(P)\ge d$ and $F(c)=d c^3$.
 
-### Using one vector for all starts
+Use nonincreasing upper bounds $M_+(s),M_-(s)$ on $T(\omega)$ for $u=s$ and $u=-s$, respectively, for $s\ge0$. They may be increased to at least one. Define the two nonnegative functions
 
-Set $\tau=29/20$ and $\chi=(\tau-1)/(2\tau-1)=9/38$. The routine `slope_levels` gives increasing positive thresholds $k_i$ with increasing levels $0=z_0<z_1<\cdots\le317/1000$. Put
-$$\psi=\sum_{i\ge1}(z_i-z_{i-1})\,\mathbf1_{f_{k_i}(B)\ge0}.$$
-For each $(k,z)$ the code uses a parameter in (4) with $c+sk>0$ and checks
-$$ ((1+C)sR+Cc-K(t))(9R+29k)-38zR(c+sR)\ge0 \quad(R\ge k). \tag{6}$$
-This is a quadratic with nonnegative leading coefficient, derivative at $k$ and value at $k$.
+$$D_+(s)=[F(c)-F(M_+(s))]_+,\qquad D_-(s)=[-F(M_-(s))]_+.$$
 
-Suppose $B_x<1$ and $\psi>0$. Then $\psi$ is the highest attained level $z$. With $k$ its corresponding threshold and $R=\|B_y\|/(1-B_x)$, we have $R\ge k$ and $n_B\cdot e\ge k/R$. Equation (4) gives $B_x\ge(sR-K(t))/(c+sR)$. Hence by (6),
-$$0<\psi\le(C+B_x)\,(\chi+(1-\chi)n_B\cdot e).$$
-For $u=\psi/(C+B_x)$ this implies $\|n_B-2\tau u e\|\le 1+2(\tau-1)u$ by squaring. For every unit transverse $d$ it follows that
-$$ (C+B_x)\,(1+d\cdot n_B)/2\ge (\tau d\cdot e-(\tau-1))\,\psi. $$
-The last inequality is immediate for $\psi=0$. It also holds for $B_x\ge1$, since $n_B=0$ there and $\psi\le317/1000<(C+1)/2$.
+Here $[x]_+=\max(x,0)$. We use bounds for which $D_+$ vanishes on $[U,\infty)$. Put
+$$A=\int_0^\infty(D_++D_-)\,ds,\qquad B=\int_0^\infty s(D_+-D_-)\,ds.$$
 
-Let $F$ be any nonnegative lower bound on $\mathbb E\psi$. The code sums the jumps $z_i-z_{i-1}$ times (5), rounds down and caps the result at $9/1000$. This gives a valid $F$ on a whole rectangle in $(a,b)$ by using its lower left corner, since each positive ratio in (5) equals $1-k/(b+ak)$ and increases in both coordinates. After taking expectations,
-$$D+d\cdot A\ge(\tau d\cdot e-(\tau-1))F.$$
-If the coefficient on the right is negative this follows directly from $\|A\|\le D$.
+**Integral test.** If
+$$J=\frac{b c^3}{2}-A+\frac{d}{b}B>0, \tag{3}$$
+then the integral of $F$ is strictly positive. For a convex portion of the slope domain containing $P$ and lying in $u\ge0$, the same result holds on that portion with $D_-$ set to zero, provided it has positive area.
 
-### Three steps remain
+To prove this, use polar integration **in the two-dimensional slope domain** about $P$. On a ray in that domain with $u$ decreasing, use $t=U-u$ as the outward parameter. Area on that ray has weight proportional to $t\,dt$. Other rays have $u\ge U$, hence $T\le c<4/3$ and positive $F$.
 
-Set $\beta=36/1000$, $\alpha=\tau F/\beta$, $\gamma=((\tau-1)F+D)/\beta$. Given any reachable terminal vertex $z$, take $d$ along $z_y$ if nonzero. We obtain
-$$ z_x+A\cdot z_y/\beta \ge w\cdot z,\qquad w=(1,\alpha e-\gamma d).$$
-For $L=\|p\|\|w\|$ and $W=p\cdot w$, the double half-angle formula in (3) with $k=3$ gives
-$$8(-w\cdot z)\le 3L-W+2\sqrt{2L(L-W)}
-\le (3+v+2/v)\frac{L^2+u^2}{2u}-(1+2/v)W. \tag{7}$$
-The second bound holds for all positive $u,v$ by two applications of the arithmetic-geometric mean inequality. The right side is affine in $d\cdot e$ and, for fixed $d\cdot e$, convex in $(a,b)$. The routine `angle_box` chooses a single positive rational pair $u,v$ for the rectangle and checks strict inequality with $8/3$ at its four corners for both $d\cdot e=\pm1$. There $L^2=(a^2+b^2)(1+t^2)$ and $W=a+bt$ with $t=\alpha\pm\gamma$.
+Along the decreasing ray the part with $T\ge c$ is an interval by convexity of $1/T$. Outside it $F$ is positive. We first show that on the initial segment to the first encounter with $T=c$, when needed, the weighted mean of $F$ is at least $F(c)$.
 
-The first two squares cover $[0,1]\times[0,1/2]$. A third covers $[1,3/2]\times[0,1/2]$. The code subdivides into quarters whenever necessary. On the first two squares discard a rectangle only if its minimum squared distance from $(1/2,0)$ exceeds $1/4$. On the third discard only when $a^2+b^2-25a/24$ is positive at the lower left corner, since it is increasing in both coordinates there. The check used 305 levels and 842 verified rectangles. All acceptance tests use Python integers after clearing denominators. A floating-point search only suggests $u,v$.
+Indeed, write $\tau=1/T$. On such an initial segment $\tau$ decreases convexly from at most $1/d$ to $1/c$. For $1/c<z<1/d$ write $L(z)$ for the length in $t$ with $\tau\ge z$. This inverse function, extended by zero, is convex and decreasing. Convexity follows directly by applying convexity of $\tau$ at the two inverse images. Thus $L(z)/(1/d-z)$ is nonincreasing. With $g(z)=F(1/z)$, integration first in $t$ gives the excess over the proposed lower bound as
 
-It follows that $z_x+A\cdot z_y/\beta>-1/3$ for **every** vertex $z$, with the same $A$ for all choices of the path. This contradicts $\mathbb E Z=-q/3$ and proves the claim. The eleven-label verification retains its direct checks also for these trees, so the vertex-count bound does not depend on this separate obstruction.
+$$\int t\,(g(\tau(t))-g(1/c))\,dt
+=\tfrac12\int_{1/c}^{1/d} g'(z)L(z)^2\,dz.$$
+
+Here $g'(z)=12(1-z)/z^5$. Direct integration using $3c+d=4$ gives
+$$\int_{1/c}^{1/d} g'(z)(1/d-z)^2\,dz=0.$$
+The derivative changes sign from positive to negative at one, so multiplying by the nonincreasing squared ratio preserves nonnegativity. The case $a=0$ needs no initial estimate since $T(P)\ge1=c$.
+
+We may therefore use $F(c)$ on the initial segment in the integrated bound. On $T\ge c$ the function $F$ is decreasing in $T$, so up to the last encounter with that interval we can use $F(c)-D_+(u)$ for $u\ge0$ and $-D_-(-u)$ for $u<0$. These bounds are at most $F(c)$ also on the initial segment. The integral of these bounds with weight $(1-u/U)$ from $-\infty$ to $U$ is exactly (3). For the restricted version start at zero. Truncating at any smaller positive ray length preserves strict positivity. This follows because the negative-side bound is nonpositive and $F(c)-D_+(u)$ is nondecreasing on the positive side and positive near $U$. The remaining part of any such ray after the last encounter has positive $F$. Rays never meeting $T\ge c$ also have positive $F$. This proves the integral test.
+
+For Claim 2, take a finite set of directions from the section in its hypothesis whose convex hull contains zero. Divide the slope domain into sectors according to which $e\cdot\omega$ is largest, one for each such direction. Ties take up zero area. Each sector is convex, lies in $u\ge0$ for its own $e$, and contains the corresponding $P$, since here $X=x$ and $y=b e$. One can apply the restricted integral test in each sector. This explains why a bound on $b$ derived with $D_-=0$ gives a bound on the section maximum after division by $0.98$.
+
+### Applying the test without a shear
+
+For a path of $k$ steps from $p$ to $z$, with nonzero $p,w$, one has
+$$w\cdot z\le \|w\|\|p\|\cos^{k+1}\!\left(\frac{\angle(w,p)}{k+1}\right). \tag{4}$$
+In a step the ratio of lengths is at most the cosine of the turn. For a positive left side include the final angle to $w$. The sum of the angles is at least $\angle(w,p)$, so concavity of $\log\cos$ gives (4), as in [PR 288843](https://github.com/lefttosolve2/open-math-agents/pull/288843). A path meeting zero stays there. With five steps from $r$ this gives $x\ge-27/64$ throughout the solid. Thus all necessary axial positions are in $[-1/2,1]$.
+
+Write $q=(x_q,y_q)$ and $b_q=\|y_q\|$. For Claim 1 the possible pairs $(x_q,b_q)$ lie in the closed upper half of the disk
+$$x_q^2+b_q^2\le x_q.$$
+The third list in the data subdivides $[0,1]\times[0,1/2]$ into boxes by starting with fifty axial intervals. The code checks every split and uses the disk inequality to discard or tighten each leaf, rounding outward. There are 486 nonempty leaves. On 118 of them the following iteration suffices. For Claim 2 we use the same iteration, starting only at $r$, allowing five steps and using the section hypothesis.
+
+For integer normals $(i,j)$, $j\ge0$, use upper bounds $h(i,j)$ for $i x + j\|y\|$. A step from $v$ lands in the ball of center $v/2$ and radius $\|v\|/2$. Consequently, from a position $(x,y)$, writing $b=\|y\|$, a bound for the next support is
+$$\tfrac12\big(i x+j b+\sqrt{i^2+j^2}\sqrt{x^2+b^2}\big). \tag{5}$$
+Use (5) for the first step from $r$ and, for Claim 1, from the entire box for $q$. Use the largest of the bounds. For each further step divide $[-1/2,1]$ into slabs of length $1/L$. Drop slabs outside the axial bounds. Bound $b$ in each remaining slab using all inequalities with $j>0$, any previous section bound and $b\le1$. Drop a slab if its upper bound for $b$ is negative. The expression (5) increases with $b$ and is convex in $x$, so evaluate just the two upper corners of each remaining slab. The resulting bounds hold for every vertex, padding shorter paths by zero steps. As the functions $i x+j\|y\|$ are convex, the final bounds hold on the entire solid.
+
+In particular $h(-N,0)<N/3$ is impossible. Coning from $r$ would give only tetrahedra with strictly positive mean $x$. Otherwise, for each normal $(-i,j)$ with $i>0$ we have
+
+$$T(\omega)\le\frac{h(-i,j)+i}{i+j|u|}.$$
+
+Use the minimum as a common envelope for both signs. The routine `section_bounds` divides $0\le s\le1$ into $M$ cells and uses upper bounds from the left endpoints. It checks that the envelope falls to at most one by the last cell. This gives lower bounds on $F(\max(1,M_\pm(s)))$ by rounding down. Here $M_\pm$ denote the envelopes before the increase to one.
+
+To bound $b$ on an axial interval $l\le a\le h$, use $c_0=1+l/3$, so $c^3\ge c_0^3$ and $F(c)\le F(c_0)$. Round $F(c_0)$ up. Use these rounded values to form upper step functions for the two losses, omitting the second for Claim 2. In (3) the coefficient of each loss is nonpositive over its support once $U$ exceeds the support of the positive-side loss. Thus we can use the integrals $A,B$ of the **upper** loss functions, with the indicated signs. The code uses prefix sums of the values and of the values times $2i+1$ for cell indices $i$ starting at zero. If $k$ is the number of cells before the positive-side loss vanishes, a sufficient test is
+
+$$b>(1-l)k/M,\qquad b^2c_0^3-2bA+2(1-h)B>0. \tag{6}$$
+
+Here $B\ge0$ because both sides use the same envelope. The code verifies the quadratic is nonnegative and nondecreasing at the proposed ceiling. It is then strictly positive above it. This bounds every radius in that slab, with the factor $100/98$ for Claim 2. Use the resulting section bounds in the next iteration of (5). For Claim 1 we can also stop if the allowed transverse radius of $q$ falls below the lower bound in its box.
+
+The normals run around three sides of the square $\max(|i|,j)=N$, $j\ge0$. For Claim 1 the parameters $(N,L,M)$ are $(21,250,720)$ and at most ten iterations are needed. For Claim 2 they are $(36,4000,8000)$ and the check finishes on iteration 43.
+
+### A tilted estimate for the remaining boxes
+
+Use $e=y_q/b_q$, $X=x+(t/40)e\cdot y$ and choose $q$ itself as the point defining $P$. The data give the integer $0\le t\le9$. All 368 boxes tested this way have $b_q>0$ and $0\le X(q)<1$. The argument uses directions in $X<1$ only and permits other points with $X>1$.
+
+For $j=0,\ldots,66$, bound $-X\pm(j/40)e\cdot y$ from above by applying (4) with four steps from either marked position. The code tests $r$ and the four rectangle corners for $q$. To justify the corner test, observe that every step can be written as an orthogonal projection onto a line followed by multiplication by a number in $[0,1]$. Project onto the line through the endpoint and use the step inequality. Conversely, every such operator gives an allowed step. Thus the supremum of a linear functional after four steps, ignoring membership of intermediates in the solid, is a supremum of linear functions of the start. It is convex.
+
+For clarity, let $z=\|w\|\|p\|$ and $v=w\cdot p$ in (4). The right side
+$$z\cos^5(\arccos(v/z)/5)$$
+increases with either variable separately. For the length derivative, with $\theta=\arccos(v/z)/5$, the derivative at fixed $v$ is $\cos^4\theta\sin(4\theta)/\sin(5\theta)$, with endpoints treated by continuity of the bound. Round $z$ up and use the resulting denominator when rounding $v/z$ up. On $[80902/100000,1]$ the polynomial $16s^5-20s^3+5s$ increases, and the left endpoint exceeds $\cos(\pi/5)=(1+\sqrt5)/4$. The lookup in `four_support` thus gives an upper bound on the required cosine. The polynomial is evaluated by integer arithmetic, with the comparison rounded in the sufficient direction.
+
+Write $h_j$ for the resulting upper bounds for either sign. Then at $u=\pm s$,
+$$T(\omega)\le (1+h_j)/(1+js/40).$$
+For each sign take the minimum over $j$, increased to at least one, as the nonincreasing envelope. To integrate the losses use cells of width $1/M$ in $[0,1]$, with $M=72$ or $170$. On each cell pick a single $j$ and form upper bounds for the loss at the two endpoints from that same support. Linear interpolation between them is an upper bound **throughout** the cell. Indeed $1/T$ for the chosen bound before clamping is affine, and $g''(z)=12(4z-5)/z^6<0$ for $0<z\le1$. Hence the loss as a function of $z$ is convex, including the positive part and the extension by zero past one. The final support on each side must give zero loss at $s=1$, hence also at all greater $s$. This calculation uses $1-F(T)=(T-1)^2(1+2T+3T^2)$ for $T\ge1$.
+
+Let $l,h$ bound $X(q)$ and $b_0$ be the lower bound for $b_q$ in this box. Again increase $F(c)$ to the rounded-up value at $1+l/3$ and replace $c^3$ in the positive term by $(1+l/3)^3$. As in (6), require $b_0>(1-l)k/M$ using the final cell of nonzero positive-side loss. For endpoint upper bounds $P_i,Q_i$ on cell $i$, the contributions to the two unsigned integrals are
+$$\frac{P_i+Q_i}{2M},\qquad \frac{(3i+1)P_i+(3i+2)Q_i}{6M^2}.$$
+Combine the integrals with the signs in $A,B$. The signed first moment $B$ of the upper loss functions can now have either sign. In (6) use $1-h$ if $B\ge0$, $1-l$ otherwise. Both the quadratic and its derivative must be strictly positive at $b_0$. This gives the contradiction in (3) and completes the box verification.
+
+### Arithmetic and consequences
+
+Positions, lengths and function values are rounded on a grid with denominator $R=10^7$. Normal lengths in (5) use denominator $10^6$. The cosine table uses denominator $10^5$ for its argument. Square roots use integer upper bounds, including an explicit integer check of any proposed vectorized bound. Divisions with rounding towards positive infinity use $\lfloor(x+y-1)/y\rfloor$ for integers with $y>0$.
+
+For the signed 64-bit arrays in (5), absolute position coordinates are at most $R$, normal coordinates at most 36, and the two norm bounds at most $3R$ and $52\cdot10^6$ respectively. Even the sum of absolute contributions before division is below $3\cdot10^{15}$. Supports in units $1/R$ including normal length are below $120R$. Their sums with normal coordinates times $R$, multiplied by $M\le8000$, are below $2\cdot10^{13}$. Slopes used for the tilted supports have magnitude at most two and the input points have length at most two, giving support bounds below $6R$ after rounding. There $M\le170$ and the arrays for computing support ratios have entries below $10^{13}$. For the loss calculation the code checks $T\le2$ before forming products. The largest product is below $20R^2$, and the weighted endpoint sums are below $10^{15}$. The higher powers, cosine tests, prefix sums and quadratic comparisons use unbounded Python integers.
+
+As a consequence, a rotational symmetry of order $m\ge2$ requires **at least $1+6m$ vertices**. There is no vertex on the rotation axis other than $r$. In fact, a second one could only be at the opposite end of the axial segment, which is at the minimum of $x$ by rotational averaging. A different point in that minimum face would have the axis point in the convex hull of its orbit, contradicting extremality. Thus an opposite axial vertex would be a strict unstable vertex. All nonroot vertices therefore have orbits of size $m$. The shortest step count from $r$ to each vertex using other vertices is invariant under the rotation. Choosing shortest paths gives a tree, so at least six nonzero levels are occupied.
+
+In particular, for nontrivial rotational symmetry the vertex minimum is either 13 or 15 by the examples below. A thirteen-vertex case would have to be a half-turn with a pair at every level through six. One can choose two length-six paths exchanged by the half-turn.
 
 ## Integer checks and error bounds
 
-The embedded data are Base85-encoded LZMA-compressed JSON. The first list supplies certificates for individual trees of larger diameter. The second list supplies the twelve shared diameter records. The third supplies the eight records used in the height argument. In the first list the fields in a record are the preorder parent word, the ordered apices, the list of mixed pairs, a block splitting flag, a box, the exponent $e$ and the shared coefficients. Two optional entries give heights and a starting search method. A single height gives the noninitial apices that height and the first apex height 100. The default makes all heights 100. Common factors of the heights are divided out. For each block, the lower triangle in row order followed by the scalar is stored for all partitions except the last. Their negative sum supplies the last matrix and scalar. The vectors then follow in partition order.
+The embedded data are Base85-encoded LZMA-compressed JSON. The first list supplies certificates for individual trees of larger diameter. The second list supplies the twelve shared diameter records. The third gives the subdivision for the height test, with integer codes for the type of check and the parameters used on each leaf. In the first list the fields in a record are the preorder parent word, the ordered apices, the list of mixed pairs, a block splitting flag, a box, the exponent $e$ and the shared coefficients. Two optional entries give heights and a starting search method. A single height gives the noninitial apices that height and the first apex height 100. The default makes all heights 100. Common factors of the heights are divided out. For each block, the lower triangle in row order followed by the scalar is stored for all partitions except the last. Their negative sum supplies the last matrix and scalar. The vectors then follow in partition order.
 
 For the individual trees the local multipliers are recovered at run time to save space. A floating-point Newton iteration tries to increase the Schur complement at the root while keeping the remaining matrices and multipliers positive. It uses log barriers and retries with different starting scales when necessary. It supplies **candidates only**. All atoms and all tests are regenerated from the shared integers. Only rounded, range-checked nonnegative integers enter (2). Every candidate that fails an integer check remains pending. If any atom remains pending at the end, execution stops before printing an interval.
 
-The integer arrays use signed 64-bit arithmetic with the following bounds.
+The matrix checks use signed 64-bit arithmetic with the following bounds.
 
 * Each supplied shared coefficient has magnitude below $2^{32}$. There are at most six partitions. The dependent coefficients are bounded by five times this bound, $Q_T$ has entries at most two, and each atom has at most six occurrences with integer weights at most 100. Thus even summing absolute values gives a bound below $2^{46}$ on each entry of $F_{bA}$.
 * After scaling, the shared terms are checked to have magnitude below $2^{52}$ without a box and $2^{42}$ before clearing a box denominator. The test for safe scaling itself uses Python integers. Without a box the local terms have at most 10 multipliers below $2^{52}$ and coefficients bounded by two. With a box there are at most 22 multipliers below $2^{40}$ and coefficients bounded by 20000. In both cases the sum of absolute contributions is below $2^{60}$.
@@ -236,16 +277,18 @@ The integer arrays use signed 64-bit arithmetic with the following bounds.
 
 All inequalities, including those for the explicit arrow relaxation, are checked exactly. Differences in numerical linear algebra can affect the search for candidates but cannot make a false matrix inequality pass.
 
-## A small upper witness
+## Upper witnesses
 
-The coordinate table in the program gives fourteen integer triples. The code tests every triple of labels for support of the convex hull. Every supporting triple must be nondegenerate, with exactly those three labels on its plane. Every facet contains such a triple. The tests find 24 triangular facets using all fourteen points, so all are vertices.
+The first coordinate table in the program gives fourteen integer triples. The code tests every triple of labels for support of the convex hull. Every supporting triple must be nondegenerate, with exactly those three labels on its plane. Every facet contains such a triple. The tests find 24 triangular facets using all fourteen points, so all are vertices.
 
 The positive volume and the supporting-plane checks establish full dimension. The arithmetic mean of the vertices is interior. The verifier translates by that point and scales by 14, then cones each facet from the new origin. In the scaled coordinates each absolute determinant is six times the corresponding volume. Weighting one quarter of the facet vertex sum by these determinants gives the exact volume centroid. The program keeps a common positive denominator in the radial vectors. The 36 edges are the pairs in the supporting triangles. The unscaled volume is $216973/6$ and the volume centroid is
 $$G=(-26727889,1583918,254078)/867892.$$
 At vertex 0 every incident edge has negative slope. At each of the other thirteen vertices some incident edge has positive slope. This gives exactly one unstable vertex.
 
+The same tests with the corresponding number of vertices also check two further examples. The coordinates in `SIX` give a fourteen-vertex solid with a tree of height six and volume $504911256939/6$. The coordinates in `SYMMETRIC` give a fifteen-vertex solid with a half-turn about the first coordinate axis, volume $75762752/6$ and centroid $(72029795/75762752,0,0)$. For these two examples the code checks a positive slope to a specified parent along an edge at every nonroot vertex and finds depth six. It also checks that no allowed step between any two vertices can increase the assigned depth by more than one. Thus even allowing steps along nonedges, the shortest possible tree height is six. The symmetric example attains the rotational height bound.
+
 ## Provenance
 
 * [Bozóki, Domokos, Papp and Regős](https://arxiv.org/abs/2401.17906) give the blocker-tree approach. [Liuning Peng](https://hexagonmath.org/pdf/2612.01593v1) obtained the interval 11 to 14. See also [PR 298458](https://github.com/lefttosolve2/open-math-agents/pull/298458) for the ordinary cone moment argument and axial splitting, and [PR 297305](https://github.com/lefttosolve2/open-math-agents/pull/297305) for a quantitative refinement.
 * The earlier exclusion through diameter five in [PR 288843](https://github.com/lefttosolve2/open-math-agents/pull/288843) motivated the diameter question. This proof uses a common path of five marked positions and the simultaneous decomposition of volume fractions across mixed and ordinary partitions. The integer coefficients and reconstruction code were produced for this submission. The search used semidefinite programs, including a custom primal-dual interior point solver and Clarabel. No optimizer or previous certificate file is required for verification.
-* The upper example was found by optimizing two planar chains, varying their out-of-plane coordinates and searching nearby integer configurations. The low-face constructions of [PR 328705](https://github.com/lefttosolve2/open-math-agents/pull/328705) informed the search. Earlier 14-vertex examples include [Claudio Mattioni's constructions](https://zenodo.org/records/24286668).
+* The upper examples were found by optimizing two planar chains, varying their out-of-plane coordinates and searching nearby integer configurations. The low-face constructions of [PR 328705](https://github.com/lefttosolve2/open-math-agents/pull/328705) informed the search. Earlier 14-vertex examples include [Claudio Mattioni's constructions](https://zenodo.org/records/24286668).
