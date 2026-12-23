@@ -1,10 +1,8 @@
 import OMAReductions.R_oeis_a394227_R3
 
--- Reuse the original 66-digit witness. Both lists start with the least significant digit.
+-- A 68-digit witness split at 49 decimal places. Nat.digits returns units first.
+-- This same pair works for all cutoffs through 67.
 theorem OMA.solution : OMA.R_oeis_a394227_R3.H1 := by
   intro n h
-  exact ⟨[6, 3, 3, 2, 2, 2, 6, 2, 3, 3, 2, 3, 2, 6, 2, 2, 2, 2, 6, 3, 2, 2,
-           3, 2, 6, 2, 2, 6, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 3, 6, 2, 6, 2, 3,
-           2, 2, 6, 2, 2],
-    [2, 2, 3, 3, 2, 3, 6, 2, 2, 2, 2, 2, 3, 3, 3, 2, 2],
-    Nat.lt_succ_of_le h, by decide +kernel⟩
+  exact ⟨Nat.digits 10 2226232262333223266226326232226236223236222222336,
+    Nat.digits 10 3232323362232626322, h.trans_lt (by decide +kernel), by decide +kernel⟩
