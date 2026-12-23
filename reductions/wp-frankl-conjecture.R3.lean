@@ -23,6 +23,10 @@ Choose y with maximum total frequency among the eligible columns.
 The D-supersets of each row then recover the inclusion order within
 either exclusive cell. Only principal profiles can occur on both sides.
 Counting gives |X| + |Y| < 2^(m-1) + m, so m = 4 forces r = t = 0.
+At m = 4 the three non-top members of D are incomparable. Each must
+contain at least four exclusive rows, forcing all seven possible
+profiles to occur, four of them twice. This requires eleven rows
+where only ten are available. Thus m ≥ 5 in both cases.
 -/
 namespace OMA.R_wp_frankl_conjecture_R3
 open Classical Finset
@@ -31,7 +35,7 @@ open Classical Finset
 def H1 : Prop :=
   ∀ (α : Type) (F : Finset (Set α)) (x y : α) (m t : ℕ),
     (∀ A ∈ F, ∀ B ∈ F, A ∪ B ∈ F) →
-    x ≠ y → 4 ≤ m → (m = 4 → t = 0) →
+    x ≠ y → 5 ≤ m →
     let N := F.filter fun A => x ∉ A ∧ y ∉ A
     let X := F.filter fun A => x ∈ A ∧ y ∉ A
     let Y := F.filter fun A => x ∉ A ∧ y ∈ A
@@ -303,6 +307,242 @@ lemma top_row {α : Type} (D : Finset (Set α)) (hd : D.Nonempty)
     exact mem_filter.mpr ⟨fa,fun _ hz => Or.inl (sa hz)⟩
   · exact fun sub => hn (mem_filter.mp (sub (mem_filter.mpr ⟨hw,Set.subset_union_right⟩))).2
 
+/-- Count proper subsets of D that contain a prescribed set R. -/
+lemma capacity {β : Type} (D R : Finset β) (L : Finset (Finset β))
+    (sub : R ⊆ D) (ok : ∀ S ∈ L, S ⊆ D ∧ R ⊆ S ∧ S ≠ D) :
+    L.card < 2 ^ (D.card - R.card) := by
+  have inj : ∀ S ∈ L, S \ R ∪ R = S := fun S h => sdiff_union_of_subset (ok S h).2.1
+  have le : L.card ≤ ((D \ R).powerset.erase (D \ R)).card := by
+    apply card_le_card_of_injOn (fun S => S \ R)
+    · intro S hs
+      refine mem_erase.mpr ⟨fun e => (ok S hs).2.2 ?_,mem_powerset.mpr ?_⟩
+      · dsimp only at e; rw [← inj S hs,e,sdiff_union_of_subset sub]
+      · intro W hw
+        exact mem_sdiff.mpr ⟨(ok S hs).1 (mem_sdiff.mp hw).1,(mem_sdiff.mp hw).2⟩
+    · intro S hs Q hq e
+      dsimp only at e; rw [← inj S hs,← inj Q hq,e]
+  have lt := lt_of_le_of_lt le (card_erase_lt_of_mem (mem_powerset.mpr (Subset.refl _)))
+  rwa [card_powerset,card_sdiff_of_subset sub] at lt
+
+/-- Equality in the capacity bound forces every eligible subset to occur. -/
+lemma saturated {β : Type} (D R : Finset β) (L : Finset (Finset β))
+    (sub : R ⊆ D) (ok : ∀ S ∈ L, S ⊆ D ∧ R ⊆ S ∧ S ≠ D)
+    (full : 2 ^ (D.card - R.card) ≤ L.card + 1) (S : Finset β)
+    (s : S ⊆ D) (r : R ⊆ S) (ne : S ≠ D) : S ∈ L := by
+  by_contra h
+  have hi := capacity D R (insert S L) sub (by
+    intro W hw
+    rcases mem_insert.mp hw with rfl|hh
+    · exact ⟨s,r,ne⟩
+    · exact ok W hh)
+  rw [card_insert_of_notMem h] at hi
+  omega
+
+/-- At least six profiles force the three non-top rows to be incomparable.
+Otherwise two different profiles are unavailable by upward closure. -/
+lemma star4 {α : Type} (D : Finset (Set α)) (T : Set α) (L : Finset (Finset (Set α)))
+    (ht : T ∈ D) (d : D.card = 4) (many : 6 ≤ L.card)
+    (spec : ∀ S ∈ L, S ⊆ D ∧ T ∈ S ∧ S ≠ D)
+    (up : ∀ S ∈ L, ∀ U ∈ S, ∀ V ∈ D, U ⊆ V → V ∈ S)
+    (U : Set α) (hu : U ∈ D) (V : Set α) (hv : V ∈ D) (ut : U ≠ T) (vt : V ≠ T)
+    (uv : U ⊆ V) : U = V := by
+  by_contra ne
+  let A : Finset (Set α) := {U,T}
+  have a : A ⊆ D := insert_subset_iff.mpr ⟨hu,singleton_subset_iff.mpr ht⟩
+  have b : A ≠ D := by
+    have h : A.card = 2 := card_pair ut
+    intro e
+    rw [e,d] at h
+    omega
+  have miss : A ∉ L := fun h => by
+    have := up A h U (by simp [A]) V hv uv
+    simp [A,Ne.symm ne,vt] at this
+  have ok : ∀ S ∈ insert A L, S ⊆ D ∧ ({T} : Finset (Set α)) ⊆ S ∧ S ≠ D := by
+    intro S hs
+    rcases mem_insert.mp hs with rfl|h
+    · exact ⟨a,by simp [A],b⟩
+    · exact ⟨(spec S h).1,singleton_subset_iff.mpr (spec S h).2.1,(spec S h).2.2⟩
+  have mem := saturated D {T} (insert A L) (singleton_subset_iff.mpr ht) ok
+    (by rw [card_insert_of_notMem miss,d,card_singleton]; omega)
+    (D.erase V) (erase_subset _ _) (singleton_subset_iff.mpr (mem_erase.mpr ⟨vt.symm,ht⟩))
+    (fun e => notMem_erase V D (e.symm ▸ hv))
+  rcases mem_insert.mp mem with e|h
+  · have sz := card_erase_add_one hv
+    rw [e,show A.card = 2 from card_pair ut,d] at sz
+    omega
+  · exact notMem_erase V D (up _ h U (mem_erase.mpr ⟨ne,hu⟩) V hv uv)
+
+/-- In the four-row star each non-top row U has to cover at least
+four exclusive rows. Any element of T missing from U occurs in every
+row not below U, since its union with U must then be T. -/
+lemma demand4 {α : Type} (F X Y D : Finset (Set α)) (T U : Set α)
+    (hu : U ∈ D) (ut : U ≠ T) (top : ∀ W ∈ D, W ⊆ T)
+    (star : ∀ A ∈ D, ∀ V ∈ D, A ≠ T → V ≠ T → A ⊆ V → A = V)
+    (act : ∀ A ∈ F, U ∪ A ∈ D)
+    (sub : X ∪ Y ∪ D ⊆ F)
+    (xy : Disjoint X Y) (dd : Disjoint (X ∪ Y) D)
+    (cx : X.card = 5) (cy : Y.card = 5) (cd : D.card = 4)
+    (rare : ∀ z : α, (F.filter fun A => z ∈ A).card ≤ 9) :
+    4 ≤ (X.filter fun A => A ⊆ U).card + (Y.filter fun A => A ⊆ U).card := by
+  obtain ⟨z,zt,zu⟩ := Set.not_subset.mp
+    (show ¬ T ⊆ U from fun h => ut (Set.Subset.antisymm (top U hu) h))
+  have all : ∀ A ∈ F, ¬ A ⊆ U → z ∈ A := by
+    intro A ha na
+    have eq : U ∪ A = T := by
+      by_contra h
+      have e := star U hu _ (act A ha) ut h Set.subset_union_left
+      exact na (fun _ hw => e.symm ▸ (show _ ∈ U ∪ A from Or.inr hw))
+    exact Or.resolve_left (show z ∈ U ∪ A from eq.symm ▸ zt) zu
+  have upper : (D.filter fun A => A ⊆ U).card ≤ 1 := by
+    apply card_le_one.mpr
+    have uniq : ∀ A ∈ D, A ⊆ U → A = U := by
+      intro A ha h
+      exact star A ha U hu (fun e => ut (Set.Subset.antisymm (top U hu) (e ▸ h))) ut h
+    intro A ha B hb
+    exact (uniq A (mem_filter.mp ha).1 (mem_filter.mp ha).2).trans
+      (uniq B (mem_filter.mp hb).1 (mem_filter.mp hb).2).symm
+  let S := X ∪ Y ∪ D
+  have le : (S.filter fun A => ¬ A ⊆ U).card ≤ 9 := by
+    apply le_trans _ (rare z)
+    apply card_le_card
+    intro A ha
+    obtain ⟨sa,na⟩ := mem_filter.mp ha
+    exact mem_filter.mpr ⟨sub sa,all A (sub sa) na⟩
+  have part := card_filter_add_card_filter_not (s := S) (fun A => A ⊆ U)
+  have cs : S.card = 14 := by
+    unfold S
+    rw [card_union_of_disjoint dd,card_union_of_disjoint xy,cx,cy,cd]
+  have sm : (S.filter fun A => A ⊆ U).card ≤
+      (X.filter fun A => A ⊆ U).card + (Y.filter fun A => A ⊆ U).card + 1 := by
+    unfold S
+    rw [filter_union,filter_union]
+    exact (card_union_le _ _).trans (Nat.add_le_add (card_union_le _ _) upper)
+  omega
+
+/-- The top row of each exclusive cell has profile {T}. Otherwise
+all five profiles would lie among three proper supersets of {U,T}. -/
+lemma top_profile4 {α : Type} (D X : Finset (Set α)) (T : Set α)
+    (d : D.card = 4) (c : X.card = 5) (ht : T ∈ D)
+    (closed : ∀ A ∈ X, ∀ B ∈ X, A ∪ B ∈ X)
+    (p : Set α → Finset (Set α)) (hp : ∀ A W, W ∈ p A ↔ W ∈ D ∧ A ⊆ W)
+    (spec : ∀ S ∈ X.image p, S ⊆ D ∧ T ∈ S ∧ S ≠ D)
+    (count : (X.image p).card = 5) : {T} ∈ X.image p := by
+  obtain ⟨A,ha,top⟩ := top_row X (card_pos.mp (by omega)) closed
+  have mem := mem_image_of_mem p ha
+  obtain ⟨sub,hT,_⟩ := spec _ mem
+  suffices p A = {T} by rwa [← this]
+  apply Subset.antisymm _ (singleton_subset_iff.mpr hT)
+  intro U hu
+  apply mem_singleton.mpr
+  by_contra ut
+  have lim := capacity D {U,T} (X.image p)
+    (insert_subset_iff.mpr ⟨sub hu,singleton_subset_iff.mpr ht⟩) (by
+      intro S hs
+      obtain ⟨s,t,n⟩ := spec S hs
+      refine ⟨s,insert_subset_iff.mpr ⟨?_,singleton_subset_iff.mpr t⟩,n⟩
+      obtain ⟨B,hb,rfl⟩ := mem_image.mp hs
+      exact (hp B U).mpr ⟨sub hu,fun _ hz => ((hp A U).mp hu).2 (top B hb hz)⟩)
+  rw [count,d,card_pair ut] at lim
+  omega
+
+/-- Each non-top U forces all three possible profiles containing U,
+including {U,T} on both sides. This exceeds the available ten rows. -/
+lemma overload4 {α : Type} (D : Finset (Set α)) (T : Set α)
+    (L R : Finset (Finset (Set α))) (d : D.card = 4) (ht : T ∈ D)
+    (cl : L.card = 5) (cr : R.card = 5) (tl : {T} ∈ L) (tr : {T} ∈ R)
+    (spec : ∀ S ∈ L ∪ R, S ⊆ D ∧ T ∈ S ∧ S ≠ D)
+    (shared : ∀ S ∈ L ∩ R, ∃ A ∈ D, ∀ W, W ∈ S ↔ W ∈ D ∧ A ⊆ W)
+    (top : ∀ W ∈ D, W ⊆ T)
+    (star : ∀ A ∈ D, ∀ V ∈ D, A ≠ T → V ≠ T → A ⊆ V → A = V)
+    (need : ∀ U ∈ D, U ≠ T →
+      4 ≤ (L.filter fun S => U ∈ S).card + (R.filter fun S => U ∈ S).card) : False := by
+  have force : ∀ U ∈ D, U ≠ T → ({U,T} : Finset (Set α)) ∈ L ∩ R ∧
+      ∀ S ⊆ D, T ∈ S → U ∈ S → S ≠ D → S ∈ L ∪ R := by
+    intro U hu ut
+    let q := fun S : Finset (Set α) => U ∈ S
+    have unique : ∀ S ∈ (L ∩ R).filter q, S = {U,T} := by
+      intro S hs
+      obtain ⟨hs,u⟩ := mem_filter.mp hs
+      obtain ⟨A,ha,e⟩ := shared S hs
+      have au := ((e U).mp u).2
+      have at' : A ≠ T := fun h => ut (Set.Subset.antisymm (top U hu) (h ▸ au))
+      have eq := star A ha U hu at' ut au
+      subst A
+      ext W
+      rw [e,mem_insert,mem_singleton]
+      constructor
+      · rintro ⟨hw,sw⟩
+        by_cases wt : W = T
+        · exact Or.inr wt
+        · exact Or.inl (star U hu W hw ut wt sw).symm
+      · rintro (rfl|rfl)
+        · exact ⟨hu,Set.Subset.rfl⟩
+        · exact ⟨ht,top U hu⟩
+    have one : ((L ∩ R).filter q).card ≤ 1 :=
+      card_le_one.mpr fun a ha b hb => (unique a ha).trans (unique b hb).symm
+    have sub : ({U,T} : Finset (Set α)) ⊆ D :=
+      insert_subset_iff.mpr ⟨hu,singleton_subset_iff.mpr ht⟩
+    have ok : ∀ S ∈ (L ∪ R).filter q, S ⊆ D ∧ ({U,T} : Finset (Set α)) ⊆ S ∧ S ≠ D := by
+      intro S hs
+      obtain ⟨hs,u⟩ := mem_filter.mp hs
+      obtain ⟨s,t,n⟩ := spec S hs
+      exact ⟨s,insert_subset_iff.mpr ⟨u,singleton_subset_iff.mpr t⟩,n⟩
+    have lim := capacity D _ _ sub ok
+    rw [d,card_pair ut] at lim
+    have eq := card_union_add_card_inter (L.filter q) (R.filter q)
+    have j : (L.filter q) ∩ (R.filter q) = (L ∩ R).filter q := by
+      ext S
+      simp only [mem_filter,mem_inter]
+      exact ⟨fun h => ⟨⟨h.1.1,h.2.1⟩,h.1.2⟩,fun h => ⟨⟨h.1.1,h.2⟩,⟨h.1.2,h.2⟩⟩⟩
+    rw [j,← filter_union] at eq
+    have dem : 4 ≤ (L.filter q).card + (R.filter q).card := need U hu ut
+    obtain ⟨S,hs⟩ := card_pos.mp (show 0 < ((L ∩ R).filter q).card by omega)
+    refine ⟨(unique S hs) ▸ (mem_filter.mp hs).1,?_⟩
+    intro P sp tp up np
+    exact (mem_filter.mp (saturated D _ _ sub ok (by rw [d,card_pair ut]; omega)
+      P sp (insert_subset_iff.mpr ⟨up,singleton_subset_iff.mpr tp⟩) np)).1
+  have all : ∀ S ⊆ D, T ∈ S → S ≠ D → S ∈ L ∪ R := by
+    intro S hs ts ne
+    by_cases eq : S = {T}
+    · rw [eq]; exact mem_union_left _ tl
+    have extra : ∃ U ∈ S, U ≠ T := by
+      by_contra h
+      exact eq (Subset.antisymm (fun U hu => mem_singleton.mpr (by_contra fun n => h ⟨U,hu,n⟩))
+        (singleton_subset_iff.mpr ts))
+    obtain ⟨U,hu,ut⟩ := extra
+    exact (force U (hs hu) ut).2 S hs ts hu ne
+  have big : (D.erase T).powerset.card ≤ (L ∪ R).card + 1 := by
+    apply le_trans _ (card_insert_le D (L ∪ R))
+    apply card_le_card_of_injOn (fun S => insert T S)
+    · intro S hs
+      have sub := mem_powerset.mp hs
+      by_cases eq : insert T S = D
+      · exact mem_insert.mpr (Or.inl eq)
+      exact mem_insert.mpr (Or.inr (all _ (insert_subset_iff.mpr ⟨ht,
+        fun _ h => (mem_erase.mp (sub h)).2⟩) (mem_insert_self _ _) eq))
+    · intro S hs Q hq e
+      have ns : T ∉ S := fun h => notMem_erase T D (mem_powerset.mp hs h)
+      have nq : T ∉ Q := fun h => notMem_erase T D (mem_powerset.mp hq h)
+      have h := congrArg (fun Z : Finset (Set α) => Z.erase T) e
+      simpa only [erase_insert ns,erase_insert nq] using h
+  rw [card_powerset,card_erase_of_mem ht,d] at big
+  have common : D.card ≤ (L ∩ R).card := by
+    apply card_le_card_of_injOn (fun U => ({U,T} : Finset (Set α)))
+    · intro U hu
+      by_cases ut : U = T
+      · subst U
+        simpa using (mem_inter.mpr ⟨tl,tr⟩ : ({T} : Finset (Set α)) ∈ L ∩ R)
+      exact (force U hu ut).1
+    · intro U _ V _ e
+      change ({U,T} : Finset (Set α)) = {V,T} at e
+      have a : U = V ∨ U = T := by simpa using (e ▸ (show U ∈ ({U,T} : Finset (Set α)) by simp) : U ∈ ({V,T} : Finset (Set α)))
+      have b : V = U ∨ V = T := by simpa using (e.symm ▸ (show V ∈ ({V,T} : Finset (Set α)) by simp) : V ∈ ({U,T} : Finset (Set α)))
+      rcases a with h|h
+      · exact h
+      · exact b.elim Eq.symm (fun k => h.trans k.symm)
+  have := card_union_add_card_inter L R
+  omega
+
 lemma removable {α : Type} (F : Finset (Set α)) (hn : F.Nonempty)
     (hc : ∀ A ∈ F, ∀ B ∈ F, A ∪ B ∈ F) :
     ∃ S ∈ F, ∀ A ∈ F.erase S, ∀ B ∈ F.erase S, A ∪ B ∈ F.erase S := by
@@ -503,9 +743,96 @@ theorem main : H1 → H2 → type_of% @OMA.S_wp_frankl_conjecture.main := by
       change X.card + Y.card < 12 at lim
       unfold t
       omega
+    have five : 5 ≤ D.card := by
+      by_contra small
+      have d : D.card = 4 := by omega
+      obtain ⟨eq,zero⟩ := edge d
+      unfold t at zero
+      have cx : X.card = 5 := by omega
+      have cy : Y.card = 5 := by omega
+      let L := X.image p
+      let R := Y.image p
+      have cl : L.card = 5 := (card_image_iff.mpr ix).trans cx
+      have cr : R.card = 5 := (card_image_iff.mpr iy).trans cy
+      have shared : ∀ S ∈ L ∩ R, ∃ A ∈ D, ∀ W, W ∈ S ↔ W ∈ D ∧ A ⊆ W := by
+        intro S hs
+        obtain ⟨A,ha,ea⟩ := mem_image.mp (mem_inter.mp hs).1
+        obtain ⟨B,hb,eb⟩ := mem_image.mp (mem_inter.mp hs).2
+        refine ⟨A ∪ B,cross A ha B hb,?_⟩
+        intro W
+        have wa : W ∈ S ↔ W ∈ D ∧ A ⊆ W := ea ▸ mem_filter
+        have wb : W ∈ S ↔ W ∈ D ∧ B ⊆ W := eb ▸ mem_filter
+        rw [Set.union_subset_iff]
+        exact ⟨fun h => ⟨(wa.mp h).1,(wa.mp h).2,(wb.mp h).2⟩,
+          fun h => wa.mpr ⟨h.1,h.2.1⟩⟩
+      have many : 6 ≤ (L ∪ R).card := by
+        have sub : L ∩ R ⊆ D.image p := by
+          intro S hs
+          obtain ⟨A,ha,e⟩ := shared S hs
+          exact mem_image.mpr ⟨A,ha,Finset.ext fun W => mem_filter.trans (e W).symm⟩
+        have le : (L ∩ R).card ≤ D.card := (card_le_card sub).trans card_image_le
+        have := card_union_add_card_inter L R
+        omega
+      have rep : ∀ S ∈ L ∪ R, ∃ A, S = p A ∧ A ⊆ T ∧ ¬ ∀ W ∈ D, A ⊆ W := by
+        intro S hs
+        rcases mem_union.mp hs with hl|hr
+        · obtain ⟨C,hC,rfl⟩ := mem_image.mp hl
+          exact ⟨C,rfl,fun _ hz => top _ (cross C hC B hb) (Or.inl hz),nx C hC⟩
+        · obtain ⟨C,hC,rfl⟩ := mem_image.mp hr
+          exact ⟨C,rfl,fun _ hz => top _ (cross A ha C hC) (Or.inr hz),ny C hC⟩
+      have spec : ∀ S ∈ L ∪ R, S ⊆ D ∧ T ∈ S ∧ S ≠ D := by
+        intro S hs
+        obtain ⟨C,rfl,ct,no⟩ := rep S hs
+        exact ⟨filter_subset _ _,mem_filter.mpr ⟨ht,ct⟩,fun e =>
+          no fun W hw => (mem_filter.mp (show W ∈ p C from e.symm ▸ hw)).2⟩
+      have star := star4 D T (L ∪ R) ht d many spec (by
+        intro S hs
+        obtain ⟨C,rfl,_,_⟩ := rep S hs
+        intro P hp Q hq pq
+        exact mem_filter.mpr ⟨hq,fun _ hz => pq ((mem_filter.mp hp).2 hz)⟩)
+      have xc : ∀ A ∈ X, ∀ B ∈ X, A ∪ B ∈ X := by
+        intro P hp Q hq
+        obtain ⟨fp,xp,yp⟩ := mem_filter.mp hp
+        obtain ⟨fq,_,yq⟩ := mem_filter.mp hq
+        exact mem_filter.mpr ⟨hc P fp Q fq,Or.inl xp,fun h => Or.elim h yp yq⟩
+      have yc : ∀ A ∈ Y, ∀ B ∈ Y, A ∪ B ∈ Y := by
+        intro P hp Q hq
+        obtain ⟨fp,xp,yp⟩ := mem_filter.mp hp
+        obtain ⟨fq,xq,_⟩ := mem_filter.mp hq
+        exact mem_filter.mpr ⟨hc P fp Q fq,fun h => Or.elim h xp xq,Or.inl yp⟩
+      have tl := top_profile4 D X T d cx ht xc p (fun _ _ => mem_filter)
+        (fun S hs => spec S (mem_union_left _ hs)) cl
+      have tr := top_profile4 D Y T d cy ht yc p (fun _ _ => mem_filter)
+        (fun S hs => spec S (mem_union_right _ hs)) cr
+      apply overload4 D T L R d ht cl cr tl tr spec shared top star
+      intro W hw wt
+      have count : ∀ Z : Finset (Set α), Set.InjOn p (↑Z : Set (Set α)) →
+          ((Z.image p).filter fun S => W ∈ S).card = (Z.filter fun A => A ⊆ W).card := by
+        intro Z iz
+        rw [filter_image,card_image_of_injOn (iz.mono (show
+          (↑(Z.filter fun A => W ∈ p A) : Set (Set α)) ⊆ ↑Z from fun _ h => (mem_filter.mp h).1))]
+        congr 1
+        ext C
+        simp only [mem_filter,p,hw,true_and]
+      unfold L R
+      rw [count X ix,count Y iy]
+      apply demand4 F X Y D T W hw wt top star _ _ _ _ cx cy d
+      · intro z
+        have := rare z
+        omega
+      · intro C hC
+        obtain ⟨fw,xw,yw⟩ := mem_filter.mp hw
+        exact mem_filter.mpr ⟨hc W fw C hC,Or.inl xw,Or.inl yw⟩
+      · exact union_subset (union_subset (filter_subset _ _) (filter_subset _ _)) (filter_subset _ _)
+      · exact disjoint_left.mpr fun _ l r => (mem_filter.mp r).2.1 (mem_filter.mp l).2.1
+      · apply disjoint_left.mpr
+        intro C cc dd
+        obtain ⟨_,xx,yy⟩ := mem_filter.mp dd
+        exact (mem_union.mp cc).elim (fun l => (mem_filter.mp l).2.2 yy)
+          (fun r => (mem_filter.mp r).2.1 xx)
     by_cases eq : X.card = Y.card
     · unfold gap at bound
-      obtain ⟨z,_,_,hz⟩ := h1 α F x y D.card t hc xy four (fun e => (edge e).2)
+      obtain ⟨z,_,_,hz⟩ := h1 α F x y D.card t hc xy five
         (show N.card = D.card + 1 by omega)
         (show X.card = D.card + 1 + t by unfold t; omega)
         (show Y.card = D.card + 1 + t by unfold t; omega) rfl left right nl lim sx sy bound
@@ -514,7 +841,7 @@ theorem main : H1 → H2 → type_of% @OMA.S_wp_frankl_conjecture.main := by
       omega
     · unfold gap at bound
       let r := X.card - Y.card
-      obtain ⟨z,_,_,hz⟩ := h2 α F x y D.card t r hc xy (show 5 ≤ D.card by omega)
+      obtain ⟨z,_,_,hz⟩ := h2 α F x y D.card t r hc xy five
         (show 0 < r by unfold r; omega)
         (show N.card = D.card + r + 1 by unfold r; omega)
         (show X.card = D.card + 2*r + 1 + t by unfold t r; omega)
