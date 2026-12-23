@@ -8,7 +8,7 @@ It excludes all solids on at most eleven vertices and exhibits a fourteen-vertex
 
 The main step beyond the earlier lower bound of eleven is to **couple the tetrahedron volumes in different partitions**. For a pair of apices, a four-dimensional lifting selects between their two cones on each boundary triangle. Ordering the resulting heights lets us test all the required moment identities together without assuming independent choices of volumes.
 
-The geometric part of the proof gives results with **no limit on the number of vertices**. Every tree of blocking arrows leading to a farthest vertex contains a path of at least **nine edges**. Even with the small errors in the arrows specified below it must contain an eight-edge path. The height is at least five for exact arrows. At height five at least **three different branches** from the root must each reach depth five. Thus height five requires at least sixteen vertices. At height six the diameter is at least ten, so diameter nine would require height at least seven.
+The geometric part of the proof gives results with **no limit on the number of vertices**. Every tree of blocking arrows leading to a farthest vertex contains a path of at least **nine edges**. Even with the small errors in the arrows specified below it must contain an eight-edge path. The height is at least five for exact arrows. At height five at least **three different branches** from the root must each reach depth five. Thus height five requires at least sixteen vertices. At heights six and seven the diameter is at least ten, so diameter nine would require height at least eight.
 
 Among examples with **at most fifteen vertices**, the minimum height is **exactly six**. The second witness below attains it. Among examples with any nonidentity rotation symmetry the minimum height is also six, attained by the third witness on fifteen vertices.
 
@@ -20,11 +20,12 @@ Run `python3 -I run.py` with NumPy as specified in the [verification contract](h
 | Diameter eight, directional bounds | 173 | 0 |
 | Height five, diameter nine or ten | 9 | 0 |
 | Height six, diameter nine | 9 | 0 |
-| Whole tree, one Gram matrix | 8 | 8 |
-| Axial and transverse Gram matrices, with coordinate bounds | 23 | 86 |
-| Total | 1,842 | 106 |
+| Height seven, diameter nine | 9 | 0 |
+| Whole tree, one Gram matrix | 4 | 4 |
+| Axial and transverse Gram matrices, with coordinate bounds | 18 | 74 |
+| Total | 1,842 | 90 |
 
-The diameter and height results leave just 31 trees requiring individual certificates. Including the independent check with errors in the arrows, the program tests 107,556 groups of tetrahedra and checks 211,012 matrices for positive definiteness. The proof below explains how these finite tests cover arbitrary face shapes and all possible volume weights.
+The diameter and height results leave just 22 trees requiring individual certificates. Including the independent check with errors in the arrows, the program tests 92,696 groups of tetrahedra and checks 183,616 matrices for positive definiteness. The proof below explains how these finite tests cover arbitrary face shapes and all possible volume weights.
 
 ## Why the tree check suffices
 
@@ -480,24 +481,56 @@ The denominator at both ends of each chosen cell is checked positive and the upp
 
 This proves Claim 4. At sixteen vertices a height-five tree would have exactly three paths of length five joined at their root.
 
-## Diameter at height six
+## Diameter at heights six and seven
 
-**Claim 5.** At height six the diameter is at least ten. In particular any tree with diameter nine must have height at least seven. This statement again allows arbitrarily many vertices.
+**Claim 5.** At heights six and seven the diameter is at least ten. In particular any tree with diameter nine must have height at least eight. This statement again allows arbitrarily many vertices.
 
-Take the first three vertices $r,p,q$ on a path of length six from the root. If the diameter is at most nine, every vertex lies within three steps from $r$, four steps from $p$, or four steps from $q$. In fact a branch leaving the path at the root has length at most $9-6=3$, one leaving at $p$ has length at most $9-5=4$, and the whole remaining subtree at $q$ has height at most four. We exclude this covering by three successive marked positions. Height five already implies diameter ten by Claim 1.
+At height seven take the first four vertices $w,r,p,q$ on a longest path starting at the root. If the diameter is at most nine, every vertex lies within two steps from $w$, three from $r$, four from $p$, or four from $q$. Indeed, a branch at $w$ has length at most $9-7=2$, one at $r$ at most $9-6=3$, and one at $p$ at most $9-5=4$. The whole subtree at $q$ has height at most four. At height six use the same argument with $w=r$ equal to the root. Height five already implies diameter ten by Claim 1. In this section $r$ is the second position, which can differ from the root.
+
+### Locating the first position
+
+Normalize at $w$. We can cover all vertices by four steps from $w$ or five from $p$. As in Stage 2 of Claim 3, $p=(a,b e)$ with $b\ge0$ is two steps away. Put $\rho^2=a^2+b^2$. We first show that in the frame with $p$ as unit reference the position $w$ satisfies
+$$
+ A=a/\rho^2,\quad B=b/\rho^2,\quad
+ 0.92\le A\le1.35,\quad 0\le B\le0.48,\quad
+ 4A+19B\le12.8,\quad 8A+5B\le12.4.
+$$
+Thus the upper boundary for $(A,B)$ consists of the segments joining
+$$
+ (0.92,0.48),\qquad (1.30,0.40),\qquad (1.35,0.32).
+$$
+
+Stage 10 of `visit8` uses the same initial rectangle and two-step constraints as Stage 2 of Claim 3. It rejects 154 empty boxes and verifies the desired bounds directly in 80 boxes. To check a linear upper bound $u A+v B\le c$ with $c>0$, minimize $c(a^2+b^2)-ua-vb$ separately in each coordinate, using the stationary point if it lies in the interval. For the lower bound on $A$ check the corners.
+
+In 2,320 boxes apply the single-mark comparison of Claim 3 to $p$, with the following supports. Use (4) from $p$ for five steps. Use the four-step bound from $w$, sharpened by taking the minimum with the maximum of the two-step bound from $w$ and the three-step bound from $r$. To bound the latter, subdivide the axial coordinate of $r$ as in Stage 2 of Claim 3 into 24, 150 or 450 slabs, retaining the inequalities for the steps from $w$ to $r$ and from $r$ to $p$. The numbers of such comparisons are 926, 1,076 and 318 respectively. The slope integrals use $M=30,62$ or $122$.
+
+For 64 boxes the five-step estimate (4) from $p$ in direction $-x$ is at most $0.333$. For any direction forming angle $\beta$ with that direction, its five-step estimate is at most $0.333/(27/64)$ times the five-step estimate from $w$. Indeed, let $\alpha$ be the angle from $p$ to the negative axis, and $f(t)=\cos^6(t/6)$. The angle to the new direction is at least $|\alpha-\beta|$. Since $\log f$ is concave on $[-\pi,\pi]$, $f(\alpha-\beta)/f(\alpha)$ is increasing in $\alpha$ for fixed $\beta\ge0$. Use $\alpha\le\pi$ and $f(\pi)=27/64$. Run the four-step radial iteration from $w$ with this additional support before computing the negative extent or (6), using $(N,L,M)=(40,1600,2400)$. It gives a contradiction in two passes. Interpolation of the additional support is described below.
+
+For the other 65 boxes the program verifies that $(a,b)$ lies below a listed segment, including the endpoints in the axial range.
+
+| Left endpoint | Right endpoint | Boxes | Passes |
+| --- | --- | ---: | ---: |
+| $(0.400,0.370)$ | $(0.580,0.275)$ | 8 | 4 |
+| $(0.520,0.330)$ | $(0.680,0.215)$ | 22 | 6 |
+| $(0.650,0.253)$ | $(0.770,0.123)$ | 34 | 13 |
+| $(0.750,0.143)$ | $(0.820,0.043)$ | 1 | 5 |
+
+For each segment iterate (5) separately for four steps from $w$ and five from $p$, then take the maximum. Use common section bounds from (6) with $(N,L,M)=(21,250,720)$. On the first step from $p$ maximize (5) over the two endpoints by convexity and monotonicity in $b$. Every intermediate point before the final step is within six steps of $w$, hence inside the unit ball with $x\ge-\cos^7(\pi/7)>-1/2$ by (4). For example $\pi>3.14$ and the fourth-order Taylor upper bound on cosine give $\cos(\pi/7)<0.902$. This justifies the slab range in (5) for these paths. There is no slab restriction on the final point.
 
 ### Coordinates in the two frames
 
-First normalize at $r$. Write the axial and transverse coordinates of $p$ as $a,b$ with $b$ the transverse radius. Every vertex is within three steps of $r$ or five steps of $p$. The same single-mark comparison as for Claim 3, using this pair of supports, forces the following restrictions in the frame with $p$ as unit reference,
+Now normalize at $r$. Write the axial and transverse coordinates of $p$ as $a,b$ with $b$ the transverse radius. Every vertex is within two steps of $w$, three of $r$ or five of $p$. Include the extra two-step bound from $w$ in the $r$ frame as detailed below. The same single-mark comparison as for Claim 3, using these three supports, forces the following restrictions in the frame with $p$ as unit reference,
 $$
  X=\frac{a}{a^2+b^2},\qquad Y=\frac{b}{a^2+b^2},\qquad
  1\le X\le1.32,\qquad 0\le Y\le0.42,\qquad X+Y/2\le1.35.
 $$
-Here $X,Y$ are the axial coordinate and transverse radius of $r$ in that frame. The lower bound $X\ge1$ follows from the step. The other three upper bounds use a subdivision of the step disk with 106 strict comparisons and 84 leaves satisfying the restrictions directly. In the program this is stage 9 of `visit8`. In this section the letters $X,Y$ denote positions, independently of the earlier shear notation.
+Here $X,Y$ are the axial coordinate and transverse radius of $r$ in that frame. The lower bound $X\ge1$ follows from the step. The other three upper bounds use a subdivision of the step disk with 119 strict comparisons and 84 leaves satisfying the restrictions directly. In the program this is stage 9 of `visit8`. In this section the letters $X,Y$ denote positions, independently of the earlier shear notation.
 
 In the frame of $p$ write $r=(X,Y e_r)$ and $q=(u,v e_q)$, with $v\ge0$ and unit transverse directions. Use $t,s\in[0,1]$ to specify $(u,v)$ in the step disk by the same formulas as in Claim 4. The fifth parameter is $C=e_r\cdot e_q\in[-1,1]$. If a transverse component vanishes choose any corresponding unit direction.
 
-For either reference and the scalar transverse coordinate along its mark, write $h$ for the support of $-x+d y$ in those coordinates. In each test we take the maximum of the bounds (4) from $r,p,q$ for three, four, four steps respectively. For the middle reference $p$ and mark $q$, use the arc polygon in $(u,v)$ and interpolate as in (8). At each corner use $-X+dYC$ for the dot product at $r$ and $\sqrt{X^2+Y^2}$ for its length. It suffices to maximize over the corners of the rectangle for $(X,Y)$ by convexity, and the endpoints of the $C$ interval by monotonicity in the dot product.
+For either reference and the scalar transverse coordinate along its mark, write $h$ for the support of $-x+d y$ in those coordinates. In each test we take the maximum of the bounds (4) from $w,r,p,q$ for two, three, four, four steps respectively. For the middle reference $p$ and mark $q$, use the arc polygon in $(u,v)$ and interpolate as in (8). At each corner use $-X+dYC$ for the dot product at $r$ and $\sqrt{X^2+Y^2}$ for its length. It suffices to maximize over the corners of the rectangle for $(X,Y)$ by convexity, and the endpoints of the $C$ interval by monotonicity in the dot product.
+
+For the two steps from $w$, use (4) at the three upper positions $(A,B)$ above, with either transverse sign. This works since both the upper dot product $-A+|d|B$ and the length are nondecreasing in $B$, and (4) is convex in the starting point. Denote the resulting bound by $D(d)$.
 
 For the other test return to reference $r$ and mark $p$. Invert the formulas,
 $$a=X/(X^2+Y^2),\qquad b=Y/(X^2+Y^2).$$
@@ -507,6 +540,12 @@ $$
  \sqrt{a^2+b^2}\sqrt{u^2+v^2}.
 $$
 Indeed, the unit axis at $p$ has components proportional to $(a,b)$ and the transverse unit vector towards $r$ has components proportional to $(b,-a)$. Again use the endpoints in $C$. Maximize over the high arc polygon for $(u,v)$. To justify interpolation over $(a,b)$ here, represent $q$ in four dimensions by appending the components $av\sqrt{1-C^2},bv\sqrt{1-C^2}$ to its two displayed components. This gives exactly the required norm and dot product with a direction in the first two coordinates. It depends linearly on either pair of coordinates with the other fixed. Formula (4) is unchanged in four dimensions and convex in its starting point. Thus the corner bound in $(a,b)$ is valid also for this support from $q$.
+
+Exactly the same conversion works for $w$ in the frame of $r$, including for the preceding restriction on $X,Y$. Replace $(u,v)$ by $(A,B)$ and allow the entire interval $[-1,1]$ for the dot product of transverse directions. The resulting maximum dot product with the normal is
+$$
+ (-a+d b)A+|-b-d a|B
+$$
+and the starting length is $\sqrt{a^2+b^2}\sqrt{A^2+B^2}$. Both are nondecreasing in $B$. Evaluate (4) at the three upper positions and the four rectangle corners for $(a,b)$.
 
 As in Claim 4 use the whole-domain integral with the shear $x+(n/40)y$ and $0\le n\le40$. If the support in the opposite direction is strictly below $1/3$, the elementary cone comparison already suffices. Otherwise the program applies (8), using the two-sided test with cells of width $1/64$ through $3/2$. Only the designated reference vertex has to have unit length, since the argument discards any positive mass contribution above the reference plane.
 
@@ -518,17 +557,21 @@ $$
 $$
 The small region consists of rectangles $1\le X\le X_i$, $0\le Y\le Y_i$ specified by these pairs and by $(1.09,0.06)$. The last is below the segment joining the last two displayed pairs. For $-x+d y$ at a fixed axial position we can increase the transverse radius and take the sign of $d$. By convexity in the starting point it suffices to maximize the three-step bound over the four displayed pairs. Denote the resulting bound by $E(d)$.
 
-The small-region check uses an independent subdivision in $t,s$ with 53 leaves. On 26 of them use the preceding integral with reference $p$ and mark $q$, with $E(d)$ in place of the contribution from $r$. Two use $u\ge0.84$ and $v\le0.100001$. In that case run the two-mark radial argument of Claim 1 with four steps from $p$ or $q$. For the other 25 leaves the four-step bound on $-x$ from $q$ is at most $0.359$. The four-step bound from $p$ is smaller, as is $E(0)$. Run the five-step radial argument from $p$, imposing the cap $0.359$ as in Claim 4.
+The small-region check uses an independent subdivision in $t,s$ with 69 leaves. On 42 of them use the preceding integral with reference $p$ and mark $q$, with $E(d)$ in place of the contribution from $r$ and retaining $D(d)$. Two use $u\ge0.84$ and $v\le0.100001$. In that case run the two-mark radial argument of Claim 1 with four steps from $p$ or $q$. For the other 25 leaves the four-step bound on $-x$ from $q$ is at most $0.359$. The four-step bound from $p$ is smaller, as are $E(0)$ and $D(0)$. Run the five-step radial argument from $p$, imposing the cap $0.359$ as in Claim 4.
 
-In both radial arguments take the maximum with the additional bound from $r$ before testing the negative extent or computing (6). The paths from $p$ and $q$ still lie within the unit ball at their intermediate steps. The extra paths from $r$ only enter the final supports. The parameters are $(N,L,M)=(40,1600,2400)$. The checks finish in six and fourteen passes respectively. For the normals $(-40,j)$ use $40E(j/40)$. For $(-m,40)$ use linear interpolation of the bounds on $mE(40/m)$ at the two surrounding grid slopes $j/40$, valid by convexity of the support in its direction. If that would need a slope beyond the grid, use 160, valid by the length bound.
+In both radial arguments take the maximum with the additional bounds from $w$ and $r$ before testing the negative extent or computing (6). The paths from $p$ and $q$ still lie within the unit ball at their intermediate steps. The extra paths from $w$ and $r$ only enter the final supports. The parameters are $(N,L,M)=(40,1600,2400)$. The checks finish in seven and fourteen passes respectively.
+
+For an additional bound $H(d)$ on $-x+d y$, use $40H(j/40)$ for $(-40,j)$. For $(-m,40)$ use linear interpolation of the bounds on $mH(40/m)$ at the two surrounding grid slopes $j/40$, valid by convexity of the support in its direction. If that would need a slope beyond the grid, use 160, valid by the length bound.
+
+For $r$ use $H=E$. For the pair $w,r$ one upper bound is given by $H=\max(D,E)$. We sharpen it by taking the minimum with a second bound, the maximum of the bound for $r$ and a two-step estimate from $w$ with the intermediate positions restricted by the section ceilings. For that estimate use (5) at the three upper positions, then use slabs in $[-1/2,1.5]$ of width $1/L$ for the first step. Indeed $\|w\|<1.4$, the first step has $x\ge(0.92-1.4)/2$, and the transverse radius is at most $(0.48+1.4)/2<1$. Thus the unit cap on the section ceilings is valid. For $x>1$ on this step use the ceiling on the last slab up to one, multiplied by the upper axial endpoint of the outer slab. This follows by scaling the point toward the centroid to axial coordinate $1-\epsilon$ and letting $\epsilon$ decrease to zero. Now apply (5) to these restricted slabs for the last step from $w$.
 
 ### Subdivision and arithmetic
 
-The seventh list has the initial subdivision, the small-region subdivision and a main subdivision in $(X,Y,t,s,C)$. The main intervals start at $[1,1.32],[0,0.48],[0,1],[0,1],[-1,1]$, intersected at the leaves with the restrictions above. A node $[j,L,H]$ splits coordinate $j$ starting at zero. Use the midpoint, rounded down for the integer grids with denominators $R$ for $X,Y$ and 64 for $C$. Shared endpoints are included. The same format is used in the small region for $j=2,3$.
+The seventh list has the two initial subdivisions, the small-region subdivision and a main subdivision in $(X,Y,t,s,C)$. The main intervals start at $[1,1.32],[0,0.48],[0,1],[0,1],[-1,1]$, intersected at the leaves with the restrictions above. A node $[j,L,H]$ splits coordinate $j$ starting at zero. Use the midpoint, rounded down for the integer grids with denominators $R$ for $X,Y$ and 64 for $C$. Shared endpoints are included. The same format is used in the small region for $j=2,3$.
 
-The main subdivision has 5,435 leaves. Of these 153 use the small region, 2,341 use the middle reference and 2,941 use the initial reference. In the main tree negative codes invoke the small-region check, $n$ denotes the middle reference, and $50+n$ the initial one. In the small tree the codes $-5,-4$ denote the negative extent and near-step radial checks. Other leaves give $n$.
+The main subdivision has 5,918 leaves. Of these 153 use the small region, 2,707 use the middle reference and 3,058 use the initial reference. In the main tree negative codes invoke the small-region check, $n$ denotes the middle reference, and $50+n$ the initial one. In the small tree the codes $-5,-4$ denote the negative extent and near-step radial checks. Other leaves give $n$.
 
-The direction grid uses $-140\le j\le100$ in $-40x+jy$. The squared normal lengths are at most 21,200. Squared starting lengths in the middle frame in units of $1/R^2$ are below $2R^2$. The length of the converted position of $q$ in units of $1/R$ is bounded above by a checked integer below $1.6R$. Thus the largest squared product is below $5.5\cdot10^{18}$. The sign of the coefficient of $C$ selects the upper dot product and the coefficient of $v$ is rounded up, valid since $v\ge0$. The products before division in this dot product are below $10^{17}$. All subsequent directional and polynomial checks use the same rounding and integer tests as in Claim 4.
+In the first subdivision $-6$ denotes the cap on the five-step estimate and $-10$ through $-13$ select the four segments in order. All slab endpoints in the three-step refinement are rounded outwards. The direction grid uses $-140\le j\le100$ in $-40x+jy$. The squared normal lengths are at most 21,200. Squared starting lengths in the middle frame in units of $1/R^2$ are below $2R^2$. The length of each converted position of $q$ or $w$ in units of $1/R$ is bounded above by a checked integer below $1.6R$. Thus the largest squared product is below $5.5\cdot10^{18}$. The sign of the coefficient of $C$ selects the upper dot product and the coefficient of $v$ is rounded up, valid since $v\ge0$. The products before division in this dot product and the corresponding ones for $w$ are below $10^{17}$. All subsequent directional and polynomial checks use the same rounding and integer tests as in Claim 4.
 
 This proves Claim 5.
 
