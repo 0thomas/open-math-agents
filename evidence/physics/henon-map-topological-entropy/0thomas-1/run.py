@@ -1364,7 +1364,7 @@ def partition_boxes(tag, lo, hi, c, column, parts):
     return tag[keep], L[keep], H[keep]
 
 
-def tighten_paths(g, x, c, future, parts=0):
+def tighten_paths(g, x, c, future, parts=0, repeats=2):
     """Intersect the projection with all overlapping base boxes. Contract and discard empty rows."""
     L, H = projections(g, x, c, future)
     # First five fields are heuristics only. The last two store rigorous bounds.
@@ -1380,7 +1380,7 @@ def tighten_paths(g, x, c, future, parts=0):
         lo[:, sl] = np.maximum(lo[:, sl], left[:, sl0])
         hi[:, sl] = np.minimum(hi[:, sl], right[:, sl0])
         t = np.flatnonzero((lo <= hi).all(1))
-        tag, lo, hi = contract_boxes(i + t, lo[t], hi[t], c, out=out)
+        tag, lo, hi = contract_boxes(i + t, lo[t], hi[t], c, repeats, out=out)
         if parts and len(tag):
             # Cut first at the widest of the next 18 coordinates,
             # then at the present coordinate. Both tests retain hulls.
@@ -1504,7 +1504,7 @@ def near_cuts(g, margin, width):
     return np.flatnonzero(near)
 
 
-def priority(g, x, estimate):
+def priority(g, x, estimate, rounds=66):
     """Heuristic estimate of the fraction of path weight to gain by splitting each row."""
     q0, q1, z = estimate[:3]
     lo, hi = g.L0[x], g.L1[x]
@@ -1523,23 +1523,28 @@ def priority(g, x, estimate):
     right = np.where((hi >= z + r0 - 1e-10) | tip, fraction(z + r0, z + r1), 0)
     part = np.where(tip, q1 / np.maximum(q1 - q0, 1e-300), 1.)
     loss = np.clip(1 - (left + right) * part / (1 + guess[x]), 0, 1)
-    _, _, share = g.weights(1 + guess, np.ones(g.n), np.ones(g.n), 66)
+    _, _, share = g.weights(1 + guess, np.ones(g.n), np.ones(g.n), rounds)
     return loss, share[x]
 
 
-def focus_cuts(g):
+def focus_cuts(g, lower=1e-7, upper=0.003):
     """Select rows near shared cuts or inside the central cell."""
     last = g.word[:, NOW-1]
     lo, hi = CELL[last, 1].T
     dist = np.minimum.reduce([abs(g.L0-lo), abs(g.L0-hi), abs(g.L1-lo), abs(g.L1-hi)])
     width = g.L1 - g.L0
     boundary = (dist < 1e-8) & (width > 1e-11) & (width < 0.0005)
-    central = (g.word[:, NOW] == 1) & (width > 1e-07) & (width < 0.003)
+    central = (g.word[:, NOW] == 1) & (width > lower) & (width < upper)
     return np.flatnonzero(boundary | central)
 
 
 def path_refinement(g):
-    g.word = WordRows(g.word, np.arange(g.n))
+    # All later copies refer to the unchanged table of words.
+    assert g.n < 2**31
+    g.word = WordRows(g.word, np.arange(g.n, dtype=np.int32))
+    for col in (g.S, g.R, g.F):
+        assert (col >= 0).all() and (col < 2**31).all()
+    g.S, g.R, g.F = (col.astype(np.int32) for col in (g.S, g.R, g.F))
     x = near_cuts(g, 0.0004, 0.001)
     g, x, estimate, _ = tighten_paths(g, x, 18, 45)
     for backward, bins in ((False, 8), (True, 4), (False, 8), (True, 4), (False, 4)):
@@ -1567,22 +1572,28 @@ def path_refinement(g):
     # Resolve the residual ambiguity near a cell boundary or fold.
     # An unmarked vertex can retain an ordinary copy here. This lets
     # us condition selected paths without splitting all paths nearby.
-    for stage in range(2):
+    for stage in range(3):
         if stage == 0:
             x = near_cuts(g, 0.001, 0.00005)
             threshold, gap, steps, future_bins, past_bins, factor = 4e-14, 4e-14, 6, 6, 4, 0.65
-        else:
+        elif stage == 1:
             x = focus_cuts(g)
             threshold, gap, steps, future_bins, past_bins, factor = 1.33e-15, 5.1e-15, 5, 3, 3, 0.72
-        g, x, estimate, _ = tighten_paths(g, x, 22, 52)
-        loss, share = priority(g, x, estimate)
+        else:
+            # The previous refinements made some paths impossible.
+            # Reconsider the remaining ambiguity, starting in the past.
+            x = focus_cuts(g, 1e-07, 0.05)
+            threshold, gap, steps, future_bins, past_bins, factor = 1.12e-14, 1.37e-14, 6, 4, 4, 0.72
+        repeats = 2 if stage == 2 else 2
+        g, x, estimate, _ = tighten_paths(g, x, 22, 52, repeats=repeats)
+        loss, share = priority(g, x, estimate, 108 if stage == 2 else 66)
         take = loss*share > threshold
         x, estimate, share = x[take], estimate[:, take], share[take]
         if stage == 1:
             g, x, estimate, keep = tighten_paths(g, x, 22, 52, parts=4)
             share = share[keep]
         for k in range(steps):
-            backward = k % 2 == 1
+            backward = (k % 2 == 0) if stage == 2 else (k % 2 == 1)
             take = branch_candidates(g, x, estimate, FMAX) & (share > gap)
             if not take.any():
                 break
@@ -1597,8 +1608,8 @@ def path_refinement(g):
             weight = np.zeros(g.n)
             weight[x] = share
             bins = past_bins if backward else future_bins
-            g, x, parent, degree = split_arcs(g, x[take], backward, bins, 46, True, launch)
-            g, x, estimate, keep = tighten_paths(g, x, 22, 52)
+            g, x, parent, degree = split_arcs(g, x[take], backward, bins, 56 if stage == 2 else 46, True, launch)
+            g, x, estimate, keep = tighten_paths(g, x, 22, 52, repeats=repeats)
             share = (weight[parent] / degree)[keep]
     return g
 
@@ -1869,7 +1880,7 @@ def lower_bound():
     DEPTH_C, FR = 34, 0.001                      # copies: number of generations, smallest part of a strip that is kept
     K_BASE, K_COPY = 8, 32                     # pieces per covering test
     CH = 32768                                  # chunk length for array work (fast temporaries)
-    NPOW = 230                                 # power iterations for the Collatz-Wielandt vector
+    NPOW = 144                                 # power iterations for the Collatz-Wielandt vector
 
     # The proof uses the resulting binary64 entries as exact displacements.
     DELTA = np.array([
@@ -2311,6 +2322,57 @@ def lower_bound():
         m0, elo, ehi = extents(P['cx'], P['cy'], P['ux'], P['uy'], fbits)
         hull = ehi - elo
         caplo = np.full(W, -np.inf); caphi = np.full(W, np.inf); dead = ~m0
+        # Trial strip endpoints suggested by running the same search once
+        # without this list. Each window is only a proposal. Side and
+        # crossing tests on the final geometry still apply without exception.
+        for word, low, high in (
+            (245194431, -0.003164454913527387, 0.004088366581416444),
+            (247291583, -0.004169517387048863, 0.0030719109809507596),
+            (521988335, -0.0036822228714630738, 0.005255447190764827),
+            (524085487, -0.0052374945012334875, 0.0036629776411970572),
+            (530407342, -0.001520533275406244, 0.0024322198714694294),
+            (532504494, -0.002427271895467567, 0.0015238013260815315),
+            (714956477, -0.0017745315540611433, 0.0028511037972590385),
+            (717053629, -0.002853267384842475, 0.001768616767719539),
+            (782065343, -0.0032937442251452604, 0.003820947884710185),
+            (784162495, -0.003918488969066916, 0.0031863877680778484),
+            (983391933, -0.001977421349400605, 0.002335683665096438),
+            (985489085, -0.002342253700823112, 0.0019692947817463195),
+            (1000169405, -0.0012648740174250048, 0.002167458198205937),
+            (1002266557, -0.0021854202142200614, 0.0012428471867054164),
+            (1031000529, -0.0029458344845393787, 0.001457587596521976),
+            (1052597951, -0.00456176827515749, 0.002886914280962475),
+            (1058859247, -0.00366987433846955, 0.005299626425688218),
+            (1060956399, -0.005283543736957198, 0.0036484614496427245),
+            (1067278254, -0.0015722885241444605, 0.002301785765342986),
+            (1069375406, -0.0023019012351329104, 0.0015708900353212857),
+            (1318936255, -0.0031183983881867368, 0.004172956490715795),
+            (1374809073, -0.000579922538149367, 0.00039488978956844404),
+            (1587371711, -0.0030095862282869777, 0.004364756129723376),
+            (1595730159, -0.003714044434093354, 0.005200554664039918),
+            (1597827311, -0.005183257919926339, 0.0036946217032787928),
+            (1604149166, -0.0014664907138654886, 0.0025489631033778896),
+            (1606246318, -0.002537869159291722, 0.0014724764713176825),
+            (1671258043, -0.0014505892845412553, 0.0014510900787578491),
+            (1673355195, -0.0014577431016090064, 0.001433081277013552),
+            (1788698301, -0.001765910817440038, 0.002871379335631556),
+            (1790795453, -0.0028719455942760406, 0.0017600439590857214),
+            (1855807167, -0.003297978807967887, 0.0038125491864973624),
+            (1857904319, -0.0039108556782031815, 0.003189719992386726),
+            (2057133757, -0.0019988212654597905, 0.002297592266818106),
+            (2059230909, -0.0023053449168479886, 0.001990768728738021),
+            (2073911229, -0.0012565709174423216, 0.002215265647858118),
+            (2076008381, -0.0022296302416132487, 0.001235487549361628),
+            (2132601071, -0.003658491888689932, 0.005328189023432547),
+            (2134698223, -0.005311649206936393, 0.003637574089062838),
+            (2141020078, -0.001587873958223823, 0.0022752061608989774),
+            (2143117230, -0.002269973100714923, 0.0015879274020162888),
+        ):
+            i = np.searchsorted(words, word)
+            if i < W and words[i] == word:
+                caplo[i], caphi[i] = low, high
+                if high <= low:
+                    dead[i] = True
         for rnd in range(12):
             lo0 = np.maximum(elo + MG*hull, caplo); hi0 = np.minimum(ehi - MG*hull, caphi)
             bk = m0[src] & m0[dst] & ~dead[src] & ~dead[dst]
@@ -2554,9 +2616,9 @@ def lower_bound():
             gone = np.flatnonzero(degree == 0)
             if not len(gone):
                 return
+            parent = u.astype(np.int32, copy=False)[np.argsort(v, kind='stable')]
             size = np.bincount(v, minlength=n).astype(np.int32)
             start = np.cumsum(size, dtype=np.int32) - size
-            parent = u.astype(np.int32, copy=False)[np.argsort(v, kind='stable')]
             while len(gone):
                 live[gone] = False
                 count = size[gone]
@@ -2903,11 +2965,11 @@ def lower_bound():
     v = np.ones(nset)
     for it in range(NPOW):
         w = np.bincount(src, weights=v[dst], minlength=nset)
-        w = w/w.max(); v = 0.5*(v + w)
+        v = w/w.max()
     if not np.all(np.isfinite(v)): raise SystemExit('FAIL: power iteration')
     w = np.bincount(src, weights=v[dst], minlength=nset)
     q = 10**13
-    p = int(float((w*v).sum()/(v*v).sum())*(1 - 6e-13)*q)       # Rayleigh quotient of the approximate eigenvector, a little less
+    p = int(float((w*v).sum()/(v*v).sum())*(1 - 1e-14)*q)       # Rayleigh quotient of the approximate eigenvector, a little less
     V = np.floor(v*2.0**50).astype(np.int64)
     for it in range(2000):                      # lower the entries that violate the inequality until none is left
         AV = np.zeros(nset, dtype=np.int64); np.add.at(AV, src, V[dst])        # at most 2 terms <= 2^50
