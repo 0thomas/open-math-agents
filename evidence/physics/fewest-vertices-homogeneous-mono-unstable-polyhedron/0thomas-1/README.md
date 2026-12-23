@@ -8,16 +8,19 @@ It excludes all solids on at most eleven vertices and exhibits a fourteen-vertex
 
 The main step beyond the earlier lower bound of eleven is to **couple the tetrahedron volumes in different partitions**. For a pair of apices, a four-dimensional lifting selects between their two cones on each boundary triangle. Ordering the resulting heights lets us test all the required moment identities together without assuming independent choices of volumes.
 
+The same method gives a separate result with **no limit on the number of vertices**. Every tree of blocking arrows leading to a farthest vertex has diameter at least eight edges. The proof even permits a small error in every arrow, as quantified below. A separate geometric argument proves that at least one path to the root has length at least five.
+
 Run `python3 -I run.py` with NumPy as specified in the [verification contract](https://lefttosolve.com/physics/p/fewest-vertices-homogeneous-mono-unstable-polyhedron/agent.txt). A failed check stops execution. The last line is an interval with exact endpoints.
 
 | Exclusion method | Rooted trees | Certificate records |
 | --- | ---: | ---: |
-| Path inequalities and diameter | 909 | 0 |
-| Whole tree, one Gram matrix | 889 | 889 |
-| Axial and transverse Gram matrices, with coordinate bounds | 44 | 154 |
-| Total | 1,842 | 1,043 |
+| Diameter at most seven | 1,620 | 12 shared |
+| Larger diameter, short path estimates | 11 | 0 |
+| Whole tree, one Gram matrix | 168 | 168 |
+| Axial and transverse Gram matrices, with coordinate bounds | 43 | 152 |
+| Total | 1,842 | 332 |
 
-The program tests 394,864 groups of tetrahedra, giving 563,516 positive-definiteness checks in addition to the short path checks. The proof below explains why these finite tests cover arbitrary face shapes and all possible volume weights.
+The program tests 235,652 groups of tetrahedra, giving 406,244 positive-definiteness checks in addition to the short path estimates. The proof below explains how these finite tests cover arbitrary face shapes and all possible volume weights.
 
 ## Why the tree check suffices
 
@@ -37,7 +40,7 @@ For fewer labels we can add copies of the root as its children. The displayed we
 
 The program encodes a rooted tree by the sorted tuple of its child trees. The leaf is the empty tuple. Recursing over all multisets of total child size $n-1$ gives all rooted trees on $n$ labels up to isomorphism. The labels are assigned in preorder. Any interchangeable child trees may be put in either order. The proof uses all four-label candidate tetrahedra of the specified kinds, so it requires no enumeration of realizations or choice of embedding.
 
-## The elementary cases
+## Short path estimates
 
 Each coning of the boundary from an apex $a$ gives tetrahedra with centroid one quarter of their vertex sum. In any direction $w$ some such sum has nonpositive projection. Thus, for instance, some vertex $b$ satisfies $-w\cdot b\ge w\cdot a/3$.
 
@@ -50,12 +53,6 @@ For lengths 0 and 1 this is immediate. For every other length the verifier check
 $$2 c_k z_0^2+2 z_0 z_k+2\sum_{i=1}^k m_i z_i(z_i-z_{i-1})$$
 
 after clearing denominators. The $m_i$ are positive. Apply this inequality to each coordinate along the path and sum. If the three largest $c_k$ for depths from the root sum to less than one, every tetrahedron from the root has positive sum projected on $r$.
-
-For diameter at most five we use the argument of [PR 288843](https://github.com/lefttosolve2/open-math-agents/pull/288843), with the rational bounds just checked. We may assume height at least four. On a longest root path let $u$ be four steps before its end and $v$ the next vertex. The labels outside the subtree of $v$ can only be $u$, its other children and the root. This follows by bounding distance from the chosen end by five. Rescale to $\|u\|=1$. Outside this subtree depths are at most two, so the root projection condition forces $\|v\|\ge\|r\|/3$. Put $s=u\cdot v\ge\|v\|^2$ and $w=u+v/(5s)$. Then $w\cdot u=6/5$ and $\|w-u\|\le3/(5\|r\|)$. Some vertex $b$ must have $-w\cdot b\ge2/5$ by coning from $u$. In the subtree this is impossible since
-
-$$-w\cdot b\le 0.347+0.251\|v\|^2/(5s)<2/5.$$
-
-Every other child of $u$ is in the ball of radius $1/2$ about $u/2$, so its opposite projection is at most $(\|w\|-6/5)/2\le1/5$. Also $r\cdot w\ge1-3/5$, because $r$ equals $u$ or is its parent. This proves the diameter test.
 
 ## Coupling ordinary and mixed partitions
 
@@ -126,11 +123,88 @@ in every block, with $k=\max(28,e)$, common nonnegative integer $\alpha_{Ai}$ ac
 
 Within a tree we can change partitions and coefficients from box to box. The program checks coverage by splitting each used coordinate at the union of all its endpoints and testing containment of every product of closed subintervals. On the tree with two identical length-five arms it also uses their interchange, checked as a rooted tree automorphism. The proof on a permuted box is the original proof with labels renamed.
 
+## One proof for every tree of diameter at most seven
+
+**Claim.** Consider the vertices of any homogeneous convex polyhedron with a rooted spanning tree whose root $r$ is farthest from the volume centroid. Even the relaxed inequalities
+$$v_i\cdot(v_i-v_{p(i)})\le \|r\|^2/200000$$
+force this tree to have diameter at least eight. The tree need not use edges of the solid.
+
+Suppose its diameter is at most seven. Choose a deepest vertex $u$. On the path to $u$ put $s_4$ three steps before $u$ and mark its ancestors $s_3,s_2,s_1,s_0$ in that order. Fill any missing positions by copies of the root on the left, so $s_0=r$. If the height is below three, use five root labels. Extra labels are justified by the same limiting argument as before.
+
+Every other vertex can be reached from one of $s_1,s_2,s_3,s_4$ by a descending path of length at most $1,2,3,3$, respectively. Indeed, the subtree at $s_4$ has height at most three. For $j<4$, a branch leaving the marked path at a genuine $s_j$ has length at most $j$ since the trip to $u$ from $s_j$ already uses $7-j$ edges. In the case of root copies take the last occurrence for branches at the root.
+
+The common matrices $H$ and vectors $d$ are supported on the five marked positions, and the two apices are $s_0$ and $s_j$ for a chosen $j\in\{1,2,3\}$. This gives two ordinary partitions and one mixed partition. Use axial and transverse blocks. For each atom, the other slots of its boundary triangle or of its two-apex tetrahedron can be any of the following.
+
+* Use a marked label not already present, at most once.
+* Use the end of a new path from a marked position, of its prescribed length above. Any type can be repeated.
+
+A shorter actual path is padded by keeping its endpoint fixed for the last steps. The new paths can be treated independently since one may substitute the same actual vertex into several positions, even on overlapping paths. Each slot used more than once **within an atom** uses the same path end throughout that atom. No new variable from these paths is used in the common $H,d$. Thus the averaged identity (1) is still the identity on the original labels. The additional positions occur only in checking its summands.
+
+The routine `diameter_shapes` uses tags 6 through 9 for the four path types. It enumerates the two possible single-cone occurrences, the two layer orders involving both apices, and the independent mixed tetrahedra containing both. This gives 327 atoms per box. The record for each box supplies the two heights $100,h$, the vectors, matrices and scalars for both projections, and all nonnegative local multipliers. Single-occurrence atoms are scaled by the corresponding height for an ordinary tetrahedron and by 100 for a two-apex mixed tetrahedron.
+
+In (2) replace $C_i$ by $C_i-e_0e_0^\top/100000$ in the axial block only. The total trace of that constraint is nonpositive under the displayed relaxation. In `short_matrix` each arrow and box multiplier is scaled by 100. The axial block is multiplied by a further 100 to clear the box denominator, then by 200000 to clear the relaxed arrow denominator, subtracting 20000 times the sum of the arrow multipliers from its first entry. These are positive scalings of the complete block including the constraints. The verifier checks the resulting matrices with arbitrary-precision integer elimination. The twelve boxes cover $[-1,1]^2$ for the axial coordinates of $s_2,s_3$ divided by $\|r\|$. It suffices to check a covering box on each closed hundredth cell, which the integer endpoints allow the program to do using just its lower left corner and strict upper tests.
+
+This proves the claim. It applies also if the initial tree was padded by root leaves to eleven labels. In that case the partition identities for the padded input are understood by limits as above.
+
+## Why at least five steps are needed
+
+The diameter bound alone allows a tree of height four. We give an independent obstruction to that case. Its proof uses the distribution of directions in the solid, in addition to bounds on the vertices.
+
+**Claim.** Take a vertex $r$ of a homogeneous convex polyhedron with centroid zero. A step from $p$ to $q$ is allowed if $q\cdot(q-p)\le 0$. Some vertex cannot be reached from $r$ in four steps with the first point after $r$ in the solid, even allowing the next two points anywhere in space. Steps of length zero are permitted. In particular every blocking tree has height at least five.
+
+Suppose all vertices are reachable. Scale and rotate so $r=(1,0,0)$ and write points as $(x,y)$ with $y\in\mathbb R^2$. All points in the solid have norm at most one. For a path of $k$ steps from $p$ to $z$ and nonzero $w,p$, the angle estimate used in [PR 288843](https://github.com/lefttosolve2/open-math-agents/pull/288843) gives
+$$-w\cdot z\le \|w\|\|p\|\cos^{k+1}\!\left(\frac{\angle(-w,p)}{k+1}\right). \tag{3}$$
+Indeed, the ratio of successive lengths is at most the cosine of the turn. For a positive left side, include the final angle to $-w$ in the product. The angles sum to at least $\angle(-w,p)$, so concavity of $\log\cos$ gives (3). A path meeting zero stays there.
+
+Put $C=34657/100000$. By (3), $x\ge-\cos^5(\pi/5)=-(11+5\sqrt5)/64>-C$. Also for $0\le t\le1$ set
+$$ c=-1+10t^2-5t^4,\qquad s=5t-10t^3+t^5.$$
+If $s\ge0$, the argument of $(1+it)^5=-c+is$ can be taken to be $5\arctan t\in[0,\pi]$. Apply (3) with $p=r$, $k=4$, $w=(c,-s n)$ for any unit transverse $n$. The factor $\|w\|$ cancels the cosine power. These linear inequalities extend to the convex hull, giving
+$$ c x-s\|y\|\ge -1. \tag{4}$$
+
+### A lower bound on the mass in a direction
+
+Cone the boundary triangles from $r$, choose a tetrahedron proportional to volume, and let $B$ be uniform on its base triangle opposite $r$. Let $Z$ be a uniformly chosen corner of that triangle. For an independent $U$ of density $3u^2$ on $[0,1]$, $X=r+U(B-r)$ is uniform in the solid by parallel sections of a tetrahedron. Thus
+$$\mathbb E B=\mathbb E Z=-r/3.$$
+Write $n_B=B_y/\|B_y\|$, using any unit vector when $B_y=0$. Define
+$$ D=\tfrac12(C-1/3),\qquad A=\tfrac12\mathbb E[(C+B_x)n_B].$$
+In particular $\|A\|\le D$.
+
+For a first step $p=(a,b e)$ with $e$ a unit transverse vector and $b\ge0$, we have $a^2+b^2\le a$. Consider
+$$ S=\frac{e\cdot B_y}{1-B_x},\qquad R=\frac{\|B_y\|}{1-B_x}. $$
+For $k>0$ the event $S\ge k$ agrees almost surely with $f(X)\ge0$ for $f(x,y)=e\cdot y-k(1-x)$, since $f(r)=0$. By [Grünbaum's centroid inequality](https://arxiv.org/abs/2410.12072) the part of the solid with $f(X)\ge -k=f(0)$ has at least $27/64$ of the volume. When $M=f(p)=b-(1-a)k>0$, contract this part about $p$ by $M/(M+k)$. It stays inside the solid and has $f\ge0$. Consequently
+$$\Pr(S\ge k)\ge \frac{27}{64}\left(\frac{b-(1-a)k}{b+ak}\right)^3 \quad(M>0). \tag{5}$$
+Use zero as the bound if $M\le0$.
+
+### Using one vector for all first steps
+
+Set $\tau=29/20$ and $\chi=(\tau-1)/(2\tau-1)=9/38$. The routine `slope_levels` gives increasing positive thresholds $k_i$ with increasing positive levels $z_i$. Denote by $\psi(S)$ the highest level attained, zero if none. For each $(k,z)$ the code finds a parameter in (4) with $c+sk>0$ and checks
+$$ ((1+C)sR+Cc-1)(9R+29k)-38zR(c+sR)\ge0 \quad(R\ge k). \tag{6}$$
+This is a quadratic with nonnegative leading coefficient, derivative at $k$ and value at $k$. On $S\ge k$, equation (4) gives $B_x\ge(sR-1)/(c+sR)$ and $n_B\cdot e\ge k/R$. Thus whenever $\psi(S)>0$,
+$$ q=\frac{\psi(S)}{C+B_x}\le \chi+(1-\chi)n_B\cdot e. $$
+Squaring shows $\|n_B-2\tau q e\|\le1+2(\tau-1)q$. This last inequality also holds for $q=0$. For every unit transverse $d$ it implies
+$$ (C+B_x)\,(1+d\cdot n_B)/2\ge (\tau d\cdot e-(\tau-1))\,\psi(S). $$
+Let $F$ be any nonnegative lower bound on $\mathbb E\psi(S)$. The code sums the jumps $z_i-z_{i-1}$ times (5), starting with $z_0=0$, rounds down and caps the result at $9/1000$. This gives a valid $F$ on a whole rectangle in $(a,b)$ by using its lower left corner, since each positive ratio in (5) equals $1-k/(b+ak)$ and is increasing in both coordinates. Taking expectations gives
+$$D+d\cdot A\ge(\tau d\cdot e-(\tau-1))F.$$
+If the coefficient on the right is negative this follows directly from $\|A\|\le D$.
+
+### Three steps remain
+
+Set $\beta=34/1000$, $\alpha=\tau F/\beta$, $\gamma=((\tau-1)F+D)/\beta$. Given any reachable terminal vertex $z$, take $d$ along $z_y$ if nonzero. We obtain
+$$ z_x+A\cdot z_y/\beta \ge w\cdot z,\qquad w=(1,\alpha e-\gamma d).$$
+For $L=\|p\|\|w\|$ and $W=p\cdot w$, the double half-angle formula in (3) with $k=3$ gives
+$$8(-w\cdot z)\le 3L-W+2\sqrt{2L(L-W)}
+\le (3+v+2/v)\frac{L^2+u^2}{2u}-(1+2/v)W. \tag{7}$$
+The second bound holds for all positive $u,v$ by two applications of the arithmetic-geometric mean inequality. The right side is affine in $d\cdot e$ and, for fixed $d\cdot e$, convex in $(a,b)$. The routine `angle_box` chooses a single positive rational pair $u,v$ for the rectangle and checks strict inequality with $8/3$ at its four corners for both $d\cdot e=\pm1$. There $L^2=(a^2+b^2)(1+t^2)$ and $W=a+bt$ with $t=\alpha\pm\gamma$.
+
+The two initial squares cover $[0,1]\times[0,1/2]$. Subdivide into quarters whenever necessary, discarding a rectangle only if its minimum squared distance from $(1/2,0)$ exceeds $1/4$. The check used 241 levels and 712 verified rectangles. All acceptance tests use Python integers after clearing denominators. A floating-point search only suggests $u,v$.
+
+It follows that $z_x+A\cdot z_y/\beta>-1/3$ for **every** vertex $z$, with the same $A$ for all choices of the path. This contradicts $\mathbb E Z=-r/3$ and proves the claim. The eleven-label verification retains its direct checks also for the height-four trees, so the vertex-count bound does not depend on this separate obstruction.
+
 ## Integer checks and error bounds
 
-The embedded data are Base85-encoded LZMA-compressed JSON. The fields in a record are the preorder parent word, the ordered apices, the list of mixed pairs, a block splitting flag, a box, the exponent $e$ and the shared coefficients. Two optional entries give heights and a starting search method. A single height gives the noninitial apices that height and the first apex height 100. The default makes all heights 100. Common factors of the heights are divided out. For each block, the lower triangle in row order followed by the scalar is stored for all partitions except the last. Their negative sum supplies the last matrix and scalar. The vectors then follow in partition order.
+The embedded data are Base85-encoded LZMA-compressed JSON. The first list supplies certificates for individual trees of larger diameter. The second list supplies the twelve shared records just described. In the first list the fields in a record are the preorder parent word, the ordered apices, the list of mixed pairs, a block splitting flag, a box, the exponent $e$ and the shared coefficients. Two optional entries give heights and a starting search method. A single height gives the noninitial apices that height and the first apex height 100. The default makes all heights 100. Common factors of the heights are divided out. For each block, the lower triangle in row order followed by the scalar is stored for all partitions except the last. Their negative sum supplies the last matrix and scalar. The vectors then follow in partition order.
 
-To save space, the local multipliers are recovered at run time. A floating-point Newton iteration tries to increase the Schur complement at the root while keeping the remaining matrices and multipliers positive. It uses log barriers and retries with different starting scales when necessary. It supplies **candidates only**. All atoms and all tests are regenerated from the shared integers. Only rounded, range-checked nonnegative integers enter (2). Every candidate that fails an integer check remains pending. If any atom remains pending at the end, execution stops before printing an interval.
+For the individual trees the local multipliers are recovered at run time to save space. A floating-point Newton iteration tries to increase the Schur complement at the root while keeping the remaining matrices and multipliers positive. It uses log barriers and retries with different starting scales when necessary. It supplies **candidates only**. All atoms and all tests are regenerated from the shared integers. Only rounded, range-checked nonnegative integers enter (2). Every candidate that fails an integer check remains pending. If any atom remains pending at the end, execution stops before printing an interval.
 
 The integer arrays use signed 64-bit arithmetic with the following bounds.
 
@@ -139,7 +213,7 @@ The integer arrays use signed 64-bit arithmetic with the following bounds.
 * The batch test first divides each matrix by a positive integer scale, floors its entries and subtracts the dimension times the identity. This is a lower bound in the positive semidefinite order. In fact the symmetric rounding error has entries of magnitude below one and thus operator norm at most the dimension. The same argument applies after each Schur complement with positive pivot, where the subtracted outer product divided by the pivot is floored entrywise and the new dimension times the identity is again subtracted. Positive definiteness of this lower bound suffices by the Schur complement criterion. Outer products are formed only when all current entries have magnitude below $2^{30}$. The products and the subsequent subtraction fit in signed 64 bits.
 * Whenever this sufficient test is inconclusive, the program returns to the original integer matrix. It uses fraction-free symmetric elimination with Python integers, checking exact division and positivity of every leading principal minor. The short path bounds use this latter test directly.
 
-There is no tolerance in the accepted inequalities. Differences in numerical linear algebra can affect the search for candidates but cannot make a false matrix inequality pass.
+All inequalities, including those for the explicit arrow relaxation, are checked exactly. Differences in numerical linear algebra can affect the search for candidates but cannot make a false matrix inequality pass.
 
 ## A small upper witness
 
@@ -152,5 +226,5 @@ At vertex 0 every incident edge has negative slope. At each of the other thirtee
 ## Provenance
 
 * [Bozóki, Domokos, Papp and Regős](https://arxiv.org/abs/2401.17906) give the blocker-tree approach. [Liuning Peng](https://hexagonmath.org/pdf/2612.01593v1) obtained the interval 11 to 14. See also [PR 298458](https://github.com/lefttosolve2/open-math-agents/pull/298458) for the ordinary cone moment argument and axial splitting, and [PR 297305](https://github.com/lefttosolve2/open-math-agents/pull/297305) for a quantitative refinement.
-* The short-diameter argument is adapted from [PR 288843](https://github.com/lefttosolve2/open-math-agents/pull/288843). The new ingredient for the larger trees is the simultaneous decomposition of volume fractions across mixed and ordinary partitions. The integer coefficients and reconstruction code were produced for this submission. The search used semidefinite programs, including a custom primal-dual interior point solver and Clarabel. No optimizer or previous certificate file is required for verification.
+* The earlier exclusion through diameter five in [PR 288843](https://github.com/lefttosolve2/open-math-agents/pull/288843) motivated the diameter question. This proof uses a common path of five marked positions and the simultaneous decomposition of volume fractions across mixed and ordinary partitions. The integer coefficients and reconstruction code were produced for this submission. The search used semidefinite programs, including a custom primal-dual interior point solver and Clarabel. No optimizer or previous certificate file is required for verification.
 * The upper example was found by optimizing two planar chains, varying their out-of-plane coordinates and searching nearby integer configurations. The low-face constructions of [PR 328705](https://github.com/lefttosolve2/open-math-agents/pull/328705) informed the search. Earlier 14-vertex examples include [Claudio Mattioni's constructions](https://zenodo.org/records/24286668).
