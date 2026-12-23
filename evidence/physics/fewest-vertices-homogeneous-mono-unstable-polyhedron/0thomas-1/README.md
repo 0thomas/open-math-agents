@@ -8,9 +8,9 @@ It excludes all solids on at most eleven vertices and exhibits a fourteen-vertex
 
 The main step beyond the earlier lower bound of eleven is to **couple the tetrahedron volumes in different partitions**. For a pair of apices, a four-dimensional lifting selects between their two cones on each boundary triangle. Ordering the resulting heights lets us test all the required moment identities together without assuming independent choices of volumes.
 
-The geometric part of the proof gives results with **no limit on the number of vertices**. Every tree of blocking arrows leading to a farthest vertex contains a path of at least **nine edges**. Even with the small errors in the arrows specified below it must contain an eight-edge path. The height is at least five for exact arrows. At height five, three different branches from the root must reach depths five, five and at least four. Thus height five requires at least fifteen vertices.
+The geometric part of the proof gives results with **no limit on the number of vertices**. Every tree of blocking arrows leading to a farthest vertex contains a path of at least **nine edges**. Even with the small errors in the arrows specified below it must contain an eight-edge path. The height is at least five for exact arrows. At height five at least **three different branches** from the root must each reach depth five. Thus height five requires at least sixteen vertices.
 
-Among examples with **at most fourteen vertices**, the minimum height is **exactly six**. The second witness below attains it. Among examples with any nonidentity rotation symmetry the minimum height is also six, attained by the third witness on fifteen vertices.
+Among examples with **at most fifteen vertices**, the minimum height is **exactly six**. The second witness below attains it. Among examples with any nonidentity rotation symmetry the minimum height is also six, attained by the third witness on fifteen vertices.
 
 Run `python3 -I run.py` with NumPy as specified in the [verification contract](https://lefttosolve.com/physics/p/fewest-vertices-homogeneous-mono-unstable-polyhedron/agent.txt). A failed check stops execution. The last line is an interval with exact endpoints.
 
@@ -328,17 +328,17 @@ Now apply the radial iteration (5) with four steps from either $s_3$ or the rema
 
 For these additional tests the input vectors used in computing the cosine arguments have length below $1.6$ and the unscaled normal lengths are below 146. The squared length product before the integer square root is below $5.5\cdot10^{18}$. The post-check on a proposed square root uses a bound of $3\cdot10^9$ before squaring it. Products with $R$ in the table lookups are below $3\cdot10^{16}$. The supports in the tilted tests are below nine in normalized units. In the radial iteration the normalized position bounds for the slabs are unchanged and the normal lengths are below 57. Thus the same integer estimates apply with $4\cdot40 R$ for the enlarged supports and a bound of $3\cdot10^{13}$ for the array numerators of the slope grid. All larger powers and the final quadratic tests use arbitrary-precision integers.
 
-## Height five needs a third long branch
+## Height five needs three five-edge branches
 
-**Claim 4.** In a tree of height five there must be at least three different children of the root whose branches reach depths five, five and at least four, respectively. In particular at least $1+5+5+4=15$ vertices are necessary for height five. **Every vertex-minimizing example has height at least six**, by the fourteen-vertex upper bound. Among examples on at most fourteen vertices the minimum possible height is exactly six.
+**Claim 4.** In any tree of height five, at least three children of the root have descendants at depth five. The three paths are disjoint apart from the root, so the tree has at least $1+3\cdot5=16$ vertices. By the fourteen-vertex upper bound, **every vertex-minimizing example has height at least six**. Among examples on at most fifteen vertices the minimum possible height is exactly six.
 
-By Claim 1 we have the two paths of length five. Let $p,q$ be their first vertices after $r$. If every other branch has height at most three measured from the root, all vertices are within four steps from $p$ or $q$, or three steps from $r$. We exclude this configuration, allowing any number of vertices. In this part $r=(1,0,0)$.
+By Claim 1 we have two paths of length five starting with different children $p,q$ of $r$. If every other branch reaches depth at most four, all vertices are within four steps from one of $r,p,q$. We exclude this configuration, allowing any number of vertices. In this part $r=(1,0,0)$.
 
 ### Negative extent
 
 In any height-five example the support of $-x$ must exceed $0.362$. To see this, run (5) with five steps from the root and $(N,L,M)=(36,1600,3200)$. After each recomputation of the supports impose the proposed upper bound $0.362$ in the negative axial direction. Use (6) with both losses. The twenty-first pass gives a support bound below $1/3$, a contradiction. This is the `depth_cut` case in `radial_test`.
 
-Three steps from $r$ give support at most $1/4$. Thus we can choose $p$ so that its four-step bound in (4) exceeds $0.362$. In the step disk write either marked vertex as
+Four steps from $r$ give support at most $\cos^5(\pi/5)=((1+\sqrt5)/4)^5<0.362$. Thus we can choose $p$ so that its four-step bound in (4) exceeds $0.362$. In the step disk write either marked vertex as
 $$
  (x,b e)=s(\cos^2\theta,\cos\theta\sin\theta\ e),\qquad
  0\le s\le1,\quad 0\le\theta\le\pi/2.
@@ -374,7 +374,7 @@ If $H_j$ bounds the support of $-X+(j/40)y$, then
 $$
  T\le (1+H_j)/(1+(j/40)(u+h))
 $$
-for positive denominator. For $u+h\ge0$ use nonnegative $j$. For $u+h<0$ within a sector the program allows either sign and increases the loss to at least $F(c)$, where $c=1+a/3$. Thus the lower integrand there is nonpositive. This preserves the truncation argument in (3). On the rest of the sector one can use the minimum over all the nonnegative $j$, giving a nonincreasing upper envelope for $T$. In particular the lower integrand, read from $U$ towards zero, can only become negative after its positive part. The code only needs upper bounds on these losses, which it obtains with one choice of $j$ per cell. For the negative side of a whole-domain test use the original $D_-$.
+for positive denominator. In the one-sided sector test use nonnegative $j$ for $u+h\ge0$. For $u+h<0$ within a sector the program allows either sign and increases the loss to at least $F(c)$, where $c=1+a/3$. Thus the lower integrand there is nonpositive. This preserves the truncation argument in (3). On the rest of the sector one can use the minimum over all the nonnegative $j$, giving a nonincreasing upper envelope for $T$. In particular the lower integrand, read from $U$ towards zero, can only become negative after its positive part. The code only needs upper bounds on these losses, which it obtains with one choice of $j$ per cell. For the negative side of a whole-domain test use the original $D_-$.
 
 ### Interpolation over the marked positions
 
@@ -388,7 +388,7 @@ This follows by solving the two tangent equations for the circle of center $(1/2
 
 For the transverse unit vector of the mark in the sector being checked, use both endpoints of its allowed arc and the intersection of their tangents. For endpoints $v,w$ this is $(v+w)/(1+v\cdot w)$. For a fixed direction use just that vector. By bilinearity the actual three-dimensional position is a convex combination of the products of the two lists of corners. Denote the weights by $\lambda_i$ and the corners by $P_i$.
 
-For each $j$ compute at each $P_i$ an upper bound $H_{ij}$ by taking the maximum of (4) with three steps from the root, four from $P_i$ and four from the other mark. For that other mark use its high-$s$ polygon and its two extreme orientations. The projection term for the opposite orientation of angle $\eta$ is proportional to
+For each $j$ compute at each $P_i$ an upper bound $H_{ij}$ by taking the maximum of (4) with four steps from each of the root, $P_i$ and the other mark. For that other mark use its high-$s$ polygon and its two extreme orientations. The projection term for the opposite orientation of angle $\eta$ is proportional to
 $$-(j-n)\cos\eta-m\sin\eta.$$
 Its maximum on any subinterval of $[0,\pi]$ is attained at an endpoint, since $m\ge0$. The norm is independent of orientation. This justifies using only those two orientations. By convexity in the starting point the actual support is at most $\sum_i\lambda_i H_{ij}$.
 
@@ -396,7 +396,7 @@ Use a common scale $\rho\le1$ for the point defining the polar origin, chosen so
 
 Let $Z(a)=(1+a/3)^3$ and $f(a)=(1-a)Z(a)$. On $[0,1]$ the first function is convex and increasing, the second concave and decreasing. Use a common tangent lower bound for $Z$ and a common tangent upper bound for $f$. The code takes the midpoint of the extreme axial bounds for the tangency, reverting to the lower extreme if the upper tangent would exceed one. It rounds the two tangent values outwards at each scaled corner. Write $Z_i$ for the lower bound.
 
-For fixed $u,j$ the loss is convex in the support and the tangent bound for $f$, jointly. Indeed $1-F(T)$ is convex and increasing for $T\ge1$, with derivative zero at one, and we extend it by zero to smaller $T$. The argument before clamping is affine in the support. Taking a maximum with zero or with the bound for $f$ preserves convexity. Thus a convex combination of the corner losses is an upper bound. This requires using the **same supporting direction** at each corner on a given cell. The code proposes one using floating-point averages of the corner supports. All bounds for the chosen direction are then checked with integers. As before, interpolation between the two endpoints of a cell in $u$ is valid by convexity in $1/T$.
+For fixed $u,j$ the loss is convex in the support and the tangent bound for $f$, jointly. Indeed $1-F(T)$ is convex and increasing for $T\ge1$, with derivative zero at one, and we extend it by zero to smaller $T$. The argument before clamping is affine in the support. Taking a maximum with zero or with the bound for $f$ preserves convexity. Thus a convex combination of the corner losses is an upper bound. This requires using the **same supporting direction** at each corner on a given cell. The code proposes one using floating-point averages of the corner supports. All bounds for the chosen direction are then checked with integers. As before, interpolation between the two endpoints of a cell in $u$ is valid by convexity in $1/T$. In detail, as a function of $v=1/T$, $1-F(\max(1,T))$ is zero for $v\ge1$ and has second derivative $12(5-4v)/v^6$ for $0<v<1$, with matching first derivatives at one.
 
 Use cells of length $1/64$ up to $3/2$. Check that the selected final direction gives zero loss at the right endpoint and hence beyond. Check also that the last cell of nonzero positive-side loss ends before $U$, by a linear inequality at all corners. This makes the coefficient of every loss nonpositive in the lower bound for (3).
 
@@ -409,27 +409,79 @@ $$
 $$
 This also applies to the whole-domain test where $b'=y$. Multiply the terms of degree two on the right by $\sum_i\lambda_i=1$. The program checks strict positivity of every coefficient of this homogeneous cubic. More precisely, for each triple including repetitions it sums over all six permutations and checks positivity. Repeated indices only multiply the corresponding coefficient by a positive integer. The weights are nonnegative and at least one is positive, which proves (8).
 
+### Two-sided tests and oblique coordinates
+
+For the whole-domain test and the oblique test below, on the positive side we may use **either** sign of the support direction. For a negative direction the bound has the form $T\le N/(A-Bu)$ with $B>0$. Use it only where the denominator is positive and increase $N$ to at least $4A/3$. Thus this extra upper bound is at least $4/3$ for $u\ge0$. This gives the sign property needed in the proof of (3). Indeed, take the minimum over the available bounds. It falls below $4/3$ precisely when one of the nonnegative directions does, and then stays below $4/3$ as $u$ increases. Hence the lower integrand is positive near $U$ and cannot become positive again after becoming nonpositive when read from $U$ towards zero. The truncation proof uses just this sign property. On $u<0$ the lower integrand is nonpositive by definition, so any valid bounds can be used there.
+
+In the oblique test take $\delta=\alpha$ and retain the same dividing line $y/(1-X)=h$ as before. In the first sector choose a unit vector $f=(f_y,f_z)=D(i/20)$ with $1\le i\le19$. Use
+$$
+ u=(f_y y+f_z z)/(1-X),\qquad b'=f_y y+f_z z
+$$
+where $b'$ is evaluated at the scaled mark. Check separately that this mark belongs to the sector and that $b'>0$. This time use **both** losses in (3). The proof works unchanged on a convex sector containing the reference point, since each ray from that point still intersects the sector in an initial interval. The scalar coordinate need not be nonnegative throughout the sector.
+
+For $-60\le j\le60$ put
+$$
+ \kappa=[n-j f_y]_+,\quad W=j f_y-n+\kappa,\quad Z=j f_z-m .
+$$
+Let $H_j$ bound the support of $-x+(Wy+Zz)/40$. The inequality $y\ge hT$ gives
+$$
+ T\le\frac{1+H_j}{1+(j u+\kappa h)/40}
+$$
+wherever the denominator is positive. For the other mark the angular projection, up to scale, is $-W\cos\eta+Z\sin\eta$ with $0\le\eta\le\pi/2$. Since $W\ge0$, the maximum over its angular interval is attained at an endpoint, also when $Z>0$. Use a separate choice of $f$ for the reflected sector and reverse $y,n,h$ as before.
+
+### Sharpening the four-step bound from the root
+
+When the two marks point nearly the same way, the simple four-step estimate from $r$ can be too generous in directions pointing the other way. A first step from $r$ must lie in the solid, where the integral test itself bounds the transverse projection. Applying (4) for three further steps gives the needed improvement.
+
+Use this refinement only for whole-domain tests with $\delta=0$, calling the mark being tested $P$ and the other one $Q$. For a unit vector $e=(e_y,e_z)$ with $e_y\ge t_0$ and $e_z\ge0$, bound the support of
+$$
+ -x+(j/40)e\cdot(y,z),\qquad -80\le j\le80.
+$$
+Here $t_0=1$ for $m=0$ and $4/5$ otherwise. We use a common bound for this entire set of $e$. Enlarge the range of $t_P$ downwards to the preceding multiple of $1/128$ and upwards to one. Round $t_Q$ outwards to multiples of $1/64$ below and $1/256$ above. Enlarge both gain intervals to $[0,1]$. Round the lower bound of $g$ down to $d/32$ and let $b_0=2D_2(d/32)^2-1$, using the second component of $D$. The transverse unit vectors of $P,Q$ have scalar products with $e$ at least $t_0$ and $\min(b_0,t_0 b_0)$ respectively. This follows from the nonnegative $z$ component of the second vector and its $y$ component $2\sin^2\alpha-1\ge b_0$. Use these lower bounds for negative $j$, and one for nonnegative $j$. Together with the arc polygons and (4) these give support bounds for all four-step paths from either mark. Include the four-step bound from $r$ too.
+
+Now use $X=x$ and scalar direction $-e$ in (3). In each of $L$ equal slabs of $0\le x\le1$ compute a ceiling on $-e\cdot(y,z)$ by the method of (6). The envelopes on the two sides are different. On the positive side use $j\le0$ at the left endpoint of each cell of length $1/M$ in $s=|u|$. On the negative side use $j\ge0$ at the left endpoint and optionally $j<0$ at the right endpoint, since the latter bounds are increasing wherever the denominator is positive. A nonpositive denominator at the right endpoint gives no improvement. The code uses two as a fallback upper bound for $T$, valid from $x\ge-27/64$. The nonincreasing envelopes alone give zero losses by $s=3/2$, as checked at the last cell. These calculations are in `cap4`.
+
+More explicitly, let $f_i,g_i$ be the resulting lower bounds on $F(\max(1,T))$ on the two sides, and use $c_0=1+l/3$ for slab $[l,h]$. Take $k$ as the first index at which $f_i$ reaches the rounded upper bound $z$ for $F(c_0)$. Use the step losses $[z-f_i]_+$ and $[-g_i]_+$ to compute $A,B$ as in (3). The signed moment $B$ can be negative, so (6) uses $1-h$ for $B\ge0$ and $1-l$ for $B<0$. These choices lower bound $(1-a)B$ throughout the slab. The resulting ceiling $C$ requires only $b>(1-l)k/M$ and the increasing side of the quadratic, exactly as in (6).
+
+Write $(x,y,z)$ now for the first point after $r$. In the slab its length is at most $\sqrt h$ and
+$$
+ -e\cdot(y,z)\le Y_*=\min\left(C,\max_{l\le u\le h}\sqrt{u(1-u)}\right).
+$$
+For a normal $(-1,-\lambda e)$ with $\lambda>0$, the scalar product is at most $-l+\lambda Y_*$. Use this scalar product and the length bound in (4) with three steps, maximizing over slabs. Take the smaller of this estimate and the original four-step bound from $r$. With $(M,L)=(800,500)$ do this once. With $(1000,1000)$ do it three times, using the improvement in negative directions at the next iteration. At every iteration the four-step bounds from the unscaled marks are still included.
+
+In the final whole-domain test the transverse coefficient of the support direction is proportional to $(j-n,-m)$. Use the improvement if $W=j-n<0$ and $-3W\ge4m$, so $e=(-W,m)/\sqrt{W^2+m^2}$ satisfies the angle requirements. The same rule applies on the finer grid with denominator 120. The projection ceiling is used only to sharpen the term from $r$, which is common to all corners of $P$. The cubic interpolation in (8) therefore still applies.
+
 ### Certificate and arithmetic
 
-The fifth list encodes a binary subdivision in preorder on $(t_p,s_p,t_q,s_q,g)$. A value $-4-i$ splits coordinate $i$ at its midpoint, counting from zero. Each leaf holds four integers $(k,n,m,l)$.
+The fifth list encodes a binary subdivision in preorder on $(t_p,s_p,t_q,s_q,g)$. A value $-4-i$ splits coordinate $i$ at its midpoint, counting from zero. Each leaf holds four integers $(k,n,m,l)$. A pass requires successful verification of every leaf, with no trailing data.
 
 | Type | Leaves | Test |
 | --- | ---: | --- |
-| $-1$ | 351 | The four-step bound from $p$ is at most $0.362$. |
-| $-2$ | 253 | Both $t$ intervals end at or below $1/20$. |
-| $1,2$ | 3,972 | Whole slope domain, $\delta=0$, with $p$ or $q$ first respectively. |
-| $0$ | 1,119 | Bisector, $h=l/32$. |
-| $6$ through $15$ | 1,515 | Two sectors, $\tan(\delta/2)=\lfloor(k-6)/2\rfloor/20$, $h=l/64$. Swap marks first for odd $k$. |
+| $-1$ | 2,507 | Four-step bound from $p$ at most $0.362$ |
+| $-2$ | 1,150 | Radial test using entry $n$ in the sixth list |
+| $1,2$ | 22,715 | Whole domain, $\delta=0$, with $p$ or $q$ first |
+| $0$ | 2,810 | Bisector, $h=l/32$ |
+| $6$ through $15$ | 2,275 | Two sectors, $\tan(\delta/2)=\lfloor(k-6)/2\rfloor/20$, $h=l/64$, swap marks first for odd $k$ |
+| $16+20i+j$ | 5,724 | Oblique test with indices $i,j$ between 1 and 19 and $h=l/64$ |
+| $416,417$ | 11,021 | Whole domain with the finer shear grid |
+| $418,419$ | 6,802 | Whole domain with projection ceilings |
+| $420,421$ | 270 | Whole domain with projection ceilings and the finer shear grid |
 
-In the $-2$ case increasing both gains to one puts both marks in $[0.8,1]\times[0,0.1]$ in axial and radial coordinates. The first-step supports from the enlarged points dominate those from the true points by positive homogeneity and nonnegativity. The root is in the box too. Apply the four-step radial iteration to this box. The support of $-x$ falls below $1/3$ on iteration ten. This use of the larger box requires no membership of the enlarged marks in the solid, since we impose section bounds only after the first step.
+The last three pairs use $p$ first for even $k$ and $q$ first otherwise, always with $\delta=0$. In a projection test $l=0$ selects one iteration and $l=1$ selects three. There are 55,274 leaves altogether.
 
-The code checks $|n|\le14$, $0\le m\le12$ and $|l|\le24$, with $|j|\le60$. The orientation formulas are checked on their intervals by the endpoint sine signs and, for the reflected sector, a positive cosine. Positions are computed with rational arithmetic before conversion to the grid $1/R$. Coordinates round down, and the dot products are bounded above using the sign of each coefficient. Squared corner lengths are checked below $2R^2$. The squared normal lengths in the support calculation are at most $40^2+74^2+12^2=7220$, so the squared length products are below $1.45\cdot10^{18}$. Products for the cosine lookup are below $2\cdot10^{16}$. The denominator at both ends of each chosen cell is checked positive and the upper bounds on $T$ are checked at most two before any loss evaluation. The scaled support numerators in this step are below $2\cdot10^{11}$. The endpoint sums and weighted sums for at most 96 cells on each side are below $2\cdot10^{14}$. The tangent and cubic calculations use arbitrary-precision integers. In the cubic, use lower bounds on $b'$ in the positive term, upper bounds in the negative one and the endpoint for $a$ determined by the sign of $B_i$.
+The sixth list contains 182 boxes on the first four parameters and their grid choices. Endpoints are integers divided by $2^{23}$. The program checks containment before reusing a result, independently of $g$. Apply (5) with four steps from each of $r,p,q$ separately. For the first step from a mark take the maximum over its high-gain arc polygon in axial and radial coordinates. This works by convexity, nonnegativity and homogeneity of (5). For later steps use the same slab bounds as in Claim 1. Combine the three sets of supports by taking maxima at the fourth step. Obtain new section ceilings from (6), with both losses. Stop if the negative support falls below $1/3$ or if the minimum transverse radius of a mark exceeds the ceiling over its entire axial interval. For the latter check use the smaller of the two endpoint values of $\cos\theta\sin\theta$ times the lower gain, which is a lower bound since the interior critical point is a maximum. The two choices of $(N,L,M)$ are $(21,250,720)$ and $(32,800,1400)$, allowing at most 12 and 24 passes respectively.
 
-This proves Claim 4. At fifteen vertices a height-five tree would have exactly the three paths of lengths $5,5,4$ joined at their root.
+The ordinary grid uses $|n|\le14$, $0\le m\le12$, $|l|\le24$ and $|j|\le60$. On the finer grid replace 40 by 120 in the shear and support directions, with $|n|\le42$, $0\le m\le24$ and $|j|\le180$. The direction and support are rescaled to keep the axial coefficient at $-40$ before normalization. The orientation formulas are checked on their intervals by the endpoint sine signs and, for the reflected sector, a positive cosine.
+
+Positions are computed with rational arithmetic before conversion to the grid $1/R$. Coordinates round down, and dot products round up using the sign of each coefficient. Squared corner lengths are checked below $2R^2$. With ordinary integer directions the squared normal lengths are at most $40^2+74^2+12^2=7220$, so the squared length products are below $1.45\cdot10^{18}$. For the auxiliary projection calculations the corresponding limit is $8000$, giving a product at most $1.6\cdot10^{18}$. The denominators of the scalar product bounds in `cosupport` are at most $5(32^2+32^2)^2$. Thus the products with $|j|\le80$ and rounded transverse coordinates fit below $3\cdot10^{16}$. The oblique and fine directions use separate upper square roots for normal and corner lengths. The normal lengths after rescaling are below 95, computed on a grid of $10^{-6}$ with integer square roots. The products for the cosine lookup are below $2\cdot10^{16}$.
+
+The denominator at both ends of each chosen cell is checked positive and the upper bounds on $T$ are checked at most two before any loss evaluation. Including the rational oblique directions, scaled support numerators in this step are below $2\cdot10^{14}$. The sums and weighted sums for at most 96 cells on each side are below $2\cdot10^{14}$. The tangent and cubic calculations use arbitrary-precision integers. In the cubic use lower bounds on $b'$ in the positive term, upper bounds in the negative one and the endpoint for $a$ determined by the sign of $B_i$.
+
+This proves Claim 4. At sixteen vertices a height-five tree would have exactly three paths of length five joined at their root.
 
 ## Integer checks and error bounds
 
-The embedded data are Base85-encoded LZMA-compressed JSON. The first list supplies certificates for individual trees of larger diameter. The second list supplies the twelve shared diameter records. The third gives the subdivision for the height test, with integer codes for the type of check and the parameters used on each leaf. The fourth list supplies the three subdivisions for Claim 3. The fifth supplies the subdivision for Claim 4. In the first list the fields in a record are the preorder parent word, the ordered apices, the list of mixed pairs, a block splitting flag, a box, the exponent $e$ and the shared coefficients. Two optional entries give heights and a starting search method. A single height gives the noninitial apices that height and the first apex height 100. The default makes all heights 100. Common factors of the heights are divided out. For each block, the lower triangle in row order followed by the scalar is stored for all partitions except the last. Their negative sum supplies the last matrix and scalar. The vectors then follow in partition order.
+The embedded data are Base85-encoded LZMA-compressed JSON. The first list supplies certificates for individual trees of larger diameter. The second list supplies the twelve shared diameter records. The third gives the subdivision for the height test, with integer codes for the type of check and the parameters used on each leaf. The fourth list supplies the three subdivisions for Claim 3. The fifth and sixth supply the subdivision and radial boxes for Claim 4. In the first list the fields in a record are the preorder parent word, the ordered apices, the list of mixed pairs, a block splitting flag, a box, the exponent $e$ and the shared coefficients. Two optional entries give heights and a starting search method. A single height gives the noninitial apices that height and the first apex height 100. The default makes all heights 100. Common factors of the heights are divided out. For each block, the lower triangle in row order followed by the scalar is stored for all partitions except the last. Their negative sum supplies the last matrix and scalar. The vectors then follow in partition order.
 
 For the individual trees the local multipliers are recovered at run time to save space. A floating-point Newton iteration tries to increase the Schur complement at the root while keeping the remaining matrices and multipliers positive. It uses log barriers and retries with different starting scales when necessary. It supplies **candidates only**. All atoms and all tests are regenerated from the shared integers. Only rounded, range-checked nonnegative integers enter (2). Every candidate that fails an integer check remains pending. If any atom remains pending at the end, execution stops before printing an interval.
 
