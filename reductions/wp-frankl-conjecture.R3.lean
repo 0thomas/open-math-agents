@@ -18,8 +18,11 @@ column in the tied and strictly unequal cases respectively.
 
 The both-cell D cannot have a least member, so m ≥ 3. In both cases,
 two members of D whose intersection is the core of D encode each Y-row
-by two unions. For tied columns even the pair of masks is unreachable.
-For unequal columns there are more Y-rows to encode. Both exclude m = 3.
+by two unions. The pair of masks is itself unreachable in both cases.
+Choose y with maximum total frequency among the eligible columns.
+The D-supersets of each row then recover the inclusion order within
+either exclusive cell. Only principal profiles can occur on both sides.
+Counting gives |X| + |Y| < 2^(m-1) + m, so m = 4 forces r = t = 0.
 -/
 namespace OMA.R_wp_frankl_conjecture_R3
 open Classical Finset
@@ -28,7 +31,7 @@ open Classical Finset
 def H1 : Prop :=
   ∀ (α : Type) (F : Finset (Set α)) (x y : α) (m t : ℕ),
     (∀ A ∈ F, ∀ B ∈ F, A ∪ B ∈ F) →
-    x ≠ y → 4 ≤ m →
+    x ≠ y → 4 ≤ m → (m = 4 → t = 0) →
     let N := F.filter fun A => x ∉ A ∧ y ∉ A
     let X := F.filter fun A => x ∈ A ∧ y ∉ A
     let Y := F.filter fun A => x ∉ A ∧ y ∈ A
@@ -38,6 +41,9 @@ def H1 : Prop :=
     (∀ A ∈ X, ¬ Set.InjOn (fun B => A ∪ B) (↑Y : Set (Set α))) →
     (∀ B ∈ Y, ¬ Set.InjOn (fun A => A ∪ B) (↑X : Set (Set α))) →
     (∀ U ∈ D, ¬ ∀ W ∈ D, U ⊆ W) →
+    X.card + Y.card < 2 ^ (m - 1) + m →
+    (∀ L ∈ X, ∀ M ∈ X, (D.filter fun W => M ⊆ W) ⊆ (D.filter fun W => L ⊆ W) → L ⊆ M) →
+    (∀ L ∈ Y, ∀ M ∈ Y, (D.filter fun W => M ⊆ W) ⊆ (D.filter fun W => L ⊆ W) → L ⊆ M) →
     (∀ P ∈ D, ∀ Q ∈ D, (∀ W ∈ D, P ∩ Q ⊆ W) →
       Y.card < (D.filter fun W => P ⊆ W).card * (D.filter fun W => Q ⊆ W).card) →
     ∃ z : α, z ≠ x ∧ z ≠ y ∧ 2*m + 2 + t ≤ (F.filter fun A => z ∈ A).card
@@ -46,7 +52,7 @@ def H1 : Prop :=
 def H2 : Prop :=
   ∀ (α : Type) (F : Finset (Set α)) (x y : α) (m t r : ℕ),
     (∀ A ∈ F, ∀ B ∈ F, A ∪ B ∈ F) →
-    x ≠ y → 4 ≤ m → 0 < r →
+    x ≠ y → 5 ≤ m → 0 < r →
     let N := F.filter fun A => x ∉ A ∧ y ∉ A
     let X := F.filter fun A => x ∈ A ∧ y ∉ A
     let Y := F.filter fun A => x ∉ A ∧ y ∈ A
@@ -56,8 +62,11 @@ def H2 : Prop :=
     (∀ A ∈ X, ¬ Set.InjOn (fun B => A ∪ B) (↑Y : Set (Set α))) →
     (∀ B ∈ Y, ¬ Set.InjOn (fun A => A ∪ B) (↑X : Set (Set α))) →
     (∀ U ∈ D, ¬ ∀ W ∈ D, U ⊆ W) →
+    X.card + Y.card < 2 ^ (m - 1) + m →
+    (∀ L ∈ X, ∀ M ∈ X, (D.filter fun W => M ⊆ W) ⊆ (D.filter fun W => L ⊆ W) → L ⊆ M) →
+    (∀ L ∈ Y, ∀ M ∈ Y, (D.filter fun W => M ⊆ W) ⊆ (D.filter fun W => L ⊆ W) → L ⊆ M) →
     (∀ P ∈ D, ∀ Q ∈ D, (∀ W ∈ D, P ∩ Q ⊆ W) →
-      Y.card ≤ (D.filter fun W => P ⊆ W).card * (D.filter fun W => Q ⊆ W).card) →
+      Y.card < (D.filter fun W => P ⊆ W).card * (D.filter fun W => Q ⊆ W).card) →
     ∃ z : α, z ≠ x ∧ z ≠ y ∧ 2*m + 2*r + 2 + t ≤ (F.filter fun A => z ∈ A).card
 
 /-- A column common to D cannot vary among the rows in Y. Indeed, if one
@@ -186,6 +195,114 @@ lemma fork_size {α : Type} (D : Finset (Set α)) (U V : Set α)
   · exact Set.inter_subset_right
   · exact fun _ hz => Or.inl hz.1
 
+/-- Among columns frequent off x, maximize total frequency. This also
+prevents any column from strictly containing the support of y. -/
+lemma choose_column {α : Type} (F G : Finset (Set α)) (sub : G ⊆ F)
+    (ex : ∃ y : α, G.card ≤ 2 * (G.filter fun A => y ∈ A).card) :
+    ∃ y : α, G.card ≤ 2 * (G.filter fun A => y ∈ A).card ∧
+      ∀ z : α, ¬ (F.filter fun A => y ∈ A) ⊂ (F.filter fun A => z ∈ A) := by
+  let p := fun n => ∃ y : α, G.card ≤ 2 * (G.filter fun A => y ∈ A).card ∧
+    (F.filter fun A => y ∈ A).card = n
+  obtain ⟨v,hv⟩ := ex
+  obtain ⟨y,hy,eq⟩ := Nat.findGreatest_spec (P := p)
+    (card_filter_le F (fun A => v ∈ A)) ⟨v,hv,rfl⟩
+  refine ⟨y,hy,?_⟩
+  intro z h
+  have le : (G.filter fun A => y ∈ A) ⊆ (G.filter fun A => z ∈ A) := by
+    intro A ha
+    obtain ⟨ga,ya⟩ := mem_filter.mp ha
+    exact mem_filter.mpr ⟨ga,(mem_filter.mp (h.1 (mem_filter.mpr ⟨sub ga,ya⟩))).2⟩
+  have hz := hy.trans (Nat.mul_le_mul_left 2 (card_le_card le))
+  have lim := Nat.le_findGreatest (P := p) (card_filter_le F (fun A => z ∈ A)) ⟨z,hz,rfl⟩
+  exact not_lt_of_ge (eq.symm ▸ lim : (F.filter fun A => z ∈ A).card ≤
+    (F.filter fun A => y ∈ A).card) (card_lt_card h)
+
+/-- Relative to D, the inclusion profile of a row determines that row
+inside its exclusive cell. Indeed profile inclusion reverses containment. -/
+lemma profile_sub {α : Type} (F : Finset (Set α)) (x y : α)
+    (hc : ∀ A ∈ F, ∀ B ∈ F, A ∪ B ∈ F)
+    (mx : ∀ z : α, ¬ (F.filter fun A => x ∈ A) ⊂ (F.filter fun A => z ∈ A))
+    {B C : Set α} (hb : B ∈ F) (xb : x ∉ B) (fc : C ∈ F) (yc : y ∈ C)
+    (e : ∀ W ∈ F, x ∈ W → y ∈ W → C ⊆ W → B ⊆ W) : B ⊆ C := by
+  intro z hz
+  by_contra hn
+  apply mx z
+  constructor
+  · intro A ha
+    obtain ⟨fa,xa⟩ := mem_filter.mp ha
+    have hu := e (A ∪ C) (hc A fa C fc) (Or.inl xa) (Or.inr yc) Set.subset_union_right hz
+    exact mem_filter.mpr ⟨fa,Or.resolve_right hu hn⟩
+  · exact fun h => xb (mem_filter.mp (h (mem_filter.mpr ⟨hb,hz⟩))).2
+
+/-- Omit the top T from each profile. Full profiles are impossible by
+the cross-union collisions. Shared profiles come from cross unions in D. -/
+lemma profile_count {α : Type} (X Y D : Finset (Set α)) (T : Set α)
+    (ht : T ∈ D) (tx : ∀ A ∈ X, A ⊆ T) (ty : ∀ B ∈ Y, B ⊆ T)
+    (cross : ∀ A ∈ X, ∀ B ∈ Y, A ∪ B ∈ D)
+    (ix : Set.InjOn (fun A => D.filter fun W => A ⊆ W) (↑X : Set (Set α)))
+    (iy : Set.InjOn (fun B => D.filter fun W => B ⊆ W) (↑Y : Set (Set α)))
+    (nx : ∀ A ∈ X, ¬ ∀ W ∈ D, A ⊆ W)
+    (ny : ∀ B ∈ Y, ¬ ∀ W ∈ D, B ⊆ W) :
+    X.card + Y.card < 2 ^ (D.card - 1) + D.card := by
+  let p := fun A : Set α => D.filter fun W => A ⊆ W
+  let L := X.image p
+  let R := Y.image p
+  have inter : L ∩ R ⊆ D.image p := by
+    intro s hs
+    obtain ⟨hl,hr⟩ := mem_inter.mp hs
+    obtain ⟨A,ha,ea⟩ := mem_image.mp hl
+    obtain ⟨B,hb,eb⟩ := mem_image.mp hr
+    refine mem_image.mpr ⟨A ∪ B,cross A ha B hb,?_⟩
+    ext W
+    change W ∈ D.filter _ ↔ W ∈ s
+    rw [mem_filter,Set.union_subset_iff]
+    have wa : W ∈ s ↔ W ∈ D ∧ A ⊆ W := ea ▸ mem_filter
+    have wb : W ∈ s ↔ W ∈ D ∧ B ⊆ W := eb ▸ mem_filter
+    exact ⟨fun h => wa.mpr ⟨h.1,h.2.1⟩,fun h => ⟨(wa.mp h).1,(wa.mp h).2,(wb.mp h).2⟩⟩
+  have spec : ∀ s ∈ L ∪ R, s ⊆ D ∧ T ∈ s ∧ s ≠ D := by
+    intro s hs
+    have aux : ∀ A : Set α, A ⊆ T → (¬ ∀ W ∈ D, A ⊆ W) →
+        p A ⊆ D ∧ T ∈ p A ∧ p A ≠ D :=
+      fun A at' no => ⟨filter_subset _ _,mem_filter.mpr ⟨ht,at'⟩,fun e =>
+        no fun W hw => (mem_filter.mp (show W ∈ p A from e.symm ▸ hw)).2⟩
+    rcases mem_union.mp hs with hl|hr
+    · obtain ⟨A,ha,rfl⟩ := mem_image.mp hl
+      exact aux A (tx A ha) (nx A ha)
+    · obtain ⟨B,hb,rfl⟩ := mem_image.mp hr
+      exact aux B (ty B hb) (ny B hb)
+  have cap : (L ∪ R).card ≤ ((D.erase T).powerset.erase (D.erase T)).card := by
+    apply card_le_card_of_injOn (fun s => s.erase T)
+    · intro s hs
+      obtain ⟨sub,hT,ne⟩ := spec s hs
+      refine mem_erase.mpr ⟨fun e => ne ?_,mem_powerset.mpr (erase_subset_erase _ sub)⟩
+      exact (insert_erase hT).symm.trans ((congrArg (insert T) e).trans (insert_erase ht))
+    · intro s hs t h e
+      exact (insert_erase (spec s hs).2.1).symm.trans
+        ((congrArg (insert T) e).trans (insert_erase (spec t h).2.1))
+  have lt := lt_of_le_of_lt cap (card_erase_lt_of_mem (mem_powerset.mpr (Subset.refl _)))
+  rw [card_powerset,card_erase_of_mem ht] at lt
+  have le : (L ∩ R).card ≤ D.card := (card_le_card inter).trans card_image_le
+  have xl : L.card = X.card := card_image_iff.mpr ix
+  have yr : R.card = Y.card := card_image_iff.mpr iy
+  have := card_union_add_card_inter L R
+  omega
+
+lemma top_row {α : Type} (D : Finset (Set α)) (hd : D.Nonempty)
+    (dc : ∀ U ∈ D, ∀ V ∈ D, U ∪ V ∈ D) :
+    ∃ T ∈ D, ∀ W ∈ D, W ⊆ T := by
+  obtain ⟨T,ht,hmax⟩ := D.exists_max_image (fun U => (D.filter fun A => A ⊆ U).card) hd
+  refine ⟨T,ht,?_⟩
+  intro W hw
+  have le := hmax (T ∪ W) (dc T ht W hw)
+  by_contra hn
+  apply not_lt_of_ge le
+  apply card_lt_card
+  constructor
+  · intro A ha
+    obtain ⟨fa,sa⟩ := mem_filter.mp ha
+    exact mem_filter.mpr ⟨fa,fun _ hz => Or.inl (sa hz)⟩
+  · exact fun sub => hn (mem_filter.mp (sub (mem_filter.mpr ⟨hw,Set.subset_union_right⟩))).2
+
 lemma removable {α : Type} (F : Finset (Set α)) (hn : F.Nonempty)
     (hc : ∀ A ∈ F, ∀ B ∈ F, A ∪ B ∈ F) :
     ∃ S ∈ F, ∀ A ∈ F.erase S, ∀ B ∈ F.erase S, A ∪ B ∈ F.erase S := by
@@ -257,7 +374,7 @@ theorem main : H1 → H2 → type_of% @OMA.S_wp_frankl_conjecture.main := by
       have small : G.card ≤ 1 := card_le_one.mpr fun A ha B hb =>
         (empty A ha).trans (empty B hb).symm
       omega
-    obtain ⟨y,hy⟩ := ih G gs gc gn
+    obtain ⟨y,hy,mydom⟩ := choose_column F G (filter_subset _ _) (ih G gs gc gn)
     let N := F.filter fun A => x ∉ A ∧ y ∉ A
     let X := F.filter fun A => x ∈ A ∧ y ∉ A
     let Y := F.filter fun A => x ∉ A ∧ y ∈ A
@@ -315,30 +432,59 @@ theorem main : H1 → H2 → type_of% @OMA.S_wp_frankl_conjecture.main := by
     obtain ⟨U,hu,V,hv,uv,vu,hj⟩ := fork D (card_pos.mp pos) dc nl
     obtain ⟨three,cover⟩ := fork_size D U V hu hv uv vu hj
     let t := Y.card - N.card
-    let gap := if X.card = Y.card then 1 else 0
+    have dom : ∀ z : α, ¬ (F.filter fun A => x ∈ A) ⊂ (F.filter fun A => z ∈ A) :=
+      fun z h => not_lt_of_ge (mx z) (card_lt_card h)
+    let p := fun L : Set α => D.filter fun W => L ⊆ W
+    have sx : ∀ L ∈ X, ∀ M ∈ X, p M ⊆ p L → L ⊆ M := by
+      intro L hl M hm sub
+      obtain ⟨fl,_,yl⟩ := mem_filter.mp hl
+      obtain ⟨fm,xm,_⟩ := mem_filter.mp hm
+      exact profile_sub F y x hc mydom fl yl fm xm (fun W fw yw xw sw =>
+        (mem_filter.mp (sub (mem_filter.mpr ⟨mem_filter.mpr ⟨fw,xw,yw⟩,sw⟩))).2)
+    have sy : ∀ L ∈ Y, ∀ M ∈ Y, p M ⊆ p L → L ⊆ M := by
+      intro L hl M hm sub
+      obtain ⟨fl,xl,_⟩ := mem_filter.mp hl
+      obtain ⟨fm,_,ym⟩ := mem_filter.mp hm
+      exact profile_sub F x y hc dom fl xl fm ym (fun W fw xw yw sw =>
+        (mem_filter.mp (sub (mem_filter.mpr ⟨mem_filter.mpr ⟨fw,xw,yw⟩,sw⟩))).2)
+    have ix : Set.InjOn p (↑X : Set (Set α)) := fun L hl M hm e =>
+      Set.Subset.antisymm (sx L hl M hm (subset_of_eq e.symm)) (sx M hm L hl (subset_of_eq e))
+    have iy : Set.InjOn p (↑Y : Set (Set α)) := fun L hl M hm e =>
+      Set.Subset.antisymm (sy L hl M hm (subset_of_eq e.symm)) (sy M hm L hl (subset_of_eq e))
+    have nx : ∀ L ∈ X, ¬ ∀ W ∈ D, L ⊆ W := by
+      intro L hl sub
+      exact left L hl (faithful F x y hc mx L
+        (fun W fw xw yw => sub W (mem_filter.mpr ⟨fw,xw,yw⟩)))
+    have ny : ∀ C ∈ Y, ¬ ∀ W ∈ D, C ⊆ W := by
+      intro C hC sub
+      apply right C hC
+      intro L hl M hm e
+      apply ix hl hm
+      change L ∪ C = M ∪ C at e
+      ext W
+      simp only [p,mem_filter]
+      constructor
+      · rintro ⟨hw,lw⟩
+        have h := Set.union_subset_iff.mpr ⟨lw,sub W hw⟩
+        rw [e] at h
+        exact ⟨hw,(Set.union_subset_iff.mp h).1⟩
+      · rintro ⟨hw,mw⟩
+        have h := Set.union_subset_iff.mpr ⟨mw,sub W hw⟩
+        rw [← e] at h
+        exact ⟨hw,(Set.union_subset_iff.mp h).1⟩
+    obtain ⟨T,ht,top⟩ := top_row D (card_pos.mp pos) dc
+    have lim := profile_count X Y D T ht
+      (fun L hl => fun _ hz => top _ (cross L hl B hb) (Or.inl hz))
+      (fun M hm => fun _ hz => top _ (cross A ha M hm) (Or.inr hz))
+      cross ix iy nx ny
+    let gap := (1 : ℕ)
     have bound : ∀ P ∈ D, ∀ Q ∈ D, (∀ W ∈ D, P ∩ Q ⊆ W) →
         Y.card + gap ≤ (D.filter fun W => P ⊆ W).card * (D.filter fun W => Q ⊆ W).card := by
       intro P hp Q hq low
       apply pair_bound D Y P Q hp hq act (faithful F x y hc mx (P ∩ Q)
-        (fun W fw xw yw => low W (mem_filter.mpr ⟨fw,xw,yw⟩))) gap (by unfold gap; split <;> omega)
-      intro hg
-      have eq : X.card = Y.card := by
-        by_contra ne
-        simp [gap,ne] at hg
-      have my : ∀ z : α, (F.filter fun A => z ∈ A).card ≤ (F.filter fun A => y ∈ A).card := by
-        intro z
-        have := rare z
-        omega
-      intro C hC sub
-      apply right C hC
-      have inj := faithful F y x hc my C (fun W fw yw xw =>
-        fun _ hz => low W (mem_filter.mpr ⟨fw,xw,yw⟩) (sub hz))
-      intro L hl M hm e
-      obtain ⟨fl,xl,yl⟩ := mem_filter.mp hl
-      obtain ⟨fm,xm,ym⟩ := mem_filter.mp hm
-      apply inj (mem_filter.mpr ⟨fl,yl,xl⟩) (mem_filter.mpr ⟨fm,ym,xm⟩)
-      change L ∪ C = M ∪ C at e
-      simpa only [Set.union_comm] using e
+        (fun W fw xw yw => low W (mem_filter.mpr ⟨fw,xw,yw⟩))) gap (by exact Nat.le_refl _)
+      intro _ C hC sub
+      exact ny C hC (fun W hw => fun _ hz => low W hw (sub hz))
     have four : 4 ≤ D.card := by
       by_contra small
       have c3 : D.card = 3 := by omega
@@ -350,23 +496,29 @@ theorem main : H1 → H2 → type_of% @OMA.S_wp_frankl_conjecture.main := by
       have le4 := Nat.mul_le_mul (show (D.filter fun W => U ⊆ W).card ≤ 2 by omega)
         (show (D.filter fun W => V ⊆ W).card ≤ 2 by omega)
       unfold gap at lim
-      split at lim <;> omega
+      omega
+    have edge : D.card = 4 → X.card = Y.card ∧ t = 0 := by
+      intro e
+      rw [e] at lim
+      change X.card + Y.card < 12 at lim
+      unfold t
+      omega
     by_cases eq : X.card = Y.card
-    · simp only [gap, if_pos eq] at bound
-      obtain ⟨z,_,_,hz⟩ := h1 α F x y D.card t hc xy four
+    · unfold gap at bound
+      obtain ⟨z,_,_,hz⟩ := h1 α F x y D.card t hc xy four (fun e => (edge e).2)
         (show N.card = D.card + 1 by omega)
         (show X.card = D.card + 1 + t by unfold t; omega)
-        (show Y.card = D.card + 1 + t by unfold t; omega) rfl left right nl bound
+        (show Y.card = D.card + 1 + t by unfold t; omega) rfl left right nl lim sx sy bound
       have := rare z
       unfold t at hz
       omega
-    · simp only [gap, if_neg eq, Nat.add_zero] at bound
+    · unfold gap at bound
       let r := X.card - Y.card
-      obtain ⟨z,_,_,hz⟩ := h2 α F x y D.card t r hc xy four
+      obtain ⟨z,_,_,hz⟩ := h2 α F x y D.card t r hc xy (show 5 ≤ D.card by omega)
         (show 0 < r by unfold r; omega)
         (show N.card = D.card + r + 1 by unfold r; omega)
         (show X.card = D.card + 2*r + 1 + t by unfold t r; omega)
-        (show Y.card = D.card + r + 1 + t by unfold t r; omega) rfl left right nl bound
+        (show Y.card = D.card + r + 1 + t by unfold t r; omega) rfl left right nl lim sx sy bound
       have := rare z
       unfold t r at hz
       omega
