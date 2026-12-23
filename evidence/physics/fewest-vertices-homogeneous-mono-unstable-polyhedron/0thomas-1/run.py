@@ -13,7 +13,7 @@ from itertools import (
     permutations,
     product,
 )
-from math import gcd, sqrt
+from math import gcd, isqrt, sqrt
 
 import numpy as np
 
@@ -121,8 +121,9 @@ def check_paths():
 # Common exclusion for every tree of diameter at most seven, regardless
 # of the number of vertices. These tests use only Python integers.
 @cache
-def diameter_shapes(j):
-    # A template 0..4 and further branches of lengths 1,2,3,3.
+def diameter_shapes(j, depths):
+    m = len(depths)
+    # Marks 0 through m-1 and a tag m+i for a path descending from i.
     result = []
     # Each tuple is a partition index followed by its apex label(s).
     # All occurrences in a group use the same remaining positions.
@@ -134,23 +135,24 @@ def diameter_shapes(j):
         ((2, 0, j),),
     ):
         used = {i for f, *a in group for i in a}
-        tags = sorted({0, 1, 2, 3, 4, 6, 7, 8, 9} - used)
+        tags = sorted(
+            (set(range(m)) | {i + m for i, s in enumerate(depths) if s}) - used
+        )
         for T in combinations_with_replacement(tags, 5 - len(group[0])):
-            if any(T.count(i) > 1 for i in range(5)):
+            if any(T.count(i) > 1 for i in range(m)):
                 continue
-            p = [-1, 0, 1, 2, 3]
+            p = list(range(-1, m - 1))
             base = []
             for t in T:
-                if t < 5:
+                if t < m:
                     base.append(t)
                 else:
-                    node = t - 5
-                    for _ in range(min(node, 3)):
+                    node = t - m
+                    for _ in range(depths[node]):
                         p.append(node)
                         node = len(p) - 1
                     base.append(node)
             result.append((p, [(f, a + base) for f, *a in group]))
-    require(len(result) == 327, "shape inventory")
     return result
 
 
@@ -162,8 +164,8 @@ def short_matrix(b, data, p, group, box, height, mult, inverse_margin):
     for f, T in group:
         # T starts with its supplying apex, or with zero for the pair.
         w = height if T[0] != 0 else 100
-        for i in range(b, 5):
-            for j in range(b, 5):
+        for i in range(b, b + len(d[0])):
+            for j in range(b, b + len(d[0])):
                 A[i][j] += w * H[f][i - b][j - b]
             for j in T:
                 A[i][j] += w * d[f][i - b]
@@ -186,20 +188,21 @@ def short_matrix(b, data, p, group, box, height, mult, inverse_margin):
     # Now clear the last denominator, including the root-root box terms.
     A = [[100 * x for x in row] for row in A]
     A[0][0] += sum(2 * l * h * t for (i, l, h), t in zip(box, mult[n - 1 :]))
-    A = [[inverse_margin * x for x in row] for row in A]
-    A[0][0] -= 20000 * sum(mult[: n - 1])
+    if inverse_margin:
+        A = [[inverse_margin * x for x in row] for row in A]
+        A[0][0] -= 20000 * sum(mult[: n - 1])
     return A
 
 
-def verify_short(r, inverse_margin):
+def verify_short(r, inverse_margin, depths):
     j, height, box, heads, local = r
-    require(type(j) is int and 1 <= j <= 4, "short apex")
+    require(type(j) is int and 1 <= j < len(depths), "short apex")
     require(type(height) is int and height > 0, "short height")
     require(len(heads) == 2, "two projections")
     for i, l, h in box:
         require(
             all(type(t) is int for t in (i, l, h))
-            and 1 <= i <= 4
+            and 1 <= i < len(depths)
             and -100 <= l < h <= 100,
             "short box",
         )
@@ -211,10 +214,15 @@ def verify_short(r, inverse_margin):
             all(type(x) is int for M in H for row in M for x in row), "short matrices"
         )
         require(all(type(x) is int for x in z), "short scalars")
-        m = 5 - b
+        m = len(depths) - b
+        require(all(len(row) == m for row in d), "vector dimension")
+        require(
+            all(len(M) == m and all(len(row) == m for row in M) for M in H),
+            "matrix dimension",
+        )
         extra = [[-H[0][i][k] - H[1][i][k] for k in range(m)] for i in range(m)]
         blocks.append((d, H + [extra], z + [-sum(z)]))
-    shapes = diameter_shapes(j)
+    shapes = diameter_shapes(j, depths)
     require(len(shapes) == len(local), "short count")
     for (p, group), mult in zip(shapes, local):
         require(
@@ -233,7 +241,7 @@ def verify_short(r, inverse_margin):
 
 
 def check_spine(data):
-    count = sum(verify_short(r, 200000) for r in data)
+    count = sum(verify_short(r, 200000, (0, 1, 2, 3, 3)) for r in data)
     # For integer endpoints, l <= i < h covers the closed cell [i,i+1].
     for i, j in product(range(-100, 100), repeat=2):
         require(
@@ -746,7 +754,7 @@ def check_lower(records, short):
     return 12
 
 
-# Independent geometric obstruction to reaching every vertex in four steps.
+# Independent obstruction for two marked vertices and branches of lengths 3 and 4.
 
 # Rational units for C, the slope k, the step height z and the reward F.
 DEC = 100000
@@ -755,6 +763,54 @@ SLOPE = 10**7
 LEVEL = 10**9
 FS = 6 * 10**9
 DELTA = (3 * CC - DEC) * FS // (6 * DEC)
+
+
+def three_steps(L2, W, K):
+    # Check 3 L - W + 2 sqrt(2 L (L-W)) <= 8 K by squaring twice.
+    # Inputs are scaled so that L=sqrt(L2) and W,K have matching units.
+    v = 8 * K + W
+    return (
+        v >= 0 and v * v >= 9 * L2 and (v * v + L2) ** 2 >= L2 * (48 * K - 2 * W) ** 2
+    )
+
+
+def parent_cover():
+    # Extended cap a>=1, a*a + b*b <= 25*a/24.
+    # 50 intervals of length 1/1200 in units of 1/2400000.
+    m = 2400000
+    cells = []
+    for i in range(1200, 1250):
+        a = i * (m // 1200)
+        hi = (i + 1) * (m // 1200)
+        b = isqrt(25 * a * m // 24 - a * a) + 1
+        L2 = 25 * hi * m // 24
+        require(three_steps(L2 * DEC**2, a * DEC, CC * m), "parent axial support")
+        cells.append((a, hi, b, L2))
+    return m, cells
+
+
+def support_bound(c, s, d5, cover):
+    # All support constants use denominator DEC.
+    m, cells = cover
+
+    def safe(z):
+        for a, hi, b, L2 in cells:
+            W = min(c * a, c * hi) - s * b
+            if not three_steps(L2 * (c * c + s * s) * DEC**2, W * DEC, z * m * d5):
+                return False
+        return True
+
+    if safe(DEC):
+        return DEC
+    lo, hi = DEC, 105000
+    require(safe(hi), "parent support")
+    while hi - lo > 1:
+        z = (lo + hi) // 2
+        if safe(z):
+            hi = z
+        else:
+            lo = z
+    return hi
 
 
 def slope_levels():
@@ -767,7 +823,8 @@ def slope_levels():
     require(LEVEL % DEC == FS % (6 * DEC) == 0, "fixed scales")
     levels = []
     prev = 0
-    d = 800
+    cover = parent_cover()
+    d = 1000
     for n in range(d * 727 // 1000, d // 5, -1):
         c = -(d**5) + 10 * n**2 * d**3 - 5 * n**4 * d
         s = 5 * n * d**4 - 10 * n**3 * d**2 + n**5
@@ -779,13 +836,14 @@ def slope_levels():
         k = (SLOPE * y + den - 1) // den
         g = c * SLOPE + s * k
         require(0 <= n <= d and k > 0 and g > 0, "slope parameters")
-        z = (s * k - d**5 * SLOPE) * LEVEL // g + CC * (LEVEL // DEC)
+        h = support_bound(c, s, d**5, cover)
+        z = (s * k * DEC - h * d**5 * SLOPE) * LEVEL // (g * DEC) + CC * (LEVEL // DEC)
         if z <= prev:
             continue
         z = min(z, 317000000)
         # Clear denominators in the polynomial, variable SLOPE * R.
         v = (DEC + CC) * (LEVEL // DEC) * s
-        w = (CC * (LEVEL // DEC) * c - d**5 * LEVEL) * SLOPE
+        w = (CC * (LEVEL // DEC) * c - d**5 * h * (LEVEL // DEC)) * SLOPE
         aa = 9 * v - 38 * z * s
         bb = 29 * k * v + 9 * w - 38 * z * c * SLOPE
         cc = 29 * k * w
@@ -816,7 +874,7 @@ def reward(a, b, m, levels):
 
 def angle_box(a, b, m, levels):
     f = reward(a, b, m, levels)
-    N = 10 * 34 * (FS // 1000)
+    N = 10 * 36 * (FS // 1000)
     # Endpoints alpha - gamma, alpha + gamma in units of 1/N.
     t1 = 10 * (f - DELTA)
     t2 = 19 * f + 10 * DELTA
@@ -851,14 +909,25 @@ def angle_box(a, b, m, levels):
     return True
 
 
-def check_height():
+def check_height(data):
+    count = sum(verify_short(r, 0, (3, 4)) for r in data)
+    require(count == 200, "height inventory")
+    for i in range(96):
+        require(
+            any(all(l <= i < hi for _, l, hi in r[2]) for r in data), "height coverage"
+        )
     levels = slope_levels()
 
     def visit(a, b, n):
         # Rectangle [a,a+1] x [b,b+1] divided by even n.
-        dx = min(abs(a - n // 2), abs(a + 1 - n // 2))
-        if 4 * (dx * dx + b * b) > n * n:
-            return 0
+        if a >= n:
+            # a^2+b^2-(25/24) a increases in both variables here.
+            if 24 * (a * a + b * b) > 25 * a * n:
+                return 0
+        else:
+            dx = min(abs(a - n // 2), abs(a + 1 - n // 2))
+            if 4 * (dx * dx + b * b) > n * n:
+                return 0
         if angle_box(a, b, n, levels):
             return 1
         require(n < 16384, "four-step angle")
@@ -867,18 +936,20 @@ def check_height():
         )
 
     print(
-        "four-step test",
+        "two-vertex test",
+        count,
+        "atoms",
         len(levels),
         "levels",
-        visit(0, 0, 2) + visit(1, 0, 2),
+        sum(visit(a, 0, 2) for a in range(3)),
         "rectangles",
     )
 
 
 def main():
-    check_height()
     data = json.loads(lzma.decompress(base64.b85decode(CERTIFICATE)))
-    lo = check_lower(*data)
+    lo = check_lower(*data[:2])
+    check_height(data[2])
     hi = check_upper(VERTICES)
     print(json.dumps({"interval": [str(lo), str(hi)]}))
 
@@ -3974,7 +4045,7 @@ CERTIFICATE = (
     b"NmJ#OrJg7mDQJRgj8ZXvgyS@4ztrtIFvc|LPcjAbfM^CX7SSJ|_O$Z%ip^ryUT*<C{3oUJ%j`$RasxcxNPWU>NKYPg93C@HyqJXH"
     b"0E=*2&7Rj-#1q|v;6`a9^kMaYph|zO(VOZ6{h#S47rgr+^)x2iw%W{m+~}MdZv5-l8h56M)t8W53s)FNgAJI)D<d=R`-^5stN<sB"
     b"S#gqT9>m|oi#?7OKoxi3LB<Cvu=}rfN*|#-HVTGA(UapkzMR&z%{8yYzg&&?GeyW0nbAXoRPe|9AoBMt(=te_)6ENP+jX4Y8$(<D"
-    b"zk^teWA@O>Z;C3*Uj5uRmlbgtM?X(sJ($;^>p(WEkSO~*Oh#vYwuEPmn}G$WT+{%r)ACn7j}clG<)GNncYnowrt_Kt%k;ePuqwrg"
+    b"zk^teWA@O>Z;C3*Uj5uRmlbgtM?X(sJ($;^>p(WEkSO~*Oh#vYwuEPmn}InyY~=v1)ACn7j}clG<)GNncYnowrt_Kt%k;ePuqwrg"
     b"79*nMVexZ^4{P37!500sp!9muZjtw#mpIF$!)Bx(J!zKbU&Grk@i0&taax&ocE1P9Uu62)VXFOL)6y;T`aN1j!gJm6?ob+ko(x<g"
     b"S<WCb$#{Dwdv3hbX_5l95(_0oW2-uWpZlN#Vw(;0?}j`Pj76NyPML6B3z!-`Pe)qyhp9M9G2*#A{O~p!f3hWD!79F!cWEXQdomWK"
     b"JnEn*4jPI{*N>B+ap5=c8HcM4$k77g=F%Mf5HT}UIl^*&f~m?rXN(AjT4<RY0^#0X*B~CHIkaZsI`22ORYHW=t?je~^H7>sWsrV$"
@@ -4271,8 +4342,59 @@ CERTIFICATE = (
     b"KT7!fY|ErT-b&`1^n9C;f{h>k;cD%tGesN_8PVAX7)lR}s9sOj?%sh5n!RK>R9j^DCv&cjBO3Vya~)T@q@<PU-@3KV5&`DN9{L&a"
     b"V*r`b3gdu3BQ2^eaes70kyO=5EuXiFn%|AnJq<7SE3ZA)sToapy9vX!=-Q%nZ~u)aZKR6eDhp)8iW5o<x<Pkjn}#R9!(8`g!2z<s"
     b"Q3g6e8IX{kZ#n&2RSi;u)Pr1X`=m}zPmHYci{qMKZrhMoEVM-TihQ#tPOYY)4MZQn5uBAr9s=#2Tpll|a~WQHD|@^m0;EYDt^-S^"
-    b"w4XRH{*Rf&8Ww$DvJC90&I2yZ@`R$}e^Gw$d)+LLm48X;`W}1soN-vS0zx^B_}C~vD$W1^K_Au`eto9?00D%$5Sq>_pZi-yvBYQl"
-    b"0ssI200dcD"
+    b"w4XRH{*Rf&8Ww$DvJC90&I2yZ@`R$}e^Gw$d)+LLm48X;`W}1soN-vS0zx^B_}T{ZB+U-SX{i>M1w!W!n%u*yGB<ndTE_GfvG1(k"
+    b"!6PPh`N4P6VVF)=4EDs+w**GgJ1}IQ9k_`@Q5kV%W86J(V08AO<oWi*e0}DMoWxD*&Xk6e=0&==aWGSoAtx$e^<Fw4W>}m5G0QBy"
+    b"`+uE#y|U(of2pytBZzZ?!CzaUYhYu=2F%AWCs73b;X`|r&;GFuNO=T?Y~6v;HC0LAbbse;Fleh1d*Og}T<si!ph%86;tHO&kq5`o"
+    b"Hm5YE`~4t5^UoS`{W&uMprA3bbB6k?JXTH=*%eg~Z2Mt~5B-C(5C9I47YU{HCM#|>k4T_dy@oP{mq|yQGW)#47H)ldIR*pBa<{bl"
+    b">`vs8P5iT`vr@$$K7o?!ZA9bhc13-pZ$*woTUlMDy&dzzff2D+pOYz~A9FevY)$~9rKvYwd_Vsw@Cr(38EDw*aXx}rNhW|HsFO^E"
+    b"uTFBx!fRWAlm86k(9g?kLaNg1Vm&Rrd#Cq43sA|p*fCu^11$i}qd&JEv@n?ubuY#&Xmp*Hz1NRheBd|((-u;ocW1O)Tvy)KqO#&U"
+    b"+Jo@dztH_mP=i~Z<xgto^t;2kqo0;iF|OZ_m(eq~y@uw2Fmho>RT#`}Se1>hB={t?SA29-HpEek^G<iCn={hBo%7BW4N)+><)|hq"
+    b"11UGg3JtJ-o6<=s5{Gmd^3er}xW%w-v5BdTfse0UGyk(k&MS8Ke^nr}Jxzb*JV01D5Z_GJ{gW|CZ^GN)=s$bFejVTj?jqZEF~I@B"
+    b"U5UWno&}XX8G7S_5S2)g8V~_>74H<NZ9O06Hq#~ok+jotc^NT%;Zo;#f<q97MRaih!jy}PlL#LyVZXGr?rG&`S7_C@%v*Uk1y~yz"
+    b"5#R6Q)U9H*qFr@UJKq!Bwp(Jc2PjO2N1>^7^gmL`ec%o;T+LRxsOy~&_tsL8(R=0YOi!>MHjJ7Poi4B*Z$%y0s#dg%3pBwK-{V<Y"
+    b"PDad+>?>^rxxn~-i9^lU-g^GP@`~#f0;KlIGLGVJati1Ocdl{Sn-JQ`a~mfq5`=OC3?3JRvT96YxY{9_?)fY(l6WZZU4J~NaM>%D"
+    b"yd``5tFPY@1Wfw{X@-ClPZ;T=+lo^y>s)@?3~(0m5$-nN;?7svGL7#d(@QF1apHaZp!B`xsu>UDmj5Y&Z?&1?<zE^S5=QO9{}6x("
+    b"RMJmvWG^amjO~u?pz})Fo6oht!5G@h#l)e}g~6__8zz5)ElZA|w}(&FU*G@_vX{%`^15|+jLO?I5$g(<C#&Kx?y`w>W=I;NI9z9+"
+    b"8FsZ808m>tmr#sP4#Dr3Tyq4bVJx+);S4Y|m+yBIYz(xL+84E&b&Jd$g07_nF;L9NhE~3W;%MB8|HyJR7N0yIqY~}hTTbFY{g(}t"
+    b"8*%6OThBGE@b?6Jsu`@W6u|N3KJt5&wR%ibJMk`d3s~GMf>|#@xP!{&cX~u!wY$3vZPW~3G*q{k0-IYeHj*|-NPO7n^Z`m`J~VXs"
+    b"RiT5I67ph@^1z$yaKDcgmi${QAIAM2mL`bHlbHH0vmBdH3WfG+ez{N%dSgs^$K=YPZM#AB8=XPonRZOJ_?~w8L|{vV6-WMoF@_xH"
+    b"_3L&G56pR9_)_dr40JZ~kp)eH>pnXEFx>M_XBzi+hmQt@`%39ETb1yvAiK_MCzUF*jFl1dCLnp~NhE*YLJ09k08Jt7eOxj`rlcp6"
+    b"i~Y++;HEP=9TM(O%R3|aT?i^Hv!gs1LVM(KBQtqYYESr`inEbrB2sgbuwIPTX<^Q0xH#WI?y#stZ*5*{U=x5EUM`KLT%(k)|AkQW"
+    b"=_9oaf~QnlX={F`CEU3gFFoM#jCMR(xZ0MLFE(g6HkZ4I<Zj(}Rh!Br6X*Vq#IwIb^JDERh=M{z=lPTmVTt)|(bAU*K?TIJQQoX@"
+    b"QWJ1u^dPCtCbj<}_eXQcir{FTwGCpJuSDOCXr*k0q$D0lCOf;iey+r%Z^=O6y$XRrY9A3^gE-`)7gL4dYy${deP%8A5yc#`3VyNW"
+    b"7?LmZ1WbIZLs!qyUhY2sHkajjc8=-;13VXiky4D2v}ULR!9BSE;+R&I$iu&#k<Kc+x4mT|UJo=}${!@$r?p+J8oB|<Av4{4jE0|o"
+    b"b+QC_ob+hQ^-OZTvP#I+;_CRkkKOOAGi%j?G_OS!`k<oIl-`!`47Pqcs>|unI5RB_o%x=ccE9dsxcFkemt<7Yv{O%S-A+%4E%T~j"
+    b"%t3&lqQU8+wNwpaV9Wt47^PF3eNZg&sET|H?u9hXS~I*Rb9=BPj-PO3wv>*#_~;A^#nphKUwDiq&o&;kP+01NT8#9aOu!NoCj-iM"
+    b"rtmQ$;>1wAV+92{MA^$&b7n@>I-xMN0HlV|Q|GJa`Rk4jCNtdt?nlH;K^u6|PV5^K4tu<IP;9ykwe|hi)#c*ClP9xtG!b~YrV&<E"
+    b"Nk0-d-<@r0YR`qlH3w<U<ENx`cn-WBgrL26M(lGFlF`qVcVba{#^~JM;}>H(V=i5S<fYHKRJRY=p|`qLth~(w>kL6{&6NbIFv);M"
+    b"`R1<N#lRL1)*3zJwWxR(H?JFx(hEEeBMZx3Px^~RD3tb2#V0y^<8Yc$!+=w3*gz?&XXIK|E?E~yRXLpN9VoiUy((Msxc5H`BJchX"
+    b"&$T*T>)YgLC?piR+NBKJbXg789L?}-B-VNnq-1+KvW!@Q>ZI~Cjj|=a(F!f=b`v|9!GJq6zaLg?SOZ)fNhC!E@Gkw(y;e~;eLQVA"
+    b"^=msm7W16nVwMXucxXTPU#X;@<A%r0kqFboO{)PLsZN-+_eS;0Q}nu?z$yx}`xOhKf2BAXc02<iY8n(kE#v89PR(FhvXq}VWUnAm"
+    b"Nw-*ib2bCQ6c%qnn(5in6Gf37&1(r7nrnsjHD<CtV0>TKM$HC^oKvwkaurG`bDTgRw{GqgCsrU_U2>s!(G1<U^|-s1BHDU09^o$&"
+    b"d9b9AR4E}>{-*P1QhQ18L!qd<>|?I<?x~ERn`}A;1O|y*?iRXG+V*AGBXoW-&^+Q}-}@&WGUAmz8?vzTRJ|_#Brr-`3lR0kQfx00"
+    b"d256)YNGe1;6|3A*V+70RGoN}=d4be8SIv<9iy_vccr^m+`0NMOH-I=BTGhvBE$*Wq#P$<D;{-dQ7U{wh=!daP@46R^hqO14fc&j"
+    b"*#Jd=2gkdX*ya)n5m_ofuj2x<Oe#ed1N=3Z_X|V^HvMz#wF=j_S#G{fJdy6mh8rRv#FjPrF?bmOQOnrc!-lU#lNFhsg;)3sL2h%w"
+    b"8-L`x5%484Qr}a9sCVk6vKmd&7c#BN+)Y-@1<Jxko%M1F;?R9)qF`$8Uy<(>DRi#Csxj#=>44O+Jp;U^Cm;~(nQEV{fPAvReO<-K"
+    b"HY5|iWJl=6&qxL7(<iV)iJJOUKg)ZmPBTQq!QYNdN_HLno;6tL3GO2y+lXK1<wRWzk_+xTQq28`Dzy(j{Z{-@!`#QRS3nuMs*`V_"
+    b"a3re|k#jM}A6}0EH`VpvZse3tP9+Jwu)P`~5w`V2ouLXRJ7)eF9YZF1pqjs5adjx;x;U(ufP(llUPp(MSYIr8wD3=SX(cE%8$HJ_"
+    b"HN$ZIsyfsAEGYYO+Ry*&Y2*hqE=!n^gk%7-l0gWWL+zprP%u-iM>&8IjOCn)itmx1T+Fk64$0r|xCc4R1sgD8uYhNMmHS*tZZ@#^"
+    b"-S-c_)$eRAm$Xt~IzO>9gT8|;kp5zW&`N|HOTFP1XbWjbXjTQ!;8lp66X^0#=FT@rw0UUqE<WJv50W31dpMhna4d@k+w_whh%9jf"
+    b"G>nf~LJ+*@SnTy4OeX3SaE9kspm`qi*%J-1E37)JN__s1=K$GVuUOMzl(m(!ZFpuO4$FocIjA|g)EyhuIX7EJ_|y@Mfy3XUFRteC"
+    b"a%R>Ug;)avkEzX^PeRNdpOJdgsOO+y&Qrsi)Ls&33A@AnJOpgwt)Jq}{We?C#xO8q5ZJzG*%q=tHLkG`yB_EM2|K0$N5cTMKv8vi"
+    b"R6!+w{4YDE<wz;Xr($8$GkV>kih@`R&E!5Dx{ty$y-|Ack|@H9_hT+9y7bQTsNzHzvUo#IXAa;QNef<N*aSOdP~UXUcJG6OzyPm~"
+    b"sd1E{9R;mUoo3tH%58tGjlZ{G3Lde&vOy&OB8J|ZMg6)V%kGViseKKBe|xDsFzskt{4?n%J00BaIyIDqtBKS1mh!dh$3+usf|yt+"
+    b"c6D*0Xy8v2>G)4j)6>sxH~>&YvTNAw4yL~0KvPbXV5`~rgAA@=TCZA}!WbHW!N9uNb{hPVTFZf_q-7u#tB-9EMYynoCU~N40}S;d"
+    b"Az^p=$LJhq(vQQ3lhbBxR67}b@1wnV(?5loD*{;qK)Gn_&g=>_7J^XiEHqUtvkHigSjo-7qJxojy}(XjK`SA7>YTZ@JDPE}36n%p"
+    b"D3-Sw&|=vImnY~o<ATRU!8}3akswYj*F$ckCBm-9jjwaS2F0_v_zbqEMgo@}Mr*^fR0Uf1qA|ydkYHs>dkYqYs|e$#wJ{%e{J`R}"
+    b"Vyx;u220igTBbZ%_>tM*`!r`!Rs>Y6H=VUZ%A%O9C&J173C33u-WS0wL#pCPb)p8~k1z$zqXYV^_DM6>Bh6Q#Bw)8?uq+pFfv@%P"
+    b"htQxHO+}QBfWVU5HVNUz!>0WT4UxUkbK-j~2sCbmZ!|>AmI^VXu)DO0(npdw-9te8-4JLuPg>7k*RO^ukbf5X(=nDa*e-<)rtFcu"
+    b"dt|)G3gV$p58Ox4x}YVlxaJHF3%I|z=K6&4H#8=bt%r@cq{+~+`QSe5cAjZvmQxYg%BT5})FCja(7Tz%<h&{_ZqiPn0&!wq%ZTjy"
+    b"N3j6<1%&}s&J#5hZ+syDNJ{SqNB1nqjm52<RUI)wC%g@o;+mc3sw}tcW~mm#y~uaZ`&5@rQa9y9de(l?8-$he;0sT{j|@Dg1eH}j"
+    b"&Czgtd0y+p2<hk$_6>MQeFt@adsH2jG7u&^FStJw=ITe1f#?z+xodZ&NetBcv=V-&krX?CtyEEsAnP`t-XXc7U#R`@ds_8x3EU$x"
+    b"9A<7>t!4y_ZfOw)ZUD$v*GZ>G;iw$>QaHWaB9b?ZEpa_?V)XEUj1e-@(N)}<T3w4oIF!cm@!r7^Myh&RR;ST7F^t63bLJS3H8Ug`"
+    b"I!o?wK_2!*1+y+&Y?@E>N6|Z#T9YD7h-@izHw#RYih)|m;xTVl@EBx~G$6!=>u1y7Q@=-QFu|T87)yPufwGcuwJ@V<D!LQGXIEpd"
+    b"F&hkrhV={<;hQR46N12fA5nz(teJ#h%MY{lnLQCGbt>f)KR%qz4$=ZgjV!Ul17D2!!oPuxFQmJZsCP3(`=MEavVy$k;yC<^k3$0k"
+    b"@CisCPS5}V00000$B`f^pkfA}00EWS5UsT=XPanevBYQl0ssI200dcD"
 )
 
 

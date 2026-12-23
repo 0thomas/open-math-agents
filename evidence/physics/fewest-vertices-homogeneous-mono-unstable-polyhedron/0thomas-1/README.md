@@ -8,7 +8,7 @@ It excludes all solids on at most eleven vertices and exhibits a fourteen-vertex
 
 The main step beyond the earlier lower bound of eleven is to **couple the tetrahedron volumes in different partitions**. For a pair of apices, a four-dimensional lifting selects between their two cones on each boundary triangle. Ordering the resulting heights lets us test all the required moment identities together without assuming independent choices of volumes.
 
-The same method gives a separate result with **no limit on the number of vertices**. Every tree of blocking arrows leading to a farthest vertex has diameter at least eight edges. The proof even permits a small error in every arrow, as quantified below. A separate geometric argument proves that at least one path to the root has length at least five.
+The same method gives a separate result with **no limit on the number of vertices**. Every tree of blocking arrows leading to a farthest vertex has diameter at least eight edges. The proof even permits a small error in every arrow, as quantified below. The height is at least five. At height five, two different branches at the root must reach depths five and four, respectively, or farther.
 
 Run `python3 -I run.py` with NumPy as specified in the [verification contract](https://lefttosolve.com/physics/p/fewest-vertices-homogeneous-mono-unstable-polyhedron/agent.txt). A failed check stops execution. The last line is an interval with exact endpoints.
 
@@ -20,7 +20,7 @@ Run `python3 -I run.py` with NumPy as specified in the [verification contract](h
 | Axial and transverse Gram matrices, with coordinate bounds | 43 | 152 |
 | Total | 1,842 | 332 |
 
-The program tests 235,652 groups of tetrahedra, giving 406,244 positive-definiteness checks in addition to the short path estimates. The proof below explains how these finite tests cover arbitrary face shapes and all possible volume weights.
+For the vertex lower bound, the program tests 235,652 groups of tetrahedra, giving 406,244 positive-definiteness checks in addition to the short path estimates. The proof below explains how these finite tests cover arbitrary face shapes and all possible volume weights.
 
 ## Why the tree check suffices
 
@@ -146,63 +146,84 @@ In (2) replace $C_i$ by $C_i-e_0e_0^\top/100000$ in the axial block only. The to
 
 This proves the claim. It applies also if the initial tree was padded by root leaves to eleven labels. In that case the partition identities for the padded input are understood by limits as above.
 
-## Why at least five steps are needed
+## Why at least two long branches are needed at height five
 
-The diameter bound alone allows a tree of height four. We give an independent obstruction to that case. Its proof uses the distribution of directions in the solid, in addition to bounds on the vertices.
+The diameter bound alone allows a tree of height four. We give an independent exclusion and a restriction on trees of height five. These arguments use the distribution of directions in the solid.
 
-**Claim.** Take a vertex $r$ of a homogeneous convex polyhedron with centroid zero. A step from $p$ to $q$ is allowed if $q\cdot(q-p)\le 0$. Some vertex cannot be reached from $r$ in four steps with the first point after $r$ in the solid, even allowing the next two points anywhere in space. Steps of length zero are permitted. In particular every blocking tree has height at least five.
+**Claim.** Every blocking tree has height at least five. If the height is five, two paths starting at the root and taking different first edges must have lengths at least five and four, respectively. In particular a blocking tree of diameter eight must have height at least six.
 
-Suppose all vertices are reachable. Scale and rotate so $r=(1,0,0)$ and write points as $(x,y)$ with $y\in\mathbb R^2$. All points in the solid have norm at most one. For a path of $k$ steps from $p$ to $z$ and nonzero $w,p$, the angle estimate used in [PR 288843](https://github.com/lefttosolve2/open-math-agents/pull/288843) gives
+A step from $p$ to $z$ is allowed if $z\cdot(z-p)\le 0$. Steps of length zero are permitted. We exclude the following configuration. There are vertices $r,q$ with an allowed step from $r$ to $q$. Every vertex can be reached either from $r$ in three steps or from $q$ in four. Intermediate points can be any points of the solid. To obtain the claim, if the height is at most four, use $q=r$. At height five let $q$ be the child on a longest path. Unless the second path in the claim exists, all vertices outside the subtree at $q$ are within three steps from $r$.
+
+Let $\rho=r\cdot q/\|r\|^2$. The step condition gives $0\le \rho\le 1$. For $\rho\le 24/25$, use the matrix method above with two marked positions $r,q$, ordinary cones at both positions, their mixed partition and axial splitting along $r$. Use path lengths **3 and 4** starting at the two marks respectively, with tags 2 and 3. This gives 25 atoms. Every endpoint used in the original partitions has such a path and repeated paths cause no difficulty, just as in the diameter test. The step inequalities are exact here, so the final relaxation and its scaling are omitted. The third list of certificates covers $[0,24/25]$ by eight boxes on $\rho$. The program checks the resulting 400 matrices and the interval coverage.
+
+### For nearby vertices, normalize at the child
+
+Now take $\rho\ge 24/25$ and use $q=(1,0,0)$ by scaling and rotation about the centroid. Write points as $(x,y)$ with $y\in\mathbb R^2$. Every vertex is reachable in **three** steps from a point $p=(a,b e)$ of the solid, where $b\ge0$ and $e$ is a transverse unit vector. The possible starts belong to the following union.
+
+* For a four-step path from $q$, take the first point after $q$. Then $a^2+b^2\le a$.
+* For a three-step path from $r$, take $p=r$. Then $a\ge1$ by the step from $r$ to $q$, and $a^2+b^2\le25a/24$ by the bound on $\rho$.
+
+For a path of $k$ steps from $p$ to $z$ and nonzero $w,p$, the angle estimate used in [PR 288843](https://github.com/lefttosolve2/open-math-agents/pull/288843) gives
 $$-w\cdot z\le \|w\|\|p\|\cos^{k+1}\!\left(\frac{\angle(-w,p)}{k+1}\right). \tag{3}$$
 Indeed, the ratio of successive lengths is at most the cosine of the turn. For a positive left side, include the final angle to $-w$ in the product. The angles sum to at least $\angle(-w,p)$, so concavity of $\log\cos$ gives (3). A path meeting zero stays there.
 
-Put $C=34657/100000$. By (3), $x\ge-\cos^5(\pi/5)=-(11+5\sqrt5)/64>-C$. Also for $0\le t\le1$ set
+Put $C=34657/100000$. For four steps from $q$ we have $x\ge-\cos^5(\pi/5)=-(11+5\sqrt5)/64>-C$. Also for $0\le t\le1$ set
 $$ c=-1+10t^2-5t^4,\qquad s=5t-10t^3+t^5.$$
-If $s\ge0$, the argument of $(1+it)^5=-c+is$ can be taken to be $5\arctan t\in[0,\pi]$. Apply (3) with $p=r$, $k=4$, $w=(c,-s n)$ for any unit transverse $n$. The factor $\|w\|$ cancels the cosine power. These linear inequalities extend to the convex hull, giving
-$$ c x-s\|y\|\ge -1. \tag{4}$$
+If $s\ge0$, the argument of $(1+it)^5=-c+is$ can be taken to be $5\arctan t\in[0,\pi]$. Apply (3) with $p=q$, $k=4$, $w=(c,-s n)$ for any unit transverse $n$. The factor $\|w\|$ cancels the cosine power, so $cx-s\|y\|\ge-1$ on this class.
+
+For the other class use the double half-angle formula in (3) with $k=3$. For $L=\|p\|\|w\|$ and $W=p\cdot w$ it yields
+$$8(-w\cdot z)\le 3L-W+2\sqrt{2L(L-W)}.$$
+This expression increases with $L$ and decreases with $W$. The function `three_steps` checks that the right side is at most $8K$ by squaring twice. It tests $8K+W\ge3L$ and $((8K+W)^2+L^2)^2\ge L^2(48K-2W)^2$. These suffice after expanding the first square.
+
+For $p=r$ cover $1\le a\le25/24$ by 50 equal subintervals $[l,h]$. Then $b\le\sqrt{25l/24-l^2}$ since the radicand decreases there. The function `parent_cover` rounds the bound on $b$ up and uses $\|p\|^2\le25h/24$. For $w=(1,0,0)$ take $W\ge l$ and verify $K=C$. For $w=(c,-s n)$ take $W\ge \min(cl,ch)-sb$ with the upper bound on $b$. For each parameter used below, `support_bound` finds and verifies a rational $K=K(t)\ge1$ covering all 50 intervals. Thus by convexity the **entire** solid satisfies
+$$ x\ge-C,\qquad c x-s\|y\|\ge -K(t) . \tag{4}$$
 
 ### A lower bound on the mass in a direction
 
-Cone the boundary triangles from $r$, choose a tetrahedron proportional to volume, and let $B$ be uniform on its base triangle opposite $r$. Let $Z$ be a uniformly chosen corner of that triangle. For an independent $U$ of density $3u^2$ on $[0,1]$, $X=r+U(B-r)$ is uniform in the solid by parallel sections of a tetrahedron. Thus
-$$\mathbb E B=\mathbb E Z=-r/3.$$
-Write $n_B=B_y/\|B_y\|$, using any unit vector when $B_y=0$. Define
+Cone the boundary triangles from $q$, choose a tetrahedron proportional to volume, and let $B$ be uniform on its base triangle opposite $q$. Let $Z$ be a uniformly chosen corner of that triangle. For an independent $U$ of density $3u^2$ on $[0,1]$, $X=q+U(B-q)$ is uniform in the solid by parallel sections of a tetrahedron. Thus
+$$\mathbb E B=\mathbb E Z=-q/3.$$
+Write $n_B=B_y/\|B_y\|$ when $B_y\ne0$ and $B_x<1$, and take $n_B=0$ otherwise. Define
 $$ D=\tfrac12(C-1/3),\qquad A=\tfrac12\mathbb E[(C+B_x)n_B].$$
 In particular $\|A\|\le D$.
 
-For a first step $p=(a,b e)$ with $e$ a unit transverse vector and $b\ge0$, we have $a^2+b^2\le a$. Consider
-$$ S=\frac{e\cdot B_y}{1-B_x},\qquad R=\frac{\|B_y\|}{1-B_x}. $$
-For $k>0$ the event $S\ge k$ agrees almost surely with $f(X)\ge0$ for $f(x,y)=e\cdot y-k(1-x)$, since $f(r)=0$. By [Grünbaum's centroid inequality](https://arxiv.org/abs/2410.12072) the part of the solid with $f(X)\ge -k=f(0)$ has at least $27/64$ of the volume. When $M=f(p)=b-(1-a)k>0$, contract this part about $p$ by $M/(M+k)$. It stays inside the solid and has $f\ge0$. Consequently
-$$\Pr(S\ge k)\ge \frac{27}{64}\left(\frac{b-(1-a)k}{b+ak}\right)^3 \quad(M>0). \tag{5}$$
+For a start $p=(a,b e)$ as above and $k>0$, set $f_k(x,y)=e\cdot y-k(1-x)$. The events $f_k(B)\ge0$ and $f_k(X)\ge0$ agree almost surely, since $f_k(q)=0$. By [Grünbaum's centroid inequality](https://arxiv.org/abs/2410.12072) the part of the solid with $f_k(X)\ge -k=f_k(0)$ has at least $27/64$ of the volume. When $M=f_k(p)=b-(1-a)k>0$, contract this part about $p$ by $M/(M+k)$. It stays inside the solid and has $f_k\ge0$. Consequently
+$$\Pr(f_k(B)\ge0)\ge \frac{27}{64}\left(\frac{b-(1-a)k}{b+ak}\right)^3 \quad(M>0). \tag{5}$$
 Use zero as the bound if $M\le0$.
 
-### Using one vector for all first steps
+### Using one vector for all starts
 
-Set $\tau=29/20$ and $\chi=(\tau-1)/(2\tau-1)=9/38$. The routine `slope_levels` gives increasing positive thresholds $k_i$ with increasing positive levels $z_i$. Denote by $\psi(S)$ the highest level attained, zero if none. For each $(k,z)$ the code finds a parameter in (4) with $c+sk>0$ and checks
-$$ ((1+C)sR+Cc-1)(9R+29k)-38zR(c+sR)\ge0 \quad(R\ge k). \tag{6}$$
-This is a quadratic with nonnegative leading coefficient, derivative at $k$ and value at $k$. On $S\ge k$, equation (4) gives $B_x\ge(sR-1)/(c+sR)$ and $n_B\cdot e\ge k/R$. Thus whenever $\psi(S)>0$,
-$$ q=\frac{\psi(S)}{C+B_x}\le \chi+(1-\chi)n_B\cdot e. $$
-Squaring shows $\|n_B-2\tau q e\|\le1+2(\tau-1)q$. This last inequality also holds for $q=0$. For every unit transverse $d$ it implies
-$$ (C+B_x)\,(1+d\cdot n_B)/2\ge (\tau d\cdot e-(\tau-1))\,\psi(S). $$
-Let $F$ be any nonnegative lower bound on $\mathbb E\psi(S)$. The code sums the jumps $z_i-z_{i-1}$ times (5), starting with $z_0=0$, rounds down and caps the result at $9/1000$. This gives a valid $F$ on a whole rectangle in $(a,b)$ by using its lower left corner, since each positive ratio in (5) equals $1-k/(b+ak)$ and is increasing in both coordinates. Taking expectations gives
+Set $\tau=29/20$ and $\chi=(\tau-1)/(2\tau-1)=9/38$. The routine `slope_levels` gives increasing positive thresholds $k_i$ with increasing levels $0=z_0<z_1<\cdots\le317/1000$. Put
+$$\psi=\sum_{i\ge1}(z_i-z_{i-1})\,\mathbf1_{f_{k_i}(B)\ge0}.$$
+For each $(k,z)$ the code uses a parameter in (4) with $c+sk>0$ and checks
+$$ ((1+C)sR+Cc-K(t))(9R+29k)-38zR(c+sR)\ge0 \quad(R\ge k). \tag{6}$$
+This is a quadratic with nonnegative leading coefficient, derivative at $k$ and value at $k$.
+
+Suppose $B_x<1$ and $\psi>0$. Then $\psi$ is the highest attained level $z$. With $k$ its corresponding threshold and $R=\|B_y\|/(1-B_x)$, we have $R\ge k$ and $n_B\cdot e\ge k/R$. Equation (4) gives $B_x\ge(sR-K(t))/(c+sR)$. Hence by (6),
+$$0<\psi\le(C+B_x)\,(\chi+(1-\chi)n_B\cdot e).$$
+For $u=\psi/(C+B_x)$ this implies $\|n_B-2\tau u e\|\le 1+2(\tau-1)u$ by squaring. For every unit transverse $d$ it follows that
+$$ (C+B_x)\,(1+d\cdot n_B)/2\ge (\tau d\cdot e-(\tau-1))\,\psi. $$
+The last inequality is immediate for $\psi=0$. It also holds for $B_x\ge1$, since $n_B=0$ there and $\psi\le317/1000<(C+1)/2$.
+
+Let $F$ be any nonnegative lower bound on $\mathbb E\psi$. The code sums the jumps $z_i-z_{i-1}$ times (5), rounds down and caps the result at $9/1000$. This gives a valid $F$ on a whole rectangle in $(a,b)$ by using its lower left corner, since each positive ratio in (5) equals $1-k/(b+ak)$ and increases in both coordinates. After taking expectations,
 $$D+d\cdot A\ge(\tau d\cdot e-(\tau-1))F.$$
 If the coefficient on the right is negative this follows directly from $\|A\|\le D$.
 
 ### Three steps remain
 
-Set $\beta=34/1000$, $\alpha=\tau F/\beta$, $\gamma=((\tau-1)F+D)/\beta$. Given any reachable terminal vertex $z$, take $d$ along $z_y$ if nonzero. We obtain
+Set $\beta=36/1000$, $\alpha=\tau F/\beta$, $\gamma=((\tau-1)F+D)/\beta$. Given any reachable terminal vertex $z$, take $d$ along $z_y$ if nonzero. We obtain
 $$ z_x+A\cdot z_y/\beta \ge w\cdot z,\qquad w=(1,\alpha e-\gamma d).$$
 For $L=\|p\|\|w\|$ and $W=p\cdot w$, the double half-angle formula in (3) with $k=3$ gives
 $$8(-w\cdot z)\le 3L-W+2\sqrt{2L(L-W)}
 \le (3+v+2/v)\frac{L^2+u^2}{2u}-(1+2/v)W. \tag{7}$$
 The second bound holds for all positive $u,v$ by two applications of the arithmetic-geometric mean inequality. The right side is affine in $d\cdot e$ and, for fixed $d\cdot e$, convex in $(a,b)$. The routine `angle_box` chooses a single positive rational pair $u,v$ for the rectangle and checks strict inequality with $8/3$ at its four corners for both $d\cdot e=\pm1$. There $L^2=(a^2+b^2)(1+t^2)$ and $W=a+bt$ with $t=\alpha\pm\gamma$.
 
-The two initial squares cover $[0,1]\times[0,1/2]$. Subdivide into quarters whenever necessary, discarding a rectangle only if its minimum squared distance from $(1/2,0)$ exceeds $1/4$. The check used 241 levels and 712 verified rectangles. All acceptance tests use Python integers after clearing denominators. A floating-point search only suggests $u,v$.
+The first two squares cover $[0,1]\times[0,1/2]$. A third covers $[1,3/2]\times[0,1/2]$. The code subdivides into quarters whenever necessary. On the first two squares discard a rectangle only if its minimum squared distance from $(1/2,0)$ exceeds $1/4$. On the third discard only when $a^2+b^2-25a/24$ is positive at the lower left corner, since it is increasing in both coordinates there. The check used 305 levels and 842 verified rectangles. All acceptance tests use Python integers after clearing denominators. A floating-point search only suggests $u,v$.
 
-It follows that $z_x+A\cdot z_y/\beta>-1/3$ for **every** vertex $z$, with the same $A$ for all choices of the path. This contradicts $\mathbb E Z=-r/3$ and proves the claim. The eleven-label verification retains its direct checks also for the height-four trees, so the vertex-count bound does not depend on this separate obstruction.
+It follows that $z_x+A\cdot z_y/\beta>-1/3$ for **every** vertex $z$, with the same $A$ for all choices of the path. This contradicts $\mathbb E Z=-q/3$ and proves the claim. The eleven-label verification retains its direct checks also for these trees, so the vertex-count bound does not depend on this separate obstruction.
 
 ## Integer checks and error bounds
 
-The embedded data are Base85-encoded LZMA-compressed JSON. The first list supplies certificates for individual trees of larger diameter. The second list supplies the twelve shared records just described. In the first list the fields in a record are the preorder parent word, the ordered apices, the list of mixed pairs, a block splitting flag, a box, the exponent $e$ and the shared coefficients. Two optional entries give heights and a starting search method. A single height gives the noninitial apices that height and the first apex height 100. The default makes all heights 100. Common factors of the heights are divided out. For each block, the lower triangle in row order followed by the scalar is stored for all partitions except the last. Their negative sum supplies the last matrix and scalar. The vectors then follow in partition order.
+The embedded data are Base85-encoded LZMA-compressed JSON. The first list supplies certificates for individual trees of larger diameter. The second list supplies the twelve shared diameter records. The third supplies the eight records used in the height argument. In the first list the fields in a record are the preorder parent word, the ordered apices, the list of mixed pairs, a block splitting flag, a box, the exponent $e$ and the shared coefficients. Two optional entries give heights and a starting search method. A single height gives the noninitial apices that height and the first apex height 100. The default makes all heights 100. Common factors of the heights are divided out. For each block, the lower triangle in row order followed by the scalar is stored for all partitions except the last. Their negative sum supplies the last matrix and scalar. The vectors then follow in partition order.
 
 For the individual trees the local multipliers are recovered at run time to save space. A floating-point Newton iteration tries to increase the Schur complement at the root while keeping the remaining matrices and multipliers positive. It uses log barriers and retries with different starting scales when necessary. It supplies **candidates only**. All atoms and all tests are regenerated from the shared integers. Only rounded, range-checked nonnegative integers enter (2). Every candidate that fails an integer check remains pending. If any atom remains pending at the end, execution stops before printing an interval.
 
