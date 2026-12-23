@@ -8,19 +8,20 @@ It excludes all solids on at most eleven vertices and exhibits a fourteen-vertex
 
 The main step beyond the earlier lower bound of eleven is to **couple the tetrahedron volumes in different partitions**. For a pair of apices, a four-dimensional lifting selects between their two cones on each boundary triangle. Ordering the resulting heights lets us test all the required moment identities together without assuming independent choices of volumes.
 
-The same method gives a separate result with **no limit on the number of vertices**. Every tree of blocking arrows leading to a farthest vertex has diameter at least eight edges. The proof even permits a small error in every arrow, as quantified below. A directional volume estimate proves a separate height bound. Every blocking tree has height at least five, and at height five two different branches from the root must both reach depth five. With any nonidentity rotation symmetry the minimum height is **exactly six**, attained by a fifteen-vertex example.
+The geometric part of the proof gives results with **no limit on the number of vertices**. Every tree of blocking arrows leading to a farthest vertex contains a path of at least **nine edges**. Even with the small errors in the arrows specified below it must contain an eight-edge path. The height is at least five for exact arrows, and at height five two different branches from the root must both reach depth five. With any nonidentity rotation symmetry the minimum height is **exactly six**, attained by a fifteen-vertex example.
 
 Run `python3 -I run.py` with NumPy as specified in the [verification contract](https://lefttosolve.com/physics/p/fewest-vertices-homogeneous-mono-unstable-polyhedron/agent.txt). A failed check stops execution. The last line is an interval with exact endpoints.
 
-| Exclusion method | Rooted trees | Certificate records |
+| Exclusion method | Rooted trees | Matrix certificates |
 | --- | ---: | ---: |
 | Diameter at most seven | 1,620 | 12 shared |
-| Larger diameter, short path estimates | 11 | 0 |
-| Whole tree, one Gram matrix | 168 | 168 |
-| Axial and transverse Gram matrices, with coordinate bounds | 43 | 152 |
-| Total | 1,842 | 332 |
+| Diameter eight, directional bounds | 173 | 0 |
+| Diameter nine and height five | 8 | 0 |
+| Whole tree, one Gram matrix | 15 | 15 |
+| Axial and transverse Gram matrices, with coordinate bounds | 26 | 102 |
+| Total | 1,842 | 129 |
 
-The program tests 235,652 groups of tetrahedra, giving 406,244 positive-definiteness checks in addition to the short path estimates. The proof below explains how these finite tests cover arbitrary face shapes and all possible volume weights.
+The diameter and height results leave just 41 trees requiring individual certificates. Including the independent check with errors in the arrows, the program tests 129,528 groups of tetrahedra and checks 250,752 matrices for positive definiteness. The proof below explains how these finite tests cover arbitrary face shapes and all possible volume weights.
 
 ## Why the tree check suffices
 
@@ -40,19 +41,7 @@ For fewer labels we can add copies of the root as its children. The displayed we
 
 The program encodes a rooted tree by the sorted tuple of its child trees. The leaf is the empty tuple. Recursing over all multisets of total child size $n-1$ gives all rooted trees on $n$ labels up to isomorphism. The labels are assigned in preorder. Any interchangeable child trees may be put in either order. The proof uses all four-label candidate tetrahedra of the specified kinds, so it requires no enumeration of realizations or choice of embedding.
 
-## Short path estimates
-
 Each coning of the boundary from an apex $a$ gives tetrahedra with centroid one quarter of their vertex sum. In any direction $w$ some such sum has nonpositive projection. Thus, for instance, some vertex $b$ satisfies $-w\cdot b\ge w\cdot a/3$.
-
-For a descending path of length $k$ from $u$ to $v$ we use
-
-$$-u\cdot v \le c_k \|u\|^2,\qquad c_k=\mathrm{CAP}[k]/1000.$$
-
-For lengths 0 and 1 this is immediate. For every other length the verifier checks positive definiteness of the matrix of
-
-$$2 c_k z_0^2+2 z_0 z_k+2\sum_{i=1}^k m_i z_i(z_i-z_{i-1})$$
-
-after clearing denominators. The $m_i$ are positive. Apply this inequality to each coordinate along the path and sum. If the three largest $c_k$ for depths from the root sum to less than one, every tetrahedron from the root has positive sum projected on $r$.
 
 ## Coupling ordinary and mixed partitions
 
@@ -262,9 +251,84 @@ As a consequence, a rotational symmetry of order $m\ge2$ requires **at least $1+
 
 In particular, for nontrivial rotational symmetry the vertex minimum is either 13 or 15 by the examples below. A thirteen-vertex case would have to be a half-turn with a pair at every level through six. One can choose two length-six paths exchanged by the half-turn.
 
+## A nine-edge path is necessary
+
+**Claim 3.** With the exact step inequality, every such tree has diameter at least nine. The vertex count is arbitrary. This strengthens the diameter conclusion above in the case of exact steps.
+
+Suppose the diameter is at most eight. Take a vertex at maximum depth. On the path to it mark its ancestor four steps earlier as $s_4$, then the preceding vertices $s_3,s_2,s_1,s_0$ in order. Pad on the left with copies of the root. If the maximum depth is less than four use the root at all five positions. Then $s_0=r$ and every vertex is accessible from some $s_j$ in at most $j$ steps. Indeed the subtree at $s_4$ has height at most four. The remaining distance to the chosen deepest vertex from a genuine $s_j$ is $8-j$, so a path branching off there has at most $j$ steps. For the root with repeated positions use its last occurrence.
+
+We will use the slope integral three times with **different reference vertices**. At a given stage divide lengths by the length of the reference vertex and align the axis so the reference vertex is $(1,0)$. Every vertex is nonzero since the centroid is interior. Formula (3) and its proof require the reference point to belong to the solid. They allow positive mass beyond $X=1$. At each stage write the next marked point under test as $(a,b e)$ with $b$ nonnegative, choosing $e$ arbitrarily for $b=0$.
+
+For a real $d$ the routine bounds the support of $-x+d\,e\cdot y$. When using $k$ steps from a known position we apply (4). For a range of starting positions in the $(x,e\cdot y)$ plane it suffices to check corners by convexity, as explained for the height test. If only a radius bound is known, set $e\cdot y$ equal to the full radius with the sign of $d$. This maximizes both the dot product and the available norm in (4).
+
+### Stage 1
+
+Use $s_0$ as reference and test $s_1$. All vertices except possibly the reference are within seven steps of $s_1$, since the trip through $s_j$, $j\ge1$, takes at most $(j-1)+j$ steps. The support bound is nonnegative, so it also covers the reference. The possible positions of $s_1$ satisfy $\rho^2=a^2+b^2\le a$.
+
+The first subdivision certifies
+$$\rho\ge 3/5,\qquad b\le 1.12\rho^2.$$
+Thus **in the frame of $s_1$**, the vertex $s_0$ has axial coordinate $a/\rho^2\ge1$, transverse radius $b/\rho^2\le1.12$ and length at most $5/3$. The formula for the transverse radius follows by using the sine of the angle between the two vertices.
+
+### Stage 2
+
+Use $s_1$ as reference and test $s_3$. There are two steps to this mark. By (4), $a\ge-1/8$ and $b\le 3\sqrt{3}/8<\lfloor 2R/3\rfloor/R$. Also, for $\rho=\sqrt{a^2+b^2}>0$, the cosine bound on the product of the two step ratios gives
+$$\rho\le\cos^2\!\left(\tfrac12\arccos(a/\rho)\right),\qquad 2\rho^2-\rho\le a.$$
+The code uses the latter inequality to drop a box only when its lower radius is at least $1/4$, where the left side is increasing.
+
+Take the largest of the following supports.
+
+* From $s_0$ use $-1+1.12|d|$.
+* From $s_3$ allow five steps, covering also the path through $s_4$.
+* From $s_1$ allow three steps, covering the remaining paths through $s_1,s_2$.
+
+In 98 tests the last bound is sharpened. The points under consideration here are within one step of $s_1$ or two steps of $s_2$. If the axial and projected transverse coordinates of $s_2$ are $u,v$, respectively, then
+$$0\le u\le1,\qquad \|s_2\|^2\le u,\qquad |v|\le\sqrt{u(1-u)},\qquad bv\ge \rho^2-au.$$
+The last inequality is the step to $s_3$. Divide $[0,1]$ into 24 slabs for $u$, rounding endpoints outwards. Bound $\rho^2$ below by the squared distance of the box from zero. Drop a slab if its upper end is below this bound or if the bounds for $v$ do not overlap. For a lower bound on $v$, bound the right side in $bv\ge\rho^2-au$ from below. Divide a nonnegative lower bound by the largest $b$, a negative one by the smallest $b$. If division by zero would be needed, the radius bound alone suffices. For each surviving slab apply (4) for two steps using the upper bounds for the length and dot product separately. One can cap the dot product bound by the length product bound. Combine with the one-step support from $s_1$ and take the smaller of this estimate and the three-step bound.
+
+Write $\xi=a/\rho^2$, $\eta=b/\rho^2$ for the axial coordinate and transverse radius of $s_1$ **in the frame of $s_3$**. With $Y=0.585$, the second subdivision certifies
+$$\rho\ge10/13,\qquad \xi\ge0.88,\qquad \eta\le0.50,\qquad \xi+Y\eta\le1+Y^2. \tag{7}$$
+
+### Stage 3
+
+Use $s_3$ as reference and test $s_4$, again in the step disk $a^2+b^2\le a$. Take the maximum of the following supports.
+
+* The axial coordinate of $s_0$ is at least $0.88-1.12(0.50)=0.32$. Indeed, decompose $s_0$ into its projection onto $s_1$ and the perpendicular remainder. In $s_1$ units the projection coefficient is at least one and the remainder has length at most $1.12$. The component of a perpendicular vector along the new axis costs at most the sine of the angle between the two axes. After conversion to $s_3$ units this costs at most $1.12\eta$. The length of $s_0$ in the new units is bounded by $(5/3)1.3<2.17$, so use $-0.32+2.17|d|$.
+* From $s_1$ allow one step, starting with axial coordinate between $0.88$ and $1.3$ and radius at most $0.50$.
+* From $s_2$ allow two steps. Its axial coordinate $u$ is at least one by the step to $s_3$ and at most $1.3$ by the length bound. Its transverse radius $v$ satisfies $u^2+v^2\le\xi u+\eta v$ by the step from $s_1$. Taking a tangent at $(1,Y)$ and using (7) gives
+$$(2-\xi)(u-1)+(2Y-\eta)(v-Y)\le0.$$
+Since $2-\xi\ge0.7$ and $0<2Y-\eta\le1.17$, one has $v\le Y-0.55(u-1)$. The upper segment has endpoints $(1,0.585)$ and $(1.3,0.42)$.
+* From $s_3$ use three steps, and from $s_4$ use four.
+
+The third subdivision forces $0.94\le a\le1$ and $0\le b\le0.06$. We finish this last range below.
+
+### How the three subdivisions are checked
+
+The fourth list in the data contains three binary subdivisions. The code checks that the children divide the specified coordinate interval at an interior point. At a leaf it intersects the box with the necessary position bounds, rounding outwards. For the step disk it uses the maximum of $a(1-a)$ and the two roots in $a$ for the smallest $b$. A leaf can be empty, can prove the stated position restrictions by interval arithmetic, or can give a strict contradiction.
+
+| Stage | Empty | Position restrictions | Strict contradiction |
+| --- | ---: | ---: | ---: |
+| 1 | 0 | 30 | 42 |
+| 2 | 65 | 114 | 219 |
+| 3 | 0 | 4 | 171 |
+
+For a contradiction use $X=x+(t/40)e\cdot y$, with $0\le t\le40$ from the data. In 69 cases the upper bound for $-X$ is below $1/3$. Coning from the reference point then yields tetrahedra with strictly positive mean $X$. The other 363 cases use (3), with supports at $d=(\pm j-t)/40$, $0\le j\le100$. If the actual marked point has $X>0.999$, use the point with $X=0.999$ on the segment from zero to that point. With $v$ an upper bound on the original $X$, this reduces the guaranteed transverse projection by a factor $0.999/v$ when $v>0.999$. The code then applies the same quadratic and derivative checks as in the tilted height proof. It uses cells of length $1/M$ on $[0,5/2]$, with $M=30$ or $62$. A floating comparison proposes a supporting line per cell. Every line is valid, and the endpoint loss bounds for the selected lines and the final vanishing conditions are checked with integers.
+
+For $m=k+1=2,3,4,5,6,8$, the cosine lookup uses the multiple-angle polynomial $T_m$ computed by $T_0=1$, $T_1=s$, $T_{j+1}=2sT_j-T_{j-1}$. On $[\cos(\pi/m),1]$ this polynomial increases. The first grid points used, in units of $10^{-5}$, are respectively $0,50000,70711,80902,86603,92388$. These are upper bounds for $\cos(\pi/m)$ by the elementary half-angle formulas and $\cos(\pi/5)=(1+\sqrt5)/4$. The returned power is rounded up. The monotonicity in the dot product and length product used in Stage 2 follows as for the height proof, with angle $\theta=\arccos(v/z)/m$ and length derivative $\cos^{m-1}\theta\sin((m-1)\theta)/\sin(m\theta)$.
+
+### The last range
+
+First bound the support in both signs by the Stage 3 estimates with transverse radius $0.06$ for $s_4$ and both axial endpoints. Use (3) without a shear and $M=80$. Five further checks bound the transverse radii of the earlier points.
+
+* For $s_0$ test radius $0.90$ on the axial intervals $[0.32,0.50]$, $[0.50,0.75]$, $[0.75,0.96]$. For larger axial coordinates, scale towards the centroid to axial coordinate $0.96$. A transverse radius of at least $0.90$ would still give at least $0.90(0.96)/2.17>0.39$, which the fourth check excludes.
+* For $s_1,s_2$ scale towards the centroid to axial coordinate $0.88$. A transverse radius of at least $0.30$ would still give at least $0.30(0.88)/1.3>0.20$, excluded by the fifth check.
+
+Now apply the radial iteration (5) with four steps from either $s_3$ or the remaining box for $s_4$. These paths are within five steps of $s_3$ and have lengths at most one, so the same slab range is valid. In forming the upper envelope over the whole solid, include the earlier branches separately. For normals $(-40,j)$ with $0\le j\le40$, use also $s_0$ with its improved radius bound, and two steps from each end of the segment with axial range $[0.88,1.3]$ and radius $0.30$. For the other normals with negative axial coefficient the extra upper bound $4\cdot40$ suffices by the length bound $2.17$ and Cauchy–Schwarz. This uses $N=40$, $L=1600$ and $M=2400$. The third iteration forces the support of $-x$ below $1/3$, a contradiction.
+
+For these additional tests the input vectors used in computing the cosine arguments have length below $1.6$ and the unscaled normal lengths are below 146. The squared length product before the integer square root is below $5.5\cdot10^{18}$. The post-check on a proposed square root uses a bound of $3\cdot10^9$ before squaring it. Products with $R$ in the table lookups are below $3\cdot10^{16}$. The supports in the tilted tests are below nine in normalized units. In the radial iteration the normalized position bounds for the slabs are unchanged and the normal lengths are below 57. Thus the same integer estimates apply with $4\cdot40 R$ for the enlarged supports and a bound of $3\cdot10^{13}$ for the array numerators of the slope grid. All larger powers and the final quadratic tests use arbitrary-precision integers.
+
 ## Integer checks and error bounds
 
-The embedded data are Base85-encoded LZMA-compressed JSON. The first list supplies certificates for individual trees of larger diameter. The second list supplies the twelve shared diameter records. The third gives the subdivision for the height test, with integer codes for the type of check and the parameters used on each leaf. In the first list the fields in a record are the preorder parent word, the ordered apices, the list of mixed pairs, a block splitting flag, a box, the exponent $e$ and the shared coefficients. Two optional entries give heights and a starting search method. A single height gives the noninitial apices that height and the first apex height 100. The default makes all heights 100. Common factors of the heights are divided out. For each block, the lower triangle in row order followed by the scalar is stored for all partitions except the last. Their negative sum supplies the last matrix and scalar. The vectors then follow in partition order.
+The embedded data are Base85-encoded LZMA-compressed JSON. The first list supplies certificates for individual trees of larger diameter. The second list supplies the twelve shared diameter records. The third gives the subdivision for the height test, with integer codes for the type of check and the parameters used on each leaf. The fourth list supplies the three subdivisions for Claim 3. In the first list the fields in a record are the preorder parent word, the ordered apices, the list of mixed pairs, a block splitting flag, a box, the exponent $e$ and the shared coefficients. Two optional entries give heights and a starting search method. A single height gives the noninitial apices that height and the first apex height 100. The default makes all heights 100. Common factors of the heights are divided out. For each block, the lower triangle in row order followed by the scalar is stored for all partitions except the last. Their negative sum supplies the last matrix and scalar. The vectors then follow in partition order.
 
 For the individual trees the local multipliers are recovered at run time to save space. A floating-point Newton iteration tries to increase the Schur complement at the root while keeping the remaining matrices and multipliers positive. It uses log barriers and retries with different starting scales when necessary. It supplies **candidates only**. All atoms and all tests are regenerated from the shared integers. Only rounded, range-checked nonnegative integers enter (2). Every candidate that fails an integer check remains pending. If any atom remains pending at the end, execution stops before printing an interval.
 
@@ -273,7 +337,7 @@ The matrix checks use signed 64-bit arithmetic with the following bounds.
 * Each supplied shared coefficient has magnitude below $2^{32}$. There are at most six partitions. The dependent coefficients are bounded by five times this bound, $Q_T$ has entries at most two, and each atom has at most six occurrences with integer weights at most 100. Thus even summing absolute values gives a bound below $2^{46}$ on each entry of $F_{bA}$.
 * After scaling, the shared terms are checked to have magnitude below $2^{52}$ without a box and $2^{42}$ before clearing a box denominator. The test for safe scaling itself uses Python integers. Without a box the local terms have at most 10 multipliers below $2^{52}$ and coefficients bounded by two. With a box there are at most 22 multipliers below $2^{40}$ and coefficients bounded by 20000. In both cases the sum of absolute contributions is below $2^{60}$.
 * The batch test first divides each matrix by a positive integer scale, floors its entries and subtracts the dimension times the identity. This is a lower bound in the positive semidefinite order. In fact the symmetric rounding error has entries of magnitude below one and thus operator norm at most the dimension. The same argument applies after each Schur complement with positive pivot, where the subtracted outer product divided by the pivot is floored entrywise and the new dimension times the identity is again subtracted. Positive definiteness of this lower bound suffices by the Schur complement criterion. Outer products are formed only when all current entries have magnitude below $2^{30}$. The products and the subsequent subtraction fit in signed 64 bits.
-* Whenever this sufficient test is inconclusive, the program returns to the original integer matrix. It uses fraction-free symmetric elimination with Python integers, checking exact division and positivity of every leading principal minor. The short path bounds use this latter test directly.
+* Whenever this sufficient test is inconclusive, the program returns to the original integer matrix. It uses fraction-free symmetric elimination with Python integers, checking exact division and positivity of every leading principal minor. The twelve shared records for the relaxed diameter bound use this latter test directly.
 
 All inequalities, including those for the explicit arrow relaxation, are checked exactly. Differences in numerical linear algebra can affect the search for candidates but cannot make a false matrix inequality pass.
 
@@ -290,5 +354,5 @@ The same tests with the corresponding number of vertices also check two further 
 ## Provenance
 
 * [Bozóki, Domokos, Papp and Regős](https://arxiv.org/abs/2401.17906) give the blocker-tree approach. [Liuning Peng](https://hexagonmath.org/pdf/2612.01593v1) obtained the interval 11 to 14. See also [PR 298458](https://github.com/lefttosolve2/open-math-agents/pull/298458) for the ordinary cone moment argument and axial splitting, and [PR 297305](https://github.com/lefttosolve2/open-math-agents/pull/297305) for a quantitative refinement.
-* The earlier exclusion through diameter five in [PR 288843](https://github.com/lefttosolve2/open-math-agents/pull/288843) motivated the diameter question. This proof uses a common path of five marked positions and the simultaneous decomposition of volume fractions across mixed and ordinary partitions. The integer coefficients and reconstruction code were produced for this submission. The search used semidefinite programs, including a custom primal-dual interior point solver and Clarabel. No optimizer or previous certificate file is required for verification.
+* The earlier exclusion through diameter five in [PR 288843](https://github.com/lefttosolve2/open-math-agents/pull/288843) motivated the diameter question. The relaxed bound here uses five marked positions and the simultaneous decomposition of volume fractions across mixed and ordinary partitions. The exact nine-edge bound uses a separate slope integral and three different reference positions. The integer coefficients and reconstruction code were produced for this submission. The search used semidefinite programs, including a custom primal-dual interior point solver and Clarabel. No optimizer or previous certificate file is required for verification.
 * The upper examples were found by optimizing two planar chains, varying their out-of-plane coordinates and searching nearby integer configurations. The low-face constructions of [PR 328705](https://github.com/lefttosolve2/open-math-agents/pull/328705) informed the search. Earlier 14-vertex examples include [Claudio Mattioni's constructions](https://zenodo.org/records/24286668).
