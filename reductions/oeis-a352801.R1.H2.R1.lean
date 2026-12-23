@@ -746,11 +746,11 @@ theorem capped_columns {n t : ℕ} (A B : Finset (Fin n)) (S : Finset (Fin n × 
     have cancel := Nat.sub_add_cancel sub
     by_cases b : j∈B
     · rw [if_pos b]
-      obtain ⟨r,rr⟩ := Nat.exists_eq_add_of_le (show d≤t from cap j b)
+      obtain ⟨r,rr⟩ := Nat.exists_eq_add_of_le (show d ≤ t from cap j b)
       subst t
       nlinarith [Nat.zero_le (r*r)]
     · rw [if_neg b]
-      by_cases h : d≤t+1
+      by_cases h : d ≤ t+1
       · obtain ⟨r,rr⟩ := Nat.exists_eq_add_of_le h
         nlinarith [congrArg (fun x => x*(t+2)) rr,congrArg (fun x => x*d) rr,congrArg (fun x => x*r) rr]
       · obtain ⟨r,rr⟩ := Nat.exists_eq_add_of_le (show t+2≤d by omega)
@@ -881,7 +881,7 @@ theorem upper_four_exact {q n : ℕ} (hq : 10≤q) (hn : n+3=q*(q+1))
   let m := q*q+3-3*q
   have mpos : 3*q≤q*q+3 := by nlinarith [Nat.mul_le_mul_left q hq]
   have mE : m+3*q=q*q+3 := Nat.sub_add_cancel mpos
-  have small : 0<m := by nlinarith [Nat.mul_le_mul_left q hq]
+  have small : 0 < m := by nlinarith [Nat.mul_le_mul_left q hq]
   have mn : m<n := by nlinarith
   have E : S.card=q*n+m := by nlinarith [congrArg (fun x => q*x) hn]
   obtain ⟨D,hd,dcard,flip⟩ := transpose_matrix S hs
@@ -1152,11 +1152,11 @@ private theorem small_low_columns {n t : ℕ} (A B : Finset (Fin n)) (S : Finset
     have cancel := Nat.sub_add_cancel sub
     by_cases b : j∈B
     · rw [if_pos b]
-      obtain ⟨r,rr⟩ := Nat.exists_eq_add_of_le (show d≤t from cap j b)
+      obtain ⟨r,rr⟩ := Nat.exists_eq_add_of_le (show d ≤ t from cap j b)
       subst t
       nlinarith [Nat.zero_le (r*r)]
     · rw [if_neg b]
-      by_cases h : d≤t+2
+      by_cases h : d ≤ t+2
       · obtain ⟨r,rr⟩ := Nat.exists_eq_add_of_le h
         nlinarith [congrArg (fun x => x*(t+3)) rr,congrArg (fun x => x*d) rr,congrArg (fun x => x*r) rr]
       · obtain ⟨r,rr⟩ := Nat.exists_eq_add_of_le (show t+3≤d by omega)
@@ -1753,11 +1753,11 @@ best extension with degree-q rows bounds the total shortfall below q. -/
 theorem deficit_of_selection {n q H m : ℕ} (d : Fin n → ℕ) (hq : 1≤q) (mn : m≤n)
     (room : m≤H+(n-m)) (he : ∑ i,d i=q*n+H)
     (cap : ∀ A : Finset (Fin n), A.card=m → ∑ i∈A,d i<(q+1)*m) :
-    H+(∑ i : Fin n,(q-d i))<m := by
+    H+(∑ i : Fin n,(q-d i)) < m := by
   classical
   let G := univ.filter (fun i => q<d i)
   let M := univ.filter (fun i => q≤d i)
-  have hg : G.card≤m := by
+  have hg : G.card ≤ m := by
     by_contra! h
     obtain ⟨A,sub,sz⟩ := exists_subset_card_eq h.le
     have lower := sum_le_sum (s:=A) (fun i hi => show q+1≤d i from (mem_filter.mp (sub hi)).2)

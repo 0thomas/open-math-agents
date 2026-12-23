@@ -102,11 +102,11 @@ theorem radix_wide (k m n : ℕ) (hm : 0 < m) (mk : m ≤ k)
         exact ⟨Nat.mul_pos (Nat.succ_pos _) (hx i).1,Nat.mul_dvd_mul_left _ (hx i).2⟩
       · simpa [y,Fin.sum_univ_succ,← Finset.mul_sum,hs] using he
 
-theorem radix (k m n : ℕ) (hm : 0<m) (mk : m≤k) (lo : m≤n) (hi : n≤k.descFactorial m) :
+theorem radix (k m n : ℕ) (hm : 0 < m) (mk : m≤k) (lo : m≤n) (hi : n≤k.descFactorial m) :
     ∃ x : Fin m → ℕ, (∀ i, 0 < x i ∧ x i ∣ k.factorial) ∧ ∑ i, x i = n :=
   radix_wide k m n hm mk lo (by
     have h := Finset.single_le_sum (s:=Finset.range m) (f:=fun j => k.descFactorial (j+1))
-      (fun _ _ => Nat.zero_le _) (Finset.mem_range.mpr (show m-1<m by omega))
+      (fun _ _ => Nat.zero_le _) (Finset.mem_range.mpr (show m-1 < m by omega))
     rw [show m-1+1=m by omega] at h
     exact hi.trans h)
 
@@ -220,7 +220,7 @@ private theorem anchor_chain (k n A C : ℕ) (T : List ℕ) (hk : 7 ≤ k)
     let s := T.length+3
     have hlen : s<k := by dsimp [s]; omega
     have ht := hT t (by simp)
-    have htpos : 0<t := by omega
+    have htpos : 0 < t := by omega
     have ht' : ∀ a ∈ T, (k+1)/2≤a := fun a ha => hT a (by simp [ha])
     have hrem := factorial_under A ((k+1)/2) T (by omega) (by omega) ht'
     have hf := Nat.factorial_mul_descFactorial (n:=k) (k:=k-s) (Nat.sub_le ..)
@@ -486,7 +486,7 @@ theorem complete_factorial_interval (k n : ℕ) (hk : 7≤k)
 /-- The remaining bounded range in which the first block of k consecutive integers can still supply the LCM. -/
 def H1 : Prop := ∀ k : ℕ, 7 ≤ k → ∀ n : ℕ, 2^k-2 < n →
   k.factorial + (∑ i ∈ Finset.range (k-1), k.descFactorial (i+1)) < n → n ≤ k*k.factorial →
-  (¬ ∃ (t q : ℕ) (x : Fin k → ℕ), 0<t ∧ 0<q ∧ (∀ i, 0<x i) ∧
+  (¬ ∃ (t q : ℕ) (x : Fin k → ℕ), 0 < t ∧ 0<q ∧ (∀ i, 0<x i) ∧
     2^k-2 ≤ ∑ i, x i ∧ (∑ i, x i) < n ∧
     Finset.univ.lcm x = ∏ j ∈ Finset.range k, (t+j) ∧
     (let P := ∏ j ∈ Finset.range k, (t+j)
@@ -496,7 +496,7 @@ def H1 : Prop := ∀ k : ℕ, 7 ≤ k → ∀ n : ℕ, 2^k-2 < n →
 
 /-- The unbounded range beyond the largest possible sum of k divisors of k!. -/
 def H2 : Prop := ∀ k : ℕ, 7 ≤ k → ∀ n : ℕ, 2^k-2 < n → k*k.factorial < n →
-  (¬ ∃ (t q : ℕ) (x : Fin k → ℕ), 0<t ∧ 0<q ∧ (∀ i, 0<x i) ∧
+  (¬ ∃ (t q : ℕ) (x : Fin k → ℕ), 0 < t ∧ 0<q ∧ (∀ i, 0<x i) ∧
     2^k-2 ≤ ∑ i, x i ∧ (∑ i, x i) < n ∧
     Finset.univ.lcm x = ∏ j ∈ Finset.range k, (t+j) ∧
     (let P := ∏ j ∈ Finset.range k, (t+j)
