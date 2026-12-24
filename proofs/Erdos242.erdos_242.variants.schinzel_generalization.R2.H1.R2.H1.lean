@@ -1,6 +1,6 @@
-import OMAReductions.R_Erdos242_erdos_242_variants_schinzel_generalization_R2_H1_R1
+import OMAReductions.R_Erdos242_erdos_242_variants_schinzel_generalization_R2_H1_R2
 
--- Step Erdos242.erdos_242.variants.schinzel_generalization.R2.H1.R1.H1, concentration of the prime factors of a shifted integer.
+-- Step Erdos242.erdos_242.variants.schinzel_generalization.R2.H1.R2.H1, concentration of the prime factors of a shifted integer.
 -- Credit: @0thomas
 
 /-!
@@ -335,7 +335,7 @@ end DivisorStabilizer
 
 open DivisorStabilizer Finset
 
-theorem OMA.solution : OMA.R_Erdos242_erdos_242_variants_schinzel_generalization_R2_H1_R1.H1 := by
+theorem OMA.solution : OMA.R_Erdos242_erdos_242_variants_schinzel_generalization_R2_H1_R2.H1 := by
   intro t x p ht hx htx htp hn
   let L := x.primeFactorsList
   let S := expand t {1} L

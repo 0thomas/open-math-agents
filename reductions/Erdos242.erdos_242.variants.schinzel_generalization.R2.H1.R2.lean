@@ -1,9 +1,9 @@
 import OMAReductions.R_Erdos242_erdos_242_variants_schinzel_generalization_R2
 
--- Reduction Erdos242.erdos_242.variants.schinzel_generalization.R2.H1.R1 of step Erdos242.erdos_242.variants.schinzel_generalization.R2.H1
+-- Reduction Erdos242.erdos_242.variants.schinzel_generalization.R2.H1.R2 of step Erdos242.erdos_242.variants.schinzel_generalization.R2.H1
 -- Credit: @0thomas
 
-namespace OMA.R_Erdos242_erdos_242_variants_schinzel_generalization_R2_H1_R1
+namespace OMA.R_Erdos242_erdos_242_variants_schinzel_generalization_R2_H1_R2
 
 /-!
 For each positive shift t below p, examine the three integers (p+t)/m,
@@ -534,4 +534,4 @@ theorem main : H1 → H2 → OMA.R_Erdos242_erdos_242_variants_schinzel_generali
     have hv' := Nat.le_of_dvd hx0 hv
     omega
 
-end OMA.R_Erdos242_erdos_242_variants_schinzel_generalization_R2_H1_R1
+end OMA.R_Erdos242_erdos_242_variants_schinzel_generalization_R2_H1_R2
