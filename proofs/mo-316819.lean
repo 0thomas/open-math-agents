@@ -1,5 +1,13 @@
 import OMAStatements.S_mo_316819
 
+/-!
+Source: https://mathoverflow.net/questions/316819
+Credit: @Kay0k1
+
+Six-dimensional cup-product test in rank two. For a symmetric integral triple form, a nonsingular real Lefschetz pairing forces one of three explicit integral classes to have nonsingular pairing and one of four to have nonzero cube. This rules out two elementary obstructions in that case, without deciding projective realization.
+-/
+
+-- Shorter proof by KoaOkano.
 theorem OMA.solution : type_of% @OMA.S_mo_316819.main := by
   rintro a b c d ⟨x,y,h⟩
   constructor
