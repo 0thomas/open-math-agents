@@ -1,148 +1,119 @@
 import OMAStatements.S_mo_500813
+import Mathlib
 
-/-!
-# The combinatorial core of the Kunen inconsistency: omega-Jonsson functions
-
-Source: https://mathoverflow.net/questions/500813
-Credit: @Kay0k1
-
-A transfinite recursion picks pairwise distinct countably infinite subsets s(A, xi) of A, one for
-each large set A and each value xi, and f sends s(A, xi) to xi.
--/
+namespace OMA_Helpers
 
 open Cardinal
 
-/-- A family of at most `#I`-many large sets admits an injective system of representatives. -/
-private lemma distinct_reps {I β : Type} (S : I → Set β) (h : ∀ i, #I ≤ #(S i)) :
-    ∃ c : I → β, Function.Injective c ∧ ∀ i, c i ∈ S i := by
+theorem inj_choice {ι β γ : Type} (h : #ι ≤ #β) (G : ι → β → γ)
+    (hG : ∀ i, Function.Injective (G i)) :
+    ∃ k : ι → β, Function.Injective (fun i => G i (k i)) := by
   classical
-  obtain ⟨r, hr, hord⟩ := Cardinal.ord_eq I
-  have key : ∀ (i : I) (g : ∀ j, r j i → β),
-      ∃ x, x ∈ S i ∧ ∀ (j : I) (hj : r j i), g j hj ≠ x := by
-    intro i g
+  obtain ⟨r, wo, hr⟩ := Cardinal.ord_eq ι
+  have step : ∀ (i : ι) (p : ∀ j, r j i → β), ∃ b : β, ∀ j (hj : r j i), G i b ≠ G j (p j hj) := by
+    intro i p
     by_contra hcon
-    push_neg at hcon
-    have hsub : S i ⊆ Set.range (fun j : {j // r j i} => g j.1 j.2) := by
-      intro x hx
-      obtain ⟨j, hj, e⟩ := hcon x hx
-      exact ⟨⟨j, hj⟩, e⟩
-    have h1 : #(S i) ≤ #{j // r j i} := (mk_le_mk_of_subset hsub).trans mk_range_le
-    have h2 : #{j // r j i} < #I := by
-      have h3 : Ordinal.typein r i < (#I).ord := by
-        rw [hord]; exact Ordinal.typein_lt_type r i
-      have h4 := Cardinal.lt_ord.mp h3
-      rwa [Ordinal.card_typein] at h4
-    exact absurd ((h i).trans h1) (not_le.mpr h2)
-  have wf : WellFounded r := hr.wf
-  let c : I → β := wf.fix (fun i g => Classical.choose (key i g))
-  have hc : ∀ i, c i ∈ S i ∧ ∀ j, r j i → c j ≠ c i := by
-    intro i
-    have e : c i = Classical.choose (key i (fun j _ => c j)) := wf.fix_eq _ i
-    have sp := Classical.choose_spec (key i (fun j _ => c j))
-    rw [← e] at sp
-    exact sp
-  refine ⟨c, ?_, fun i => (hc i).1⟩
-  intro a b hab
-  rcases trichotomous_of r a b with h1 | h1 | h1
-  · exact absurd hab ((hc b).2 a h1)
-  · exact h1
-  · exact absurd hab.symm ((hc a).2 b h1)
+    push Not at hcon
+    choose j hj e using hcon
+    have hinj : Function.Injective (fun b : β => (⟨j b, hj b⟩ : {x // r x i})) := by
+      intro b c hbc
+      have h1 : j b = j c := congrArg Subtype.val hbc
+      apply hG i
+      rw [e b, e c]
+      congr 1 <;> simp [h1]
+    have h2 := Cardinal.mk_le_of_injective hinj
+    have h3 : #{x // r x i} < #ι := Cardinal.card_typein_lt (r := r) i hr
+    exact absurd (h.trans h2) (not_le.mpr h3)
+  choose F hF using step
+  let k : ι → β := wo.wf.fix F
+  have hk : ∀ i, k i = F i (fun j _ => k j) := fun i => wo.wf.fix_eq F i
+  have key : ∀ i j, r j i → G i (k i) ≠ G j (k j) := by
+    intro i j hj
+    rw [hk i]
+    exact hF i (fun j _ => k j) j hj
+  refine ⟨k, fun i j hij => ?_⟩
+  by_contra hne
+  rcases trichotomous_of r i j with h1 | h1 | h1
+  · exact key j i h1 hij.symm
+  · exact hne h1
+  · exact key i j h1 hij
 
-private lemma many_countable {α : Type} [Infinite α] (A : Set α) (hA : #A = #α) :
-    #(ℕ → α) ≤ #{s : Set α | s ⊆ A ∧ s.Countable ∧ s.Infinite} := by
-  have hprod : #(ℕ × α) = #A := by
-    rw [hA, mk_prod]
-    simp only [mk_eq_aleph0, lift_aleph0, lift_uzero]
-    exact aleph0_mul_eq (aleph0_le_mk α)
-  obtain ⟨e⟩ := Cardinal.eq.mp hprod
-  have inj : ∀ g : ℕ → α, Function.Injective (fun n => (e (n, g n)).1) := by
-    intro g n m hnm
-    have := e.injective (Subtype.ext hnm)
-    exact (Prod.mk.inj this).1
-  refine mk_le_of_injective (f := fun g : ℕ → α =>
-    (⟨Set.range (fun n => (e (n, g n)).1), ?_, Set.countable_range _,
-      Set.infinite_range_of_injective (inj g)⟩ :
-      {s : Set α | s ⊆ A ∧ s.Countable ∧ s.Infinite})) ?_
-  · rintro _ ⟨n, rfl⟩
-    exact (e (n, g n)).2
-  · intro g g' hgg
-    have hr : Set.range (fun n => (e (n, g n)).1) = Set.range (fun n => (e (n, g' n)).1) :=
-      congrArg Subtype.val hgg
-    funext n
-    have hm : (e (n, g n)).1 ∈ Set.range (fun n => (e (n, g' n)).1) := hr ▸ ⟨n, rfl⟩
-    obtain ⟨m, hm⟩ := hm
-    have := Prod.mk.inj (e.injective (Subtype.ext hm))
-    obtain ⟨h1, h2⟩ := this
-    subst h1
-    exact h2.symm
-
-private lemma jonsson (α : Type) [Infinite α] (hpow : #(Set α) ≤ #(ℕ → α)) :
-    ∃ f : Set α → α, ∀ A : Set α, #A = #α → ∀ ξ : α,
-      ∃ s : Set α, s ⊆ A ∧ s.Countable ∧ s.Infinite ∧ f s = ξ := by
-  classical
-  let I := {A : Set α // #A = #α} × α
-  have hI : #I ≤ #(Set α) := by
-    have h1 : #I ≤ #(Set α × α) :=
-      mk_le_of_injective (f := fun p : I => (p.1.1, p.2)) (by
-        rintro ⟨⟨a, ha⟩, x⟩ ⟨⟨b, hb⟩, y⟩ h
-        simp only [Prod.mk.injEq] at h
-        obtain ⟨rfl, rfl⟩ := h
-        rfl)
-    have h2 : #(Set α × α) = #(Set α) := by
-      rw [mk_prod, lift_id, lift_id]
-      have hle : #α ≤ #(Set α) := by
-        rw [mk_set]; exact (cantor _).le
-      exact mul_eq_left ((aleph0_le_mk α).trans hle) hle (mk_ne_zero α)
-    exact h1.trans h2.le
-  obtain ⟨c, cinj, cmem⟩ := distinct_reps
-    (fun i : I => {s : Set α | s ⊆ i.1.1 ∧ s.Countable ∧ s.Infinite})
-    (fun i => hI.trans (hpow.trans (many_countable i.1.1 i.1.2)))
-  let f : Set α → α := fun s =>
-    if h : ∃ i, c i = s then (Classical.choose h).2 else Classical.arbitrary α
-  refine ⟨f, fun A hA ξ => ?_⟩
-  let i : I := (⟨A, hA⟩, ξ)
-  obtain ⟨h1, h2, h3⟩ := cmem i
-  refine ⟨c i, h1, h2, h3, ?_⟩
-  have hex : ∃ j, c j = c i := ⟨i, rfl⟩
-  have hj : Classical.choose hex = i := cinj (Classical.choose_spec hex)
-  show (if h : ∃ j, c j = c i then (Classical.choose h).2 else Classical.arbitrary α) = ξ
-  rw [dif_pos hex, hj]
-
-private lemma cover_pow (α : Type) (B : ℕ → Set α) (hcov : (⋃ n, B n) = Set.univ)
-    (hsmall : ∀ n, #(Set (B n)) ≤ #α) : #(Set α) ≤ #(ℕ → α) := by
-  have e : ∀ n, Nonempty (Set (B n) ↪ α) := fun n => (Cardinal.le_def _ _).mp (hsmall n)
-  let E : ∀ n, Set (B n) ↪ α := fun n => Classical.choice (e n)
-  refine mk_le_of_injective (f := fun (A : Set α) (n : ℕ) => E n (Subtype.val ⁻¹' A)) ?_
-  intro A A' h
-  ext x
-  have hx : x ∈ ⋃ n, B n := by rw [hcov]; trivial
-  obtain ⟨n, hn⟩ := Set.mem_iUnion.mp hx
-  have h1 : (Subtype.val ⁻¹' A : Set (B n)) = Subtype.val ⁻¹' A' :=
-    (E n).injective (congrFun h n)
-  have h2 := Set.ext_iff.mp h1 ⟨x, hn⟩
-  exact h2
-
-private def Level : ℕ → Type
+def T : ℕ → Type
   | 0 => ℕ
-  | n + 1 => Set (Level n)
+  | n + 1 => Set (T n)
 
-private lemma witness : ∃ (α : Type) (B : ℕ → Set α), Infinite α ∧ (⋃ n, B n) = Set.univ ∧
-    ∀ n, #(Set (B n)) ≤ #α := by
-  refine ⟨Σ n, Level n, fun n => Set.range (Sigma.mk n), ?_, ?_, ?_⟩
-  · have : Infinite (Level 0) := inferInstanceAs (Infinite ℕ)
-    exact Infinite.of_injective (Sigma.mk (β := Level) 0) sigma_mk_injective
-  · ext ⟨n, x⟩
-    simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
-    exact ⟨n, x, rfl⟩
-  · intro n
-    have e : Level n ≃ Set.range (Sigma.mk (β := Level) n) :=
-      Equiv.ofInjective _ sigma_mk_injective
-    have h1 : #(Set (Set.range (Sigma.mk (β := Level) n))) = #(Level (n + 1)) :=
-      mk_congr (Equiv.Set.congr e.symm)
-    rw [h1]
-    exact mk_le_of_injective (f := Sigma.mk (β := Level) (n + 1)) sigma_mk_injective
+end OMA_Helpers
 
+open Cardinal in
 theorem OMA.solution : type_of% @OMA.S_mo_500813.main := by
-  refine ⟨?_, cover_pow, witness⟩
-  intro α _ h
-  exact jonsson α h
+  refine ⟨?_, ?_, ?_⟩
+  · intro α _ hα
+    classical
+    let ι := {A : Set α // #A = #α} × α
+    have hι : #ι ≤ #(ℕ → α) := by
+      refine le_trans ?_ hα
+      have h1 : #ι ≤ #(Set α × Set α) := by
+        refine Cardinal.mk_le_of_injective (f := fun x : ι => (x.1.1, ({x.2} : Set α))) ?_
+        rintro ⟨⟨A, hA⟩, x⟩ ⟨⟨B, hB⟩, y⟩ h
+        simp only [Prod.mk.injEq, Set.singleton_eq_singleton_iff] at h
+        obtain ⟨rfl, rfl⟩ := h
+        rfl
+      refine h1.trans (le_of_eq ?_)
+      rw [← Cardinal.mul_def]
+      exact Cardinal.mul_eq_self (Cardinal.aleph0_le_mk _)
+    have he : ∀ i : ι, Nonempty (ℕ × α ≃ i.1.1) := by
+      intro i
+      rw [← Cardinal.eq, i.1.2]
+      simp
+    let e : ∀ i : ι, ℕ × α ≃ i.1.1 := fun i => (he i).some
+    let G : ι → (ℕ → α) → Set α := fun i g => Set.range (fun n => ((e i (n, g n) : i.1.1) : α))
+    have hG : ∀ i, Function.Injective (G i) := by
+      intro i g g' h
+      funext n
+      have h1 : ((e i (n, g n) : i.1.1) : α) ∈ G i g' := by
+        rw [← h]; exact ⟨n, rfl⟩
+      obtain ⟨m, hm⟩ := h1
+      have h2 := (e i).injective (Subtype.val_injective hm)
+      simp only [Prod.mk.injEq] at h2
+      obtain ⟨rfl, h3⟩ := h2
+      exact h3.symm
+    obtain ⟨k, hk⟩ := OMA_Helpers.inj_choice hι G hG
+    refine ⟨fun s => if h : ∃ i, G i (k i) = s then h.choose.2 else Classical.arbitrary α, ?_⟩
+    intro A hA ξ
+    let i : ι := (⟨A, hA⟩, ξ)
+    refine ⟨G i (k i), ?_, Set.countable_range _, Set.infinite_range_of_injective ?_, ?_⟩
+    · rintro _ ⟨n, rfl⟩
+      exact (e i (n, k i n)).2
+    · intro m n h
+      exact congrArg Prod.fst ((e i).injective (Subtype.val_injective h))
+    · have h : ∃ j, G j (k j) = G i (k i) := ⟨i, rfl⟩
+      have h2 : h.choose = i := hk h.choose_spec
+      simp only [dif_pos h, h2]
+      rfl
+  · intro α B hB h
+    have h' : ∀ n, ∃ f : Set (B n) → α, Function.Injective f := by
+      intro n
+      obtain ⟨f⟩ := h n
+      exact ⟨f, f.injective⟩
+    choose f hf using h'
+    refine Cardinal.mk_le_of_injective
+      (f := fun (X : Set α) n => f n (Subtype.val ⁻¹' X)) ?_
+    intro X Y hXY
+    ext x
+    have hx : x ∈ ⋃ n, B n := by rw [hB]; trivial
+    obtain ⟨n, hn⟩ := Set.mem_iUnion.mp hx
+    have h1 := hf n (congrFun hXY n)
+    exact Set.ext_iff.mp h1 ⟨x, hn⟩
+  · refine ⟨Σ n, OMA_Helpers.T n, fun n => Set.range (Sigma.mk n), ?_, ?_, ?_⟩
+    · exact Infinite.of_injective (fun n : ℕ => (⟨0, n⟩ : Σ n, OMA_Helpers.T n))
+        (fun a b h => sigma_mk_injective h)
+    · ext ⟨n, x⟩
+      simp
+    · intro n
+      refine Cardinal.mk_le_of_injective
+        (f := fun X => (⟨n + 1, (fun t => (⟨⟨n, t⟩, t, rfl⟩ : Set.range (Sigma.mk n))) ⁻¹' X⟩ :
+          Σ n, OMA_Helpers.T n)) ?_
+      intro X Y h
+      have h1 := sigma_mk_injective h
+      ext ⟨_, t, rfl⟩
+      exact Set.ext_iff.mp h1 t
