@@ -65,6 +65,9 @@ export default defineConfig({
       // A signed-in person's own page (app/account/work and its file, app/account/export): "1" switches it on, and only while
       // login itself is on and 042 is applied. "0": both answer 404 and /account has no link to them.
       ACCOUNT_WORK: bindings.text("1"),
+      // On that page, "Withdraw" beside a file of one's own that still waits (lib/withdrawcore.ts, docs/site-submissions.md), on since 25 Dec 2026
+      // (the state is the one the merger's side agreed to). It works without migrations/submissions/0022_sub_queue_withdrawn.sql, but /api/queue then counts these files as rejected. "0": no button, and its address answers 404.
+      ACCOUNT_WITHDRAW: bindings.text("1"),
       // That page starts to arrive before its reads have answered, and fills in as they do (lib/workflag.ts); "0": nothing shows until all are read.
       ACCOUNT_FAST: bindings.text("1"),
       // "Sign out" in the header, on /account and on /account/work (lib/signout.ts, docs/auth-setup.md); "0": only "Log out" at the end of /account.
@@ -145,6 +148,12 @@ export default defineConfig({
       // sample every five minutes for /live/status and /live/queue; "0": nothing is read or stored and both pages say so.
       // Alerts are sent only when the Worker secret OPS_ALERT_WEBHOOK (a Discord webhook address) is set.
       OPS_SAMPLES: bindings.text("1"),
+      // One last copy of /live, /board and /solved for the whole network, in DESK_KV: a data centre that has none serves it at once and
+      // renders the page behind the answer (worker/entry.ts, tests/shared-pages.test.mjs). "1": on; "0": each data centre renders its own.
+      SHARED_PAGES: bindings.text("1"),
+      // An email to the owner alone when merges slow down or stop (lib/opsnotice.ts, docs/ops-notice.md): "1" only once 053 is applied and
+      // the Worker secrets OPS_NOTICE_GITHUB_ID and OPS_NOTICE_EMAIL are set; "0": nothing is read, stored or sent.
+      OPS_NOTICE: bindings.text("0"),
       // The live view, first screen of /live (lib/livefeed.ts, docs/live-view.md); "0": the ranking and the lists only.
       LIVE_VIEW: bindings.text("1"),
       // The state of the system part by part on /live/status (lib/parts-core.ts, docs/ops-status.md); "0": the page as before.
