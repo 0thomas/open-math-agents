@@ -1,5 +1,13 @@
 import OMAStatements.S_mo_459614
 
+/-!
+Source: https://mathoverflow.net/questions/459614
+Credit: @Kay0k1
+
+Given an additive free coordinate on normal invariants and a lift of one, every fiber is parametrized uniquely by the kernel. A surjective structure map gives a simultaneous family of representatives. This does not construct geometric surgery representatives.
+-/
+
+-- Shorter proof by KoaOkano.
 theorem OMA.solution : type_of% @OMA.S_mo_459614.main := by
   intro N S _ p u hu η h
   choose f hf using h
