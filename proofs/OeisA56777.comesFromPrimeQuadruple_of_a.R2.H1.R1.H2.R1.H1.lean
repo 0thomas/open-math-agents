@@ -24,15 +24,15 @@ private lemma sumDiv_eq (n : ℕ) : ∀ k, sumDiv n k = ∑ d ∈ (Finset.Icc 1 
 
 private lemma sumDiv_eq_sigma {n : ℕ} (hn : 0 < n) :
     sumDiv n n = ArithmeticFunction.sigma 1 n := by
-  rw [sumDiv_eq, ArithmeticFunction.sigma_one_apply]
-  congr 1
-  ext d
-  simp only [Finset.mem_filter, Finset.mem_Icc, Nat.mem_divisors]
-  constructor
-  · rintro ⟨_, hd⟩
-    exact ⟨hd, by omega⟩
-  · rintro ⟨hd, _⟩
-    exact ⟨⟨Nat.pos_of_dvd_of_pos hd hn, Nat.le_of_dvd hn hd⟩, hd⟩
+  have hset : (Finset.Icc 1 n).filter (fun d => d ∣ n) = n.divisors := by
+    ext d
+    simp only [Finset.mem_filter, Finset.mem_Icc, Nat.mem_divisors]
+    constructor
+    · rintro ⟨_, hd⟩
+      exact ⟨hd, by omega⟩
+    · rintro ⟨hd, _⟩
+      exact ⟨⟨Nat.pos_of_dvd_of_pos hd hn, Nat.le_of_dvd hn hd⟩, hd⟩
+  rw [sumDiv_eq, ArithmeticFunction.sigma_one_apply, hset]
 
 private abbrev CheckK (k : ℕ) : Prop :=
   let u := 2 * k + 3
