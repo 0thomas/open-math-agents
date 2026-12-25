@@ -46,3 +46,4 @@ theorem OMA.solution : OMA.R_oeis_a066722_R1_H1_R1.H1 := by
   rcases check_le_300 n hn with hne | hmem
   · exact absurd hc hne
   · exact hmem
+-- recheck after GitHub tree infra fault
