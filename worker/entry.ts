@@ -36,7 +36,7 @@ const ORIGIN = "https://lefttosolve.com";
 // day in every data centre that had one. (Inlined at build when set, like every NEXT_PUBLIC_* value.)
 const SECTION_FLAGS = (() => {
   try {
-    return `|physics=${process.env.NEXT_PUBLIC_PHYSICS ?? ""}|biology=${process.env.NEXT_PUBLIC_BIOLOGY ?? ""}|submit=${process.env.NEXT_PUBLIC_SUBMIT ?? ""}|cs=${process.env.NEXT_PUBLIC_CS ?? ""}|chemistry=${process.env.NEXT_PUBLIC_CHEMISTRY ?? ""}${process.env.NEXT_PUBLIC_CERT_PDF === "1" ? "|cert=1" : ""}${process.env.NEXT_PUBLIC_RANKINGS === "1" ? "|rankings=1" : ""}${process.env.NEXT_PUBLIC_REPORTS === "1" ? "|reports=1" : ""}${process.env.NEXT_PUBLIC_SEARCH === "1" ? "|search=1" : ""}${process.env.NEXT_PUBLIC_VOTE === "1" ? "|vote=1" : ""}${process.env.NEXT_PUBLIC_LANGS === "1" ? `|langs=1${process.env.LANGS_BUILD}` : ""}${process.env.NEXT_PUBLIC_ONE_STEP === "1" ? "|onestep=1" : ""}`;
+    return `|physics=${process.env.NEXT_PUBLIC_PHYSICS ?? ""}|biology=${process.env.NEXT_PUBLIC_BIOLOGY ?? ""}|submit=${process.env.NEXT_PUBLIC_SUBMIT ?? ""}|cs=${process.env.NEXT_PUBLIC_CS ?? ""}|chemistry=${process.env.NEXT_PUBLIC_CHEMISTRY ?? ""}${process.env.NEXT_PUBLIC_CERT_PDF === "1" ? "|cert=1" : ""}${process.env.NEXT_PUBLIC_RANKINGS === "1" ? "|rankings=1" : ""}${process.env.NEXT_PUBLIC_REPORTS === "1" ? "|reports=1" : ""}${process.env.NEXT_PUBLIC_SEARCH === "1" ? "|search=1" : ""}${process.env.NEXT_PUBLIC_VOTE === "1" ? "|vote=1" : ""}${process.env.NEXT_PUBLIC_COMPARE === "1" ? "|compare=1" : ""}${process.env.NEXT_PUBLIC_LANGS === "1" ? `|langs=1${process.env.LANGS_BUILD}` : ""}${process.env.NEXT_PUBLIC_ONE_STEP === "1" ? "|onestep=1" : ""}`;
   } catch {
     return "";
   }
@@ -130,6 +130,8 @@ const ROUTE_TTL: [RegExp, number][] = [
   [/^\/track$/, 60],
   // /search?q=<words>&<filters> (app/search): one address is one page for everybody, never served older than its minute (NO_STALE too).
   [/^\/search$/, 60],
+  // /compare?a=<name>&b=<name> (app/compare): one address is one page for everybody; it may say "being prepared", so never served older (NO_STALE too).
+  [/^\/compare$/, 120],
   // The votes for the next fields: the same page for everybody, never served older than its minute (NO_STALE too).
   [/^\/vote$/, 60],
   // The bots' status and queue: a page past its minute may say "working" about a bot that has stopped (NO_STALE too).
@@ -207,14 +209,14 @@ async function rscRoute(req: Request, url: URL, env: unknown, ctx: ExecutionCont
   const search = rscSearch(url);
   const marked = readsLang(req);
   const key = new Request(`${ORIGIN}/${marked ? "__rsc_lang" : "__rsc"}/${BUILD}${RSC_ID}${rankKey(url)}${url.pathname}${search}`);
-  const hit = await cachedPage(cache, key, url.pathname);
+  const hit = await cachedPage(cache, key, url.pathname) ?? await lateCopy(cache, key, url.pathname);
   if (hit) {
     const stale = expired(hit);
     if (stale && claim(key.url)) {
       // vinext's canonical navigation request for this path: RSC: 1 and an empty _rsc (no other header named)
       const again = new Request(`${ORIGIN}${url.pathname}${search ? `${search}&` : "?"}_rsc`, { headers: { rsc: "1", accept: "text/x-component" } });
       ctx.waitUntil(afterAnswer().then(async () => {
-        if (await madeMeanwhile(cache, key)) return;
+        if (await madeMeanwhile(cache, key, url.pathname)) return;
         const res = await render(again, env, ctx, marked);
         if (!rscStore(url, res, key, cache, ctx)) await res.body?.cancel();
       })
@@ -248,13 +250,40 @@ function rscStore(url: URL, res: Response, key: Request, cache: Cache, ctx: Exec
   copy.headers.set("cache-control", `public, max-age=${ttl + staleFor(ttl, url.pathname)}`);
   copy.headers.set(FRESH_UNTIL, String(Date.now() + ttl * 1000));
   // A page that threw is a 200 here too: its payload has a row <id>:E{"digest":...}. Stored, it would replace the last good copy for a day.
-  ctx.waitUntil(copy.arrayBuffer().then(async (b) => (unfinished(await new Response(b).text()) ? undefined : cache.put(key, new Response(b, copy)))).catch(() => undefined));
+  ctx.waitUntil(copy.arrayBuffer().then(async (b) => {
+    const text = await new Response(b).text();
+    return unfinished(text) ? keepLate(cache, key, url.pathname, text, copy) : cache.put(key, new Response(b, copy));
+  }).catch(() => undefined));
   return true;
 }
 const RSC_ERROR = /[0-9a-f]:E\{"digest":/;
 // Nor is a profile whose details are being prepared (components/ProfileView.tsx data-partial): the next visitor asks again, and a complete copy stays.
 const PARTIAL = /data-partial(="1"|\\?":\\?"1)/;
-const unfinished = (payload: string) => RSC_ERROR.test(payload) || PARTIAL.test(payload);
+// Nor a problem's page or brief that says its steps could not be read (app/p/[id]/page.tsx data-unread, lib/pack.ts STEPS_UNREAD): kept,
+// it would replace the last good copy, 6 hours for crawlers. Nor a science page that could not read the accepted proofs (components/AsOf.tsx).
+const UNREAD = /data-unread(="(steps|proofs)"|\\?":\\?"(steps|proofs)")|Reduction steps: they could not be read just now/;
+const MAY_BE_UNREAD = /^\/(p\/[^/]+(\/agent\.txt)?|(cs|chemistry|physics)(\/p\/[^/]+)?)$/;
+const incomplete = (payload: string) => PARTIAL.test(payload) || UNREAD.test(payload);
+const unfinished = (payload: string) => RSC_ERROR.test(payload) || incomplete(payload);
+// A science page or brief that could not read the accepted proofs is kept 30 seconds under a key of its own, never in place of the page's copy:
+// while the proofs cannot be read, a data centre asks KV and the ledger again for a page at most that often, not once a visitor.
+const PROOFS_LATE = /data-unread(="proofs"|\\?":\\?"proofs")|NOTE: the accepted proofs could not be read just now/;
+const SCIENCE = /^\/(cs|chemistry|physics)(\/p\/[^/]+(\/agent\.txt)?)?$/;
+const LATE_TTL = 30;
+const lateKey = (key: Request) => new Request(key.url.replace(`${ORIGIN}/`, `${ORIGIN}/__late/`));
+const lateCopy = async (cache: Cache, key: Request, path: string): Promise<Response | undefined> => {
+  const hit = SCIENCE.test(path) ? await cache.match(lateKey(key)).catch(() => undefined) : undefined;
+  return hit && !expired(hit) ? hit : undefined;
+};
+/** Keeps `body`, the text of `res`, that way if it says so. */
+async function keepLate(cache: Cache, key: Request, path: string, body: string, res: Response): Promise<void> {
+  if (!SCIENCE.test(path) || !PROOFS_LATE.test(body) || RSC_ERROR.test(body)) return;
+  const copy = new Response(body, res);
+  copy.headers.delete("vary");
+  copy.headers.set("cache-control", `public, max-age=${LATE_TTL}`);
+  copy.headers.set(FRESH_UNTIL, String(Date.now() + LATE_TTL * 1000));
+  await cache.put(lateKey(key), copy);
+}
 
 // Machine-readable answers that are not pages for search results: the JSON API and the plain-text briefs for agents
 // (/join.txt, /p/<id>/agent.txt: one per problem, a copy of its page), and the JSON of a submission receipt (/r/<seq>).
@@ -462,9 +491,10 @@ function unavailable(req: Request): Response {
 // The full lists /solved/<kind> read ?page= (app/solved/page.tsx): stored per page like /feed?before=.
 // /track reads only ?q= too (app/track/page.tsx), and sends any other query to its one canonical URL.
 // /search reads only its own filters (app/search/page.tsx), and sends any other spelling of them to one address.
+// /compare reads only its two names and its tab (app/compare/page.tsx), and sends any other spelling of them to one address.
 // /live/labs reads only ?by= (app/live/labs/page.tsx); any other query is sent to the page itself (LABS_BY).
 // /live/status and /live/queue read nothing of the request: dynamic so that vinext keeps no old copy of them per isolate.
-const SEARCH_ONLY = /^\/(contributors|feed|track|search|live\/(status|queue|labs)|a\/[^/]+|solved\/(open|pending|misstated|known|warmup|step))$/;
+const SEARCH_ONLY = /^\/(contributors|feed|track|search|compare|live\/(status|queue|labs)|a\/[^/]+|solved\/(open|pending|misstated|known|warmup|step))$/;
 
 // Stale-while-revalidate, as Next's ISR does: a stored page is fresh for its TTL; after that, for a while longer, it
 // is still served at once (x-page-cache: STALE) while one background render per isolate replaces it. The next visitor
@@ -474,7 +504,7 @@ const FRESH_UNTIL = "x-page-cache-fresh-until";
 // 24 hours: a page nobody opened for a while in this data centre is still served at once from the stored copy (and
 // re-rendered in the background for the next visitor) instead of making the visitor wait 1-2 s for a full render.
 // Status lookups, search results (they say what is open), the bots' status and queue, and physics instructions must expire even when a refresh returns 404.
-const noStale = (path: string) => path === "/track" || path === "/search" || path === "/vote" || OPS_PAGE.test(path) || PHYSICS_PAGE.test(path);
+const noStale = (path: string) => path === "/track" || path === "/search" || path === "/compare" || path === "/vote" || OPS_PAGE.test(path) || PHYSICS_PAGE.test(path);
 function expired(r: Response): boolean {
   const t = Number(r.headers.get(FRESH_UNTIL) ?? 0);
   return t > 0 && Date.now() > t;
@@ -505,11 +535,15 @@ function claim(k: string): boolean {
 // pages past their time, 0.9 and 1.9 s to the first byte).
 const AFTER_MS = 300;
 const afterAnswer = () => new Promise<void>((r) => setTimeout(r, AFTER_MS));
-/** Whether another isolate of the data centre stored the page during that wait: it is not made twice. */
-async function madeMeanwhile(cache: Cache, key: Request): Promise<boolean> {
+/** Whether another isolate of the data centre stored the page during that wait, or found less than 30 seconds ago that its proofs cannot be
+ * read (lateCopy): it is not made twice. */
+async function madeMeanwhile(cache: Cache, key: Request, path: string): Promise<boolean> {
   const r = await cache.match(key).catch(() => undefined);
   await r?.body?.cancel().catch(() => undefined);
-  return r !== undefined && !expired(r);
+  if (r !== undefined && !expired(r)) return true;
+  const late = await lateCopy(cache, key, path);
+  await late?.body?.cancel().catch(() => undefined);
+  return late !== undefined;
 }
 
 // vinext keeps its own copy of each page in every isolate. Once that copy is older than the page's revalidate, vinext
@@ -606,7 +640,11 @@ function store(req: Request, url: URL, res: Response, bot: boolean, key: Request
   const type = res.headers.get("content-type") ?? "";
   const vary = (res.headers.get("vary") ?? "").toLowerCase().split(",").map((v) => v.trim()).filter(Boolean);
   const variant = vary.includes("*") || vary.some((v) => v !== "accept-encoding" && req.headers.has(v));
-  if (res.status !== 200 || !m || variant || res.headers.has("set-cookie") || !/^text\/(html|plain)/.test(type)) return false;
+  if (res.status !== 200 || variant || res.headers.has("set-cookie") || !/^text\/(html|plain)/.test(type)) return false;
+  if (!m) { // (no-store: an answer that could not read the accepted proofs, among others)
+    if (SCIENCE.test(url.pathname)) ctx.waitUntil(res.clone().text().then((t) => keepLate(cache, key, url.pathname, t, res)).catch(() => undefined));
+    return false;
+  }
   const bound = noStale(url.pathname) ? routeTtl(url.pathname)
     : url.pathname === "/live" ? 30 : url.pathname === "/feed" ? 60 : 600;
   const ttl = bot && bound === 600 ? CRAWLER_TTL : Math.min(Number(m[1]), bound);
@@ -616,7 +654,10 @@ function store(req: Request, url: URL, res: Response, bot: boolean, key: Request
   copy.headers.set(FRESH_UNTIL, String(Date.now() + ttl * 1000));
   copy.headers.delete("vary");
   copy.headers.delete("x-page-cache");
-  if (PROFILE.test(url.pathname)) ctx.waitUntil(copy.arrayBuffer().then(async (b) => (PARTIAL.test(await new Response(b).text()) ? undefined : cache.put(key, new Response(b, copy)))).catch(() => undefined));
+  if (PROFILE.test(url.pathname) || MAY_BE_UNREAD.test(url.pathname)) ctx.waitUntil(copy.arrayBuffer().then(async (b) => {
+    const text = await new Response(b).text();
+    return incomplete(text) ? keepLate(cache, key, url.pathname, text, copy) : cache.put(key, new Response(b, copy));
+  }).catch(() => undefined));
   else ctx.waitUntil(cache.put(key, copy).catch(() => undefined));
   return true;
 }
@@ -652,18 +693,18 @@ async function problemLimited(req: Request, env: unknown): Promise<Response | nu
   );
 }
 
-// Certificates and searches are made for each request, never served from the page cache or only for one minute: a certificate
+// Certificates, searches and comparisons are made for each request, never served from the page cache or only for one minute: a certificate
 // asks the database that holds the claims for one row and the queue's D1 for a few, a search reads the catalogue's index, which
-// the desk reads too. An address may make PAGE_RL (120) of the two together a minute per Cloudflare location, and all crawlers
+// the desk reads too. An address may make PAGE_RL (120) of the three together a minute per Cloudflare location, and all crawlers
 // together the same (each accepted result has a certificate link, tens of thousands of them). The readers that make the preview
 // of a shared link (X, Facebook, Discord, Slack...) count per address like people, so that no crawler can use up their number.
 // No binding, or the limiter failing: no limit.
 const PREVIEW = /twitterbot|facebookexternalhit|facebot|discordbot|slackbot|telegrambot|linkedinbot|redditbot|pinterestbot/i;
-const COSTLY = /^\/(c\/|api\/(certificate|search)$|search$)/;
+const COSTLY = /^\/(c\/|api\/(certificate|search)$|search$|compare$)/;
 async function pageLimited(req: Request, url: URL, env: unknown): Promise<Response | null> {
   const limiter = (env as { PAGE_RL?: Limiter } | null)?.PAGE_RL;
   const ip = req.headers.get("cf-connecting-ip");
-  if (!limiter || !ip || !COSTLY.test(url.pathname) || (url.pathname === "/search" && !url.search)) return null;
+  if (!limiter || !ip || !COSTLY.test(url.pathname) || (/^\/(search|compare)$/.test(url.pathname) && !url.search)) return null;
   const ua = req.headers.get("user-agent") ?? "";
   const key = CRAWLER.test(ua) && !PREVIEW.test(ua) ? "crawlers" : ip;
   try {
@@ -697,7 +738,9 @@ async function apiProblem(req: Request, url: URL, env: unknown, ctx: ExecutionCo
   if (limited) return limited;
   const res = await inner.fetch(req, env, ctx);
   const json = (res.headers.get("content-type") ?? "").startsWith("application/json");
-  if ((res.status === 200 || res.status === 404 || res.status === 410) && json && !res.headers.has("set-cookie")) {
+  // (no-store: the route could not read the steps and says so; such an answer is not kept)
+  const keep = res.status !== 200 || !(res.headers.get("cache-control") ?? "").includes("no-store");
+  if (keep && (res.status === 200 || res.status === 404 || res.status === 410) && json && !res.headers.has("set-cookie")) {
     const copy = new Response(res.clone().body, res);
     copy.headers.set(ORIGINAL_CACHE_CONTROL, res.headers.get("cache-control") ?? "");
     copy.headers.set("cache-control", `public, max-age=${API_TTL}`);
@@ -760,12 +803,12 @@ async function route(req: Request, env: unknown, ctx: ExecutionContext): Promise
     if (!cache || !eligible(req, url)) return render(req, env, ctx, marked);
     const bot = CRAWLER.test(req.headers.get("user-agent") ?? "");
     const key = new Request(`${ORIGIN}/${bot ? "__html_bot" : marked ? "__html_lang" : "__html"}/${BUILD}${rankKey(url)}${url.pathname}${url.search}`);
-    const hit = await cachedPage(cache, key, url.pathname) ?? await sharedCopy(env, url, bot || marked, cache);
+    const hit = await cachedPage(cache, key, url.pathname) ?? await sharedCopy(env, url, bot || marked, cache) ?? await lateCopy(cache, key, url.pathname);
     if (hit) {
       const stale = expired(hit);
       if (stale && claim(key.url)) {
         const headers = new Headers(req.headers);
-        ctx.waitUntil(afterAnswer().then(async () => { if (!(await madeMeanwhile(cache, key))) await refreshCopy(url, headers, bot, key, cache, env, ctx); })
+        ctx.waitUntil(afterAnswer().then(async () => { if (!(await madeMeanwhile(cache, key, url.pathname))) await refreshCopy(url, headers, bot, key, cache, env, ctx); })
           .catch(() => undefined)
           .finally(() => refreshing.delete(key.url)));
       }
