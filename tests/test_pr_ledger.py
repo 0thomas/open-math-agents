@@ -311,6 +311,14 @@ class FakeStore:
             if page['sweep'] is not None:
                 self.state['caught_up_sweep'] = max(self.state['caught_up_sweep'], page['sweep'])
             return self.gens()
+        if 'json_to_recordset' in query:   # CURRENT_SQL (the real one: test_pr_ledger_store)
+            rows = {p['pr']: p for c in self.pages + self.catchups for p in c['prs']}
+            margin = timedelta(seconds=ledger.MARGIN)
+            return json.dumps([x['pr'] for x in self.payload(query) if x['pr'] in rows
+                               and rows[x['pr']].get('reason') is None
+                               and rows[x['pr']].get('gone', {}).get('state', 'OPEN') == x['state']
+                               and ingest.timestamp(rows[x['pr']]['listed_at'])
+                               >= ingest.timestamp(x['updated_at']) + margin])
         if 'json_object_agg' in query:   # KNOWN_SQL
             return '{}'
         if 'LIMIT' in query and 'pr_ingest_gone' in query:   # VANISHED_SQL
@@ -802,6 +810,45 @@ class ListingModeTest(unittest.TestCase):
         for n in range(1, 40):
             self.gh.add(n, T0 - timedelta(hours=2), [], updated=T0 - timedelta(minutes=5))
         self.assertIsNone(self.catch_up(requests=1))
+        self.assertEqual(self.store.catchups, [])
+
+    def test_a_bootstrap_catch_up_over_its_bound_keeps_its_progress(self):
+        # 25 Dec: 91,731 PRs updated since the floor, 400 requests a catch-up: every run read the same PRs again and
+        # wrote nothing, so the ledger could never be seeded
+        self.store.state.update(complete_sweep=1, through_at=z(T0 - timedelta(hours=1)))
+        for n in range(1, 451):
+            self.gh.add(n, T0 - timedelta(hours=2), [(f'proofs/p{n}.lean', 'ADDED')],
+                        updated=T0 - timedelta(minutes=30))
+
+        def node_reads():
+            return [n for c in self.gh.calls for k, n in c.items() if re.fullmatch(r'm\d+', k)]
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertIsNone(self.catch_up(requests=40))   # the listing first, then 10 PRs a request
+        done = node_reads()
+        self.assertTrue(100 < len(done) < 450, len(done))
+        self.assertIn(f'({len(done)} of 450 PRs read)', out.getvalue())
+        self.assertEqual([p['pr'] for c in self.store.catchups for p in c['prs']], done)   # all written,
+        self.assertEqual({(c['through_at'], c['sweep']) for c in self.store.catchups}, {(None, None)})   # no claim
+        before = len(self.store.catchups)
+        self.assertEqual(self.store.state['caught_up_sweep'], 0)
+        self.gh.prs[7]['updated'] = T0 + timedelta(seconds=30)   # read already, and updated since: read again
+        self.gh.calls.clear()
+        now = T0 + timedelta(minutes=10)
+        got = self.catch_up(clock=lambda: now, requests=100)
+        self.assertEqual(sorted(node_reads()), [7] + list(range(len(done) + 1, 451)))
+        self.assertEqual(got, (now - timedelta(seconds=ledger.MARGIN), list(range(1, 451))))
+        claims = [c['through_at'] for c in self.store.catchups[before:]]
+        self.assertEqual(claims, [None] * (len(claims) - 1) + [ledger.iso_ms(got[0])])   # the claim goes last
+        self.assertEqual(self.store.state['caught_up_sweep'], 1)
+
+    def test_a_steady_catch_up_over_its_bound_writes_nothing(self):
+        # after the bootstrap a delta names what this catch-up read: all of it or nothing, as before
+        self.store.state.update(complete_sweep=1, caught_up_sweep=1, through_at=z(T0 - timedelta(hours=1)))
+        for n in range(1, 301):
+            self.gh.add(n, T0 - timedelta(hours=2), [(f'proofs/p{n}.lean', 'ADDED')],
+                        updated=T0 - timedelta(minutes=30))
+        self.assertIsNone(self.catch_up(requests=20))
         self.assertEqual(self.store.catchups, [])
 
     def test_sweep_margin_matches_the_catch_up(self):
