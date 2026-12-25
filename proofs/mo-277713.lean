@@ -1,5 +1,13 @@
 import OMAStatements.S_mo_277713
 
+/-!
+Source: https://mathoverflow.net/questions/277713
+Credit: @Kay0k1
+
+Exact criterion for vanishing of boundary H¹ from the four adjacent maps in the stated long exact sequence. No geometric computation of the maps.
+-/
+
+-- Shorter proof by KoaOkano.
 theorem OMA.solution : type_of% @OMA.S_mo_277713.main := by
   intro A B C D E _ _ _ _ _ f g h k hf hg hh
   constructor
