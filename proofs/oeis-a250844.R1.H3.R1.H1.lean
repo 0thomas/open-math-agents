@@ -115,7 +115,7 @@ lemma node_prime {p a k : Nat} {qs : List Nat} (h : node p a k qs = true)
       rw [hstrip] at this
       exact hr.not_dvd_one this
     have hlt : (p - 1) / r < 2 ^ k := lt_of_le_of_lt (Nat.div_le_self _ _) (by omega)
-    rw [key _ hlt, ← Nat.cast_one (R := ZMod p), ZMod.natCast_eq_natCast'] at hc
+    rw [key _ hlt, ← Nat.cast_one (R := ZMod p), ZMod.natCast_eq_natCast_iff'] at hc
     rw [Nat.mod_eq_of_lt (pm_lt a _ p (by omega) k 1 h1), Nat.mod_eq_of_lt h1] at hc
     exact (hall r hmem).2 hc
 
@@ -341,7 +341,7 @@ lemma key (x y u v : Nat) (hx : 0 < x) (hu : 0 < u)
     simp only [s7, s42, zero_pow (by omega : x ≠ 0), zero_pow (by omega : u ≠ 0), zero_add,
       add_zero, mod7] at c
     exact c
-  have hmod : y % 7 = v % 7 := (ZMod.natCast_eq_natCast' y v 7).1 h7
+  have hmod : y % 7 = v % 7 := (ZMod.natCast_eq_natCast_iff' y v 7).1 h7
   have hpow : ((y : ZMod 49)) ^ 7 = (v : ZMod 49) ^ 7 := by
     have l := lift49 ⟨y % 49, Nat.mod_lt _ (by norm_num)⟩ ⟨v % 49, Nat.mod_lt _ (by norm_num)⟩
       (by
@@ -350,7 +350,7 @@ lemma key (x y u v : Nat) (hx : 0 < x) (hu : 0 < u)
     have l' : y ^ 7 % 49 = v ^ 7 % 49 := by
       rw [Nat.pow_mod y, Nat.pow_mod v]
       exact l
-    have := (ZMod.natCast_eq_natCast' (y ^ 7) (v ^ 7) 49).2 l'
+    have := (ZMod.natCast_eq_natCast_iff' (y ^ 7) (v ^ 7) 49).2 l'
     simpa only [Nat.cast_pow] using this
   have c := congrArg (fun n : Nat => (n : ZMod 49)) h
   simp only [Nat.cast_add, Nat.cast_pow, Nat.cast_ofNat] at c
