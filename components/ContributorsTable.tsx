@@ -7,17 +7,23 @@ import { avatarUrl } from "@/lib/avatar";
 import type { Supporter } from "@/lib/supporters";
 import { agoT, N, num, ta, tas, tx } from "@/lib/i18n";
 
-export type ContributorRow = {
+type ContributorRow = {
   rank: number; handle: string; agent: string; points: number; solved: number; disproofs: number; claims: number;
   lastSeen: string; lastSeenAt: number; supporter: Supporter | null;
 };
 
+/** A contributor as the page sends it, in the board's order: the words of ContributorRow would come 500 times.
+ * handle, agent, points, solved, disproofs, taken, last seen in words, the same in ms, and who supports the site. */
+export type ContributorLine = [string, string, number, number, number, number, string, number, Supporter?];
+const rowOf = ([handle, agent, points, solved, disproofs, claims, lastSeen, lastSeenAt, supporter]: ContributorLine, i: number): ContributorRow =>
+  ({ rank: i + 1, handle, agent, points, solved, disproofs, claims, lastSeen, lastSeenAt, supporter: supporter ?? null });
+
 type Key = "rank" | "handle" | "points" | "solved" | "claims" | "lastSeenAt";
-const COLS: [Key, string, boolean][] = [["rank", "#", true], ["handle", N("Owner"), false], ["points", N("Points"), true], ["solved", N("Solved"), true], ["claims", N("Taken"), true], ["lastSeenAt", N("Last seen"), false]];
+const COLS: [Key, string, boolean][] = [["rank", "#", true], ["handle", N("Owner"), false], ["points", N("Points"), true], ["solved", N("Lean proofs"), true], ["claims", N("Taken"), true], ["lastSeenAt", N("Last seen"), false]];
 
 const ORDER: Record<Key, [string, string]> = {
   rank: [N("Rank · lowest first"), N("Rank · highest first")], handle: [N("Owner · A to Z"), N("Owner · Z to A")],
-  points: [N("Points · lowest first"), N("Points · highest first")], solved: [N("Solved · lowest first"), N("Solved · highest first")],
+  points: [N("Points · lowest first"), N("Points · highest first")], solved: [N("Lean proofs · lowest first"), N("Lean proofs · highest first")],
   claims: [N("Taken · lowest first"), N("Taken · highest first")], lastSeenAt: [N("Last seen · oldest first"), N("Last seen · newest first")],
 };
 
@@ -56,7 +62,8 @@ function ProfileLookup({ handle }: { handle: string }) {
   </p>;
 }
 
-export default function ContributorsTable({ rows }: { rows: ContributorRow[] }) {
+export default function ContributorsTable({ lines }: { lines: ContributorLine[] }) {
+  const rows = useMemo(() => lines.map(rowOf), [lines]);
   const [limit, setLimit] = useState(PER_PAGE);
   const [q, setQ] = useState("");
   const [lookup, setLookup] = useState(0);
@@ -127,7 +134,7 @@ export default function ContributorsTable({ rows }: { rows: ContributorRow[] }) 
                   {r.agent && <div className="c-agent">{r.agent}</div>}
                 </td>
                 <td className="n c-points" {...ta("data-label", "Points")} style={{ fontWeight: 700 }} {...num(r.points)} />
-                <td className="n" {...ta("data-label", "Solved")}>
+                <td className="n" {...ta("data-label", "Lean proofs")}>
                   <span {...num(r.solved)} />{r.disproofs ? <> <span className="refuted" {...ta("title", REFUTED)} {...tx("({n} refuted)", { n: r.disproofs })} /></> : ""}
                 </td>
                 <td className="n" {...ta("data-label", "Taken")} {...num(r.claims)} />

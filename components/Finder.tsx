@@ -22,10 +22,13 @@ export default function Finder({ filters, first, options }: { filters: Filters; 
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const seen = useRef(new Map<string, Answer>([[queryOf(filters), first]]));
+  /** The search asked for last, as in the address. */
+  const last = useRef(queryOf(filters));
   const run = useRef<{ timer?: ReturnType<typeof setTimeout>; ctl?: AbortController }>({});
   const top = useRef<HTMLDivElement>(null), formRef = useRef<HTMLFormElement>(null);
 
-  function search(next: Filters, wait = 0) {
+  /** A choice (a filter, a page, another reading) is a step the Back button undoes; letters typed are not. */
+  function search(next: Filters, wait = 0, step = !wait) {
     setF(next);
     clearTimeout(run.current.timer);
     run.current.ctl?.abort();
@@ -33,10 +36,13 @@ export default function Finder({ filters, first, options }: { filters: Filters; 
     const clean = filtersOf((k) => (k === "exact" || k === "text" ? (next[k] ? "1" : "") : String(next[k as keyof Filters])), known);
     // One letter is not a search yet.
     if (clean.q.length === 1 && wait) { setBusy(false); return; }
-    const key = queryOf(clean);
+    const key = (last.current = queryOf(clean));
     const show = (a: Answer) => {
       setShown({ f: clean, a }); setBusy(false); setFailed(false);
-      window.history.replaceState(window.history.state, "", hrefOf(clean));
+      const to = hrefOf(clean);
+      if (to === window.location.pathname + window.location.search) return;
+      if (step) window.history.pushState(null, "", to);
+      else window.history.replaceState(window.history.state, "", to);
     };
     const old = seen.current.get(key);
     if (old) { show(old); return; }
@@ -61,13 +67,16 @@ export default function Finder({ filters, first, options }: { filters: Filters; 
     const known = { fields: options.fields.map(([x]) => x), sources: options.sources.map(([x]) => x) };
     const form = new FormData(formRef.current!), typed = filtersOf((k) => form.get(k) as string | null, known);
     const same = (["q", "field", "level", "year", "source", "state"] as const).every((k) => typed[k] === filters[k]);
-    if (!same) search({ ...typed, page: 1 });
-    else if (window.location.pathname === "/search") {
+    if (!same) search({ ...typed, page: 1 }, 0, false);
+    else follow();
+    function follow() {
+      if (window.location.pathname !== "/search") return;
       const sp = new URLSearchParams(window.location.search), now = filtersOf((k) => sp.get(k), known);
-      if (queryOf(now) !== queryOf(filters)) search(now);
+      if (queryOf(now) !== last.current) search(now, 0, false);
     }
+    window.addEventListener("popstate", follow);
     const r = run.current;
-    return () => { clearTimeout(r.timer); r.ctl?.abort(); };
+    return () => { window.removeEventListener("popstate", follow); clearTimeout(r.timer); r.ctl?.abort(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -119,10 +128,10 @@ export default function Finder({ filters, first, options }: { filters: Filters; 
       </form>
       <details className="find-help">
         <summary {...tx("What the filters mean")} />
-        <p {...tx("Difficulty is the level shown next to each problem, an estimate from 1 to 100 by rank in the catalogue, cut in four: easier 1 to 25, medium 26 to 50, hard 51 to 75, very hard 76 to 100.")} />
-        <p {...tx("The year is the one a question was asked on MathOverflow or a paper was posted on arXiv. {n} of the {all} problems have one. The other {rest}, from Erdős, the OEIS, Wikipedia and other lists, have no year in our data.", { n: options.total - options.noYear, all: options.total, rest: options.noYear })} />
-        <p {...tx("“Reported solved elsewhere, being checked” means someone sent a link to a published solution. It is not confirmed yet, and the desk does not offer the problem meanwhile.")} />
-        <p {...tx("“Not handed out now” means an answer or a proof was published elsewhere, a solution has been announced but not checked, the formal statement was found wrong and is not fixed yet, or the problem is listed twice and the other listing has an accepted proof.")} />
+        <p {...tx("Difficulty is an estimate: easier 1 to 25, medium 26 to 50, hard 51 to 75, very hard 76 to 100.")} />
+        <p {...tx("The year is when the MathOverflow question or the arXiv paper was posted. {n} of the {all} problems have one.", { n: options.total - options.noYear, all: options.total, rest: options.noYear })} />
+        <p {...tx("“Reported solved elsewhere, being checked”: someone sent a link to a published solution. It is not confirmed yet.")} />
+        <p {...tx("“Not handed out now”: solved or announced elsewhere, listed twice, or its formal statement is wrong and not fixed yet.")} />
       </details>
 
       {on.length > 0 && <p className="find-on">{on.map((k) => <a key={k} className="badge" {...go({ [k]: "" })} {...ta("aria-label", "Remove the filter {word}: {word2}", { word: NAMES[k], word2: valueOf(s, k) })}><span {...tx("{word}: {word2}", { word: NAMES[k], word2: valueOf(s, k) })} /> <span aria-hidden="true">×</span></a>)}
@@ -134,6 +143,7 @@ export default function Finder({ filters, first, options }: { filters: Filters; 
           {a.total > PER_PAGE && <> · <span {...tx("{from} to {to} shown", { from: from + 1, to: Math.min(a.total, from + a.items.length) })} /></>}
         </>}
       </div>
+      {a.asOf && !busy && !failed && <p className="find-read" {...tx("Proofs and points as of {time} UTC, {n} min ago.", a.asOf)} />}
       {a.unsure && !busy && !failed && <p className="find-read" {...tx("The reports of solutions found elsewhere could not be read just now: a problem shown as open here may be one of them.")} />}
       {!busy && !failed && <Reading a={a} s={s} go={go} />}
 
@@ -156,6 +166,7 @@ export default function Finder({ filters, first, options }: { filters: Filters; 
           {s.page < pages ? <a className="btn" {...go({ page: s.page + 1 }, true)} {...tx("Next")} /> : <span />}
         </nav>
       )}
+      {a.total > PAGE_MAX * PER_PAGE && a.items.length > 0 && <p className="find-read" style={{ marginTop: 12 }} {...tx("Only the first {n} problems can be opened here, {last} pages. Add words or a filter to reach the others.", { n: PAGE_MAX * PER_PAGE, last: PAGE_MAX })} />}
     </div>
   );
 }

@@ -29,8 +29,8 @@ const STUBS = {
     export const deskOnline = true, deskCall = async () => null, getLeaderboard2 = async () => [];
     export const deskAside = (fn, a) => ask("desk", { counts: { open: T.open ?? 1 }, hours: 2, first: null, days: [], rows: [], notes: [{ problem: "X", text: "PRIVATE-NOTE", at: "${at}" }] }, a.names.join());
     export const getProfileRead = async (h) => ({ ok: true, value: await ask("profile", { handle: h, solutions: [{ problem_id: "X", polarity: "proof", pr_url: "u", agent: null, model: null, points: 5, created_at: "${at}" }], points: 5, live: [], events: [], claims: 0, firstSeen: null }, h) });
-    export const getLeaderboardRead = async () => ({ ok: true, value: await ask("board", [{ handle: "Ann", points: 5, solved: 1 }]) });
-    export const getSolvedWhole = () => ask("ranks", [{ handle: "Ann", points: 5, created_at: "${at}" }, ...(T.also ?? [])]);`,
+    export const solvedAsOf = () => null, getLeaderboardKeptRead = async () => ({ ok: true, value: await ask("board", [{ handle: "Ann", points: 5, solved: 1 }]) });
+    export const getSolvedWholeKept = () => ask("ranks", [{ handle: "Ann", points: 5, created_at: "${at}" }, ...(T.also ?? [])]);`,
   "@/lib/submissions": `${ask}
     export const getPrList = () => ask("list", { at: "${at}", queue: { running: 1, queued: 1, perHour: 9 }, prs: [{ pr: 1, id: "X", by: "Ann", since: "${at}" }] });
     export const submissionsOf = async (h) => ({ items: await ask("subs", [], h), ledgerAvailable: true });`,
@@ -222,7 +222,7 @@ test("the page: off by default, nothing read early for a cookie this site did no
   if (kept === undefined) delete process.env.ACCOUNT_FAST; else process.env.ACCOUNT_FAST = kept;
   const page = read("app/account/work/page.tsx"), i = (s) => { const n = page.indexOf(s); assert.ok(n > 0, s); return n; };
   assert.match(page, /if \(work && fast && await sessionIdHash\(cfg\.secret, cookie\)\) load\(\)\.then\(\(\[, w\]\) => w\.warmWork\(\)\)/);
-  assert.ok(i('redirect("/login")') < i("<Suspense fallback={<WorkLoading"));
+  assert.ok(i('redirect(unread ? "/login?error=unread" : "/login")') < i("<Suspense fallback={<WorkLoading"));
   const own = page.slice(i("async function Soon("));
   assert.ok(own.indexOf('named !== "yes"') > 0 && own.indexOf('named !== "yes"') < own.indexOf("readWorkSoon(handle, account.account)"));
   // /account and the start of this page load neither the catalogue nor the reviews.

@@ -1,23 +1,26 @@
 import OMAStatements.S_mo_334710
-import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
-import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
-import Mathlib.RingTheory.Localization.FractionRing
+import Mathlib
 
-open OMA.S_mo_334710
+-- Problem: mo-334710
+-- Upstream: https://mathoverflow.net/questions/334710
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
 
 theorem OMA.solution : type_of% @OMA.S_mo_334710.main := by
   intro K _ _ θ
-  have hmap (h : IsIntegral ℤ θ) :
-      minpoly ℚ θ = (minpoly ℤ θ).map (algebraMap ℤ ℚ) :=
-    minpoly.isIntegrallyClosed_eq_field_fractions' ℚ h
-  refine ⟨fun h => ⟨?_, minpoly.monic h, hmap h⟩, ?_⟩
-  · rw [hmap h]
+  constructor
+  · intro h
+    have e := minpoly.isIntegrallyClosed_eq_field_fractions' ℚ h
+    refine ⟨?_, minpoly.monic h, e⟩
+    rw [e]
     exact (minpoly.monic h).map _
   · constructor
     · intro h
-      exact ⟨minpoly ℤ θ, minpoly.monic h, (hmap h).symm⟩
-    · rintro ⟨f, hf, heq⟩
+      exact ⟨minpoly ℤ θ, minpoly.monic h,
+        (minpoly.isIntegrallyClosed_eq_field_fractions' ℚ h).symm⟩
+    · rintro ⟨f, hf, he⟩
       refine ⟨f, hf, ?_⟩
-      change Polynomial.aeval θ f = 0
-      rw [← Polynomial.aeval_map_algebraMap ℚ, heq]
-      exact minpoly.aeval ℚ θ
+      have hz := minpoly.aeval ℚ θ
+      rw [← he, Polynomial.aeval_map_algebraMap] at hz
+      exact hz

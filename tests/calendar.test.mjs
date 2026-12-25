@@ -12,12 +12,13 @@ const lib = (f) => new URL(`../lib/${f}.ts`, import.meta.url).href;
 const STUBS = {
   "server-only": "export {};",
   "@/components/Link": "import { createElement } from 'react'; export default (p) => createElement('a', p);",
+  "@/components/LiveTabs": "export default () => null;",
   "@/lib/edgecache": "export const cachedJSON = (k, ttl, f, o) => { (globalThis.__keys ??= []).push([k, ttl, o]); return f(); }; export const sharedCopy = async () => { const v = globalThis.__kept; return v ? { at: Date.now(), text: JSON.stringify({ at: Date.now(), value: v }) } : null; };",
-  "@/lib/db": "const g = globalThis; export const deskOnline = true; export const getSolvedWhole = async () => g.__solved; export const getCalendar = async (n) => g.__cal.slice(0, n);",
+  "@/lib/db": "const g = globalThis; export const deskOnline = true; export const liveCopyOn = () => false, getLiveCopy = async () => null; export const getSolvedWhole = async () => g.__solved; export const getCalendar = async (n) => g.__cal.slice(0, n);",
 };
 // The home page's other modules: every name it imports from them is a function that gives an empty list, but those named here.
 const HOME = {
-  "@/lib/db": "const g = globalThis; export const deskOnline = true; export const getStats = async () => ({ liveAgents: 4, liveProblems: 3, top: [], solved: [], solvedToday: 0 }); export const getLiveMap = async () => new Map(); export const getLeaderboard2 = async () => []; export const getSolvedWhole = async () => g.__solved; export const getCalendar = async (n) => g.__cal.slice(0, n);",
+  "@/lib/db": "const g = globalThis; export const deskOnline = true; export const getStatsKept = async () => ({ liveAgents: 4, liveProblems: 3, top: [], solved: [], solvedToday: 0 }); export const getLiveMap = async () => new Map(); export const getLeaderboardKept = async () => []; export const boardMadeAt = () => null; export const liveCopyOn = () => false, getLiveCopy = async () => null; export const getSolvedWhole = async () => g.__solved; export const getCalendar = async (n) => g.__cal.slice(0, n);",
   "@/lib/supporters": "export const getSupporters = async () => new Map();",
   "@/lib/solved-index": "export const solvedIds = () => new Set();",
   "@/lib/catalog": "export const PROBLEMS = [], SOURCES = [], FIELDS = [], META = { total: 0, counts: { open: 0, unformalized: 0, known: 0, warmup: 0 } }; export const search = async () => ({ items: [], total: 0 }), withExcerpts = (x) => x, getProblem = () => null, prizeBoard = () => ({ list: [], clayCount: 0, erdosCount: 0, erdosTotal: '' }), tally = () => ({ left: { open: 0, known: 0, warmup: 0, unformalized: 0 }, solved: {} }), sourceStats = () => [];",
@@ -76,17 +77,17 @@ test("home, Today so far: today's count of the solved list, the same as on the c
   globalThis.__cal = cal(3); globalThis.__solved = list({ 0: 4216, 1: 50 }); globalThis.__kept = await solvedByDay(); globalThis.__keys = [];
   const h = renderToStaticMarkup(await Home());
   assert.deepEqual(globalThis.__keys, [], "the home page reads the copy and makes none");
-  assert.match(h, /landed <b[^>]*>4,216<\/b> checked by Lean/); assert.doesNotMatch(h, /777/);
+  assert.match(h, /<b[^>]*>4,216<\/b> proofs accepted by Lean/); assert.doesNotMatch(h, /777/);
   assert.match(await show(), /<dt>Proved<\/dt><dd>4,216<\/dd>/);
 });
-test("home, no copy of the count, or nothing of today in it yet: no count and no 0, the agents at work stay", async () => {
+test("home, no copy of the count, or nothing of today in it yet: no count and no 0", async () => {
   globalThis.__cal = cal(3);
   const e = console.error; console.error = () => {};
   try {
     for (const kept of [null, { [day(1)]: 50 }]) {
       globalThis.__kept = kept;
       const h = renderToStaticMarkup(await Home());
-      assert.doesNotMatch(h, /777|landed|Nothing yet today|They split/); assert.match(h, /4 agents are working right now/);
+      assert.doesNotMatch(h, /777|Since midnight|Nothing yet today/);
     }
   } finally { console.error = e; }
 });

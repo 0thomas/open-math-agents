@@ -35,7 +35,7 @@ T.P = P;
 const STUBS = {
   "server-only": "export {};", "cloudflare:workers": "export const env = globalThis.__findtest.env;",
   "@/lib/edgecache": "const m = globalThis.__findtest.cache; export const cachedJSON = async (k, t, f) => { if (!m.has(k)) m.set(k, JSON.stringify(await f())); return JSON.parse(m.get(k)); };",
-  "@/lib/db": "export const getLiveMap = async () => new Map(); export const getStats = async () => ({ solved: [] }); export const getElsewhereReports = async () => globalThis.__findtest.reports ?? {};",
+  "@/lib/db": "export const getLiveMap = async () => new Map(); export const getStatsKept = async () => ({ solved: [] }), statsAsOf = () => globalThis.__findtest.at ?? null; export const getElsewhereReports = async () => globalThis.__findtest.reports ?? {};",
   "@/data/elsewhere_cleared.json": "export default { entries: { 'mo-1000': { date: '2026-12-01' } } };",
   "@/lib/withdrawn": "export const withdrawnFrom = (id) => id === 'Gone.a' ? { id, why: 'x', list: 'cs' } : null;",
   "@/lib/handoutstop": "export const handoutStop = (id) => id === 'Stopped.a' ? { kind: 'published', sources: [] } : null;",
@@ -136,7 +136,12 @@ test("the reports are the desk's list without the cleared ones, and an unreadabl
   assert.deepEqual([ids(a), a.unsure], [["TwinPrimes.twin_primes"], false]);
   T.cache.clear(); T.reports = {};
   a = await F.answer(filters("q=goldbach"));
-  assert.equal(a.unsure, true);
+  assert.deepEqual([a.unsure, a.asOf], [true, null]);
+  // proofs counted over 5 minutes ago: said, with the hour (24 Dec 2026)
+  T.cache.clear(); T.at = Date.now() - 7 * 60_000;
+  a = await F.answer(filters("q=goldbach"));
+  assert.deepEqual(a.asOf, { time: new Date(T.at).toISOString().slice(11, 16), n: 7 });
+  T.at = null;
 });
 
 test("a filter never hides a match behind the closest ones", async () => {
@@ -223,6 +228,19 @@ test("an OEIS number finds its Lean statement, whose id has no leading zero", ()
   assert.ok(S.named("A005132").starts.some((s) => S.startsLike("OeisA5132.conjecture", s)));
   assert.ok(!S.named("A005132").starts.some((s) => S.startsLike("OeisA51320.conjecture", s)));
   assert.ok(S.named("A153330").starts.some((s) => S.startsLike("OeisA153330.conjecture1", s)));
+});
+
+test("a title copied from the site, with its exponent as a small figure, reads like the one typed with ^", () => {
+  assert.equal(S.plain("n²+1"), S.plain("n^2+1"));
+  assert.equal(S.plain("x¹⁰ and aₙ"), "x 10 and a n");
+});
+
+test("the address of a problem elsewhere is read as its number, and nothing else is shown next to it", async () => {
+  for (const [q, id] of [["https://arxiv.org/pdf/2512.20878v1.pdf", "arxiv-2512.20878"], ["https://arxiv.org/abs/2512.20878", "arxiv-2512.20878"], ["https://oeis.org/A007598", "oeis-a007598"], ["A7598", "oeis-a007598"],
+    ["https://www.erdosproblems.com/forum/thread/535", "Erdos535.erdos_535"], ["https://mathoverflow.net/q/500000", "mo-500000"], ["MathOverflow 500000", "mo-500000"], ["mo-500000", "mo-500000"]]) {
+    const a = await run("q=" + encodeURIComponent(q));
+    assert.deepEqual([ids(a), a.read.some], [[id], false], q);
+  }
 });
 
 test("a problem titled by its number is found by its usual name", () => {
