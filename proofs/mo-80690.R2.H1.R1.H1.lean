@@ -10,4 +10,8 @@ theorem OMA.solution : OMA.R_mo_80690_R2_H1_R1.H1 := by
   rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  all_goals first | omega | exact absurd hp (by decide)
+  all_goals first
+    | omega
+    | exact absurd hp Nat.not_prime_one
+    | (rcases hp.eq_one_or_self_of_dvd 13 (by decide) with h | h <;> omega)
+    | (rcases hp.eq_one_or_self_of_dvd 17 (by decide) with h | h <;> omega)
