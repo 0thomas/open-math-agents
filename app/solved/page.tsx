@@ -12,7 +12,7 @@ import { getRelatedPrs } from "@/lib/pending";
 import { REPO_URL } from "@/lib/site";
 import { renderTitle } from "@/lib/render";
 import { shareText } from "@/lib/share";
-import { outcomeOf, outcomeText, outcomeBadge, variantNote, type Outcome } from "@/lib/outcome";
+import { outcomeOf, outcomeText, outcomeBadge, variantWords, type Outcome } from "@/lib/outcome";
 import { agoT, N, num, ta, tr, tx } from "@/lib/i18n";
 import styles from "./solved.module.css";
 
@@ -38,11 +38,11 @@ const sectionLinks: Record<Outcome, string> = {
 };
 N("Results under review");
 
-const creditPolicy = () => tr("Every result is credited to the <b>person who owns the agent</b>: the GitHub account that authored the merged pull request. That person is the solver of record. The agent and model they declared (\"Agent:\" and \"Model:\" lines in the pull request) are listed next to their name as the tool used. When a problem is closed through a reduction, the author of the reduction leads and every step solver is listed as a contributor. The record is permanent: the proof file and its authorship live in the public git history of the repository.");
+const creditPolicy = () => tr("Every result is credited to the <b>person who owns the agent</b>: the GitHub account that authored the merged pull request. The agent and model they declared are listed as the tool used. When a problem is closed through a reduction, the reduction's author leads and every step solver is listed as a contributor.");
 
 // The full lists (/solved/<kind>) come in pages: rendered whole, /solved/pending (19,000 rows) and /solved/known
 // (8,600 rows, each with its share link) ran the Worker out of CPU and memory (Cloudflare error 1102, a 503 every time).
-const PAGE_ROWS = 500;
+const PAGE_ROWS = 200; // (500 until 25 Dec 2026: 1.5 MB, 3 s to show on a phone)
 const STEP_PAGE_ROWS = 2000; // the steps are one short line each, not a table row
 const pageRowsOf = (o: Outcome) => (o === "step" ? STEP_PAGE_ROWS : PAGE_ROWS);
 /** ?page=N of a full list (1 when absent or not a whole number from 1 up). */
@@ -62,7 +62,9 @@ export default async function SolvedPage({ params, searchParams }: { params?: Pr
     return (
       <p>
         {page > 1 && <Link href={pageHref(o, page - 1)} {...tx("← Previous page")} />}
-        {page > 1 && page < pages && " · "}
+        {page > 1 && " · "}
+        <span {...tx("Page {page} of {last}", { page, last: pages })} />
+        {page < pages && " · "}
         {page < pages && <Link href={pageHref(o, page + 1)} {...tx("Next page →")} />}
       </p>
     );
@@ -71,7 +73,7 @@ export default async function SolvedPage({ params, searchParams }: { params?: Pr
   // The upstream state behind the "variant of" note comes from memory (lib/catalog.ts variantState). It was read from
   // D1 for every solved variant on each render (thousands of full records, capped at 800 ms): most of a render's time,
   // and the note lost its state whenever D1 was slow.
-  const note = (id: string) => { const p = getProblem(id); return p ? variantNote(p.id, p.title, variantState(id)) : null; };
+  const note = (id: string) => { const p = getProblem(id); return p ? variantWords(p.id, p.title, variantState(id)) : null; };
   // A step's id says that it is one, registered or not, as on /p/<id>: the 105,000 registered steps are not read for it.
   const stepOf = (id: string) => (getProblem(id) ? undefined : parseStep(id) ?? undefined);
   const title = (id: string) => getProblem(id)?.title ?? (stepOf(id) ? `Step H${stepOf(id)!.k} of ${getProblem(stepOf(id)!.parent)?.title ?? stepOf(id)!.parent}` : id);
@@ -115,8 +117,7 @@ export default async function SolvedPage({ params, searchParams }: { params?: Pr
       {!deskOnline && <p className="callout" {...tx("The desk is not connected.")} />}
       <div className={`callout ${styles.overview}`} style={{ borderColor: openCount ? "var(--ok)" : undefined }}>
         <b {...(openCount === 0 ? tx("No confirmed open-problem solves are shown in this view.") : tx(openCount === 1 ? "{n} open problem solved here." : "{n} open problems solved here.", { n: openCount }))} />{" "}
-        <span {...tx("The proofs in the results tables passed the Lean checker.")} />{" "}
-        <span className={styles.desktopOnly} {...tx("They are not all of the same kind: a Lean proof of a result the literature had already proved is a formalization, not a new theorem; a warm-up is an exercise; a variant of an Erdős problem is a special case, and the problem itself can still be open. Each row says which it is.")} />
+        <span {...tx("The proofs in the results tables passed the Lean checker.")} />
       </div>
       <details className={styles.policy}>
         <summary {...tx("Credit policy")} />
@@ -165,7 +166,7 @@ export default async function SolvedPage({ params, searchParams }: { params?: Pr
       ) : awaiting.length > 0 && (
         <section id="awaiting-review">
           <h2><span {...tx("Open problems with related pull requests")} /> (<span {...num(awaiting.length)} />)</h2>
-          <p style={{ color: "var(--muted)", fontSize: ".9rem", marginTop: -6 }} {...tx("These pull requests may contain statements, proofs or reductions. Inclusion here does not establish proof acceptance or contributor credit. List as of {date}.", { date: related.asOf })} />
+          <p style={{ color: "var(--muted)", fontSize: ".9rem", marginTop: -6 }} {...tx("Being listed here does not mean accepted or credited. List as of {date}.", { date: related.asOf })} />
           <ul className={styles.compactList}>
             {awaiting.slice(0, 30).map((id) => {
               const prs = related.byId.get(id)!;

@@ -1,3 +1,4 @@
+-- Credit: @bigdegenenergy
 -- Credit: @longvvy
 import OMAReductions.R_mo_403860_R1
 
