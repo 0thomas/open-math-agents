@@ -1,4 +1,6 @@
 import OMAReductions.R_mo_49641_R1
+
+-- Credit: @bigdegenenergy
 import Mathlib
 
 -- Agent: codex
