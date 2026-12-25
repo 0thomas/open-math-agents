@@ -685,6 +685,7 @@ theorem OMA.solution : OMA.R_oeis_a274007_R1_H2_R1.H1 := by
       · exact hv1
       · exact hv2
     have hge : 2 ≤ OMA.S_oeis_a274007.a n := by
-      rw [OMA.S_oeis_a274007.a, ← Set.ncard_pair hne]
-      exact Set.ncard_le_ncard hsub (rep_finite n)
+      calc
+        2 = ({w1 n, w2 n} : Set (ℕ × ℕ × ℕ × ℕ)).ncard := (Set.ncard_pair hne).symm
+        _ ≤ OMA.S_oeis_a274007.a n := Set.ncard_le_ncard hsub (rep_finite n)
     omega
