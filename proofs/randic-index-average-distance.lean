@@ -4701,5 +4701,99 @@ theorem weighted (G : SimpleGraph V) [DecidableRel G.Adj] (S : Finset V) :
 end Rdx
 end
 
+/-! ## Optimality of the weighted constant on the three-leaf star -/
+
+noncomputable section
+open Finset
+namespace Rdx.Drop.Sharpness
+
+def tripod : SimpleGraph (Fin 4) where
+  Adj x y := x ≠ y ∧ (x = 0 ∨ y = 0)
+  symm := ⟨fun _ _ h => ⟨h.1.symm,h.2.symm⟩⟩
+  loopless := ⟨fun _ h => h.1 rfl⟩
+
+instance : DecidableRel tripod.Adj :=
+  fun x y => inferInstanceAs (Decidable (x ≠ y ∧ (x=0 ∨ y=0)))
+
+def leaves (x : Fin 4) : ℝ := if x = 0 then 0 else 1/3
+
+lemma connected : tripod.Connected := by
+  have reach : ∀ x, tripod.Reachable x 0 := by
+    intro x
+    by_cases h : x = 0
+    · exact h ▸ SimpleGraph.Reachable.rfl
+    · exact SimpleGraph.Adj.reachable (G := tripod) ⟨h,.inr rfl⟩
+  exact { preconnected := fun x y => (reach x).trans (reach y).symm }
+
+lemma leaf_distance (x y : Fin 4) (hx : x ≠ 0) (hy : y ≠ 0) (hxy : x ≠ y) :
+    tripod.dist x y = 2 := by
+  have a : tripod.dist x 0 = 1 := SimpleGraph.dist_eq_one_iff_adj.mpr ⟨hx,.inr rfl⟩
+  have b : tripod.dist 0 y = 1 := SimpleGraph.dist_eq_one_iff_adj.mpr ⟨hy.symm,.inl rfl⟩
+  have c : tripod.dist x y ≤ tripod.dist x 0 + tripod.dist 0 y := connected.dist_triangle
+  have d : tripod.dist x y ≠ 1 := fun he =>
+    ((SimpleGraph.dist_eq_one_iff_adj.mp he).2).elim hx hy
+  have e : tripod.dist x y ≠ 0 := fun he => hxy (connected.dist_eq_zero_iff.mp he)
+  omega
+
+private lemma two0 : (2 : Fin 4) ≠ 0 := by decide
+private lemma three0 : (3 : Fin 4) ≠ 0 := by decide
+
+lemma draw : Prob univ leaves := by
+  constructor
+  · intro x _
+    unfold leaves
+    split_ifs <;> norm_num
+  · norm_num [leaves,Fin.sum_univ_four,two0,three0]
+
+lemma mean : meanDist univ tripod.dist leaves = 4 / 3 := by
+  have e1 := leaf_distance 1 2 (by decide) (by decide) (by decide)
+  have e2 := leaf_distance 1 3 (by decide) (by decide) (by decide)
+  have e3 := leaf_distance 2 3 (by decide) (by decide) (by decide)
+  have e4 := leaf_distance 2 1 (by decide) (by decide) (by decide)
+  have e5 := leaf_distance 3 1 (by decide) (by decide) (by decide)
+  have e6 := leaf_distance 3 2 (by decide) (by decide) (by decide)
+  norm_num [meanDist, leaves, Fin.sum_univ_four,SimpleGraph.dist_self,e1,e2,e3,e4,e5,e6,two0,three0]
+
+lemma ind : index tripod univ = Real.sqrt 3 := by
+  have d : ∀ v, deg tripod univ v = if v = 0 then 3 else 1 := by decide
+  simp only [index, nbr, sum_filter, Fin.sum_univ_four, d, wt]
+  have a : ∀ x y, tripod.Adj x y ↔ x ≠ y ∧ (x = 0 ∨ y = 0) := fun _ _ => Iff.rfl
+  norm_num [a,two0,three0, Ne.symm two0, Ne.symm three0]
+  have hp : 0 < Real.sqrt 3 := by positivity
+  field_simp
+  nlinarith only [Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 3)]
+
+theorem attained : meanDist univ tripod.dist leaves + sharp = index tripod univ := by
+  rw [ind,mean,sharp]
+  ring
+
+theorem best_constant (c : ℝ)
+    (H : ∀ (G : SimpleGraph (Fin 4)) [DecidableRel G.Adj], G.Connected →
+      ∀ p : Fin 4 → ℝ, Prob univ p → meanDist univ G.dist p + c ≤
+        OMA.S_randic_index_average_distance.randic G) :
+    c ≤ sharp := by
+  have h := H tripod connected leaves draw
+  rw [← full_index,← attained] at h
+  exact le_of_add_le_add_left h
+
+/-- A real additive constant works in the weighted inequality on all connected graphs
+exactly when it is at most the gap realized by the uniform distribution on the three leaves. -/
+theorem exact_optimum (c : ℝ) :
+    (∀ {n : ℕ}, 2 ≤ n → ∀ (G : SimpleGraph (Fin n)) [DecidableRel G.Adj], G.Connected →
+      ∀ p : Fin n → ℝ, Prob univ p → meanDist univ G.dist p + c ≤
+        OMA.S_randic_index_average_distance.randic G) ↔ c ≤ sharp := by
+  constructor
+  · intro h
+    exact best_constant c (h (n:=4) (by decide))
+  intro hc n hn G _ hG p hp
+  rw [← full_index]
+  have hS : 2 ≤ (univ : Finset (Fin n)).card := by
+    simpa only [card_univ,Fintype.card_fin] using hn
+  exact (add_le_add le_rfl hc).trans (weighted G univ hS (full_cnx hG) G.dist
+    (full_metric hG) p hp)
+
+end Rdx.Drop.Sharpness
+end
+
 theorem OMA.solution : type_of% @OMA.S_randic_index_average_distance.main := by
   exact Rdx.ordinary Rdx.weighted
