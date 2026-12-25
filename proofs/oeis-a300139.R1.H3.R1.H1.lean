@@ -81,18 +81,20 @@ private lemma chk_3 : ∀ k < 50, CheckW (150 + k) := by decide +kernel
 private lemma chk_4 : ∀ k < 50, CheckW (200 + k) := by decide +kernel
 private lemma chk_5 : ∀ k < 51, CheckW (250 + k) := by decide +kernel
 
+set_option maxRecDepth 4000 in
 private lemma check_le_300 (n : ℕ) (hn : n ≤ 300) : CheckW n := by
+  have castW : ∀ {a b : ℕ}, a = b → CheckW a → CheckW b := fun e h => e ▸ h
   by_cases h0 : n < 50
-  · exact Eq.mp (congrArg CheckW (by omega)) (chk_0 n h0)
+  · exact castW (show 0 + n = n by omega) (chk_0 n h0)
   · by_cases h1 : n < 100
-    · exact Eq.mp (congrArg CheckW (by omega)) (chk_1 (n - 50) (by omega))
+    · exact castW (show 50 + (n - 50) = n by omega) (chk_1 (n - 50) (by omega))
     · by_cases h2 : n < 150
-      · exact Eq.mp (congrArg CheckW (by omega)) (chk_2 (n - 100) (by omega))
+      · exact castW (show 100 + (n - 100) = n by omega) (chk_2 (n - 100) (by omega))
       · by_cases h3 : n < 200
-        · exact Eq.mp (congrArg CheckW (by omega)) (chk_3 (n - 150) (by omega))
+        · exact castW (show 150 + (n - 150) = n by omega) (chk_3 (n - 150) (by omega))
         · by_cases h4 : n < 250
-          · exact Eq.mp (congrArg CheckW (by omega)) (chk_4 (n - 200) (by omega))
-          · exact Eq.mp (congrArg CheckW (by omega)) (chk_5 (n - 250) (by omega))
+          · exact castW (show 200 + (n - 200) = n by omega) (chk_4 (n - 200) (by omega))
+          · exact castW (show 250 + (n - 250) = n by omega) (chk_5 (n - 250) (by omega))
 
 theorem OMA.solution : OMA.R_oeis_a300139_R1_H3_R1.H1 := by
   intro n hn
