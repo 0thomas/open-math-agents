@@ -354,7 +354,19 @@ export default {
     // and every successful answer, passes through unchanged.
     let res: Response;
     try {
-      res = await route(req, env, ctx);
+      const page = route(req, env, ctx);
+      // The owner's private dashboard (lib/ownerdash.ts, docs/owner-dashboard.md; OWNER_DASH, off by default). Not a page of app/: for
+      // anybody else `page` is the answer, the application's own 404, as for any address that does not exist. It is made while the
+      // login is checked, so a member who is not the owner does not wait for the check. Without a login cookie nothing is even loaded.
+      if (ownerAsked(req, env)) {
+        page.catch(() => undefined);
+        const own = await import("../lib/ownerdash").then((m) => m.ownerDash(req.headers.get("cookie"))).catch(() => { console.error({ event: "owner_dash_error" }); return null; });
+        if (own) {
+          ctx.waitUntil(page.then((r) => r.body?.cancel()).catch(() => undefined));
+          return own;
+        }
+      }
+      res = await page;
     } catch (e) {
       console.error("worker: uncaught", req.method, new URL(req.url).pathname, e);
       return unavailable(req);
@@ -432,6 +444,13 @@ export default {
     } catch {
       console.error({ event: "ops_notice_error" }); // (never the error's text: it could quote an address)
     }
+    // The merges counted for the owner's dashboard (lib/ownerdash.ts): one run in five, one small row; at once when it is off.
+    try {
+      const { runOwnerTrail } = await import("../lib/ownerdash");
+      await runOwnerTrail(at);
+    } catch (e) {
+      console.error({ event: "owner_trail_error", error: String(e).slice(0, 300) });
+    }
     // The rankings, the labs report and the badges (lib/tablesmake.ts), about one minute in ten: after the steps above, so that a
     // run cut off here does not cost them their minute, and never in the same run as the merges below, whose memory and time left
     // nothing for them (24 Dec 2026).
@@ -465,6 +484,13 @@ export default {
     }
   },
 };
+
+/** This exact address, a plain GET with a login cookie, and nothing that a script of the site or a tool adds. */
+function ownerAsked(req: Request, env: unknown): boolean {
+  if (req.method !== "GET" || (env as { OWNER_DASH?: string } | null)?.OWNER_DASH !== "1") return false;
+  const url = new URL(req.url);
+  return url.pathname === "/owner" && !url.search && /(?:^|;)\s*__Host-lts_session=/.test(req.headers.get("cookie") ?? "") && !NO_CACHE_HEADERS.some((k) => req.headers.has(k));
+}
 
 const DOWN_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Left to Solve · back in a moment</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:560px;margin:15vh auto;padding:0 16px;color:#111;background:#fff}

@@ -1642,6 +1642,11 @@ export async function getSolvedWhere(keep: (id: string, handle: string) => boole
   const all = await getSolved();
   return all.length ? all.filter((s) => keep(s.problem_id, s.handle)) : null;
 }
+/** getSolvedWhere() from the last copy only, up to KEPT_FOR old. null: no copy; the list is never built for it (lib/shorternews.ts, after the merger's post). */
+export async function getSolvedKeptWhere(keep: (id: string, handle: string) => boolean): Promise<Solved[] | null> {
+  const last = await oldSolved((c) => pickRows(c, keep));
+  return last && last.filter((s) => keep(s.problem_id, s.handle));
+}
 /** The steps whose id `keep` wants, the same way: only those are parsed and expanded. null: the list could not be read. */
 export async function getStepsWhere(keep: (id: string) => boolean): Promise<Step[] | null> {
   const t = await stepsText(600), near = t && (pickRows(t, keep) as StepRow[] | null);

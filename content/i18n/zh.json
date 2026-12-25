@@ -3529,5 +3529,13 @@
  "It works only when the first box is ticked too.": "只有同时勾选第一个复选框时才有效。",
  "The statement needs at least {n} characters.": "陈述至少需要 {n} 个字符。",
  "The title needs at least {n} characters.": "标题至少需要 {n} 个字符。",
- "accepted⟨receipt⟩": "已接受"
+ "accepted⟨receipt⟩": "已接受",
+ "Your proof of <b>{id}</b> was shortened by @{handle}": "@{handle} 缩短了您对 <b>{id}</b> 的证明",
+ "Shorter": "更短",
+ "{a} → {b} lines": "{a} → {b} 行",
+ "The latest {n} of {all}.": "共 {all} 个，显示最近 {n} 个。",
+ "{a} → {b} characters": "{a} → {b} 个字符",
+ "Also at most one email a day when somebody's shorter version replaces a proof of yours.": "另外，当他人更短的版本取代您的证明时，每天最多一封邮件。",
+ "{n} of your proofs were shortened by others in the last {days} days": "过去 {days} 天里，您的 {n} 个证明被他人缩短",
+ "Your points do not change, and a first proof stays credited to its author. The shortest-proof record goes to the author of the shorter version, and gives no points.": "您的积分不变，首个证明仍归其作者署名。最短证明的纪录归更短版本的作者所有，该纪录不带来积分。"
 }
