@@ -1,3 +1,4 @@
+-- Credit: @GusEllerm
 import OMAReductions.R_wp_for_which_number_fields_does_hilbert_s_tenth_problem_hold_R1_H2_R2
 import Mathlib
 

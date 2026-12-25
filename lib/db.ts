@@ -3,13 +3,13 @@ import { createHash } from "node:crypto";
 import { env as cfEnv } from "cloudflare:workers";
 import * as cfWorkers from "cloudflare:workers";
 import type { Mate, TeamNote } from "@/lib/collab";
-import { cachedIfOk, cachedJSON, inBackground, joinFlight, jsonCacheRequest, kvJsonKey, sharedCopy, sharedText, type Flight, type SharedText } from "@/lib/edgecache";
+import { keptCopy, cachedIfOk, cachedJSON, inBackground, joinFlight, jsonCacheRequest, kvJsonKey, sharedCopy, sharedText, type Flight, type SharedText } from "@/lib/edgecache";
 import type { BadgeCopy } from "@/lib/badges";
 import type { LabsReport } from "@/lib/labstats";
 import { isLiveCopy, type LiveCopy } from "@/lib/livecopy";
 import { holdsId, nearKey, nearObjects, nearRows, pickRows } from "@/lib/nearrows";
 import { trimHypothesisTail } from "@/lib/auditstatic";
-import { snapshotTouchesStep, expandStepRow, type StepRow } from "@/lib/steps";
+import { expandUnder, rowsUnder, snapshotTouchesStep, expandStepRow, type StepRow } from "@/lib/steps";
 import { firstSolution, compactSolvedList, expandSolvedList, expandSolvedSnapshot, type SolvedRow } from "@/lib/solvedrows";
 import { bioLeaseId, d1Api, d1CreditBatch, D1Refused, isBioLease, type D1Like } from "@/lib/deskd1";
 import { stageCredit, type CreditWrite, type CreditResult } from "@/lib/creditbatch";
@@ -147,6 +147,10 @@ async function rpc<T>(fn: string, args: Record<string, unknown>, timeoutMs = 400
   if (open()) throw new DeskUnavailable(undefined, scope);
   await coloBreaker(b);
   if (open()) throw new DeskUnavailable(undefined, scope);
+  // (LIVE_COPY) The boards of the last day, hour and 10 minutes stay out of the breaker both ways, as deskAside: the minute job asks for the three
+  // in a row at every run, and three slow answers to this one question would pause everyone's claims. Only their own pages need them.
+  const aside = fn === "leaderboard2" && "minutes" in args && liveCopyOn();
+  if (aside && b.streak > 0) throw new DeskUnavailable(undefined, scope);
   const probing = b.streak > 0;
   if (probing) {
     // after failures, this call is the data centre's single probe: everyone else fails fast until it returns
@@ -164,6 +168,7 @@ async function rpc<T>(fn: string, args: Record<string, unknown>, timeoutMs = 400
     if (probing) await reset();
     return value;
   } catch (e) {
+    if (aside) throw new DeskUnavailable(e, scope);
     if (!(e instanceof DeskRefused)) {
       const now = Date.now();
       b.recent = [...b.recent.filter((t) => now - t < TRIP_WINDOW_MS), now];
@@ -588,7 +593,11 @@ export async function priorSubmissions(before: number): Promise<SubmitRow[]> {
 }
 
 export async function getEvents(limit = 60, problem?: string, kind?: string, before?: number): Promise<Event[]> {
-  if (!deskOnline) return [];
+  return (await getEventsOrNull(limit, problem, kind, before)) ?? [];
+}
+/** getEvents(), or null when the database could not answer: for a reader that must not say "nothing" for a failed read. */
+export async function getEventsOrNull(limit = 60, problem?: string, kind?: string, before?: number): Promise<Event[] | null> {
+  if (!deskOnline) return null;
   try {
     // One problem's history is read once with 60 entries and cut here, so its page (20) and its agent.txt (60) share
     // one cached read instead of two.
@@ -602,7 +611,7 @@ export async function getEvents(limit = 60, problem?: string, kind?: string, bef
     return await api<Event[]>("events", { limit, ...(problem ? { problem } : {}), ...(kind ? { kind } : {}), ...(before ? { before } : {}) }, problem ? 180 : 60);
   } catch (e) {
     console.error(e);
-    return [];
+    return null;
   }
 }
 
@@ -766,6 +775,23 @@ export async function getGraveyard(): Promise<Graveyard> {
   }
 }
 
+/** One problem's row of the graveyard (the 100 most handed back, counted since the start), from the last copy /graveyard and
+ * /research left behind, at most a day old. Asks the database nothing: null without a copy, or when the problem is not in it. */
+const GRAVEYARD_COPY = `graveyard?${JSON.stringify({ limit: 150 })}`, RETURNS_LOOK_MS = 600_000;
+let RETURNS: { at: number; rows: Map<string, Graveyard["byProblem"][number]> } | null = null;
+export async function returnsKept(problem: string): Promise<Graveyard["byProblem"][number] | null> {
+  if (!deskOnline) return null;
+  if (!RETURNS || Date.now() - RETURNS.at > RETURNS_LOOK_MS) {
+    const near = async (kind: string) => edgeCache()?.match(new Request(`${CACHE_ORIGIN}/${kind}/${encodeURIComponent(GRAVEYARD_COPY)}`)).then((r) => (r ? r.json() : null)).catch(() => null);
+    const copy = (MEM.get(GRAVEYARD_COPY) ?? (await near("__desk_cache")) ?? (await near("__desk_stale"))
+      ?? (await kv()?.get(`v1:${GRAVEYARD_COPY}`, { type: "json", cacheTtl: 3600 }).catch(() => null))) as Entry<Graveyard> | null | undefined;
+    const rows = Array.isArray(copy?.value?.byProblem) ? copy.value.byProblem : null;
+    // (nothing found: looked for again in ten minutes too, with the older rows meanwhile)
+    RETURNS = { at: Date.now(), rows: rows ? new Map(rows.map((r) => [r.problem_id, r])) : RETURNS?.rows ?? new Map() };
+  }
+  return RETURNS.rows.get(problem) ?? null;
+}
+
 export const claim2 = (problem: string, handle: string, agent: string, ipHash: string | null, points: number) =>
   api<{ lease?: string; error?: string; role?: string; team?: Mate[]; notes?: TeamNote[]; last_note?: number | null }>("claim2", { problem, handle, agent, ip_hash: ipHash, points });
 export const verdict2 = (a: { problem: string; handle: string; pr: string; verdict: string; polarity: string; agent: string | null; model: string | null; points: number }) =>
@@ -801,17 +827,36 @@ export const getCalendar = (days = 90) => safe<Day[]>("calendar", { days }, [], 
 export type Step = { id: string; reduction: string; parent: string; k: number; statement: string; module: string; points: number; created_at: string; solved: boolean; refuted?: boolean; blocked?: boolean; reduction_pr: string; reduction_by: string };
 /** Steps of accepted reductions. Pages: 60 s cache. The desk (fresh=true): 15 s; a step solved meanwhile is refused at claim time (already_solved). */
 export async function getSteps(parent?: string, fresh = false): Promise<Step[]> {
+  if (!parent) return allSteps(fresh ? 60 : 600);
+  return (await getStepTree(parent, fresh))?.steps ?? [];
+}
+/** The steps under one id. statements false: from the shared list, which has none (each step's own page and answer give its
+ * statement, lib/stepinfo.ts). */
+export type StepTree = { steps: Step[]; statements: boolean };
+/** Above this many steps the statements are not asked for: the read has a second to answer, and about 1.5 KB a step (24 Dec
+ * 2026: 2,069 steps are answered; Erdos1052, over 12,000 and 15 MB on 16 Dec, was not, and showed as "no steps"). */
+export const STATEMENTS_MAX = 3000;
+/** getSteps(parent), or null when neither the list nor the database could be read: never "no steps" for a failed read. */
+export async function getStepTree(parent: string, fresh = false): Promise<StepTree | null> {
+  if (!deskOnline) return { steps: [], statements: true };
   const ttl = fresh ? 60 : 600;
-  if (!parent) return allSteps(ttl);
   // The shared list of every step (one KV copy worldwide) says whether anything hangs under this id: most problems
   // have no steps, and their pages then skip the per-problem read. An empty or failed list decides nothing.
   // Only the rows near this id are parsed when the list is at hand as text (lib/nearrows.ts).
   const near = await stepsNear(parent, ttl);
   const all = near ? near.rows : await getStepRows(ttl);
-  if ((near ? !near.empty : all.length) && !snapshotTouchesStep(all, parent)) return [];
-  const steps = await safe<Step[]>("steps", { parent }, [], ttl);
-  // Rows registered before comment tails were excluded still store the next definition's note.
-  return steps.map((s) => ({ ...s, statement: trimHypothesisTail(s.statement) }));
+  if ((near ? !near.empty : all.length) && !snapshotTouchesStep(all, parent)) return { steps: [], statements: true };
+  const listed = rowsUnder(all, parent);
+  if (listed.length <= STATEMENTS_MAX) {
+    try {
+      const steps = await api<Step[]>("steps", { parent }, ttl);
+      // Rows registered before comment tails were excluded still store the next definition's note.
+      return { steps: steps.map((s) => ({ ...s, statement: trimHypothesisTail(s.statement) })), statements: true };
+    } catch (e) {
+      console.error(e);
+    }
+  }
+  return listed.length ? { steps: expandUnder(listed), statements: false } : null;
 }
 
 /**
@@ -934,6 +979,9 @@ type LedgerMod = typeof import("@/lib/ledger");
 type LedgerBase = { L: LedgerMod; world: import("@/lib/ledgercore").World; solved: Solved[]; solvedAt: number | undefined; extra: import("@/lib/ledgercore").Credit[];
   /** When the ledger under it was read: the date of the profile slices made from it. */
   read: number;
+  /** (LIVE_COPY) The ledger, or a part of it, could not be read: what is merged with it lacks credits, and is not shared. The last copy is served for
+   * hours, so one such list would hide them that long. */
+  part: boolean;
   /** The merged solved list made from this base (getSolved), kept with it. */
   merged?: Solved[] };
 let BASE: { at: number; value: LedgerBase } | null = null;
@@ -952,9 +1000,9 @@ async function ledgerBase(): Promise<LedgerBase | null> {
   const p: Promise<LedgerBase | null> = (async () => {
     try {
       const L = await import("@/lib/ledger");
-      const { read } = await L.readLedger();
+      const { read, at, version } = await L.readLedger(), part = liveCopyOn() && (at === 0 || version.includes(":-"));
       const [world, solved] = await Promise.all([L.getWorld(() => getStepRows()), solvedDb()]);
-      const value: LedgerBase = { L, read, world, solved, solvedAt: readAt(SOLVED_FN, {}), extra: L.extraCredits(world, solved) };
+      const value: LedgerBase = { L, read, part, world, solved, solvedAt: readAt(SOLVED_FN, {}), extra: L.extraCredits(world, solved) };
       BASE = { at: Date.now(), value };
       publishSlices(value);
       return value;
@@ -989,7 +1037,7 @@ async function withLedger<T>(key: string, raw: () => Promise<T>, merge: (v: T, b
   const [v, b] = await Promise.all([raw(), ledgerBase()]);
   if (!b) return { value: v, ok: false };
   try {
-    return { value: merge(v, b), ok: true };
+    return { value: merge(v, b), ok: !b.part };
   } catch (e) {
     console.error("ledger merge", key, e);
     return { value: v, ok: false };
@@ -1086,20 +1134,22 @@ const solvedRead = async (opts: { staleFor?: number; keepFor?: number }): Promis
   const local = solvedFromBase();
   if (local) return { value: local, ok: true };
   const r = await ledgerCached(SOLVED_KEY, 300, solvedDb,
-    (_v, b) => b.L.mergeSolved(b.solved, b.extra, b.world), { ...opts, out: compactSolvedList });
+    (_v, b) => b.L.mergeSolved(b.solved, b.extra, b.world), { ...opts, ...(liveCopyOn() ? { keepFor: KEPT_FOR } : {}), out: compactSolvedList });
   return { value: expandSolvedSnapshot(r.value), ok: r.ok };
 };
 const solvedMerged = (opts: { staleFor?: number; keepFor?: number }): Promise<Solved[]> => valueOf(solvedRead(opts));
 function solvedFromBase(): Solved[] | null {
   const b = BASE && Date.now() - BASE.at < MERGE_TTL ? BASE.value : null;
-  if (!b || !b.solved.length) return null;
+  if (!b || b.part || !b.solved.length) return null;
   return (b.merged ??= b.L.mergeSolved(b.solved, b.extra, b.world));
 }
 // How long past its 5 minutes the merged solved list may still be shown by getSolvedForPage while it is redone in the
 // background. The colo keeps its copy that long for every reader, but only getSolvedForPage is ever served one past
-// 5 minutes: getSolved (agents' briefs, /api/solved, /api/problems/[id], certificates) and getStats (which the desk
+// 5 minutes: getSolved (agents' briefs, /api/problems/[id], certificates) and getStats (which the desk
 // uses to skip solved problems) stay at most 5 minutes old.
 const SOLVED_PAGE_STALE = 1800;
+/** How long its shared copies stay: with LIVE_COPY as long as the statistics (KEPT_FOR), for the pages that date them. */
+const solvedKeep = () => (liveCopyOn() ? KEPT_FOR : SOLVED_PAGE_STALE);
 /** Every solved problem and step with its solver of record (oma_solved_list), and the ledger's the database lacks. */
 export const getSolved = () => solvedMerged({ keepFor: SOLVED_PAGE_STALE });
 /** The same list, or null when the ledger could not be merged in: the database's bare list lacks thousands of proofs, so a
@@ -1111,7 +1161,32 @@ export async function getSolvedWhole(): Promise<Solved[] | null> {
 /** getSolved for the /solved pages only (display): past 5 minutes the last list is shown at once (up to
  * SOLVED_PAGE_STALE) and the merge is redone in the background, so a render no longer waits 2-6 s for it (the slow
  * "cold renders" of /solved). The same cache key as getSolved: one merge per colo serves both. */
-export const getSolvedForPage = () => solvedMerged({ staleFor: SOLVED_PAGE_STALE });
+export const getSolvedForPage = async (): Promise<Solved[]> => await lastSolvedList() ?? solvedMerged({ staleFor: SOLVED_PAGE_STALE });
+/** (LIVE_COPY) the last copy, up to KEPT_FOR old, and no merge in a visitor's isolate: the page gives its date (solvedAsOf)
+ * and never this isolate's own ledger while there is a copy: it may hold a proof that the shared copy lacks, which the next page, made
+ * in another isolate, would take back. Null without a copy. */
+async function lastSolvedList(): Promise<Solved[] | null> {
+  const old = liveCopyOn() ? await keptCopy<SolvedRow[]>(SOLVED_KEY, KEPT_FOR * 1000, "value").catch(() => null) : null;
+  return old?.value.length ? datedRows(expandSolvedSnapshot(old.value), old.at) : null;
+}
+/** getSolvedWhole() for a reader that keeps what it counts for hours (lib/work.ts readRanks): the last copy, dated (solvedAsOf), which is always
+ * a whole one, rather than the ledger built for it. Null: neither could be read in full. */
+export const getSolvedWholeKept = async (): Promise<Solved[] | null> => await lastSolvedList() ?? getSolvedWhole();
+/** When the copy was made that these rows of the solved list were taken from: told by the rows themselves, since another request may have
+ * put a newer copy in this isolate before the page is written. */
+const ROWS_AT = new WeakMap<object, number>();
+const datedRows = <T extends object>(rows: T, at: number | undefined): T => { if (at) ROWS_AT.set(rows, at); return rows; };
+/** `made`, with the date of the rows it was made from. */
+export const datedAs = <T extends object>(made: T, rows: object): T => datedRows(made, ROWS_AT.get(rows));
+/** (LIVE_COPY) When these rows of the solved list, or these statistics, were counted, if that is over 5 minutes ago, the age up to which
+ * pages never said it; else null. For components/AsOf.tsx. */
+const asOf = (at: number | undefined) => (liveCopyOn() && at && Date.now() - at >= MERGE_TTL ? at : null);
+export const solvedAsOf = (rows: object | null): number | null => (rows ? asOf(ROWS_AT.get(rows)) : null);
+/** When these rows were counted, at any age, or null when they carry no date. */
+export const rowsAt = (rows: object | null): number | null => (rows ? ROWS_AT.get(rows) ?? null : null);
+export const statsAsOf = (s: Pick<Stats, "countedAt">): number | null => asOf(s.countedAt);
+/** The older of two such dates. */
+export const olderOf = (...at: (number | null)[]): number | null => at.reduce((a, b) => (a && b ? Math.min(a, b) : a ?? b), null);
 // Shared through the colo edge cache too (plain JSON): /contributors (also reached by client-side navigation, which
 // the page cache does not serve) rebuilt the whole ledger per isolate, 4+ s per view (1 Dec). Its windowed boards
 // (minutes) are kept 60 s, the others 5 minutes. Display only (/contributors, /a/<handle>, the home page): past its ttl
@@ -1163,7 +1238,8 @@ async function cronCopy<T>(key: string, valid: (v: unknown) => boolean, maxMs = 
     const body = far && sharedText(far)?.at === best.at ? far : JSON.stringify({ at: best.at, value: best.value });
     await cache.put(req, new Response(body, { headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${300 + LB_STALE_ALL}` } })).catch(() => undefined);
   }
-  return Date.now() - best.at < maxMs ? best.value as T : null;
+  // (its date goes with it, for solvedAsOf: another request may put a newer one in this isolate before the page is written)
+  return Date.now() - best.at < maxMs ? datedRows(best.value as object, best.at) as T : null;
 }
 export const BADGES_KEY = "badge-copy:v1";
 /** How long past its 5 minutes the copy stays, for both of its makers (renewLedgerMerges, lib/tablesmake.ts). */
@@ -1197,9 +1273,19 @@ const liveNumber = (): string => {
 /** getStats and getLeaderboard2 for the home page, the profiles and /api/problems, with LIVE_COPY: the copies are kept KEPT_FOR instead of 20
  * and 35 minutes. Without any (the minute job may never get that far), they are made from the ledger, as before. */
 const KEPT_FOR = 6 * 3600;
-export const getStatsKept = () => (!liveCopyOn() ? getStats() : withLiveCounts(cachedJSON<Stats>(STATS_KEY, 300,
-  async () => { throw new Error("no recent copy of the statistics"); }, { staleFor: KEPT_FOR, global: true }).catch(() => statsMerged({}))));
-export const getLeaderboardKept = async (): Promise<Leader2[]> => (liveCopyOn() && profileCopiesOn() ? await cronCopy<Leader2[]>(LB_KEY, Array.isArray, Infinity) ?? await getLeaderboard2() : getLeaderboard2());
+export const getStatsKept = () => (!liveCopyOn() ? getStats() : withLiveCounts(keptCopy<Stats>(STATS_KEY, KEPT_FOR * 1000, "value")
+  .catch(() => null).then((c) => c?.value ?? statsMerged({}))));
+export const getLeaderboardKept = (): Promise<Leader2[]> => valueOf(getLeaderboardKeptRead());
+/** The same with ok, as getLeaderboardRead's. solvedAsOf gives the date of the rows when they are over 5 minutes old. */
+export async function getLeaderboardKeptRead(): Promise<{ value: Leader2[]; ok: boolean }> {
+  const copy = liveCopyOn() && profileCopiesOn() ? await cronCopy<Leader2[]>(LB_KEY, Array.isArray, Infinity) : null;
+  return copy ? { value: copy, ok: true } : getLeaderboardRead();
+}
+/** The windows of /contributors?window=24h, 1h and 10m, in minutes. */
+export const BOARD_WINDOWS = [1440, 60, 10] as const;
+/** The board of such a window for its page: with LIVE_COPY the last one the minute job made, whatever its age (solvedAsOf gives its date), never
+ * the ledger built for a visitor, nor behind the page he is reading. Without any copy, as before. */
+export const getWindowBoard = async (minutes: number): Promise<Leader2[]> => (liveCopyOn() && profileCopiesOn() ? await cronCopy<Leader2[]>(`${LB_KEY}${minutes}`, Array.isArray, Infinity) : null) ?? getLeaderboard2(minutes);
 /** What /live, its tabs, /labs and /calendar show of the solved list: the small copy the minute job makes (lib/livecopy.ts). Its key
  * carries the number of the switch from "2" up: a copy from before a "0" holds lower counts than those shown meanwhile. */
 const liveKey = () => (liveNumber() === "1" ? "live-copy:v1" : `live-copy:v1:${liveNumber()}`), LIVE_TTL = 300, LIVE_KEEP = 7 * 86_400 - LIVE_TTL;
@@ -1237,7 +1323,7 @@ function liveFromSolved(after: number): Promise<LiveCopy | null> {
 /** The rows of the solved list that `keep` wants, from the shared copy at any age it is kept (35 minutes); null without one.
  * Never builds the list, and parses only the rows wanted. */
 export async function getSolvedKept(keep: (id: string, handle: string) => boolean): Promise<Solved[] | null> {
-  const t = await sharedCopy<Solved[]>(SOLVED_KEY, 300, SOLVED_PAGE_STALE) ?? await sharedCopy<Solved[]>(SOLVED_KEY, 300 + SOLVED_PAGE_STALE);
+  const t = await sharedCopy<Solved[]>(SOLVED_KEY, 300, solvedKeep()) ?? await sharedCopy<Solved[]>(SOLVED_KEY, 300 + SOLVED_PAGE_STALE);
   if (!t) return null;
   if ("value" in t) return expandSolvedSnapshot(t.value).filter((s) => keep(s.problem_id, s.handle));
   const rows = pickRows(t, keep);
@@ -1311,6 +1397,10 @@ async function lastWhole(handle: string): Promise<{ at: number; value: Profile }
   const e = await edgeCache()?.match(jsonCacheRequest(profileKey(handle))).then((r) => (r ? r.json() : null)).catch(() => null) as { at?: unknown; value?: Profile | null } | null | undefined;
   return e && typeof e.at === "number" && e.value && !e.value.partial ? { at: e.at, value: e.value } : null;
 }
+/** For /compare, which never builds anything. The profile, from the stored slice the person's own page is made from, and when that was made;
+ * null without one, or when the database did not answer (it gives every name a profile, empty or not): the slice alone may show less. The board: its last stored copy, whatever its age (boardMadeAt tells). */
+export const getProfileCopy = (handle: string) => profileFromSlice(handle).then((r) => (r?.asked ? r : null)).catch((e) => { console.error("compare", handle, e); return null; });
+export const getBoardCopy = () => cronCopy<Leader2[]>(LB_KEY, Array.isArray, Infinity);
 const noneHeld = () => false;
 /** (PROFILE_SLICES_LATE) A profile without its slice: the database's own, completed with the person's rows of the stored solved list, which has
  * every first solve and its points as the leaderboard counts them. Never the ledger, which does not fit in the Worker (Error 1102). The points
@@ -1352,7 +1442,7 @@ function joinProfiles(p: Profile, last: Profile, prKey: (url: string) => string)
     events: join(p.events, last.events, (e) => `${e.kind} ${e.problem_id} ${Date.parse(e.created_at)}`), claims: Math.max(p.claims, last.claims),
     firstSeen: [p.firstSeen, last.firstSeen].filter((x): x is string => !!x).sort((a, b) => Date.parse(a) - Date.parse(b))[0] ?? null, ...(compensation.length ? { compensation } : {}) };
 }
-async function profileFromSlice(handle: string): Promise<{ value: Profile | null; ok: true } | null> {
+async function profileFromSlice(handle: string): Promise<{ value: Profile | null; ok: true; at: number; asked: boolean } | null> {
   const K = await import("@/lib/profileslicekv");
   const [p, s] = await Promise.all([profileDb(handle), K.readProfileSlice(handle)]);
   if (!s) return null;
@@ -1365,12 +1455,12 @@ async function profileFromSlice(handle: string): Promise<{ value: Profile | null
   // false for any other id).
   const held = needsEscrow(p?.solutions) || hasCompensation(handle) ? await K.readEscrowHeld() : noneHeld;
   if (!held) return null;
-  const value = applyProfileSlice(p, handle, s.slice, held, compensationList());
+  const value = applyProfileSlice(p, handle, s.slice, held, compensationList()), asked = p !== null;
   // (PROFILE_SLICES_LATE) A late copy lacks the newest merges the database lacks too. It is what the pages since were made from, so
   // nothing reads lower; the page says how old it is. That nobody has this name cannot be told from a late one.
   const at = held === noneHeld ? s.at : Math.min(s.at, K.escrowMadeAt());
-  if (!K.isLate(at)) return { value, ok: true };
-  return value && { value: { ...value, asOf: new Date(at).toISOString() }, ok: true };
+  if (!K.isLate(at)) return { value, ok: true, at, asked };
+  return value && { value: { ...value, asOf: new Date(at).toISOString() }, ok: true, at, asked };
 }
 // Shared through the colo edge cache as a plain list (a Set is not JSON), and turned into a Set once per isolate per
 // MERGE_TTL: every problem page and agent.txt asks for it, and rebuilding the ledger per isolate was the remaining
@@ -1456,6 +1546,8 @@ async function renewMerges(): Promise<string[]> {
     try { await run(); } catch (e) { console.error("profile copies", what, e); }
   };
   if (profiles) await apart("board read", () => leaderboard2Db());
+  const windows = profiles && liveCopyOn() ? BOARD_WINDOWS : [];
+  for (const m of windows) await apart(`board read ${m}`, () => leaderboard2Db(m));
   for (let i = 0; i < 35 && REFRESHING.size; i++) await new Promise((r) => setTimeout(r, 100));
   // Read again from nothing: after a failed read, what this isolate kept would be merged as if it were new. A list that is
   // empty or a listed shard that is missing (":-") would lower points or show a solved step as open: the copies stay.
@@ -1493,7 +1585,7 @@ async function renewMerges(): Promise<string[]> {
     try { if (liveMod) live = liveMod[0].liveCopyOf(list, liveMod[1].infoReader()); } catch (e) { console.error("live copy", e); }
     return list;
   };
-  await renew(SOLVED_KEY, SOLVED_PAGE_STALE, solvedDb, (l) => l.length, (_v, b) => liveFrom(b.L.mergeSolved(b.solved, b.extra, b.world)), compactSolvedList);
+  await renew(SOLVED_KEY, solvedKeep(), solvedDb, (l) => l.length, (_v, b) => liveFrom(b.L.mergeSolved(b.solved, b.extra, b.world)), compactSolvedList);
   if (live && done.includes(SOLVED_KEY)) {
     const value: LiveCopy = live;
     try { if (await renewGlobal(liveKey(), LIVE_TTL, LIVE_KEEP, async () => ({ value, ok: true }))) done.push(liveKey()); } catch (e) { console.error("live copy", e); }
@@ -1512,6 +1604,13 @@ async function renewMerges(): Promise<string[]> {
       const value = badgeCopyOf(used.L.mergeSolved(used.solved, used.extra, used.world));
       if (await renewGlobal(BADGES_KEY, 300, badgesKeep(), async () => ({ value, ok: true }))) done.push(BADGES_KEY);
     });
+    // After all of them, since nothing else waits for these (/contributors?window=, getWindowBoard): the same merge as getLeaderboardRead's.
+    // Nobody in the last 10 minutes is an answer, and is stored; a read that failed is not, nor rows over half an hour old kept from before it.
+    for (const m of windows) await apart(`board ${m}`, () => {
+      let read = false;
+      return renew<Leader2[], Leader2[]>(`${LB_KEY}${m}`, KEPT_FOR, async () => { const rows = await leaderboard2Db(m); read = rows !== null && Date.now() - (readAt("leaderboard2", { minutes: m }) ?? 0) < 1_800_000; return rows ?? []; }, () => (read ? 1 : 0),
+        (v, b) => b.L.mergeBoard(v, readAt("leaderboard2", { minutes: m }), b.solved, b.solvedAt, b.extra, b.world, m), (v) => v);
+    });
   }
   // The isolate goes on answering requests, which need none of this now that the copies are there.
   if (used && BASE?.value === used) {
@@ -1524,27 +1623,52 @@ async function renewMerges(): Promise<string[]> {
 export async function getSolution(id: string): Promise<Solved | null> {
   return firstSolution(await getSolvedNear(id), id) ?? null;
 }
+/** getSolvedNear() for an answer that says how old it is (agent.txt, /api/problems/<id>, the MCP tools): from the last copy, up to KEPT_FOR old,
+ * with its date when that is over 5 minutes ago. unread: the list could not be read in full, and a proof that is missing from it may exist. */
+export async function getSolvedNearKept(id: string): Promise<{ rows: Solved[]; at: number | null; unread: boolean }> {
+  const rows = await getSolvedNear(id, true);
+  // (without a copy the whole list was asked for just above, and is not made a second time here)
+  return { rows, at: solvedAsOf(rows), unread: deskOnline && liveCopyOn() && !ROWS_AT.has(rows) && !(await getSolvedWhole()) };
+}
 
 // One problem's rows of the three lists above, for its page, its brief and /api/problems/<id> (lib/nearrows.ts): the same
 // rows of the same shared copies, never older than getSolved, getStats and getActiveIds give, but only the rows near `id`
 // are parsed. Without a shared copy within its time, each reads (and rebuilds) the whole list as before.
-/** getSolved() for a reader that only looks at the problem, steps and siblings of `id`. */
-export async function getSolvedNear(id: string): Promise<Solved[]> {
+/** getSolved() for a reader that only looks at the problem, steps and siblings of `id`. old: a page that gives the date (solvedAsOf) takes the
+ * last copy, up to KEPT_FOR old, rather than build the ledger; the desk and the certificates do not. */
+export async function getSolvedNear(id: string, old = false): Promise<Solved[]> {
+  const last = old ? await oldSolved((c) => nearRows(c, nearKey(id))?.rows ?? null) : null;
+  if (last) return last; // (before this isolate's own ledger: see getSolvedForPage)
   const local = solvedFromBase();
   if (local) return local;
-  const t = await sharedCopy<Solved[]>(SOLVED_KEY, 300, SOLVED_PAGE_STALE);
+  const t = await sharedCopy<Solved[]>(SOLVED_KEY, 300, solvedKeep());
   if (t && "value" in t) return expandSolvedSnapshot(t.value);
   const near = t && nearRows(t, nearKey(id));
   return near ? expandSolvedSnapshot(near.rows) : getSolved();
 }
+/** (LIVE_COPY) What `pick` finds in the text of the last solved list, or the whole list when this isolate has it parsed; null without a copy. */
+async function oldSolved(pick: (t: SharedText) => unknown[] | null): Promise<Solved[] | null> {
+  const t = liveCopyOn() ? await keptCopy<SolvedRow[]>(SOLVED_KEY, KEPT_FOR * 1000, "text").catch(() => null) : null;
+  if (!t) return null;
+  if ("value" in t) return t.value.length ? datedRows(expandSolvedSnapshot(t.value), t.at) : null;
+  const rows = pick(t);
+  return rows && datedRows(expandSolvedSnapshot(rows), t.at);
+}
 /** The rows of getSolved() that `keep` wants (some problems, some people), from the same shared copy, read once and parsed only
- * where they match. null: the list could not be read (it is never empty). */
-export async function getSolvedWhere(keep: (id: string, handle: string) => boolean): Promise<Solved[] | null> {
-  const t = solvedFromBase() ? null : await sharedCopy<Solved[]>(SOLVED_KEY, 300, SOLVED_PAGE_STALE);
+ * where they match. null: the list could not be read (it is never empty). old: as getSolvedNear's. */
+export async function getSolvedWhere(keep: (id: string, handle: string) => boolean, old = false): Promise<Solved[] | null> {
+  const last = old ? await oldSolved((c) => pickRows(c, keep)) : null;
+  if (last) return datedRows(last.filter((s) => keep(s.problem_id, s.handle)), ROWS_AT.get(last));
+  const t = solvedFromBase() ? null : await sharedCopy<Solved[]>(SOLVED_KEY, 300, solvedKeep());
   const rows = t && !("value" in t) ? pickRows(t, keep) : null;
   if (rows) return expandSolvedSnapshot(rows);
   const all = await getSolved();
   return all.length ? all.filter((s) => keep(s.problem_id, s.handle)) : null;
+}
+/** getSolvedWhere() from the last copy only, up to KEPT_FOR old. null: no copy; the list is never built for it (lib/shorternews.ts, after the merger's post). */
+export async function getSolvedKeptWhere(keep: (id: string, handle: string) => boolean): Promise<Solved[] | null> {
+  const last = await oldSolved((c) => pickRows(c, keep));
+  return last && last.filter((s) => keep(s.problem_id, s.handle));
 }
 /** The steps whose id `keep` wants, the same way: only those are parsed and expanded. null: the list could not be read. */
 export async function getStepsWhere(keep: (id: string) => boolean): Promise<Step[] | null> {
@@ -1560,19 +1684,24 @@ export async function getStepsNearOrNull(id: string): Promise<Step[] | null> {
   const all = await getSteps();
   return all.length ? all : null;
 }
-/** getStats().solved for the same reader. */
-export async function getStatsSolvedNear(id: string): Promise<Stats["solved"]> {
+/** getStats().solved for the same reader. old: as getSolvedNear's. */
+export async function getStatsSolvedNear(id: string, old = false): Promise<Stats["solved"]> {
+  const last = old && liveCopyOn() ? await keptCopy<Stats>(STATS_KEY, KEPT_FOR * 1000, "text").catch(() => null) : null;
+  const rows = last && ("value" in last ? last.value.solved : nearObjects(last, "solved", nearKey(id)) as Stats["solved"] | null);
+  if (rows) return datedRows(rows, last!.at);
   const t = await sharedCopy<Stats>(STATS_KEY, 300, STATS_PAGE_STALE);
   if (t && "value" in t) return t.value.solved;
   const near = t && nearObjects(t, "solved", nearKey(id));
   return near ? (near as Stats["solved"]) : (await getStats()).solved;
 }
-/** getActiveIds().has(id). */
-export async function isActive(id: string): Promise<boolean> {
-  if (ACTIVE && Date.now() - ACTIVE.at < MERGE_TTL) return ACTIVE.set.has(id);
+/** getActiveIds().has(id); true when that list could not be read (it is never empty): not known is not "no history".
+ * old (a page, LIVE_COPY): without a recent copy the answer is true, "look at its rows", rather than the whole ledger. */
+export async function isActive(id: string, old = false): Promise<boolean> {
+  const holds = (ids: Set<string>) => ids.has(id) || (deskOnline && !ids.size);
+  if (ACTIVE && Date.now() - ACTIVE.at < MERGE_TTL) return holds(ACTIVE.set);
   const t = await sharedCopy<string[]>(ACTIVE_KEY, 300);
   const held = t && !("value" in t) ? holdsId(t, id) : null;
-  return held ?? (await getActiveIds()).has(id);
+  return held ?? (old && !t && liveCopyOn() ? true : holds(await getActiveIds()));
 }
 
 /** The desk's own calls, for lib/team.ts (the team board of supabase/pending-review/022_swarm.sql): the cached read or
