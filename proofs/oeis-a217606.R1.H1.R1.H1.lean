@@ -231,3 +231,4 @@ theorem OMA.solution : OMA.R_oeis_a217606_R1_H1_R1.H1 := by
   rw [ht, List.getLastD_concat]
   have hp := seq301_prime_all k (by omega)
   exact (isPrimeFast_iff _ hp.1).mp hp.2
+-- recheck after GitHub tree infra fault
