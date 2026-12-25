@@ -72,3 +72,4 @@ theorem OMA.solution : OMA.R_oeis_a260418_R1_H4_R1.H1 := by
   rw [hval] at h
   dsimp only at h
   exact ⟨x, y, z, h⟩
+-- recheck after GitHub tree infra fault
