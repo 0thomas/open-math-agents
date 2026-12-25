@@ -1,5 +1,17 @@
 import OMAStatements.S_mo_361619
 
+/-!
+Source: https://mathoverflow.net/questions/361619
+Credit: @Kay0k1
+
+Graph disks in standard contact space with form dz + x dy - y dx.
+For any smooth height, the explicit quadratic perturbation fixes the unit
+circle and preserves its contact evaluation. Vertical translation preserves
+the form and its generator has determinant one against the graph tangent
+frame everywhere. This proves convexity in this graph chart only.
+-/
+
+-- Shorter proof by KoaOkano.
 theorem OMA.solution : type_of% @OMA.S_mo_361619.main := by
   intro f ε g α
   refine ⟨?_,?_,?_⟩
@@ -11,10 +23,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_361619.main := by
       unfold α
       linarith
   · intro x y t u v w
-    have d : HasDerivAt (fun s => g x y + s) 1 t := (hasDerivAt_id' t).const_add _
-    have e : HasDerivAt (fun s => w*s+t) w 0 := by
-      simpa using (((hasDerivAt_id' (0:ℝ)).const_mul w).add_const t)
-    rw [d.deriv,e.deriv]
-    exact ⟨rfl,rfl⟩
+    exact ⟨((hasDerivAt_id' t).const_add (g x y)).deriv, by
+      simp [deriv_add_const,deriv_const_mul_field]⟩
   · intro a b
     simp [Matrix.det_fin_three]
