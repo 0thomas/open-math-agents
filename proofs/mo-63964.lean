@@ -1,293 +1,265 @@
 import OMAStatements.S_mo_63964
 
-open OMA.S_mo_63964 OMA.S_mo_63964.BranchCycle HahnSeries
-open scoped Pointwise WithZero BigOperators
+noncomputable section
+open OMA.S_mo_63964.BranchCycle HahnSeries
+open scoped WithZero Pointwise
 
-namespace OMA.P_mo_63964
+namespace OMA_Helpers
 
 variable {k L : Type} [Field k] [Field L] [Algebra (RatFunc k) L]
-variable {n : ℕ} {a : Option k}
+  {a : Option k} {n : ℕ}
 
-def reduceSeries {R : Type} [CommRing R] (f : R →+* k) :
-    LaurentSeries R →+* LaurentSeries k where
-  toFun x := x.map f
-  map_zero' := HahnSeries.map_zero f.toZeroHom
-  map_one' := HahnSeries.map_one f.toMonoidWithZeroHom
-  map_add' _ _ := HahnSeries.map_add f.toAddMonoidHom
-  map_mul' _ _ := HahnSeries.map_mul f.toNonUnitalRingHom
-
-def rotated (z : kˣ) (x : LaurentSeries k) : LaurentSeries k where
-  coeff j := (↑(z ^ j) : k) * x.coeff j
+def twist (z : kˣ) (x : LaurentSeries k) : LaurentSeries k where
+  coeff j := ↑(z ^ j) * x.coeff j
   isPWO_support' := x.isPWO_support.mono (by
-    intro j hj
-    exact fun h => hj (mul_eq_zero_of_right _ h))
+    intro i hi
+    exact fun h => hi (mul_eq_zero_of_right _ h))
 
-theorem rotated_support (z : kˣ) (x : LaurentSeries k) :
-    (rotated z x).support = x.support := by
-  ext j
-  change (↑(z ^ j) : k) * x.coeff j ≠ 0 ↔ x.coeff j ≠ 0
-  exact ⟨fun h hz => h (mul_eq_zero_of_right _ hz), mul_ne_zero (Units.ne_zero _)⟩
-
-def rotate (z : kˣ) : LaurentSeries k →+* LaurentSeries k where
-  toFun := rotated z
-  map_zero' := by ext j; simp [rotated]
-  map_one' := by ext j; by_cases h : j = 0 <;> simp [rotated, HahnSeries.coeff_one, h]
-  map_add' x y := by ext j; simp [rotated, mul_add]
-  map_mul' x y := by
-    classical
+lemma tmul (z : kˣ) (x y : LaurentSeries k) :
+    twist z (x*y) = twist z x * twist z y := by
+  ext i
+  have sup (u : LaurentSeries k) : (twist z u).support = u.support := by
     ext j
-    change (↑(z ^ j) : k) * (x * y).coeff j = (rotated z x * rotated z y).coeff j
-    simp only [HahnSeries.coeff_mul, Finset.mul_sum, rotated_support]
-    apply Finset.sum_congr rfl
-    intro v hv
-    have hv' := (Finset.mem_antidiagonal.mp hv).2.2
-    rw [← hv', zpow_add, Units.val_mul]
-    change _ = ((↑(z ^ v.1) : k) * x.coeff v.1) * ((↑(z ^ v.2) : k) * y.coeff v.2)
-    ring
+    simp [mem_support, twist, zpow_ne_zero]
+  change ↑(z ^ i) * (x*y).coeff i = _
+  rw [coeff_mul, coeff_mul, Finset.mul_sum]
+  apply Finset.sum_congr
+  · congr 1 <;> simp [sup]
+  intro j hj
+  have e := (Finset.mem_antidiagonal.mp hj).2.2
+  simp only [twist, ← e, zpow_add, Units.val_mul]
+  ring
 
-theorem primitive_reduce {p : ℕ} [Fact p.Prime] [CharP k p]
-    {R : Type} [CommRing R] [IsDomain R] (f : R →+* k)
-    (w : Rˣ) (hw : IsPrimitiveRoot w n) (hn : Nat.Coprime n p) :
+lemma prim {R : Type} [CommRing R] [IsDomain R] (f : R →+* k)
+    {w : Rˣ} (hw : IsPrimitiveRoot w n) (hn : (n : k) ≠ 0) :
     IsPrimitiveRoot (Units.map f.toMonoidHom w) n := by
-  refine ⟨by rw [← map_pow, hw.pow_eq_one, map_one], ?_⟩
-  intro l hl
-  apply hw.dvd_of_pow_eq_one
-  apply Units.ext
-  change (↑(w ^ l) : R) = 1
-  by_contra h
-  let u : R := ↑(w ^ l)
-  have hu : f u = 1 := by
-    change (↑(Units.map f.toMonoidHom (w ^ l)) : k) = 1
-    rw [map_pow, hl]
-    rfl
-  have hp : u ^ n = 1 := by
-    change ((w : R) ^ l) ^ n = 1
-    rw [← pow_mul, Nat.mul_comm, pow_mul, ← Units.val_pow_eq_pow_val, hw.pow_eq_one]
-    simp
-  have hs : (∑ i ∈ Finset.range n, u ^ i) = 0 := by
-    apply (mul_eq_zero.mp _).resolve_right (sub_ne_zero.mpr h)
-    rw [geom_sum_mul, hp, sub_self]
-  have hh := congrArg f hs
-  simp [map_sum, hu] at hh
-  exact ((Fact.out : p.Prime).dvd_iff_not_coprime.mp
-    ((CharP.cast_eq_zero_iff k p n).mp hh)) hn.symm
+  refine ⟨by rw [← map_pow, hw.pow_eq_one, map_one], fun m hm => hw.dvd_of_pow_eq_one m ?_⟩
+  by_contra he
+  have h : (↑(w ^ m) : R) ≠ 1 := fun h => he (Units.ext h)
+  have heq : f ↑(w ^ m) = 1 := by
+    rw [← map_pow] at hm
+    exact congrArg Units.val hm
+  have ez := geom_sum_mul (↑(w ^ m) : R) n
+  rw [← Units.val_pow_eq_pow_val, pow_right_comm, hw.pow_eq_one, one_pow, Units.val_one,
+    sub_self] at ez
+  have hh := congrArg f ((mul_eq_zero.mp ez).resolve_right (sub_ne_zero.mpr h))
+  exact hn (by simp only [map_sum, map_pow, heq, one_pow, map_zero] at hh; simpa using hh)
 
-theorem single_monomial (i j : ℤ) :
-    (single i (1 : k) : LaurentSeries k) ^ j = single (i * j) 1 := by
-  obtain j | j := j
-  · rw [Int.ofNat_eq_natCast, zpow_natCast, single_pow, one_pow, nsmul_eq_mul, mul_comm]
-  · rw [show Int.negSucc j = -((j + 1 : ℕ) : ℤ) by simp [Int.negSucc_eq],
-      zpow_neg, zpow_natCast, single_pow, one_pow, inv_single, inv_one,
-      nsmul_eq_mul, mul_neg, mul_comm (i : ℤ)]
+variable {P : Type} [Group P] {μ : P →* (L ≃ₐ[RatFunc k] L)}
+    (D : Comparison k L P μ a n)
 
-theorem monomial (C : Chart k L a n) (c : k) (m : ℤ) :
-    C.emb (algebraMap (RatFunc k) L (RatFunc.C c * parameter a ^ m)) =
-      single ((n : ℤ) * m) c := by
-  simp only [map_mul, map_zpow₀, C.constants, C.localParam, single_monomial,
-    single_mul_single, zero_add, mul_one]
-
-theorem point_mem (C : Chart k L a n) (x : L) :
-    x ∈ C.point ↔ ∀ j : ℤ, j < 0 → (C.emb x).coeff j = 0 := by
-  change Valued.v (C.emb x) ≤ (1 : ℤᵐ⁰) ↔ _
-  simpa using (LaurentSeries.valuation_le_iff_coeff_lt_eq_zero k (D := 0) (f := C.emb x))
-
-theorem shifted_mem (C : Chart k L a n) (x : L) (m : ℤ) :
-    x * algebraMap (RatFunc k) L (RatFunc.C 1 * parameter a ^ (-m)) ∈ C.point ↔
-    ∀ j : ℤ, j < (n : ℤ) * m → (C.emb x).coeff j = 0 := by
-  rw [point_mem, map_mul, monomial]
-  simp only [coeff_mul_single, mul_one, mul_neg, sub_neg_eq_add]
-  constructor
-  · intro h j hj
-    simpa using h (j - (n : ℤ) * m) (sub_neg.mpr hj)
-  · intro h j hj
-    exact h _ (add_lt_of_neg_left _ hj)
-
-theorem approximate (C : Chart k L a n) (x : L) (N : ℤ)
-    (hx : ∀ j : ℤ, (C.emb x).coeff j ≠ 0 → (n : ℤ) ∣ j) :
-    ∃ y : RatFunc k, ∀ j : ℤ, j < N →
-      (C.emb (x - algebraMap (RatFunc k) L y)).coeff j = 0 := by
-  classical
-  let f := C.emb x
-  let term (j : ℤ) : RatFunc k :=
-    if (n : ℤ) ∣ j then RatFunc.C (f.coeff j) * parameter a ^ (j / (n : ℤ)) else 0
-  have ht (j : ℤ) : C.emb (algebraMap (RatFunc k) L (term j)) = single j (f.coeff j) := by
-    by_cases h : (n : ℤ) ∣ j
-    · simp only [term, if_pos h, monomial, Int.mul_ediv_cancel' h]
-    · have hz : f.coeff j = 0 := by by_contra hz; exact h (hx j hz)
-      simp [term, h, hz]
-  refine ⟨∑ j ∈ Finset.Ico f.order N, term j, fun j hj => ?_⟩
-  simp only [map_sub, map_sum, coeff_sub, coeff_sum, ht, coeff_single, sub_eq_zero]
-  by_cases h : f.order ≤ j
-  · rw [Finset.sum_eq_single j]
-    · simp [f]
-    · intro i _ hij
-      simp [Ne.symm hij]
-    · exact fun hj' => (hj' (Finset.mem_Ico.mpr ⟨h, hj⟩)).elim
-  · rw [coeff_eq_zero_of_lt_order (lt_of_not_ge h)]
-    exact (Finset.sum_eq_zero fun i hi => if_neg (by
-      intro e
-      exact h (e ▸ (Finset.mem_Ico.mp hi).1))).symm
-
-theorem groups [FiniteDimensional (RatFunc k) L]
-    (C : Chart k L a n) (hn : 0 < n) (g : L ≃ₐ[RatFunc k] L)
-    (z : kˣ) (hz : IsPrimitiveRoot z n)
-    (h : ∀ x j, (C.emb (g x)).coeff j = (↑(z ^ j) : k) * (C.emb x).coeff j) :
-    C.point.decompositionSubgroup (RatFunc k) = Subgroup.zpowers g ∧
-      C.point.inertiaSubgroup (RatFunc k) = ⊤ := by
-  have hg : g ∈ C.point.decompositionSubgroup (RatFunc k) := by
-    change g • C.point = C.point
-    ext y
-    obtain ⟨x, rfl⟩ := g.surjective y
-    change g • x ∈ g • C.point ↔ g x ∈ C.point
-    rw [ValuationSubring.smul_mem_pointwise_smul_iff, point_mem, point_mem]
-    simp only [h, mul_eq_zero, Units.ne_zero, false_or]
-  have stab (b : L ≃ₐ[RatFunc k] L) (hb : b ∈ C.point.decompositionSubgroup (RatFunc k))
-      (x : L) (hx : x ∈ C.point) : b x ∈ C.point := by
-    have hh := ValuationSubring.smul_mem_pointwise_smul b x C.point hx
-    change b • C.point = C.point at hb
-    rw [hb] at hh
-    exact hh
-  constructor
-  · refine le_antisymm ?_ (Subgroup.zpowers_le.mpr hg)
+lemma chartExists : ∃ C : Chart k L a n, ∀ f,
+    C.emb (algebraMap D.B L (D.reduce f)) = (D.expand (D.path.symm 1) f).map D.red := by
+  let F : D.A →+* LaurentSeries k :=
+    { toFun := fun f => (D.expand (D.path.symm 1) f).map D.red
+      map_zero' := by ext; simp
+      map_one' := by ext; simp [coeff_one]
+      map_add' := by intros; ext; simp
+      map_mul' := by
+        intro x y
+        rw [map_mul]
+        exact HahnSeries.map_mul D.red.toNonUnitalRingHom }
+  have hk (f) : D.reduce f = 0 ↔ F f = 0 := by
+    rw [D.vertical]
+    constructor
+    · intro h; ext j; exact (h j).trans coeff_zero.symm
+    · intro h j; change (F f).coeff j = 0; rw [h]; simp
+  let G := RingHom.liftOfSurjective D.reduce D.onto
+    (C := LaurentSeries k) ⟨F, fun {f} h => (hk f).mp h⟩
+  have hg (f) : G (D.reduce f) = F f := by
+    exact RingHom.liftOfSurjective_comp_apply D.reduce D.onto ⟨F, fun {x} h => (hk x).mp h⟩ f
+  have inj : Function.Injective G := by
+    apply (injective_iff_map_eq_zero G).mpr
     intro b hb
+    obtain ⟨f,rfl⟩ := D.onto b
+    exact (hk f).mpr ((hg f).symm.trans hb)
+  let E : L →+* LaurentSeries k := IsFractionRing.lift inj
+  have he (f) : E (algebraMap D.B L (D.reduce f)) =
+      (D.expand (D.path.symm 1) f).map D.red :=
+    (IsFractionRing.lift_algebraMap inj _).trans (hg f)
+  refine ⟨⟨E, ?_, ?_⟩, he⟩
+  · intro c
+    obtain ⟨r,f,rfl,h,hf⟩ := D.constant c
+    rw [← h, he, hf]
+    exact HahnSeries.map_single D.red.toZeroHom
+  · obtain ⟨f,h,hf⟩ := D.uniformizer
+    rw [← h, he, hf]
+    exact (HahnSeries.map_single D.red.toZeroHom).trans (by simp)
+
+variable (C : Chart k L a n) (g : L ≃ₐ[RatFunc k] L) (z : kˣ)
+
+lemma mem (x : L) : x ∈ C.point ↔ ∀ i : ℤ, i < 0 → (C.emb x).coeff i = 0 := by
+  change Valued.v (C.emb x) ≤ 1 ↔ _
+  simpa using LaurentSeries.valuation_le_iff_coeff_lt_eq_zero k (D := 0) (f := C.emb x)
+
+lemma preserve (hg : g ∈ C.point.decompositionSubgroup (RatFunc k)) (x : L) :
+    g x ∈ C.point ↔ x ∈ C.point := by
+  have e : g • C.point = C.point := hg
+  have h : g • x ∈ g • C.point ↔ x ∈ C.point :=
+    ValuationSubring.smul_mem_pointwise_smul_iff
+  rw [e] at h
+  exact h
+
+lemma inertia : C.point.inertiaSubgroup (RatFunc k) = ⊤ := by
+  apply top_unique
+  intro σ _
+  apply MonoidHom.mem_ker.mpr
+  ext r
+  obtain ⟨x,rfl⟩ := IsLocalRing.residue_surjective r
+  let c := (C.emb x).coeff 0
+  let b := algebraMap (RatFunc k) L (RatFunc.C c)
+  have eb : C.emb b = single 0 c := C.constants c
+  let y : C.point := ⟨b, (mem C b).mpr (by
+    intro i hi
+    simp [eb, hi.ne])⟩
+  have eq : IsLocalRing.residue C.point x = IsLocalRing.residue C.point y := by
+    rw [← sub_eq_zero, ← map_sub, IsLocalRing.residue_eq_zero_iff, IsLocalRing.mem_maximalIdeal]
+    change ¬ IsUnit (x-y)
+    rintro ⟨u,hu⟩
+    have hz (i : ℤ) (hi : i ≤ 0) : (C.emb (u.val : L)).coeff i = 0 := by
+      rw [hu]
+      rcases hi.eq_or_lt with rfl | hi
+      · change (C.emb ((x : L) - b)).coeff 0 = 0
+        simp [eb, c]
+      exact (mem C _).mp (x-y).property i hi
+    have h1 : C.emb (u.val : L) * C.emb (u.inv : L) = 1 := by
+      rw [← map_mul, show (u.val : L) * (u.inv : L) = 1 from
+        congrArg Subtype.val u.val_inv, map_one]
+    have h0 := congrArg (fun t : LaurentSeries k => t.coeff 0) h1
+    simp only [coeff_mul, coeff_one, if_true] at h0
+    refine one_ne_zero (h0.symm.trans (Finset.sum_eq_zero fun j hj => ?_))
+    have hj' := (Finset.mem_antidiagonal.mp hj).2.2
+    by_cases h : j.1 ≤ 0
+    · rw [hz _ h, zero_mul]
+    rw [(mem C _).mp u.inv.property j.2 (by omega), mul_zero]
+  change σ • IsLocalRing.residue C.point x = IsLocalRing.residue C.point x
+  rw [eq]
+  have hy : σ • y = y := Subtype.ext (σ.val.commutes (RatFunc.C c))
+  change IsLocalRing.residue C.point (σ • y) = _
+  rw [hy]
+
+lemma decomp [FiniteDimensional (RatFunc k) L] (hn : 0 < n) (hz : IsPrimitiveRoot z n)
+    (ht : ∀ x j, (C.emb (g x)).coeff j = ↑(z ^ j) * (C.emb x).coeff j) :
+    C.point.decompositionSubgroup (RatFunc k) = Subgroup.zpowers g := by
+  apply le_antisymm
+  · intro σ hσ
+    have step (x : L) (hx : x ∈ C.point) (fx : g x = x) :
+        ∃ y : L, y ∈ C.point ∧ g y = y ∧
+          C.emb (σ x - x) = single (n : ℤ) 1 * C.emb (σ y - y) := by
+      let c := (C.emb x).coeff 0
+      let b := algebraMap (RatFunc k) L (RatFunc.C c)
+      let t := algebraMap (RatFunc k) L (parameter a)
+      have et : C.emb t = single (n : ℤ) 1 := C.localParam
+      have eb : C.emb b = single 0 c := C.constants c
+      have nt : t ≠ 0 := by
+        intro h
+        rw [h, map_zero] at et
+        simpa using congrArg (fun u : LaurentSeries k => u.coeff n) et
+      let y := (x-b)/t
+      have ey : t*y = x-b := mul_div_cancel₀ _ nt
+      refine ⟨y, (mem C _).mpr ?_, ?_, ?_⟩
+      · intro i hi
+        have h := congrArg (fun u : L => (C.emb u).coeff (i+n)) ey
+        simp only [map_mul, et, coeff_single_mul, add_sub_cancel_right, one_mul, map_sub,
+          coeff_sub, eb] at h
+        rw [h]
+        rcases lt_trichotomy (i+(n:ℤ)) 0 with hl|hl|hl
+        · simp [(mem C _).mp hx _ hl, hl.ne]
+        · simp [hl, c]
+        have ne : z ^ (i+(n:ℤ)) ≠ 1 := by
+          rw [Ne, hz.zpow_eq_one_iff_dvd]
+          intro hd
+          have := Int.le_of_dvd hl hd
+          omega
+        have he := ht x (i+n)
+        rw [fx] at he
+        have zero := (mul_eq_zero.mp (show (↑(z ^ (i+(n:ℤ))) - 1 : k) *
+            (C.emb x).coeff (i+n) = 0 by rw [sub_mul, one_mul, ← he, sub_self])).resolve_left
+          (sub_ne_zero.mpr (fun e => ne (Units.ext e)))
+        simp [zero, hl.ne']
+      · simp [y, b, t, fx]
+      · rw [← et, ← map_mul, mul_sub, ← show σ t = t from σ.commutes _, ← map_mul]
+        simp only [show σ t = t from σ.commutes _, ey, map_sub, show σ b = b from σ.commutes _]
+        ring
+    have vanish (m : ℕ) (x : L) (hx : x ∈ C.point) (fx : g x = x)
+        (i : ℤ) (hi : i < m) : (C.emb (σ x - x)).coeff i = 0 := by
+      induction m generalizing x i with
+      | zero => exact (mem C _).mp (C.point.sub_mem ((preserve C σ hσ x).mpr hx) hx) i hi
+      | succ m ih =>
+        obtain ⟨y,hy,fy,e⟩ := step x hx fx
+        rw [e, coeff_single_mul, one_mul]
+        exact ih y hy fy _ (by omega)
+    have fix (x : L) (hx : x ∈ C.point) (fx : g x = x) : σ x = x := by
+      apply sub_eq_zero.mp
+      apply C.emb.injective
+      rw [map_zero]
+      ext i
+      exact vanish (i.toNat+1) x hx fx i (by omega)
     rw [← IntermediateField.fixingSubgroup_fixedField (Subgroup.zpowers g),
       IntermediateField.mem_fixingSubgroup_iff]
     intro x hx
-    have hxg := (IntermediateField.mem_fixedField_iff (Subgroup.zpowers g) x).mp hx g (Subgroup.mem_zpowers g)
-    have support (j : ℤ) (hj : (C.emb x).coeff j ≠ 0) : (n : ℤ) ∣ j := by
-      apply (hz.zpow_eq_one_iff_dvd j).mp
-      apply Units.ext
-      apply mul_right_cancel₀ hj
-      simpa [hxg] using (h x j).symm
-    apply C.emb.injective
-    ext j
-    let m : ℤ := (j.natAbs : ℤ) + 1
-    have hj : j < (n : ℤ) * m := by
-      have hn' : (1 : ℤ) ≤ n := by exact_mod_cast hn
-      have hbound : j ≤ (j.natAbs : ℤ) := Int.le_natAbs
-      have hm : 0 ≤ m := by dsimp [m]; positivity
-      have hmul := mul_le_mul_of_nonneg_right hn' hm
-      dsimp [m] at hmul ⊢
-      rw [one_mul] at hmul
-      omega
-    obtain ⟨y, hy⟩ := approximate C x ((n : ℤ) * m) support
-    let Y := algebraMap (RatFunc k) L y
-    let t := algebraMap (RatFunc k) L (RatFunc.C 1 * parameter a ^ (-m))
-    have hmem : (x - Y) * t ∈ C.point := (shifted_mem C _ _).mpr hy
-    have hmem' := stab b hb _ hmem
-    rw [map_mul, map_sub, b.commutes, b.commutes] at hmem'
-    have hh := (shifted_mem C (b x - Y) m).mp hmem' j hj
-    rw [map_sub, coeff_sub, sub_eq_zero] at hh
-    have hh' := hy j hj
-    rw [map_sub, coeff_sub, sub_eq_zero] at hh'
-    exact hh.trans hh'.symm
-  · apply top_unique
-    intro b _
-    change MulSemiringAction.toRingAut _ _ b = 1
-    ext q
-    obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective q
-    change b • IsLocalRing.residue C.point x = IsLocalRing.residue C.point x
-    let c := (C.emb x).coeff 0
-    let y := algebraMap (RatFunc k) L (RatFunc.C c)
-    have hy : y ∈ C.point := (point_mem C y).mpr (fun j hj => by
-      simp [y, C.constants, coeff_single, ne_of_lt hj])
-    let Y : C.point := ⟨y, hy⟩
-    have hY : b • Y = Y := Subtype.ext (b.val.commutes _)
-    have hm : x - Y ∈ IsLocalRing.maximalIdeal C.point := by
-      apply (Valuation.mem_maximalIdeal_iff L
-        ((Valued.v : Valuation (LaurentSeries k) ℤᵐ⁰).comap C.emb) (a := x - Y)).mpr
-      change Valued.v (C.emb ((x : L) - y)) < (1 : ℤᵐ⁰)
-      refine lt_of_le_of_lt ((LaurentSeries.valuation_le_iff_coeff_lt_eq_zero k (D := 1)).mpr ?_) ?_
-      · intro j hj
-        by_cases hj' : j = 0
-        · subst j
-          simp [y, c, C.constants]
-        · have hh : j < 0 := by omega
-          simp [y, C.constants, coeff_single, hj', (point_mem C _).mp x.property _ hh]
-      · simpa using (WithZero.exp_lt_exp.mpr (show (-1 : ℤ) < 0 by decide))
-    have hx : IsLocalRing.residue C.point x = IsLocalRing.residue C.point Y := by
-      rw [← sub_eq_zero, ← map_sub, IsLocalRing.residue_eq_zero_iff]
-      exact hm
-    rw [hx, ← IsLocalRing.ResidueField.residue_smul, hY]
+    have fx := (IntermediateField.mem_fixedField_iff _ _).mp hx g (Subgroup.mem_zpowers g)
+    rcases C.point.mem_or_inv_mem x with h|h
+    · exact fix x h fx
+    simpa using fix x⁻¹ h (by rw [map_inv₀, fx])
+  · apply Subgroup.zpowers_le.mpr
+    change g • C.point = C.point
+    ext x
+    obtain ⟨x,rfl⟩ := g.surjective x
+    change g • x ∈ g • C.point ↔ g x ∈ C.point
+    rw [ValuationSubring.smul_mem_pointwise_smul_iff, mem, mem]
+    simp only [ht, mul_eq_zero, Units.ne_zero, false_or]
 
-end OMA.P_mo_63964
-
-open OMA.P_mo_63964
-
-set_option maxHeartbeats 800000 in
-theorem OMA.solution : type_of% @OMA.S_mo_63964.main := by
-  classical
-  intro p pp k fk cp ak L fl alg fd gal _ PiG gp μ _ a n hn hnp D α hp
-  obtain ⟨b, d, hw, rfl⟩ := hp
+lemma rotate (d : D.Δ) (he : ∀ f, C.emb (algebraMap D.B L (D.reduce f)) =
+    (D.expand (D.path.symm 1) f).map D.red) (x : L) :
+    C.emb (D.generic (D.incl d) x) =
+      twist (Units.map D.red.toMonoidHom (D.χ d : D.Rˣ)) (C.emb x) := by
+  let z := Units.map D.red.toMonoidHom (D.χ d : D.Rˣ)
   let s := D.path.symm 1
-  let w : D.Rˣ := D.χ d
-  let z : kˣ := Units.map D.red.toMonoidHom w
-  have hz : IsPrimitiveRoot z n := primitive_reduce D.red w hw hnp
-  let E := (reduceSeries D.red).comp (D.expand s)
-  have hE (f : D.A) : E f = 0 ↔ D.reduce f = 0 := by
-    rw [D.vertical]
-    constructor
-    · intro h j
-      exact congrArg (fun x : LaurentSeries k => x.coeff j) h
-    · intro h
-      ext j
-      exact h j
-  let J : D.B →+* LaurentSeries k :=
-    D.reduce.liftOfSurjective D.onto ⟨E, fun f hf => (hE f).mpr hf⟩
-  have hJ (f : D.A) : J (D.reduce f) = E f :=
-    D.reduce.liftOfSurjective_comp_apply D.onto _ f
-  have hJi : Function.Injective J := by
-    apply (injective_iff_map_eq_zero J).mpr
-    intro x hx
-    obtain ⟨f, rfl⟩ := D.onto x
-    exact (hE f).mp ((hJ f).symm.trans hx)
-  let u : L →+* LaurentSeries k := IsFractionRing.lift hJi
-  have hu (f : D.A) : u (algebraMap D.B L (D.reduce f)) = E f :=
-    (IsFractionRing.lift_algebraMap hJi _).trans (hJ f)
-  have hconst (c : k) : u (algebraMap (RatFunc k) L (RatFunc.C c)) = single 0 c := by
-    obtain ⟨r, f, hr, hf, he⟩ := D.constant c
-    rw [← hf, hu]
-    ext j
-    change D.red ((D.expand s f).coeff j) = _
-    by_cases hj : j = 0 <;> simp [s, he, coeff_single, hj, hr]
-  have hparam : u (algebraMap (RatFunc k) L (parameter a)) = single (n : ℤ) 1 := by
-    obtain ⟨f, hf, he⟩ := D.uniformizer
-    rw [← hf, hu]
-    ext j
-    change D.red ((D.expand s f).coeff j) = _
-    by_cases hj : j = (n : ℤ) <;> simp [s, he, coeff_single, hj]
-  let g := D.generic (D.incl d)
-  have hpath : D.path (D.branch s (D.χ d)) = g := by
-    rw [← mul_one (D.χ d), ← D.natural, D.initial, D.transport]
-    simp [s, g]
-  have hrot : u.comp g.toRingHom = (rotate z).comp u := by
-    apply IsFractionRing.ringHom_ext (A := D.B)
-    intro x
-    obtain ⟨f, rfl⟩ := D.onto x
-    change u (g (algebraMap D.B L (D.reduce f))) = rotate z (u (algebraMap D.B L (D.reduce f)))
-    rw [← D.deck_reduce, hu, hu]
-    ext j
-    change D.red ((D.expand s (D.deck g f)).coeff j) =
-      (↑(z ^ j) : k) * D.red ((D.expand s f).coeff j)
-    have he := D.deck_expand (D.branch s (D.χ d)) f
-    rw [hpath] at he
-    rw [← he, D.substitute, map_mul]
-    have hwj : D.red (↑(w ^ j) : D.R) = (↑(z ^ j) : k) := by
-      dsimp [z]
-      rw [← map_zpow]
-      rfl
-    rw [hwj]
-  let v := D.generic b
-  let C : Chart k L a n :=
-    ⟨u.comp v.symm.toRingHom, fun c => by simpa using hconst c, by simpa using hparam⟩
-  have hconj : μ (D.sp (b * D.incl d * b⁻¹)) = v * g * v⁻¹ := by
-    rw [D.specialize, map_mul, map_mul, map_inv]
-  have hC (x : L) (j : ℤ) :
-      (C.emb (μ (D.sp (b * D.incl d * b⁻¹)) x)).coeff j =
-      (↑(z ^ j) : k) * (C.emb x).coeff j := by
-    rw [hconj]
-    change (u (v.symm (v (g (v.symm x))))).coeff j = _
-    rw [v.symm_apply_apply]
-    exact congrArg (fun y : LaurentSeries k => y.coeff j)
-      (RingHom.congr_fun hrot (v.symm x))
-  exact ⟨C, z, hz, hC, groups C hn _ z hz hC⟩
+  have ep : D.path (D.branch s (D.χ d)) = D.generic (D.incl d) := by
+    have e := D.natural d s 1
+    rw [D.initial, mul_one] at e
+    rw [← e, D.transport, show D.path s = 1 from D.path.apply_symm_apply _, mul_one]
+  have base (b : D.B) : C.emb (D.generic (D.incl d) (algebraMap D.B L b)) =
+      twist z (C.emb (algebraMap D.B L b)) := by
+    obtain ⟨f,rfl⟩ := D.onto b
+    rw [← D.deck_reduce, he, he, ← ep, ← D.deck_expand]
+    ext i
+    change D.red ((D.expand (D.branch s (D.χ d)) f).coeff i) =
+      ↑(z ^ i) * D.red ((D.expand s f).coeff i)
+    rw [D.substitute, map_mul]
+    dsimp only [z]
+    rw [← map_zpow]
+    rfl
+  obtain ⟨u,v,hv,rfl⟩ := IsFractionRing.div_surjective D.B x
+  have nz : algebraMap D.B L v ≠ 0 :=
+    (map_ne_zero_iff _ (IsFractionRing.injective D.B L)).mpr (nonZeroDivisors.ne_zero hv)
+  rw [map_div₀, map_div₀,
+    div_eq_iff ((map_ne_zero C.emb).mpr ((map_ne_zero (D.generic (D.incl d))).mpr nz)),
+    base, base, ← tmul, ← map_mul, div_mul_cancel₀ _ nz]
+
+end OMA_Helpers
+
+open OMA_Helpers
+
+theorem OMA.solution : type_of% @OMA.S_mo_63964.main := by
+  intro p hp k _ _ _ L _ _ _ _ _ P _ μ _ a n hn hnp D α hα
+  obtain ⟨b,d,hd,rfl⟩ := hα
+  obtain ⟨C,he⟩ := chartExists D
+  let z := Units.map D.red.toMonoidHom (D.χ d : D.Rˣ)
+  have hz : IsPrimitiveRoot z n := prim D.red hd (by
+    rw [Ne, CharP.cast_eq_zero_iff k p]
+    exact (Nat.Prime.coprime_iff_not_dvd hp.out).mp hnp.symm)
+  let F : Chart k L a n :=
+    { emb := C.emb.comp (D.generic b⁻¹).toRingEquiv.toRingHom
+      constants := by intro c; simpa using C.constants c
+      localParam := by simpa using C.localParam }
+  have ht (x : L) (j : ℤ) :
+      (F.emb (μ (D.sp (b * D.incl d * b⁻¹)) x)).coeff j =
+        ↑(z ^ j) * (F.emb x).coeff j := by
+    rw [D.specialize]
+    change (C.emb (D.generic b⁻¹ (D.generic _ x))).coeff j =
+      (twist z (C.emb (D.generic b⁻¹ x))).coeff j
+    rw [← AlgEquiv.mul_apply, ← map_mul, mul_assoc b, inv_mul_cancel_left,
+      map_mul, AlgEquiv.mul_apply, rotate D C d he]
+  exact ⟨F,z,hz,ht,decomp F _ z hn hz ht,inertia F⟩
