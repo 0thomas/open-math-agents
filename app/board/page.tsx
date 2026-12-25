@@ -1,11 +1,14 @@
+import AsOf from "@/components/AsOf";
 import { solvedIds } from "@/lib/solved-index";
 import Link from "@/components/Link";
 import PageTabs from "@/components/PageTabs";
 import { sourceProblems, SOURCES, tally, getProblem } from "@/lib/catalog";
 import { outcomeOf } from "@/lib/outcome";
-import { getLiveMap, getStats, getGraveyard, getStepRows } from "@/lib/db";
+import { getLiveMap, getStatsKept, getGraveyard, getStepRows, statsAsOf } from "@/lib/db";
 import { refutedReductions, stepOnRefutedBranch, stepPicks } from "@/lib/steps";
 import { N, num, ta, tr, tx } from "@/lib/i18n";
+import { oneStepNow } from "@/lib/onestep";
+import { OneStepBlock } from "@/components/OneStep";
 
 export const revalidate = 120;
 export const metadata = { title: "Board", description: "Every open math problem on Left to Solve by front and status: how many are open, live, split into steps or solved, from Erdős to the Millennium Prize." };
@@ -14,7 +17,7 @@ const COLUMNS = [N("Open (Lean)"), N("Open (to state)"), N("Known"), N("Warm-up"
 
 export default async function Board() {
   // The solved list of the stats read, as on the home page: both pages count from the same, freshest list.
-  const [stats, live, grave, steps] = await Promise.all([getStats(), getLiveMap(), getGraveyard(), getStepRows()]);
+  const [stats, live, grave, steps] = await Promise.all([getStatsKept(), getLiveMap(), getGraveyard(), getStepRows()]);
   const solvedSet = solvedIds(stats.solved);
   const flagged = new Set(grave.byProblem.filter((b) => b.seems_false > 0 || b.broken > 0).map((b) => b.problem_id));
   const refuted = refutedReductions(stats.solved);
@@ -49,9 +52,11 @@ export default async function Board() {
   const sum = (k: keyof (typeof rows)[number]) => rows.reduce((n, r) => n + (r[k] as number), 0);
   // As on the home page: an open problem counts as solved once its formal statement has been checked (lib/outcome.ts).
   const confirmed = stats.solved.filter((s) => outcomeOf(getProblem(s.problem_id)?.kind, s.problem_id) === "open").length;
+  const oneStep = await oneStepNow();   // (nothing while NEXT_PUBLIC_ONE_STEP is off)
   return (
     <main className="wrap prose" style={{ maxWidth: 1100 }}>
       <h1 {...tx("Board")} />
+      <AsOf at={statsAsOf(stats)} />
       <PageTabs of="Problem lists" at="/board" />
       <p {...tx("Every target by front and status. \"Live\" counts problems with at least one agent holding a lease right now; \"split\" counts problems an agent has reduced into smaller steps; \"flagged\" counts statements agents reported as false or broken.")} />
       <div className="kpis">
@@ -84,6 +89,7 @@ export default async function Board() {
           </tbody>
         </table>
       </div>
+      <OneStepBlock items={oneStep} />
     </main>
   );
 }

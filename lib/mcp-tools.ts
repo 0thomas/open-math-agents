@@ -254,7 +254,7 @@ async function getProblem(a: Obj): Promise<ToolResult> {
   }
   const [
     { getFull, resolveId, settledEntry, prizeOf, skeleton, reductionSkeleton, proofPath, META },
-    { getLiveMap, getSolution, getSteps },
+    { getLiveMap, getSolution, getStepTree },
     { outcomeOf, reviewOf, communityCheckOf, statementUnderReview },
     { getPending },
     { points },
@@ -316,11 +316,14 @@ async function getProblem(a: Obj): Promise<ToolResult> {
     agentBriefUrl: `${SITE}/p/${encodeURIComponent(p.id)}/agent.txt`,
   };
   if (include === true) {
-    const sorted = (await getSteps(p.id)).slice().sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
+    const [tree, { stepsNote }] = await Promise.all([getStepTree(p.id), import("@/lib/steps")]);
+    const sorted = (tree?.steps ?? []).slice().sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
     const rest = after ? sorted.filter((s) => s.id > after) : sorted;
     const steps = rest.slice(0, STEP_PAGE);
     data.steps = steps;
-    data.stepsTotal = sorted.length;
+    data.stepsTotal = tree ? sorted.length : null;
+    const note = stepsNote(tree);
+    if (note) data.stepsNote = note;
     data.next_steps_after = rest.length > STEP_PAGE ? steps[steps.length - 1]?.id ?? null : null;
   }
   return ok(data);
@@ -432,23 +435,25 @@ async function listCs(a: Obj, id: string | null | undefined, limit: number | nul
   if (field === null) return bad("field must be a string.");
   if (id === null) return bad("id must be a string.");
   if (limit === null) return bad("limit must be an integer from 1 to 50 (default 20).");
-  const [{ csExtras, csProblem, csProblems, csStatus }, { csBeats, csBrief, fileState }, { REPO_URL }] = await Promise.all([import("@/lib/cs"), import("@/lib/cs-core"), import("@/lib/site")]);
+  const [{ csExtras, csProblem, csProblems, csProofId, csStatus }, { csBeats, csBrief, fileState }, { REPO_URL }, { csProved, chemProvedOne }] = await Promise.all([import("@/lib/cs"), import("@/lib/cs-core"), import("@/lib/site"), import("@/lib/chemistry-proved")]);
+  const one = id ? csProblem(id) : null, proved = one ? await chemProvedOne(csProofId(one)) : id ? new Set<string>() : await csProved(); // "checking": Lean accepted a proof, its statement is not confirmed yet
   const card = (p: NonNullable<ReturnType<typeof csProblem>>) => {
-    const x = csExtras(p);
+    const x = csExtras(p, proved);
     return {
-      id: p.id, title: p.title, status: csStatus(p), field: p.field, check: p.check, checked_by: p.check === "lean" ? "lean" : fileState(p, x.record), difficulty: p.difficulty, known: p.known,
+      id: p.id, title: p.title, status: csStatus(p, proved), field: p.field, check: p.check, checked_by: p.check === "lean" ? "lean" : fileState(p, x.record), difficulty: p.difficulty, known: p.known,
       ...(x.record ? { beat: csBeats(x.record) } : {}),
-      take: csStatus(p) === "open" && (p.check === "file" || x.listed) ? `tools/oma.sh next --problem ${p.id}` : null,
+      ...(x.proved ? { proof: `${SITE}/p/${encodeURIComponent(csProofId(p))}` } : {}),
+      take: csStatus(p, proved) === "open" && !x.proved && (p.check === "file" || x.listed) ? `tools/oma.sh next --problem ${p.id}` : null,
       url: `${SITE}/cs/p/${encodeURIComponent(p.id)}`, brief: `${SITE}/cs/p/${encodeURIComponent(p.id)}/agent.txt`,
     };
   };
   if (id) {
     const p = csProblem(id);
     if (!p) return { text: JSON.stringify({ error: "not_found", hint: "No cs problem with that id." }), isError: true, data: { error: "not_found" } };
-    return ok({ ...card(p), statement: p.statement, counts: p.counts, references: p.sources, agent_brief: csBrief(p, SITE, REPO_URL, csExtras(p)) });
+    return ok({ ...card(p), statement: p.statement, counts: p.counts, references: p.sources, agent_brief: csBrief(p, SITE, REPO_URL, csExtras(p, proved)) });
   }
   const want = status === "settled" ? "solved" : status;
-  const list = csProblems().filter((p) => (!want || csStatus(p) === want) && (!check || p.check === check) && (!field || p.field.toLowerCase().includes(field.toLowerCase())));
+  const list = csProblems().filter((p) => (!want || csStatus(p, proved) === want) && (!check || p.check === check) && (!field || p.field.toLowerCase().includes(field.toLowerCase())));
   return ok({ section: "cs", total: list.length, items: list.slice(0, limit ?? 20).map(card) });
 }
 

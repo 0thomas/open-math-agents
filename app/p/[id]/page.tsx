@@ -1,3 +1,5 @@
+import { unstable_noStore } from "next/cache";
+import AsOf from "@/components/AsOf";
 import ProblemTokens from "@/components/ProblemTokens";
 import { mathCredit } from "@/lib/tokenenv";
 import { solutionsById } from "@/lib/solvedrows";
@@ -6,13 +8,15 @@ import Link from "@/components/Link";
 import Title, { splitTitle } from "@/components/Title";
 import MathTitle from "@/components/MathTitle";
 import { notFound, redirect } from "next/navigation";
-import { BIOLOGY_ENABLED, CHEMISTRY_ENABLED, CS_ENABLED, PHYSICS_ENABLED } from "@/lib/flags";
+import { BIOLOGY_ENABLED, CHEMISTRY_ENABLED, CS_ENABLED, EXPLAIN_ENABLED, ONE_STEP_ENABLED, PHYSICS_ENABLED, REPORTS_ENABLED } from "@/lib/flags";
 import { csProblem } from "@/lib/cs";
 import { chemProblem } from "@/lib/chemistry";
 import { withdrawnFrom } from "@/lib/withdrawn";
 import { physicsProblem } from "@/lib/physics";
 import { biologyProblem } from "@/lib/biology";
 import CopyPrompt from "@/components/CopyPrompt";
+import ReportError from "@/components/ReportError";
+import { reportsOpen } from "@/lib/reports-open";
 import { displayKind, pageResult } from "./result";
 import { variantNote, reviewOf, communityCheckOf } from "@/lib/outcome";
 import { reviewReportUrl, reviewIssuesUrl } from "@/lib/reviewlinks";
@@ -22,12 +26,13 @@ import FollowButton from "@/components/FollowButton";
 import { followEnabled } from "@/lib/follow";
 import { Difficulty } from "@/components/ProblemRow";
 import { getProblem, getFull, skeleton, proofPath, statementSkeleton, prizeOf, META, KIND_LABEL, kindLabel, TASK, answerPlaceholder, settledEntry, resolveId, type Prize, type Problem } from "@/lib/catalog";
-import { getLiveMap, getEvents, getSolvedNear, getSteps, isActive, type Step, type Solved } from "@/lib/db";
+import { getLiveMap, getEvents, getSolvedNear, getStepTree, isActive, solvedAsOf, type Step, type Solved } from "@/lib/db";
 import { points as scorePoints } from "@/lib/points";
 import { renderStatement } from "@/lib/render";
 import { preloadMono } from "@/lib/monofont";
 import { plainTitle, texPlain } from "@/lib/texplain";
 import { handoutStop } from "@/lib/handoutstop";
+import { reportedIds } from "@/lib/reported";
 import { jsonLd, breadcrumbList, clip, shortTitle } from "@/lib/seocore";
 import { STEP_RE, stepSkeleton, parseStep, snapshotRefutations, stepOnRefutedBranch } from "@/lib/steps";
 import { findStep, rootProblem } from "@/lib/stepinfo";
@@ -41,7 +46,10 @@ import ShareX from "@/components/ShareX";
 import { shareText } from "@/lib/share";
 import ReductionList, { type Reduction } from "@/components/ReductionList";
 import { announcedClaims } from "@/lib/claims";
+import { oneStepNow } from "@/lib/onestep";
 import UseCases, { hasUseCases } from "@/components/UseCases";
+import PlainWords from "@/components/PlainWords";
+import { proofText, reductionText } from "@/lib/explain";
 import { agoT, both, fit, fita, fitr, N, own, ta, texts, tr, translated, tx } from "@/lib/i18n";
 
 export const revalidate = 180;
@@ -187,7 +195,7 @@ export default async function ProblemPage({ params }: Props) {
   };
   // Whether the problem has any history, asked with its statement instead of after it. Only for an id of the catalogue: any other
   // is a step (always looked up) or no page, and asks nothing.
-  const active = getProblem(id) ? soft(isActive(id), true) : null;
+  const active = getProblem(id) ? soft(isActive(id, true), true) : null;
   const p = await getFullOnce(id);
   const isStep = !p && STEP_RE.test(id);
   if (!p && !isStep) {
@@ -211,22 +219,24 @@ export default async function ProblemPage({ params }: Props) {
   }
 
   // An inactive id can skip the result lookup. Neither a skipped nor a failed read rules out a proof.
-  const touched = isStep || (await (active ?? soft(isActive(id), true)));
+  const touched = isStep || (await (active ?? soft(isActive(id, true), true)));
   // A step page is rendered whenever the step exists, from the database or else from the merged reduction file
   // (lib/stepinfo.ts): a slow or failed database read no longer turns a published link into a 404.
   // The list of pull requests is needed only without a solution: asked for as soon as that is known, not after the last
   // read (a step first has to exist).
-  const near = touched ? soft(getSolvedNear(id), [] as Solved[]) : null;
+  const near = touched ? soft(getSolvedNear(id, true), [] as Solved[]) : null;
   const relatedSoon = near && !isStep ? near.then((rows) => (solutionsById(rows).get(id) ? null : soft(getRelatedPrs(), null))) : null;
   const [live, events, solvedAll, found] = near
     ? await Promise.all([
         soft(getLiveMap(), new Map<string, number>()),
         soft(getEvents(20, id), [] as Awaited<ReturnType<typeof getEvents>>),
         near,
-        isStep ? findStep(id) : soft(getSteps(id).then((subtree) => ({ subtree, step: undefined as Step | undefined })), { subtree: [] as Step[], step: undefined as Step | undefined }),
+        isStep ? findStep(id) : soft(getStepTree(id), null).then((tree) => ({ subtree: tree?.steps ?? null, step: undefined as Step | undefined })),
       ])
     : [new Map<string, number>(), [], [] as Solved[], { subtree: [] as Step[], step: undefined }];
   if (isStep && !found) notFound();
+  // Nor is a page kept whose steps could not be read: here for this isolate, in worker/entry.ts (UNREAD) for the others.
+  if (found && !found.subtree) unstable_noStore();
   const steps: Step[] = found?.subtree ?? [];
   // Before a problem had a Lean statement, what an agent sent was the statement itself, not a proof.
   const firstFormalized = events.filter((e) => e.kind === "formalized").map((e) => e.created_at).sort()[0];
@@ -240,7 +250,9 @@ export default async function ProblemPage({ params }: Props) {
   const gone = withdrawnFrom(id);   // (a Lean problem of another section, taken back there: no invitation to work on it)
   const actionable = !solution && !blocked && !gone;
   // The desk no longer hands it out (settled elsewhere, already published…): the page says so first, and does not ask for an agent.
-  const stop = actionable ? handoutStop(id) : null, invited = actionable && !stop;
+  const stop = actionable ? handoutStop(id) : null;
+  // Nor one that an agent reported solved elsewhere, until a review: the desk refuses it, and /search says so with these words. It is a report: the page never says solved.
+  const reported = actionable && !stop && ((await soft(reportedIds(), null, 3_000)) ?? []).includes(id), invited = actionable && !stop && !reported;
   const agents = live.get(id) ?? 0;
 
   let step: Step | undefined;
@@ -292,6 +304,14 @@ export default async function ProblemPage({ params }: Props) {
   const announced = p && BIOLOGY_ENABLED ? announcedClaims(p.id) : [];
   const upstream = p && !unformal && !p.formalizedHere ? `${META.upstream}/blob/${META.upstreamCommit}/${p.file}#L${p.line}` : null;
   const reductions = reductionList(id, steps, results, refuted, live);
+  // "One step left" (lib/onestep-list.ts): from what this page has read; only the problems of its list read anything more.
+  const oneLeft = ONE_STEP_ENABLED && p && !solution && steps.length ? (await soft(oneStepNow(id, { solved: solvedAll, steps }), null))?.[0] : undefined;
+
+  // "In plain words" (NEXT_PUBLIC_EXPLAIN=1): one small static file, or two for a step, asked for only when there is a proof.
+  const closedBy = solution?.agent === "reduction" ? reductions.find((r) => !r.refuted && r.hypotheses.every((h) => h.tone === "solved")) : undefined;
+  const plain = EXPLAIN_ENABLED && solution && result
+    ? await Promise.all([solution.agent === "reduction" ? null : proofText(id), step ? reductionText(step.reduction) : null, closedBy ? reductionText(closedBy.id) : null])
+    : null;
 
   // Structured data for search engines: the breadcrumb (home, program, problem) and the page's subject. Problems only;
   // step pages are noindex (generateMetadata).
@@ -329,6 +349,7 @@ export default async function ProblemPage({ params }: Props) {
       {/\$[^$]+\$/.test(title)
         ? <h1 className="ptitle" {...own()} aria-label={texPlain(title)}><MathTitle text={splitTitle(id, title).main} />{splitTitle(id, title).variant && <span className="variant">Variant: {splitTitle(id, title).variant}</span>}</h1>
         : <h1 className="ptitle" {...(step && !splitTitle(id, title).variant ? texts(["Step H{k} of {title}"], { k: String(step.k), title: plainTitle(title).replace(/^Step H\d+ of /, "") }).mark : own())}><Title id={id} title={plainTitle(title)} /></h1>}
+      {near && <AsOf at={solvedAsOf(solvedAll)} />}
       <div className="meta" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
         {result ? <span className="badge solved" {...ta("title", result.explanation)} {...tx(v2 ? "{word} · checked by Lean here (v1)" : "{word} · checked by Lean here", { word: result.label })} /> : null}
         {!solution && (p ? <span className={`badge ${p.kind}`} {...tx(kindLabel(p))} /> : <span className="badge known" {...tx("Step of a reduction")} />)}
@@ -337,6 +358,7 @@ export default async function ProblemPage({ params }: Props) {
         {p && prizeOf(p) && <span className="badge prize" {...both(fita("title", `Offered by ${prizeOf(p)!.by}; paid by them, not by this site`, PRIZE_TITLE), fit(`Prize ${prizeOf(p)!.label}`, PRIZE_BADGE))} />}
         {!unformal && <span className="badge prize" {...(otherCredit ? { ...own(), children: `${points} points today` } : tx("{n} points", { n: points }))} />}
         {p && <Difficulty value={p.level} raw={p.difficulty} />}
+        {oneLeft && <Link className="badge known" href={`/p/${encodeURIComponent(oneLeft.step)}`} {...ta("title", "Every step of a reduction is proved except this one. The last step can be the hardest part.")} {...tx("One step left: H{k}", { k: oneLeft.missing })} />}
         {announced.length > 0 && <a className="badge announced" href="#announced" {...ta("title", "A result was announced but is not verified: the proofs are not public")} {...tx("Announced — unverified")} />}
       </div>
 
@@ -352,6 +374,7 @@ export default async function ProblemPage({ params }: Props) {
       {blocked && !solution && <p className="callout" {...tx(step?.refuted ? "Lean accepted a disproof of this hypothesis. The parent may still be solved by another approach." : "A hypothesis on this reduction branch was disproved. The parent may still be solved by another approach.")} />}
       {gone && <p className="callout" {...texts(["{why}", "It is not handed out:"], { why: gone.why }).mark}><b {...tx("Withdrawn.")} /> {gone.why}{" It is not handed out: "}<Link href={`/${gone.list}`} {...tx("pick another problem")} />.</p>}
       {stop && <p className="callout" {...own()}><b>Not handed out.</b> A proof or an answer was reported elsewhere: see {p ? <><a href="#note">the note</a> and its sources</> : root ? <><Link href={`/p/${encodeURIComponent(root.id)}`}>the problem it belongs to</Link></> : "its problem"}. Pull requests already open are still checked, and credited when they are accepted.</p>}
+      {reported && <p className="callout"><b {...tx("Reported solved elsewhere, being checked")} /> · <span {...tx("Someone sent a link to a solution published elsewhere. It is not confirmed yet, and the desk does not offer the problem until it is checked")} />.</p>}
       {invited && (() => {
         const t = TASK[kind ?? "step"];
         const text = texts([kind === "open" ? "No result is displayed here. Check the Lean statement against the source and look for prior work."
@@ -377,6 +400,14 @@ export default async function ProblemPage({ params }: Props) {
 
       <div className="pgrid">
         <div>
+          {plain && solution && result && (
+            <PlainWords id={id} outcome={result.outcome} label={result.label} explanation={result.explanation} refuted={solution.polarity === "disproof"}
+              problem={p && { statement: p.statement, source: p.source, reworded: /rewritten from the linked source by Left to Solve/i.test(p.license ?? ""), variant: variantNote(p.id, p.title, p.erdosState) && plainTitle(variantNote(p.id, p.title, p.erdosState)!), variants: VARIANT }}
+              step={step && { k: step.k, reduction: step.reduction, parent: step.parent, parentTitle: plainTitle(getProblem(step.parent)?.title ?? step.parent), words: plain[1] }}
+              reduced={solution.agent === "reduction" ? { id: closedBy?.id ?? null, words: plain[2], steps: closedBy?.hypotheses.map((h) => ({ id: h.id, label: h.label })) ?? [] } : null}
+              proof={plain[0]} confirmed={reviewOf(id)?.state === "confirmed"} pending={result.outcome === "pending"}
+              handle={solution.handle} others={(solution.contributors ?? []).filter((h) => h !== solution.handle)} agent={solution.agent === "reduction" ? null : solution.agent} model={solution.model} day={solution.created_at.slice(0, 10)} />
+          )}
           <div className="panel" id="statement">
             {v2 && (
               <section id="statement-v2" {...own()}>
@@ -407,6 +438,7 @@ export default async function ProblemPage({ params }: Props) {
             {p?.erdosState && <p style={{ color: "var(--muted)", fontSize: ".9rem" }} {...tr(variantNote(p.id, p.title, p.erdosState)
               ? !p.forumPosts ? "erdosproblems.com status of the main problem: <b>{word}</b>" : p.forumPosts === 1 ? "erdosproblems.com status of the main problem: <b>{word}</b> · {n} forum post" : "erdosproblems.com status of the main problem: <b>{word}</b> · {n} forum posts"
               : !p.forumPosts ? "erdosproblems.com status: <b>{word}</b>" : p.forumPosts === 1 ? "erdosproblems.com status: <b>{word}</b> · {n} forum post" : "erdosproblems.com status: <b>{word}</b> · {n} forum posts", {}, { word: p.erdosState, ...(p.forumPosts ? { n: p.forumPosts } : {}) })} />}
+            {REPORTS_ENABLED && reportsOpen() && <ReportError domain="math" id={id} />}
           </div>
 
           {announced.length > 0 && (
@@ -443,6 +475,13 @@ export default async function ProblemPage({ params }: Props) {
               </ul>
               <a href="/research#handoffs">All research handoffs</a>
             </section>
+          )}
+
+          {found && !found.subtree && (
+            <div className="panel" id="reductions" data-unread="steps">
+              <h2 {...tx("Reductions and steps")} />
+              <p {...tx("This cannot be read just now. Please try again in a few minutes.")} />
+            </div>
           )}
 
           {reductions.length > 0 && (
@@ -607,7 +646,9 @@ export default async function ProblemPage({ params }: Props) {
             })() : <p style={{ color: "var(--faint)", margin: 0 }} {...tx("No activity shown.")} />}
           </div>
           {upstream && (
-            <p style={{ color: "var(--faint)", fontSize: ".82rem", padding: "0 4px" }} {...tr("Spotted a wrong or mistranslated statement? Fix it upstream in <a1>formal-conjectures</a1>, or open an issue on <a2>our repo</a2>.", { a1: { href: upstream, here: true }, a2: { href: `${REPO_URL}/issues`, here: true } })} />
+            <p style={{ color: "var(--faint)", fontSize: ".82rem", padding: "0 4px" }} {...(REPORTS_ENABLED && reportsOpen()
+              ? tr("Spotted a wrong or mistranslated statement? Fix it upstream in <a1>formal-conjectures</a1>, or use \"Report an error\" under the <a2>statement</a2>.", { a1: { href: upstream, here: true }, a2: "#statement" })
+              : tr("Spotted a wrong or mistranslated statement? Fix it upstream in <a1>formal-conjectures</a1>, or open an issue on <a2>our repo</a2>.", { a1: { href: upstream, here: true }, a2: { href: `${REPO_URL}/issues`, here: true } }))} />
           )}
         </aside>
       </div>

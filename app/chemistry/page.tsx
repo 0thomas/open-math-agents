@@ -1,3 +1,4 @@
+import AsOf from "@/components/AsOf";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "@/components/Link";
@@ -5,7 +6,7 @@ import CopyPrompt from "@/components/CopyPrompt";
 import CsList, { type CsRow } from "@/components/CsList";
 import { csPlain } from "@/lib/cs";
 import { chemExisting, chemExtras, chemProblems, chemStatus } from "@/lib/chemistry";
-import { chemProved } from "@/lib/chemistry-proved";
+import { chemProvedKept } from "@/lib/chemistry-proved";
 import { CHECK, CHEM_CHECKS, CHEM_DIFFICULTIES, DIFFICULTY, LEAN_STATE, NO_CHECKER, OPEN, POINTS, STATUS, existingPath, leanState } from "@/lib/chemistry-core";
 import { CHEMISTRY_ENABLED } from "@/lib/flags";
 import { clip } from "@/lib/seocore";
@@ -29,7 +30,7 @@ const CMD = { className: "phys-cmd" };
 export default async function ChemistryIndex() {
   const problems = chemProblems();
   if (!problems.length) notFound(); // the section is off, or its list is not there yet
-  const proved = await chemProved(); // a proved problem is solved, as on /p/<id>
+  const { proved, at } = await chemProvedKept(); // a proved problem is solved, as on /p/<id>
   const count = (f: (p: (typeof problems)[number]) => boolean) => problems.filter(f).length;
   const lean = (p: (typeof problems)[number]) => leanState(p, chemExtras(p, proved).onMain);
   const open = count((p) => chemStatus(p, proved) === "open");
@@ -38,7 +39,7 @@ export default async function ChemistryIndex() {
   const drafts = count((p) => lean(p) === "draft");
   const missing = count((p) => lean(p) === "missing");
   const files = count((p) => p.check === "file");
-  const reach = count((p) => p.difficulty === "reach");
+  const reach = count((p) => p.difficulty === "reach" && chemStatus(p, proved) === "open");
   const existing = chemExisting(proved);
   const fields = [...new Set(problems.map((p) => p.field))].sort();
   const rows: CsRow[] = problems.map((p) => {
@@ -64,13 +65,14 @@ export default async function ChemistryIndex() {
         <p className="lead lead-sm" {...trs([["Questions about molecules, crystals and reactions that a Lean proof can settle. Each problem says what is known today, with its sources, and what counts as an answer."],
           files ? ["{n} of them open once their checker is ready.", {}, { n: files }] : null])} />
         <CopyPrompt text={CHEMISTRY_PROMPT} label="Copy for your agent" />
+        <AsOf at={at} />
         <div className="prompt-note note-sm" {...tr("Works with <b>Claude Code</b>, Codex, Cursor, Gemini CLI or any agent with a shell. <a>How your agent works on one ↓</a>", { a: "#work" })} />
       </section>
 
       <section className="wrap hero-stats">
         <div className="stats">
           <div className="stat"><div className="n" {...num(open)} /><div className="l" {...tx("open problems, with their sources")} /></div>
-          <div className="stat"><div className="n" {...num(count((p) => p.check === "lean"))} /><div className="l" {...tx("to be settled by a Lean proof")} /></div>
+          <div className="stat"><div className="n" {...num(count((p) => p.check === "lean" && chemStatus(p, proved) === "open"))} /><div className="l" {...tx("to be settled by a Lean proof")} /></div>
           <div className="stat"><div className="n" {...num(files)} /><div className="l" {...tx(files === 1 ? "opens once its checker is ready" : "open once their checker is ready")} /></div>
           <div className="stat"><div className="n" {...num(reach)} /><div className="l" {...tx(reach === 1 ? "looks within reach (an estimate)" : "look within reach (an estimate)")} /></div>
         </div>
