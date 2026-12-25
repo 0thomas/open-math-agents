@@ -9,6 +9,9 @@ import Link from "@/components/Link";
 import { biologyProblem, biologyProblems, biologyStatement, refreshBiology } from "@/lib/biology";
 import { STATUS_LABEL, VERIFY, deliverables, biologySkeletons, settlingResult, type BiologyProblem, type Verify } from "@/lib/biology-core";
 import CopyPrompt from "@/components/CopyPrompt";
+import ReportError from "@/components/ReportError";
+import { reportsOpen } from "@/lib/reports-open";
+import { REPORTS_ENABLED } from "@/lib/flags";
 import ShareX from "@/components/ShareX";
 import BiologyTeam from "@/components/BiologyTeam";
 import { ROLES } from "@/lib/biology-roles";
@@ -17,7 +20,7 @@ import { renderStatement, renderTitle } from "@/lib/render";
 import UseCases, { hasUseCases } from "@/components/UseCases";
 import { texPlain } from "@/lib/texplain";
 import { plainStatement } from "@/lib/biology-plain";
-import { jsonLd, breadcrumbList, biologyDescription, shortTitle } from "@/lib/seocore";
+import { jsonLd, breadcrumbList, biologyDescription, NOT_FOUND, shortTitle } from "@/lib/seocore";
 import { decodeParam, REPO_URL, SITE } from "@/lib/site";
 import { fit, N, own, ta, texts, tr, translated, trs, tx } from "@/lib/i18n";
 
@@ -38,7 +41,7 @@ async function load(params: Props["params"]): Promise<BiologyProblem | null> {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await load(params);
   // Plain Unicode (texPlain), not raw TeX, as on the mathematics problem pages. og:url is the layout's ("./", this path).
-  return p ? { title: shortTitle(texPlain(p.title), " (biology)"), description: biologyDescription(p, texPlain(p.statement)), alternates: { canonical: `/biology/p/${encodeURIComponent(p.id)}` } } : {};
+  return p ? { title: shortTitle(texPlain(p.title), N("{title} (biology)").slice(7)), description: biologyDescription(p, texPlain(p.statement)), alternates: { canonical: `/biology/p/${encodeURIComponent(p.id)}` } } : NOT_FOUND;
 }
 
 /** The status chip of an open problem and the task line under the title, per contract: the same wording and the same
@@ -145,6 +148,7 @@ export default async function BiologyProblemPage({ params }: Props) {
             {plain && <p className="plain-st" id="plain"><b {...tx("In plain words:")} /> <span {...own()}>{plain}</span></p>}
             <div className="statement" {...own()} dangerouslySetInnerHTML={{ __html: renderStatement(p.statement) }} />
             {p.authors && p.authors.length > 0 && <p style={muted} {...trs([p.year ? ["Posed by {who} ({year}) ·", {}, { who: p.authors.join(", "), year: String(p.year) }] : ["Posed by {who} ·", {}, { who: p.authors.join(", ") }], fieldList(p.fields)])} />}
+            {REPORTS_ENABLED && reportsOpen() && <ReportError domain="biology" id={p.id} />}
           </div>
 
           {p.quantity && (
