@@ -81,10 +81,10 @@ private lemma isPrimRoot_cert (p a : ℕ) (qs : List ℕ)
   exact { pow_eq_one := hpow, dvd_of_pow_eq_one := fun l hl => hord ▸ orderOf_dvd_of_pow_eq_one hl }
 
 private abbrev Filter1 (p : ℕ) : Prop :=
-  p.Prime → 37 ≤ p → p % 4 = 3 → ¬ 3 ∣ p - 1 → ¬ ((p - 1) / 2).Prime → 5 ∣ p - 1 →
+  ¬ p.Prime ∨ p < 37 ∨ p % 4 ≠ 3 ∨ (p - 1) % 3 = 0 ∨ ((p - 1) / 2).Prime ∨ (p - 1) % 5 ≠ 0 ∨
     p = 71 ∨ p = 131 ∨ p = 191 ∨ p = 251
 
-private lemma filt_0 : ∀ k < 50, Filter1 k := by decide +kernel
+private lemma filt_0 : ∀ k < 50, Filter1 (0 + k) := by decide +kernel
 private lemma filt_1 : ∀ k < 50, Filter1 (50 + k) := by decide +kernel
 private lemma filt_2 : ∀ k < 50, Filter1 (100 + k) := by decide +kernel
 private lemma filt_3 : ∀ k < 50, Filter1 (150 + k) := by decide +kernel
@@ -93,7 +93,7 @@ private lemma filt_5 : ∀ k < 51, Filter1 (250 + k) := by decide +kernel
 
 private lemma filt_le_300 (p : ℕ) (hp : p ≤ 300) : Filter1 p := by
   by_cases h0 : p < 50
-  · exact filt_0 p h0
+  · have := filt_0 p h0; simpa using this
   · by_cases h1 : p < 100
     · have := filt_1 (p - 50) (by omega); rwa [show 50 + (p - 50) = p by omega] at this
     · by_cases h2 : p < 150
@@ -106,7 +106,15 @@ private lemma filt_le_300 (p : ℕ) (hp : p ≤ 300) : Filter1 p := by
 
 theorem OMA.solution : OMA.R_oeis_a260947_R1_H2_R1_H1_R1.H1 := by
   intro p hle hp h37 hm4 hnd3 hnsafe h5
-  rcases filt_le_300 p hle hp h37 hm4 hnd3 hnsafe h5 with rfl | rfl | rfl | rfl
+  have h3 : (p - 1) % 3 ≠ 0 := by rwa [Nat.dvd_iff_mod_eq_zero] at hnd3
+  have h5' : (p - 1) % 5 = 0 := Nat.dvd_iff_mod_eq_zero.mp h5
+  rcases filt_le_300 p hle with h | h | h | h | h | h | rfl | rfl | rfl | rfl
+  · exact absurd hp h
+  · omega
+  · exact absurd hm4 h
+  · exact absurd h h3
+  · exact absurd h hnsafe
+  · exact absurd h5' h
   · refine ⟨7, 21, by decide, by decide, by decide, ?_, ?_, ?_, ?_⟩
     · exact isPrimRoot_cert 71 7 [2, 5, 7] (by decide) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel)
     · exact isPrimRoot_cert 71 21 [2, 5, 7] (by decide) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel)
