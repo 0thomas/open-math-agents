@@ -1,5 +1,18 @@
 import OMAStatements.S_mo_301615
 
+/-!
+Source: https://mathoverflow.net/questions/301615
+Credit: @Kay0k1
+
+Conditional type A1 obstruction for PGL2 with dual SL2 over characteristic
+zero. Take as inputs the two Weyl labels for unipotent character sheaves
+and the orbit/local-system parametrization on the dual cone (one zero
+label and regular labels given by one-dimensional characters of C2).
+Compute the latter characters over the complex numbers and rule out any
+bijection. The geometric classification inputs are not formalized.
+-/
+
+-- Shorter proof by KoaOkano.
 theorem OMA.solution : type_of% @OMA.S_mo_301615.main := by
   intro U P u p
   refine ⟨fun z => sq_eq_one_iff, ⟨fun e => ?_⟩⟩
