@@ -310,7 +310,8 @@ private def witness (n : ℕ) : ℕ × ℕ × ℕ × ℕ :=
 
 private abbrev Check1 (n : ℕ) : Prop :=
   let t := witness n
-  OMA.S_oeis_a275150.P n t.1 t.2.1 t.2.2.1 t.2.2.2
+  (t.2.2.2 = 1 ∨ t.2.2.2 = 5) ∧ (t.2.2.1 = 0 → t.2.2.2 = 1) ∧
+    t.1 ^ 3 + 2 * t.2.1 ^ 2 + t.2.2.2 * t.2.2.1 ^ 2 = n
 
 private lemma check_0 : ∀ k < 50, Check1 k := by decide +kernel
 private lemma check_1 : ∀ k < 50, Check1 (50 + k) := by decide +kernel
@@ -343,6 +344,8 @@ private lemma rep_finite (n : ℕ) :
     Finset.range (n + 1) ×ˢ (Finset.range (n + 1) ×ˢ (Finset.range (n + 1) ×ˢ Finset.range 6))
   refine B.finite_toSet.subset ?_
   intro ⟨x, y, z, k⟩ ⟨hk, _, heq⟩
+  change k = 1 ∨ k = 5 at hk
+  change x ^ 3 + 2 * y ^ 2 + k * z ^ 2 = n at heq
   have hx : x ≤ n := (Nat.le_self_pow (by decide : 3 ≠ 0) x).trans (by omega)
   have hy : y ≤ n := (Nat.le_self_pow (by decide : 2 ≠ 0) y).trans (by omega)
   have hz : z ≤ n := by
