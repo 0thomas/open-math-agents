@@ -204,48 +204,56 @@ open OMA.S_oeis_a139004 Real Filter
 open scoped Topology
 noncomputable section
 
-private theorem log_factorial_bounds {q : ℕ} (h : 1 < q) :
-    1 - 1 / log q ≤ log q.factorial / (q * log q) ∧
-    log q.factorial / (q * log q) ≤ 1 := by
-  have hq : (1:ℝ) < q := by exact_mod_cast h
-  have hl := log_pos hq
-  have hp : (0:ℝ) < q * log q := by positivity
-  have hh : 0 ≤ log (2 * π) := log_nonneg (by linarith [Real.pi_gt_three])
-  have ht := Stirling.le_log_factorial_stirling (n:=q) (by omega)
-  constructor
-  · rw [le_div_iff₀ hp, sub_mul, one_mul, mul_left_comm (1 / log (q:ℝ)),
-      one_div, inv_mul_cancel₀ hl.ne']
-    linarith
-  rw [div_le_one hp]
-  have h₁ := log_le_log (by positivity : 0 < (q.factorial:ℝ))
-    (show (q.factorial:ℝ) ≤ (q:ℝ)^q by exact_mod_cast Nat.factorial_le_pow q)
-  rwa [log_pow] at h₁
+private theorem scale_log : 1/2 ≤ log 2 ∧ log 2 ≤ 1 := by
+  have h := log_le_sub_one_of_pos (by norm_num : (0:ℝ) < 2⁻¹)
+  rw [log_inv] at h
+  constructor <;> linarith [log_le_sub_one_of_pos (by norm_num : (0:ℝ) < 2)]
 
-/-- Stirling to the accuracy needed in the limiting dynamics. -/
+theorem lower_factorial (N : ℕ) (hN : 0 < N) :
+    (N:ℝ) * logb 2 N - 2*N ≤ logb 2 N.factorial := by
+  have hp : (1:ℝ) ≤ N := by exact_mod_cast hN
+  have hh : 0 ≤ log (2 * π) := log_nonneg (by linarith [Real.pi_gt_three])
+  have ht := Stirling.le_log_factorial_stirling hN.ne'
+  have hl := scale_log.1
+  unfold logb
+  rw [← mul_div_assoc,div_sub' (by linarith : log 2 ≠ 0)]
+  apply div_le_div_of_nonneg_right _ (by linarith)
+  nlinarith [log_nonneg hp]
+
+private theorem upper_log (q : ℕ) (_hq : 1 < q) :
+    logb 2 q.factorial ≤ q * logb 2 q := by
+  have h : (q.factorial:ℝ) ≤ (q:ℝ)^q := by exact_mod_cast Nat.factorial_le_pow q
+  exact (logb_le_logb_of_le (by norm_num : (1:ℝ) < 2) (by positivity) h).trans_eq
+    (logb_pow _ _ _)
+
+/-- The same two factorial estimates control both the limiting dynamics
+and the finite precision decoder. -/
 theorem factorial_height :
     Tendsto (fun q : ℕ => height q.factorial - (logb 2 q + height q)) atTop (𝓝 0) := by
-  have h₁ := tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R:=ℝ))
-  have h₂ : Tendsto (fun q : ℕ => log q.factorial / (q * log q)) atTop (𝓝 1) := by
+  have h₁ := (tendsto_logb_atTop (by norm_num : (1:ℝ)<2)).comp
+    (tendsto_natCast_atTop_atTop (R:=ℝ))
+  have h₂ : Tendsto (fun q : ℕ => logb 2 q.factorial / (q * logb 2 q)) atTop (𝓝 1) := by
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le'
-      (g:=fun q : ℕ => 1 - 1/log q) (h:=fun _ => 1) ?_ tendsto_const_nhds ?_ ?_
-    · simpa using (tendsto_const_nhds (x:=(1:ℝ))).sub (h₁.const_div_atTop 1)
-    · filter_upwards [eventually_gt_atTop 1] with q hq using (log_factorial_bounds hq).1
-    · filter_upwards [eventually_gt_atTop 1] with q hq using (log_factorial_bounds hq).2
+      (g:=fun q : ℕ => 1 - 2/logb 2 q) (h:=fun _ => 1) ?_ tendsto_const_nhds ?_ ?_
+    · simpa using (tendsto_const_nhds (x:=(1:ℝ))).sub (h₁.const_div_atTop 2)
+    · filter_upwards [eventually_gt_atTop 1] with q hq
+      have hl := logb_pos (by norm_num : (1:ℝ)<2) (show (1:ℝ)<q by exact_mod_cast hq)
+      rw [le_div_iff₀ (by positivity),sub_mul,one_mul,mul_left_comm (2/logb 2 q),
+        div_mul_cancel₀ _ hl.ne',mul_comm (q:ℝ) 2]
+      exact lower_factorial q (by omega)
+    filter_upwards [eventually_gt_atTop 1] with q hq
+    have hl := logb_pos (by norm_num : (1:ℝ)<2) (show (1:ℝ)<q by exact_mod_cast hq)
+    exact (div_le_one (by positivity : 0 < (q:ℝ)*logb 2 q)).mpr (upper_log q hq)
   have h₃ := h₂.logb (b:=2) (by norm_num)
   rw [Real.logb_one] at h₃
   apply h₃.congr'
   filter_upwards [eventually_gt_atTop 1] with q hq
   have hq' : (1:ℝ) < q := by exact_mod_cast hq
   have hf : (1:ℝ) < q.factorial := by exact_mod_cast hq.trans_le (Nat.self_le_factorial q)
-  have he : log q.factorial / (q * log q) =
-      logb 2 q.factorial / (q * logb 2 q) := by
-    unfold logb
-    have := Real.log_pos (by norm_num : (1:ℝ)<2)
-    field_simp
   have hx := Real.logb_pos (by norm_num : (1:ℝ) < 2) hq'
   have hy := Real.logb_pos (by norm_num : (1:ℝ) < 2) hf
   unfold height
-  rw [he, Real.logb_div hy.ne' (by positivity),
+  rw [Real.logb_div hy.ne' (by positivity),
     Real.logb_mul (show (q:ℝ) ≠ 0 by positivity) hx.ne']
 
 theorem log_delta {f g : ℕ → ℝ} (hf : Tendsto f atTop atTop)
@@ -395,17 +403,6 @@ theorem Trace.Runs.shift {w : Trace} {a b T : ℕ} {c : ℝ}
 
 variable {w v : Trace} {b : ℕ} {c : ℝ}
 
-theorem phase_sum (h : w.Runs c b) :
-    ∃ z : ℤ, ∑ j ∈ range b, w.inc j = (w.state b).1 - (w.state 0).1 + z := by
-  induction b with
-  | zero => exact ⟨0, by simp⟩
-  | succ b ih =>
-    obtain ⟨z,hz⟩ := ih (fun j hj => h j (by omega))
-    refine ⟨z + ⌊(w.state b).1 + w.inc b⌋, ?_⟩
-    rw [sum_range_succ, hz, h b (by omega)]
-    simp only [move, Int.fract, Int.cast_add]
-    ring
-
 /-- Subtracting a multiple of the first observation from the second
 makes the coefficient of an arbitrary position p vanish. -/
 theorem moment (h : w.Runs c b) (p : ℕ) :
@@ -509,7 +506,7 @@ private theorem coef_ge {p j : ℕ} (hne : j ≠ p) : 1 ≤ |(j:ℝ)-p| := by
   · have hh : (p:ℝ)+1 ≤ j := by exact_mod_cast h
     exact le_abs.mpr (Or.inl (by linarith))
 
-theorem recover_bit {E : Set ℝ} {d i r m : ℕ} {bad : ℝ → Prop}
+theorem recover_bit (hb₂ : 2 ≤ b) {E : Set ℝ} {d i r m : ℕ} {bad : ℝ → Prop}
     (margin : Margin E d)
     (predict : ∀ x ∈ E, ∀ y ∈ E, cell i x = cell i y →
       ¬bad x → ¬bad y → cell (i+r) x = cell (i+r) y)
@@ -537,32 +534,8 @@ theorem recover_bit {E : Set ℝ} {d i r m : ℕ} {bad : ℝ → Prop}
   by_cases ht' : err t
   swap
   · exact (ok t ht ht').trans_lt easy
-  by_cases hex : ∃ p < b, p ≠ t
-  swap
-  · have he : b = 1 := by
-      by_contra hn
-      exact hex (if h : t = 0 then ⟨1,by omega,by omega⟩ else ⟨0,by omega,by omega⟩)
-    subst b
-    have hte : t = 0 := by omega
-    subst t
-    obtain ⟨x,hx⟩ := phase_sum hw
-    obtain ⟨y,hy⟩ := phase_sum hv
-    simp only [sum_range_one] at hx hy
-    have h01 := close_of_cell (congrArg Prod.fst h0 : cell m _ = cell m _)
-    have h11 := close_of_cell (congrArg Prod.fst hb : cell m _ = cell m _)
-    have hdiff := close_of_cell (hi 0 ht)
-    norm_num at small fine gap
-    let B := ((w.state 1).1 - (v.state 1).1) - ((w.state 0).1 - (v.state 0).1)
-    have hb' : |B| ≤ 2*width m := by
-      unfold B
-      rw [abs_le] at h01 h11 ⊢
-      constructor <;> linarith
-    have eq : w.inc 0 - v.inc 0 = B + ((x-y:ℤ):ℝ) := by
-      unfold B
-      rw [Int.cast_sub]
-      linarith
-    rw [unwrap eq (hdiff.trans_lt small) (by linarith [width_pos m])]
-    linarith [width_pos m, width_pos (i+r)]
+  have hex : ∃ p < b, p ≠ t :=
+    if h : t = 0 then ⟨1,by omega,by omega⟩ else ⟨0,by omega,by omega⟩
   obtain ⟨p,hp,hpt,hrest⟩ : ∃ p < b, p ≠ t ∧ ∀ j < b, j ≠ t → j ≠ p → ¬err j := by
     by_cases h : ∃ p < b, p ≠ t ∧ err p
     · obtain ⟨p,hp,hpt,he⟩ := h
@@ -1212,7 +1185,7 @@ theorem refine_block (margin : Margin E d) (inv : Invariant E)
     (h₂ : label (precision k) (w.state (a+block k)) = label (precision k) (v.state (a+block k))) :
     Agree (w.shift a) (v.shift a) (block k) (i+1) := by
   obtain ⟨small,fine,gap⟩ := resolution hl hs hs'
-  exact recover_bit margin (fun _ hx _ hy => prediction inv cov hs hx hy)
+  exact recover_bit (by unfold block; nlinarith [hl.1]) margin (fun _ hx _ hy => prediction inv cov hs hx hy)
     (hw.runs.shift ha) (hv.runs.shift ha) (fun j hj => hw.incs (a+j) (by omega))
     (fun j hj => hv.incs (a+j) (by omega)) (hw.isolated hk hk' hs hs' ha)
     (hv.isolated hk hk' hs hs' ha) h₁ h₂ (fun j hj => hprev (a+j) (by omega))
@@ -1750,22 +1723,23 @@ private def color (r : ℕ) (x : ℝ) : ↥(Ico (0:ℤ) (2^r)) :=
     ⟨Int.floor_nonneg.mpr (mul_nonneg (by positivity) (Int.fract_nonneg _)),
     Int.floor_lt.mpr (by push_cast; exact mul_lt_of_lt_one_right (by positivity) (Int.fract_lt_one _))⟩⟩
 
-/-- At zoom d*n, term j < d for index n+m matches the color at n-j*m/(d-j).
-Take m a factorial multiple of the progression step to make all indices integral. -/
+/-- At zoom d*n the j-th term needs only the translate n-j*m/(d-j).
+Color the d required offsets, including the anchor j=0. -/
 theorem cancel_low {b : ℝ} (hb : 0 < b) (c : ℕ → ℝ) (d r : ℕ) :
     ∃ n m : ℕ, r ≤ n ∧ r ≤ m ∧ ∀ j < d,
       |Int.fract (term b c d n 0 j) - Int.fract (term b c d n m j)| ≤ width r := by
   let Q := d.factorial
   let L := d * Q
   let C := fun (i : ℕ) (j : Fin d) => color r (c j * b^((d-j.val)*i))
-  obtain ⟨s,hs,t,z,hz⟩ := Combinatorics.exists_mono_homothetic_copy (range (L+1))
+  let points := (range d).image (fun j => L - j*Q/(d-j))
+  obtain ⟨s,hs,t,z,hz⟩ := Combinatorics.exists_mono_homothetic_copy points
     (fun i : ℕ => C (r+(r+1)*i))
   let a := r+(r+1)*t
   let h := (r+1)*s
   have hh : r ≤ h := (Nat.le_succ r).trans (Nat.le_mul_of_pos_right _ hs)
-  have hp (i : ℕ) (hi : i ≤ L) : C (a+i*h) = z := by
+  have hp (i : ℕ) (hi : i ∈ points) : C (a+i*h) = z := by
     rw [show a+i*h = r+(r+1)*(s*i+t) by unfold a h; ring]
-    exact hz i (mem_range.mpr (by omega))
+    exact hz i hi
   let n := a+L*h
   let m := Q*h
   have hQ : 0 < Q := Nat.factorial_pos _
@@ -1788,7 +1762,9 @@ theorem cancel_low {b : ℝ} (hb : 0 < b) (c : ℕ → ℝ) (d r : ℕ) :
     have := Nat.mul_le_mul_right h hl
     omega
   rw [hz]
-  exact congrArg Subtype.val (congrFun ((hp L le_rfl).trans (hp (L-l) (Nat.sub_le L l)).symm) ⟨j,hj⟩)
+  have h₀ : L ∈ points := mem_image.mpr ⟨0,mem_range.mpr (by omega),by simp⟩
+  have hj' : L-l ∈ points := mem_image.mpr ⟨j,mem_range.mpr hj,rfl⟩
+  exact congrArg Subtype.val (congrFun ((hp L h₀).trans (hp _ hj').symm) ⟨j,hj⟩)
 
 theorem cancelling_sequences {b : ℝ} (hb : 0 < b) (c : ℕ → ℝ) (d : ℕ) :
     ∃ (n m : ℕ → ℕ) (z : ℕ → ℤ), Tendsto n atTop atTop ∧ Tendsto m atTop atTop ∧
@@ -2172,11 +2148,6 @@ noncomputable section
 def PrefixBound : Prop := ∃ m₀ : ℕ, ∀ m ≥ m₀, ∃ s : Finset ℤ,
   (Nat.log 2 s.card)^32 ≤ m ∧ ∀ x ∈ phases ∩ Icc 0 6, cell m x ∈ s
 
-private theorem scale_log : 1/2 ≤ log 2 ∧ log 2 ≤ 1 := by
-  have h := log_le_sub_one_of_pos (by norm_num : (0:ℝ) < 2⁻¹)
-  rw [log_inv] at h
-  constructor <;> linarith [log_le_sub_one_of_pos (by norm_num : (0:ℝ) < 2)]
-
 private theorem scale_range {x s : ℝ} (hx : x ∈ Ico (0:ℝ) 1) (hs : s ∈ Ico (0:ℝ) 1) :
     1/2 ≤ exp₂ (s+x+offset) ∧ exp₂ (s+x+offset) ≤ 4 := by
   have h₁ : 1 ≤ exp₂ (s+x) := Real.one_le_rpow (by norm_num) (add_nonneg hs.1 hx.1)
@@ -2190,30 +2161,55 @@ private theorem scale_range {x s : ℝ} (hx : x ∈ Ico (0:ℝ) 1) (hs : s ∈ I
     Real.rpow_logb (by norm_num) (by norm_num) (Real.log_pos (by norm_num))]
   constructor <;> nlinarith [scale_log.1,scale_log.2]
 
+private theorem delta_exp (u v : ℝ) :
+    (v-u)*log 2 * exp₂ u ≤ exp₂ v - exp₂ u := by
+  have hh := log_le_sub_one_of_pos (ep (v-u))
+  rw [exp₂,log_rpow (by norm_num)] at hh
+  have h : (v-u)*log 2 + 1 ≤ exp₂ v / exp₂ u := by
+    rw [← esub,exp₂]
+    linarith
+  rw [le_div_iff₀ (ep _)] at h
+  linarith
+
+private theorem exp_lower {u v : ℝ} (h : u ≤ v) :
+    (v-u)*exp₂ u ≤ 2*(exp₂ v-exp₂ u) := by
+  linarith [delta_exp u v,mul_le_mul_of_nonneg_right scale_log.1
+    (mul_nonneg (sub_nonneg.mpr h) (ep u).le)]
+
+private theorem exp_upper {u v e C : ℝ} (h : exp₂ v ≤ C) (hd : v-u ≤ e) (he : 0 ≤ e) :
+    exp₂ v-exp₂ u ≤ C*e := by
+  have hh := (mul_le_mul_of_nonneg_right hd (Real.log_pos (by norm_num : (1:ℝ) < 2)).le).trans
+    (mul_le_of_le_one_right he scale_log.2)
+  linarith [delta_exp v u,mul_le_mul hh h (ep v).le he]
+
 private theorem inverse_gap {a b : ℝ} (hb : 1/2 ≤ exp₂ b) :
     a - b ≤ 4 * |exp₂ a - exp₂ b| := by
-  by_cases hab : a ≤ b
+  rcases le_total a b with h|h
   · linarith [abs_nonneg (exp₂ a-exp₂ b)]
-  have he := log_le_sub_one_of_pos (div_pos (ep a) (ep b))
-  rw [log_div (ep a).ne' (ep b).ne', show log (exp₂ a) = a*log 2 from log_rpow
-    (by norm_num) _,show log (exp₂ b) = b*log 2 from log_rpow (by norm_num) _] at he
-  have h₁ : (a-b)/2 + 1 ≤ exp₂ a / exp₂ b := by nlinarith [scale_log.1]
-  rw [le_div_iff₀ (ep b)] at h₁
-  nlinarith [le_abs_self (exp₂ a - exp₂ b)]
+  nlinarith [exp_lower h,le_abs_self (exp₂ a-exp₂ b)]
 
-private theorem residue_eq {x y : ℝ} {m : ℕ}
-    (h : |x-y| ≤ 9 * width m) (hr : cell m x % 16 = cell m y % 16) :
-    cell m x = cell m y := by
-  rw [width, ← div_eq_mul_inv, le_div_iff₀ (by positivity), mul_comm,
-    ← abs_of_pos (by positivity : 0 < (2:ℝ)^m), ← abs_mul, abs_le] at h
-  have hh : (↑(cell m x):ℝ) < (↑(cell m y):ℝ) + 10 ∧
-      (↑(cell m y):ℝ) < (↑(cell m x):ℝ) + 10 := by
-    unfold cell
-    constructor <;> linarith [Int.floor_le ((2:ℝ)^m*x), Int.lt_floor_add_one ((2:ℝ)^m*x),
-      Int.floor_le ((2:ℝ)^m*y), Int.lt_floor_add_one ((2:ℝ)^m*y)]
-  have h₁ : cell m x < cell m y + 10 := by exact_mod_cast hh.1
-  have h₂ : cell m y < cell m x + 10 := by exact_mod_cast hh.2
+theorem mod_floor {u v : ℝ} {B : ℤ} (hm : ⌊u⌋ % B = ⌊v⌋ % B)
+    (h : |u-v| + 1 ≤ B) : ⌊u⌋ = ⌊v⌋ := by
+  have h₁ : (↑⌊v⌋:ℝ) - ⌊u⌋ < B ∧ (↑⌊u⌋:ℝ) - ⌊v⌋ < B := by
+    constructor <;> linarith [Int.floor_le u,Int.floor_le v,Int.lt_floor_add_one u,
+      Int.lt_floor_add_one v,le_abs_self (u-v),neg_le_abs (u-v)]
+  have he : ⌊v⌋ - ⌊u⌋ < B ∧ ⌊u⌋ - ⌊v⌋ < B := by exact_mod_cast h₁
+  have h₂ : ⌊v⌋-⌊u⌋ = 0 := Int.eq_zero_of_dvd_of_natAbs_lt_natAbs
+    (Int.modEq_iff_dvd.mp hm) (by omega)
   omega
+
+theorem cell_decode {x y : ℝ} {i : ℕ} {B : ℤ} {c : ℝ}
+    (h : |x-y| ≤ c * width i) (he : cell i x % B = cell i y % B)
+    (hc : c + 1 ≤ B) : cell i x = cell i y := by
+  apply mod_floor he
+  rw [← mul_sub,abs_mul,abs_of_pos (by positivity : 0 < (2:ℝ)^i)]
+  have hh : (2:ℝ)^i * width i = 1 := mul_inv_cancel₀ (by positivity)
+  linarith [mul_le_mul_of_nonneg_left h (show (0:ℝ) ≤ 2^i by positivity),
+    congrArg (c * ·) hh]
+
+theorem mod_cell {x y : ℝ} {i : ℕ} (h : |x-y| ≤ 9 * width i)
+    (he : cell i x % 16 = cell i y % 16) : cell i x = cell i y :=
+  cell_decode h he (by norm_num)
 
 private theorem key_count {α β : Type} [Inhabited β] [DecidableEq β] (S : Set α)
     (view : α → β) (keys : Finset (ℤ × ℤ × ℤ × ℤ))
@@ -2295,7 +2291,7 @@ theorem states_sparse (pb : PrefixBound) : Sparse states label := by
     obtain ⟨u',v',he',hh⟩ := h₂
     simp only [Prod.mk.injEq] at hh
     obtain ⟨e₁,e₂,e₃,e₄⟩ := hh
-    refine Prod.ext e₁.symm (residue_eq ?_ e₄.symm)
+    refine Prod.ext e₁.symm (mod_cell ?_ e₄.symm)
     have h := close_of_cell e₁
     have hu := close_of_cell e₂
     have hv := close_of_cell e₃
@@ -2334,7 +2330,7 @@ theorem increments_sparse (pb : PrefixBound) : Sparse increments cell := by
     obtain ⟨y,hh⟩ := h₂
     simp only [Prod.mk.injEq] at hh
     obtain ⟨e₁,e₂,_,e₃⟩ := hh
-    apply residue_eq _ e₃.symm
+    apply mod_cell _ e₃.symm
     have h := close_of_cell e₁
     have h' := close_of_cell e₂
     rw [abs_le] at h h' ⊢
@@ -2530,61 +2526,32 @@ noncomputable section
 /-- It is enough here to work with a bounded set of lifts. -/
 def FinitePhases := (phases ∩ Icc 0 1).Finite
 
-theorem finite_two (hf : FinitePhases) : (phases ∩ Icc 0 2).Finite := by
-  refine (Set.Finite.union hf (Set.Finite.image (fun z : ℝ => z+1) hf)).subset ?_
-  intro x hx
-  obtain ⟨hx,h₁,h₂⟩ := hx
-  by_cases h : x ≤ 1
-  · exact Or.inl ⟨hx,h₁,h⟩
-  have hh : x-1 ∈ phases := by simpa [sub_eq_add_neg] using phases_add hx (-1)
-  exact Or.inr ⟨x-1,⟨hh,by linarith,by linarith⟩,by ring⟩
-
-private theorem clearable (hf : FinitePhases) {x y : ℝ} (h : Fiber x y) :
-    ∃ d : ℕ, 0 < d ∧ ∃ z : ℤ, y*d = z := by
+/-- A collision among the first N+1 iterates clears the denominator
+by a positive integer at most 2^N, uniformly over all fibers. -/
+private theorem uniform_den (hf : FinitePhases) :
+    ∃ D : ℕ, 0 < D ∧ ∀ x y, Fiber x y → ∃ z : ℤ, y*D = z := by
+  classical
+  let S := Set.Finite.toFinset hf
+  let N := S.card
+  refine ⟨Nat.factorial (2^N), Nat.factorial_pos _, fun x y h => ?_⟩
   let f (n : ℕ) := Int.fract (x+(2:ℝ)^n*y)
-  have he : MapsTo f univ (phases ∩ Icc 0 1) :=
-    fun n _ => ⟨phases_fract (h.2 _),Int.fract_nonneg _, (Int.fract_lt_one _).le⟩
-  obtain ⟨i,_,j,_,hne,heq⟩ := infinite_univ.exists_ne_map_eq_of_mapsTo he hf
-  have aux (i j : ℕ) (hlt : i < j) (hh : f j = f i) :
-      ∃ d : ℕ, 0 < d ∧ ∃ z : ℤ, y*d = z := by
-    obtain ⟨z,hz⟩ := Int.fract_eq_fract.mp hh
-    have hh := Nat.pow_lt_pow_right (by decide : 1 < 2) hlt
-    refine ⟨2^j-2^i,by omega,z,?_⟩
-    rw [Nat.cast_sub hh.le]
-    push_cast
-    linarith
-  exact (lt_or_gt_of_ne hne).elim (fun h => aux i j h heq.symm) (fun h => aux j i h heq)
-
-private theorem common_den (s : Set ℝ) (hs : s.Finite)
-    (h : ∀ y ∈ s, ∃ d : ℕ, 0 < d ∧ ∃ z : ℤ, y*d = z) :
-    ∃ D : ℕ, 0 < D ∧ ∀ y ∈ s, ∃ z : ℤ, y*D = z := by
-  induction s, hs using Set.Finite.induction_on with
-  | empty => exact ⟨1,by decide,by simp⟩
-  | @insert x s _ _ ih =>
-    obtain ⟨D,hD,hk⟩ := ih (fun y hy => h y (mem_insert_of_mem _ hy))
-    obtain ⟨d,hd,z,hz⟩ := h x (mem_insert _ _)
-    refine ⟨d*D, by positivity, fun y hy => ?_⟩
-    rcases mem_insert_iff.mp hy with rfl|hy
-    · exact ⟨z*D,by push_cast; rw [← mul_assoc,hz]⟩
-    obtain ⟨u,hu⟩ := hk y hy
-    exact ⟨u*d,by push_cast; rw [mul_comm (d:ℝ), ← mul_assoc,hu]⟩
-
-private theorem all_clearable (hf : FinitePhases) (x : ℝ) :
-    ∃ D : ℕ, 0 < D ∧ ∀ y ∈ Icc (0:ℝ) 1, Fiber x y → ∃ z : ℤ, y*D = z := by
-  let S := {y | y ∈ Icc (0:ℝ) 1 ∧ Fiber x y}
-  have hs : S.Finite := by
-    apply ((finite_two hf).image (fun t => t-Int.fract x)).subset
-    rintro y ⟨hy,hf'⟩
-    have H := phases_add (hf'.2 0) (-⌊x⌋)
-    rw [pow_zero,one_mul,Int.cast_neg] at H
-    refine ⟨Int.fract x+y,⟨?_,?_,?_⟩,by ring⟩
-    · convert H using 1
-      unfold Int.fract
-      ring
-    · exact add_nonneg (Int.fract_nonneg _) hy.1
-    · linarith [Int.fract_lt_one x,hy.2]
-  obtain ⟨D,hD,H⟩ := common_den S hs (fun y hy => clearable hf hy.2)
-  exact ⟨D,hD,fun _ hy ht => H _ ⟨hy,ht⟩⟩
+  have he : MapsTo f (Finset.range (N+1)) S := fun n _ =>
+    (Set.Finite.mem_toFinset hf).mpr
+      ⟨phases_fract (h.2 _),Int.fract_nonneg _, (Int.fract_lt_one _).le⟩
+  obtain ⟨i,hi,j,hj,hne,heq⟩ := Finset.exists_ne_map_eq_of_card_lt_of_maps_to
+    (by rw [Finset.card_range]; exact Nat.lt_succ_self N) he
+  obtain ⟨i,j,hlt,hj,heq⟩ : ∃ i j : ℕ, i < j ∧ j ≤ N ∧ f j = f i := by
+    simp only [Finset.mem_range] at hi hj
+    exact (lt_or_gt_of_ne hne).elim (fun h => ⟨i,j,h,by omega,heq.symm⟩)
+      (fun h => ⟨j,i,h,by omega,heq⟩)
+  obtain ⟨z,hz⟩ := Int.fract_eq_fract.mp heq
+  have hh := Nat.pow_lt_pow_right (by decide : 1 < 2) hlt
+  obtain ⟨k,hk⟩ := Nat.dvd_factorial (Nat.sub_pos_of_lt hh)
+    ((Nat.sub_le _ _).trans (Nat.pow_le_pow_right (by decide : 0 < 2) hj))
+  refine ⟨z*k,?_⟩
+  rw [hk,Nat.cast_mul,← mul_assoc,Nat.cast_sub hh.le]
+  push_cast
+  exact congrArg (· * (k:ℝ)) (by linarith)
 
 private theorem integer_orbit {u : ℕ → ℝ} (hd : ∀ n, u (n+1) = 2*u n)
     (h : ∀ᶠ n in atTop, ∃ z : ℤ, |u n - z| < 1/4) :
@@ -2649,8 +2616,8 @@ theorem orbit_denominator {x : ℝ} (hx : x ∈ phases) {D : ℕ}
 
 theorem rational_mantissa (hf : FinitePhases) {x : ℝ} (hx : x ∈ phases) :
     ∃ r : ℚ, exp₂ x = r := by
-  obtain ⟨D,hD,hh⟩ := all_clearable hf x
-  obtain ⟨n,z,hz⟩ := orbit_denominator hx hh
+  obtain ⟨D,hD,hh⟩ := uniform_den hf
+  obtain ⟨n,z,hz⟩ := orbit_denominator (D:=D) hx (fun y _ => hh x y)
   exact ⟨(z:ℚ)/(2^n*D), by push_cast; field_simp; linarith⟩
 
 private theorem unit_tail (hf : FinitePhases) {x y : ℝ} (hx : x ∈ phases)
@@ -2665,7 +2632,8 @@ private theorem unit_tail (hf : FinitePhases) {x y : ℝ} (hx : x ∈ phases)
   rw [pow_zero,one_mul] at hxy
   obtain ⟨p,hp⟩ := rational_mantissa hf hx
   obtain ⟨q,hq⟩ := rational_mantissa hf hxy
-  obtain ⟨d,hd,z,hz⟩ := clearable hf h
+  obtain ⟨d,hd,H⟩ := uniform_den hf
+  obtain ⟨z,hz⟩ := H x y h
   have hpos : (0:ℝ) < z := hz ▸ mul_pos pos (by positivity)
   have hz' : 0 < z := by exact_mod_cast hpos
   have hirr : Irrational (exp₂ y) := by
@@ -2730,20 +2698,6 @@ private theorem upper_factorial (n : ℕ) :
   push_cast
   rw [pow_succ]
   exact le_of_eq (by ring)
-
-theorem lower_factorial (N : ℕ) (hN : 0 < N) :
-    (N:ℝ) * logb 2 N - 2*N ≤ logb 2 N.factorial := by
-  have hp : (1:ℝ) ≤ N := by exact_mod_cast hN
-  have hh : 0 ≤ log (2 * π) := log_nonneg (by linarith [Real.pi_gt_three])
-  have ht := Stirling.le_log_factorial_stirling hN.ne'
-  have hl : 1/2 ≤ log 2 := by
-    have h := log_le_sub_one_of_pos (by norm_num : (0:ℝ) < 2⁻¹)
-    rw [log_inv] at h
-    linarith
-  unfold logb
-  rw [← mul_div_assoc,div_sub' (by linarith : log 2 ≠ 0)]
-  apply div_le_div_of_nonneg_right _ (by linarith)
-  nlinarith [log_nonneg hp]
 
 def correction (q z : ℕ) := logb 2 q.factorial / (2:ℝ)^z - z
 
@@ -3044,32 +2998,33 @@ open Finset Filter
 noncomputable section
 open Classical
 
+theorem high_record (f : ℕ → ℝ) (big : ∀ C, ∃ n, C < f n) (N : ℕ) (T : ℝ) :
+    ∃ m > N, T < f m ∧ ∀ i ≤ m, f i ≤ f m := by
+  obtain ⟨j,_,hj⟩ := (range (N+1)).exists_max_image f (by simp)
+  obtain ⟨n,hn⟩ := big (max (f j) T)
+  obtain ⟨m,hmem,hm⟩ := (range (n+1)).exists_max_image f (by simp)
+  have hmn := mem_range.mp hmem
+  have H := max_lt_iff.mp (hn.trans_le (hm n (mem_range.mpr (by omega))))
+  exact ⟨m,lt_of_not_ge fun le => H.1.not_ge (hj m (mem_range.mpr (by omega))),
+    H.2,fun i hi => hm i (mem_range.mpr (by omega))⟩
+
+/-- Adding a linear drift gives arbitrarily late records. Over the
+last L steps that drift costs at most one copy of the current value. -/
 private theorem recent (f : ℕ → ℝ) (hf : ∀ i, 1 ≤ 8*f i) (L : ℕ) :
     ∃ n ≥ L, ∀ d ≤ L, f (n-d) ≤ 2*f n := by
-  by_contra! h
-  obtain ⟨i,_,hi⟩ := (range (L+1)).exists_max_image f (by simp)
-  have bd (n : ℕ) : f n ≤ f i := by
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      by_cases hn : n ≤ L
-      · exact hi n (mem_range.mpr (by omega))
-      obtain ⟨d,hd,he⟩ := h n (by omega)
-      have hd' : d ≠ 0 := by
-        intro h0
-        rw [h0,Nat.sub_zero] at he
-        linarith [hf n]
-      linarith [ih (n-d) (by omega),hf n]
-  have drop (k n : ℕ) (hn : k*L ≤ n) : (2:ℝ)^k * f n ≤ f i := by
-    induction k generalizing n with
-    | zero => simpa using bd n
-    | succ k ih =>
-      rw [Nat.succ_mul] at hn
-      obtain ⟨d,hd,he⟩ := h n (by omega)
-      rw [pow_succ, mul_assoc]
-      exact (mul_le_mul_of_nonneg_left he.le (by positivity)).trans (ih _ (by omega))
-  obtain ⟨k,hk⟩ := pow_unbounded_of_one_lt (8*f i) (by norm_num : (1:ℝ)<2)
-  nlinarith [mul_le_mul_of_nonneg_left (hf (k*L)) (show (0:ℝ) ≤ 2^k by positivity),
-    drop k (k*L) le_rfl]
+  let g (i : ℕ) := 8*((L:ℝ)+1)*f i + i
+  have big (C : ℝ) : ∃ n, C < g n := by
+    obtain ⟨n,hn⟩ := exists_nat_gt C
+    have hp : 0 < f n := by linarith [hf n]
+    exact ⟨n,hn.trans_le (le_add_of_nonneg_left (by positivity))⟩
+  obtain ⟨n,hn,_,h⟩ := high_record g big L 0
+  refine ⟨n,hn.le,fun d hd => ?_⟩
+  have H := h _ (Nat.sub_le n d)
+  unfold g at H
+  rw [Nat.cast_sub (by omega)] at H
+  apply le_of_mul_le_mul_left _ (by positivity : 0 < 8*((L:ℝ)+1))
+  linarith [Nat.cast_le (α:=ℝ) |>.mpr hd,
+    mul_le_mul_of_nonneg_left (hf n) (by positivity : 0 ≤ (L:ℝ)+1)]
 
 variable {S : Set ℝ} {a : ℝ}
 
@@ -3196,35 +3151,18 @@ theorem expand_exp {t : ℝ} (ht : t ∈ Set.Icc (0:ℝ) 1) : Expanding (fun x =
   intro x _ y hy
   by_cases h : x ≤ y
   · linarith [abs_nonneg (exp₂ (t+x)-exp₂ (t+y))]
-  have hh : 1/2 ≤ Real.log 2 := by
-    have H := Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ) < 2⁻¹)
-    rw [Real.log_inv] at H
-    linarith
-  have H := Real.log_le_sub_one_of_pos (ep (x-y))
-  rw [exp₂,Real.log_rpow (by norm_num)] at H
-  have H' : (x-y)/2 + 1 ≤ exp₂ (t+x) / exp₂ (t+y) := by
-    rw [← esub,show t+x-(t+y)=x-y by ring,exp₂]
-    nlinarith
-  rw [le_div_iff₀ (ep _)] at H'
   have hb : 1 ≤ exp₂ (t+y) := Real.one_le_rpow (by norm_num) (add_nonneg ht.1 hy.1)
+  have he := exp_lower (u:=t+y) (v:=t+x) (by linarith)
   nlinarith [le_abs_self (exp₂ (t+x)-exp₂ (t+y))]
 
 private theorem decode (hf : Expanding f) {x y : ℝ} {n : ℕ}
     (hx : x ∈ Set.Icc (0:ℝ) 1) (hy : y ∈ Set.Icc (0:ℝ) 1)
     (he : cell n (f x) = cell n (f y)) (hm : cell n x % 4 = cell n y % 4) :
     cell n x = cell n y := by
-  have h (x y : ℝ) (hx : x ∈ Set.Icc (0:ℝ) 1) (hy : y ∈ Set.Icc (0:ℝ) 1)
-      (he : cell n (f x) = cell n (f y)) : cell n x < cell n y + 3 := by
-    have h₁ := (hf.2 x hx y hy).trans (mul_le_mul_of_nonneg_left (close_of_cell he)
-      (by norm_num))
-    rw [width, ← div_eq_mul_inv, le_div_iff₀ (by positivity), mul_comm, mul_sub] at h₁
-    have ht : (↑(cell n x):ℝ) < cell n y + (3:ℝ) := by
-      unfold cell
-      linarith [Int.floor_le ((2:ℝ)^n*x),Int.lt_floor_add_one ((2:ℝ)^n*y)]
-    exact_mod_cast ht
-  have := h x y hx hy he
-  have := h y x hy hx he.symm
-  omega
+  apply cell_decode (c:=2) _ hm (by norm_num)
+  rw [abs_sub_le_iff]
+  exact ⟨(hf.2 x hx y hy).trans (by gcongr; exact close_of_cell he),
+    (hf.2 y hy x hx).trans (by gcongr; exact close_of_cell he.symm)⟩
 
 theorem grid_pullback (hs : UnitSet S) (hf : Expanding f) (n : ℕ) (W : Finset ℤ)
     (hc : ∀ x ∈ S, cell n (f x) ∈ W) : (grid S n).card ≤ W.card * 4 := by
@@ -3586,27 +3524,11 @@ private theorem swing_gap {z : ℝ} (hz : z ∉ phases) :
     exact H.congr fun i => by simp only [Function.comp_apply,swing,exp₂]; ring
   exact hz (by simpa using hT)
 
-private theorem delta_exp (u v : ℝ) :
-    (v-u)*log 2 * exp₂ u ≤ exp₂ v - exp₂ u := by
-  have hh := log_le_sub_one_of_pos (ep (v-u))
-  rw [exp₂,log_rpow (by norm_num)] at hh
-  have h : (v-u)*log 2 + 1 ≤ exp₂ v / exp₂ u := by
-    rw [← esub,exp₂]
-    linarith
-  rw [le_div_iff₀ (ep _)] at h
-  linarith
-
 private theorem swing_lower {u v : ℝ} (k : ℕ) (hu : 0 ≤ u) (hv : u ≤ v) :
     (2:ℝ)^k * (v-u) ≤ 2 * (swing k v - swing k u) := by
-  have hh : 1/2 ≤ log 2 := by
-    have H := log_le_sub_one_of_pos (by norm_num : (0:ℝ) < 2⁻¹)
-    rw [log_inv] at H
-    linarith
   have h : 1 ≤ exp₂ u := one_le_rpow (by norm_num) hu
-  have e : v-u ≤ 2*(exp₂ v-exp₂ u) := by
-    nlinarith [delta_exp u v,mul_le_mul_of_nonneg_right hh (sub_nonneg.mpr hv),
-      le_mul_of_one_le_right (show 0 ≤ (v-u)*log 2 from
-        mul_nonneg (sub_nonneg.mpr hv) (by linarith)) h]
+  have e : v-u ≤ 2*(exp₂ v-exp₂ u) :=
+    (le_mul_of_one_le_right (sub_nonneg.mpr hv) h).trans (exp_lower hv)
   unfold swing
   linarith [mul_le_mul_of_nonneg_left e (show 0 ≤ (2:ℝ)^k by positivity)]
 
@@ -3617,13 +3539,7 @@ private theorem swing_upper {u v e : ℝ} (k : ℕ) (hv : v ≤ 3) (hd : v-u ≤
     have H := rpow_le_rpow_of_exponent_le (by norm_num : (1:ℝ) ≤ 2) hv
     norm_num at H
     exact H
-  have hh : (v-u)*log 2 ≤ e := by
-    have hp := Real.log_pos (by norm_num : (1:ℝ) < 2)
-    nlinarith [mul_le_mul_of_nonneg_right hd hp.le,
-      mul_le_mul_of_nonneg_left (log_le_sub_one_of_pos (by norm_num : (0:ℝ)<2)) he]
-  have h' : exp₂ v-exp₂ u ≤ 8*e := by
-    nlinarith [delta_exp v u,mul_le_mul_of_nonneg_right hh (ep v).le,
-      mul_le_mul_of_nonneg_left h he]
+  have h' := exp_upper h hd he
   unfold swing
   linarith [mul_le_mul_of_nonneg_left h' (show 0 ≤ (2:ℝ)^k by positivity),
     mul_le_mul_of_nonneg_right hk he]
@@ -4977,11 +4893,6 @@ structure Window (m k : ℕ) : Prop where
 
 variable {m k : ℕ} {x y : ℝ}
 
-theorem logtwo : 1/2 ≤ log 2 := by
-  have H := log_le_sub_one_of_pos (by norm_num : (0:ℝ) < 2⁻¹)
-  rw [log_inv] at H
-  linarith
-
 private theorem log_bound {a b : ℝ} (hb : 0 < b) (h : b ≤ a) :
     (logb 2 a - logb 2 b)*b ≤ 2*(a-b) := by
   have ha := hb.trans_le h
@@ -4989,14 +4900,8 @@ private theorem log_bound {a b : ℝ} (hb : 0 < b) (h : b ≤ a) :
   rw [log_div ha.ne' hb.ne',le_sub_iff_add_le,le_div_iff₀ hb] at H
   have h₀ : 0 ≤ a-b := sub_nonneg.mpr h
   unfold logb
-  rw [← sub_div,div_mul_eq_mul_div,div_le_iff₀ (by linarith [logtwo] : 0 < log 2)]
-  nlinarith [mul_le_mul_of_nonneg_left logtwo h₀]
-
-private theorem upper_log (q : ℕ) (_hq : 1 < q) :
-    logb 2 q.factorial ≤ q * logb 2 q := by
-  have h : (q.factorial:ℝ) ≤ (q:ℝ)^q := by exact_mod_cast Nat.factorial_le_pow q
-  exact (logb_le_logb_of_le (by norm_num : (1:ℝ) < 2) (by positivity) h).trans_eq
-    (logb_pow _ _ _)
+  rw [← sub_div,div_mul_eq_mul_div,div_le_iff₀ (by linarith [scale_log.1] : 0 < log 2)]
+  nlinarith [mul_le_mul_of_nonneg_left scale_log.1 h₀]
 
 private theorem precise {q r : ℕ} (hr : 1 < r) (h : r ≤ q) :
     logb 2 q - logb 2 r ≤ height q.factorial - height r.factorial := by
@@ -5155,15 +5060,7 @@ theorem coord_upper (a : ℝ) (hx : x ∈ Icc (0:ℝ) 1) (hy : y ∈ Icc (0:ℝ)
   have H (u v : ℝ) (hu : u ≤ 1) : exp₂ u - exp₂ v ≤ 2*|u-v| := by
     have hu' : exp₂ u ≤ 2 :=
       (rpow_le_rpow_of_exponent_le (by norm_num : (1:ℝ) ≤ 2) hu).trans_eq (by simp)
-    have h := log_le_sub_one_of_pos (div_pos (ep v) (ep u))
-    rw [log_div (ep _).ne' (ep _).ne',le_sub_iff_add_le,le_div_iff₀ (ep u)] at h
-    have he (z : ℝ) : log (exp₂ z) = z * log 2 := log_rpow (by norm_num) _
-    rw [he,he] at h
-    have h' : (u-v)*log 2 ≤ |u-v| := by
-      have hh := log_le_sub_one_of_pos (by norm_num : (0:ℝ)<2)
-      exact (mul_le_mul_of_nonneg_right (le_abs_self (u-v)) (by linarith [logtwo] :
-        0 ≤ log 2)).trans (mul_le_of_le_one_right (abs_nonneg _) (by linarith))
-    linarith [mul_le_mul h' hu' (ep _).le (abs_nonneg _)]
+    exact exp_upper hu' (le_abs_self _) (abs_nonneg _)
   rw [coord,coord,sub_sub_sub_cancel_right,abs_sub_le_iff]
   exact ⟨H _ _ hx.2,by rw [abs_sub_comm];exact H _ _ hy.2⟩
 
@@ -5197,24 +5094,6 @@ theorem guard_cell (g : Guard a H) (hi : H ≤ i) (hx : x ∈ witnesses (i+H))
   rw [← mul_sub,abs_mul,abs_of_pos (by positivity : 0 < (2:ℝ)^i)]
   have he : (2:ℝ)^i*width (i+H) = width H := by rw [Nat.add_comm]; exact width_split H i
   linarith [mul_le_mul_of_nonneg_left h (show (0:ℝ) ≤ 2^i by positivity),width_pos H]
-
-theorem mod_floor {u v : ℝ} {B : ℤ} (hm : ⌊u⌋ % B = ⌊v⌋ % B)
-    (h : |u-v| + 1 ≤ B) : ⌊u⌋ = ⌊v⌋ := by
-  have h₁ : (↑⌊v⌋:ℝ) - ⌊u⌋ < B ∧ (↑⌊u⌋:ℝ) - ⌊v⌋ < B := by
-    constructor <;> linarith [Int.floor_le u,Int.floor_le v,Int.lt_floor_add_one u,
-      Int.lt_floor_add_one v,le_abs_self (u-v),neg_le_abs (u-v)]
-  have he : ⌊v⌋ - ⌊u⌋ < B ∧ ⌊u⌋ - ⌊v⌋ < B := by exact_mod_cast h₁
-  have h₂ : ⌊v⌋-⌊u⌋ = 0 := Int.eq_zero_of_dvd_of_natAbs_lt_natAbs
-    (Int.modEq_iff_dvd.mp hm) (by omega)
-  omega
-
-theorem mod_cell (h : |x-y| ≤ 9 * width i) (he : cell i x % 16 = cell i y % 16) :
-    cell i x = cell i y := by
-  apply mod_floor he
-  rw [← mul_sub,abs_mul,abs_of_pos (by positivity : 0 < (2:ℝ)^i)]
-  have hh : (2:ℝ)^i * width i = 1 := mul_inv_cancel₀ (by positivity)
-  push_cast
-  linarith [mul_le_mul_of_nonneg_left h (show (0:ℝ) ≤ 2^i by positivity)]
 
 theorem zed_eq (a : ℝ) (x y : ℝ) (k : ℕ) :
     zed k x - zed k y = (2:ℝ)^k * (coord a x - coord a y) := by
@@ -5502,7 +5381,7 @@ theorem log_bits {q : ℕ} (h : 0 < q) : (Nat.log 2 q : ℝ) ≤ 2 * log q := by
   have h₀ : (2:ℝ)^(Nat.log 2 q) ≤ q := by exact_mod_cast Nat.pow_log_le_self 2 h.ne'
   have H := log_le_log (by positivity) h₀
   rw [log_pow] at H
-  linarith [mul_le_mul_of_nonneg_left logtwo (Nat.cast_nonneg (α:=ℝ) (Nat.log 2 q))]
+  linarith [mul_le_mul_of_nonneg_left scale_log.1 (Nat.cast_nonneg (α:=ℝ) (Nat.log 2 q))]
 
 variable {m w H i D : ℕ} {a x δ η : ℝ} {X : Finset ℝ}
 
@@ -5625,27 +5504,20 @@ theorem small_of_bounded {C : ℝ} (hs : ∀ n, ratio n ≤ C) : SmallPrefixes :
 theorem record (h : ¬SmallPrefixes) (N : ℕ) (T : ℝ) :
     ∃ m ≥ N, 0 < m ∧ 1 ≤ load m ∧ T ≤ load m ∧ (m:ℝ) ≤ (load m)^64 ∧
       ∀ i ≤ m, ratio i ≤ ratio m := by
-  obtain ⟨j,_,hj⟩ := (range (N+1)).exists_max_image ratio (by simp)
   have big (C : ℝ) : ∃ n, C < ratio n := by
     by_contra! h'
     exact h (small_of_bounded h')
-  obtain ⟨n,hn⟩ := big (max (ratio j) (max 1 (T^64)))
-  obtain ⟨m,hmem,hm⟩ := (range (n+1)).exists_max_image ratio (by simp)
-  have hmn := mem_range.mp hmem
-  have H := hn.trans_le (hm n (mem_range.mpr (by omega)))
-  rw [max_lt_iff,max_lt_iff] at H
-  have hN : N < m := lt_of_not_ge fun le => H.1.not_ge (hj m (mem_range.mpr (by omega)))
+  obtain ⟨m,hN,H,hm⟩ := high_record ratio big N (max 1 (T^64))
+  rw [max_lt_iff] at H
   have hp : (1:ℝ) ≤ m := by exact_mod_cast (show 1 ≤ m by omega)
   have hp' : (0:ℝ) < m := by linarith
   have hs : (m:ℝ) ≤ (load m)^64 := by
-    have H' := (lt_div_iff₀ hp').mp H.2.1
+    have H' := (lt_div_iff₀ hp').mp H.1
     linarith
-  have ht : T^64 < (load m)^64 := H.2.2.trans_le (div_le_self (pow_nonneg (load_nonneg m) 64) hp)
-  refine ⟨m,hN.le,by omega,?_,le_of_pow_le_pow_left₀ (by decide) (load_nonneg _) ht.le,hs,?_⟩
+  have ht : T^64 < (load m)^64 := H.2.trans_le (div_le_self (pow_nonneg (load_nonneg m) 64) hp)
+  refine ⟨m,hN.le,by omega,?_,le_of_pow_le_pow_left₀ (by decide) (load_nonneg _) ht.le,hs,hm⟩
   · exact le_of_pow_le_pow_left₀ (by decide : (64:ℕ) ≠ 0) (load_nonneg _)
       (by rw [one_pow];exact hp.trans hs)
-  intro i hi
-  exact hm i (mem_range.mpr (by omega))
 
 theorem record_bound {m i : ℕ} (hm : 0 < m) (hi : 0 < i)
     (h : ratio i ≤ ratio m) {b : ℝ} (hb : 0 ≤ b) (hi' : (i:ℝ) ≤ b^64*m) :
