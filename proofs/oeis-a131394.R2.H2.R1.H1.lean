@@ -363,6 +363,7 @@ lemma len : moves.length = 1647 := by decide +kernel
 end OMA.Sol_oeis_a131394_jump
 
 -- Credit: @TurtlesMaster1
+set_option maxRecDepth 100000 in
 open OMA.S_oeis_a131394 OMA.Sol_oeis_a131394_jump in
 theorem OMA.solution : OMA.R_oeis_a131394_R2_H2_R1.H1 := by
   intro k hk
