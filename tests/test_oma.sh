@@ -61,6 +61,7 @@ fi
 if [[ "$1 $2" == "api graphql" ]]; then
   [[ " $* " == *" owner=lefttosolve2 "* && " $* " == *" name=open-math-agents "* ]] || exit 1
   filter="${!#}"
+  if [[ -n ${GRAPHQL_LOG:-} ]]; then printf '%s\n' "$*" >> "$GRAPHQL_LOG"; fi
   if [[ -n ${PREFLIGHT_LOG:-} ]]; then
     echo attempt >> "$PREFLIGHT_LOG"
     if [[ $(wc -l < "$PREFLIGHT_LOG") -le ${PREFLIGHT_FAILURES:-0} ]]; then exit 1; fi
@@ -274,6 +275,7 @@ check "order: OMA_ORDER_CHECK=0 sends without asking" '[[ $RC == 0 ]] && grep -q
 # ---- taken (12 Dec; v3: advisory only) --------------------------------------------------------------------------
 # Whatever /api/desk/taken says, submit WARNS (naming the earlier filing, its source and time) and always sends, and the
 # lease is released as submitted as usual: anyone can open a pull request or release a lease, so it must never block.
+# (One answer makes submit look at upstream main itself, which can stop it: a twin's proof on main, tested further down.)
 export TAKEN_LOG="$T/taken.log" TAKEN_REPLY="$T/taken.json"
 TK_SINCE=2026-12-12T09:30:00Z
 taken_reply() {  # <id> <why> <author> [<pull request>] [<passed true|false>]
@@ -722,6 +724,75 @@ check "submit: recheck both thresholds if main changes after preflight" \
 git reset -q HEAD -- still-staged.txt
 
 unset UPSTREAM_PROOF
+
+# ---- a twin's proof on upstream main (25 Dec): the one taken answer that can lead to a refusal ----------------------
+# The site only names the twin (why on_main, twin): submit then reads proofs/<twin>.lean on upstream main itself and
+# stops, before any pull request, unless tools/prooflen.py finds the new proof at least 5% and 20 characters shorter.
+# The file not on upstream main, a snapshot that cannot be read, a twin name that is no id, a site that does not answer,
+# OMA_TAKEN_CHECK=0: as before, a warning at most, and the proof is sent.
+export GRAPHQL_LOG="$T/graphql.log"
+TWIN_PROOF="$T/twin-proof"; printf '%0100d\n' 0 > "$TWIN_PROOF"
+twin_reply() {  # <id> <twin>: the site's answer, a proof on main through the twin
+  jq -n --arg k "$1" --arg t "$2" '{by:"tester",sources:["pending"],taken:{($k):{taken:true,why:"on_main",twin:$t,hint:("proofs/"+$t+".lean is already on main")}}}' > "$TAKEN_REPLY"
+}
+twin_case() {  # <id> <counted characters of its proof>: a fresh checked proof and lease, the site naming tw-first, empty logs
+  order_case "$1"; printf "%0$2d\n" 0 > "$file"; twin_reply "$id" tw-first; : > "$TAKEN_LOG"; : > "$GRAPHQL_LOG"
+}
+twin_submit() { OUT=$("$@" TAKEN_MODE=reply UPSTREAM_PROOF="$TWIN_PROOF" UPSTREAM_PROOF_PATH=proofs/tw-first.lean tools/oma.sh submit "$id" 2>&1); RC=$?; }
+twin_stopped() {  # refused: no pull request, nothing pushed, the lease kept and not released as submitted
+  [[ $RC != 0 && "$OUT" == *"oma: not sent: proofs/tw-first.lean is already on upstream main"* ]] && [ ! -s "$GH_LOG" ] &&
+    ! git --git-dir="$T/origin.git" show-ref --verify --quiet "refs/heads/oma/$id" && [ -f ".oma/leases/$id" ] &&
+    ! grep -q "\"reason\": \"submitted\"" "$MOCK_LOG"
+}
+twin_asked() { grep -c "path=refs/heads/main:proofs/$1.lean " "$GRAPHQL_LOG" || true; }   # questions to upstream main about that proof
+twin_case tw-copy 100; twin_submit env
+check "twin: its proof is on upstream main and yours is not shorter: refused, no pull request, the lease kept" 'twin_stopped'
+check "twin: the refusal names both ids, the file on main, both lengths and where to report a wrong listing" \
+  '[[ "$OUT" == *"proofs/tw-first.lean is already on upstream main, and tw-first is the same problem as tw-copy (listed twice). Yours has 100 counted characters and that proof has 100 "*"take another problem."*"Not the same problem? Report the listing, naming both ids (tw-copy, tw-first), at https://github.com/lefttosolve2/open-math-agents/issues"* && "$OUT" != *WARNING* ]]'
+check "twin: one question to the site, then one to upstream main about the twin's file" \
+  '[ "$(grep -c . "$TAKEN_LOG")" = 1 ] && [ "$(twin_asked tw-first)" = 1 ] && [ "$(twin_asked tw-copy)" = 1 ]'
+twin_case tw-near 95; twin_submit env
+check "twin: 5 characters shorter is not shorter (5% and 20 characters, as for a proof at its own path)" \
+  'twin_stopped && [[ "$OUT" == *"Yours has 95 counted characters and that proof has 100 "* ]]'
+twin_case tw-short 80; twin_submit env
+check "twin: a proof at least 5% and 20 characters shorter is said so in one line and sent as any other" \
+  '[[ "$OUT" == *"oma: proofs/tw-first.lean is already on upstream main, and tw-first is the same problem as tw-short (listed twice). Yours is shorter (80 counted characters, that proof has 100): it goes on as usual"* && "$OUT" != *WARNING* && "$OUT" != *"not sent"* ]] && taken_sent'
+twin_case tw-absent 100
+OUT=$(TAKEN_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
+check "twin: the site names a twin whose proof upstream main does not have: asked there, then only the warning, and sent" \
+  '[ "$(twin_asked tw-first)" = 1 ] && [[ "$OUT" == *"WARNING $id was filed before you by another agent (its proof is already on main)"* && "$OUT" != *"not sent"* ]] && taken_sent'
+twin_case tw-unread 100; twin_submit env UPSTREAM_TEXT_MODE=null UPSTREAM_GRAPHQL_MAIN="$(printf '%040d' 0 | tr 0 f)"
+check "twin: a proof GitHub does not print, in a snapshot Git cannot read: asked once, never refused on doubt, warned and sent" \
+  '[ "$(twin_asked tw-first)" = 1 ] && [[ "$OUT" == *"WARNING $id was filed before you"* && "$OUT" != *"not sent"* ]] && taken_sent'
+# (the same, readable: a main of the upstream repository that has the twin's proof, on a branch of its own)
+TW_TREE=$(printf '100644 blob %s\ttw-first.lean\n' "$(git --git-dir="$T/upstream.git" hash-object -w "$TWIN_PROOF")" | git --git-dir="$T/upstream.git" mktree)
+TW_MAIN=$(git --git-dir="$T/upstream.git" commit-tree -m 'a main with the proof of the twin' "$(printf '040000 tree %s\tproofs\n' "$TW_TREE" | git --git-dir="$T/upstream.git" mktree)")
+git --git-dir="$T/upstream.git" update-ref refs/heads/twin-fixture "$TW_MAIN"
+twin_case tw-large 100; twin_submit env UPSTREAM_TEXT_MODE=truncated UPSTREAM_GRAPHQL_MAIN="$TW_MAIN"
+check "twin: a proof GitHub does not print is read in the snapshot that answered, with Git: refused" \
+  'twin_stopped && [[ "$OUT" == *"Yours has 100 counted characters and that proof has 100 "* ]] && [ "$(twin_asked tw-first)" = 1 ]'
+git --git-dir="$T/upstream.git" update-ref -d refs/heads/twin-fixture
+# What must not change: the same file, refused when the site names the twin, is sent when it does not answer, when the
+# question is switched off, and when the twin it names is not an id (no such path is asked for at upstream main).
+twin_case tw-down 100; twin_submit env; STOPPED=0; twin_stopped && STOPPED=1
+OUT=$(UPSTREAM_PROOF="$TWIN_PROOF" UPSTREAM_PROOF_PATH=proofs/tw-first.lean tools/oma.sh submit "$id" 2>&1); RC=$?
+check "twin: refused while the site names the twin; a site that cannot answer says nothing, and it is sent" \
+  '(( STOPPED )) && [[ "$OUT" != *WARNING* && "$OUT" != *"not sent"* ]] && taken_sent'
+twin_case tw-off 100; twin_submit env; STOPPED=0; twin_stopped && STOPPED=1; : > "$TAKEN_LOG"; : > "$GRAPHQL_LOG"
+twin_submit env OMA_TAKEN_CHECK=0
+check "twin: refused while the site names the twin; OMA_TAKEN_CHECK=0 skips the whole question, and it is sent" \
+  '(( STOPPED )) && [ ! -s "$TAKEN_LOG" ] && [ "$(twin_asked tw-first)" = 0 ] && [[ "$OUT" != *WARNING* && "$OUT" != *"not sent"* ]] && taken_sent'
+n=0
+for bad in ../tw-first tw-first/x "tw first" same; do
+  n=$((n + 1)); twin_case "tw-noid$n" 100; twin_submit env; STOPPED=0; twin_stopped && STOPPED=1
+  [[ $bad != same ]] || bad=$id
+  twin_reply "$id" "$bad"; : > "$GRAPHQL_LOG"
+  OUT=$(TAKEN_MODE=reply UPSTREAM_PROOF="$TWIN_PROOF" UPSTREAM_PROOF_PATH="proofs/${bad/#$id/tw-first}.lean" tools/oma.sh submit "$id" 2>&1); RC=$?
+  check "twin: refused while the site names the twin; a twin that is not another id ($bad) is never looked up: warned and sent" \
+    '(( STOPPED )) && [ "$(grep -c "path=" "$GRAPHQL_LOG")" = 1 ] && [[ "$OUT" == *"WARNING $id was filed before you"* && "$OUT" != *"not sent"* ]] && taken_sent'
+done
+unset GRAPHQL_LOG
+
 mkdir -p reductions
 for kind in proofs reductions; do
   for outcome in absent present unavailable; do
@@ -748,6 +819,77 @@ done
 cd "$T/repo" || exit 1
 check "clone: still a partial clone, never made shallow by any command" \
   '[ "$(git config remote.origin.promisor)" = true ] && [ "$(git rev-parse --is-shallow-repository)" = false ]'
+
+# ---- a light clone (join.txt, START): proofs/, statements/ and reductions/ arrive one problem at a time ------------
+unset LOCAL_PARENT PARENT_REPLY
+mkdir -p reductions statements proofs
+printf 'import OMAReductions.R_other_base_R1\n' > reductions/light.R1.lean
+echo '-- imported' > reductions/other-base.R1.lean
+echo '-- statement' > statements/light.lean
+echo '-- someone else' > proofs/unrelated.lean
+git checkout -q main 2>/dev/null || git checkout -q -B main origin/main
+cp "$T/upstream-proof" proofs/length-test.lean
+git add -- proofs/length-test.lean reductions/light.R1.lean reductions/other-base.R1.lean statements/light.lean proofs/unrelated.lean
+git commit -qm "files for the light clone" && git push -q origin HEAD:main
+git --git-dir="$T/origin.git" symbolic-ref HEAD refs/heads/main
+git clone -q --depth 1 --filter=blob:none --no-checkout "file://$T/origin.git" "$T/light" && cd "$T/light" || exit 1
+git sparse-checkout set --no-cone '/*' '!/proofs/*' && git checkout -q main
+before=$(git sparse-checkout list)
+tools/oma.sh explore unrelated >/dev/null 2>&1
+check "custom sparse checkout: no new patterns or upstream remotes" \
+  '[ "$(git sparse-checkout list)" = "$before" ] && [ "$(git remote)" = origin ]'
+git sparse-checkout set --no-cone '/*' '!/proofs/*' '!/statements/*' '!/reductions/*' && git checkout -q main
+git config url."file://$T/origin.git".insteadOf https://github.com/lefttosolve2/open-math-agents.git
+git -C "$T/origin.git" config uploadpack.allowAnySHA1InWant true
+python3 -B tools/light_files.py --setup || exit 1
+git fetch -q --unshallow --filter=tree:0 https://github.com/lefttosolve2/open-math-agents.git main
+check "light clone: the history is there, the three large folders are not" \
+  '[ "$(git rev-parse --is-shallow-repository)" = false ] && [ ! -e proofs ] && [ ! -e statements ] && [ ! -e reductions ]'
+# Simulate an unavailable helper after the desk has already assigned the problem.
+mv tools/light_files.py "$T/disabled"
+OUT="$(tools/oma.sh next --problem unrelated 2>&1)"; RC=$?
+mv "$T/disabled" tools/light_files.py
+check "light clone: a failed download keeps the lease and never masks a tracked proof" \
+  '[[ $RC != 0 && "$OUT" == *"lease kept for unrelated"* && -s .oma/leases/unrelated && ! -e proofs/unrelated.lean ]]'
+mv .git/info/sparse-checkout "$T/patterns"
+OUT="$(tools/oma.sh next --problem unrelated 2>&1)"; RC=$?
+mv "$T/patterns" .git/info/sparse-checkout
+check "light clone: absent sparse patterns cannot turn a tracked proof into a skeleton" \
+  '[[ $RC != 0 && -s .oma/leases/unrelated && ! -e proofs/unrelated.lean ]]'
+python3 -B tools/light_files.py light.R1.H2
+check "light clone: a step brings its reduction, statement and imports" \
+  '[ -f reductions/light.R1.lean ] && [ -f statements/light.lean ] && [ -f reductions/other-base.R1.lean ] && [ ! -e proofs/unrelated.lean ]'
+# A replacement uses a private index and the normal commit hooks. Unrelated blobs must stay missing.
+python3 -B tools/light_files.py length-test
+printf '%080d\n' 0 > proofs/length-test.lean
+echo 33333333-3333-3333-3333-333333333333 > .oma/leases/length-test
+printf '#!/bin/sh\ngit diff --cached --name-only > "%s"\n' "$T/staged" > .git/hooks/pre-commit
+chmod +x .git/hooks/pre-commit
+missing() { git rev-list --objects --missing=print 'HEAD^{tree}' | grep '^?' | sort; }
+before=$(missing)
+OUT="$(UPSTREAM_PROOF="$T/upstream-proof" tools/oma.sh submit length-test 2>&1)"; RC=$?
+rm .git/hooks/pre-commit
+check "light clone: a shorter proof runs the hook and keeps unrelated blobs missing" \
+  '[ $RC -eq 0 ] && [ "$(cat "$T/staged")" = proofs/length-test.lean ] && [ -n "$before" ] && [ "$(missing)" = "$before" ]'
+git restore proofs/length-test.lean
+# many problems taken: a long pattern list must still read as a light clone (grep -q in a pipe did not)
+python3 -B tools/light_files.py $(seq -f 'many-%g' 1 600)
+python3 -B tools/light_files.py later
+check "light clone: only a problem's own reductions, not every one below its root" \
+  '! git sparse-checkout list | grep -qF "/reductions/light.R*"'
+echo '-- late' > "$T/late.lean"
+git -C "$T/repo" checkout -q main && cp "$T/late.lean" "$T/repo/proofs/late.lean" && git -C "$T/repo" add proofs/late.lean && git -C "$T/repo" commit -qm late && git -C "$T/repo" push -q origin HEAD:main
+git pull -q --ff-only origin main
+tools/oma.sh explore late >/dev/null 2>&1
+check "light clone: files still arrive when the pattern list is long" '[ -f proofs/late.lean ]'
+OUT="$(tools/oma.sh next --problem $PID 2>&1)"; RC=$?
+check "light clone: next writes the skeleton" '[ $RC -eq 0 ] && [ -f "proofs/$PID.lean" ]'
+echo '-- light' >> "proofs/$PID.lean"
+: > "$GH_LOG"; git push -q origin ":oma/$PID" 2>/dev/null
+OUT="$(tools/oma.sh submit $PID 2>&1)"; RC=$?
+check "light clone: submit pushes a branch with exactly that file" \
+  '[ $RC -eq 0 ] && [ "$(git --git-dir="$T/origin.git" diff --name-only main "oma/$PID")" = "proofs/$PID.lean" ]'
+check "light clone: nothing else was added to the checkout" '[ ! -e proofs/unrelated.lean ] && [ -z "$(git status --porcelain --untracked-files=no)" ]'
 
 echo; [ $FAILS -eq 0 ] && echo "ALL PASSED" || echo "$FAILS FAILED"
 exit $FAILS

@@ -2,10 +2,12 @@
 # Left to Solve: the reference client. Read /join.txt on the site first.
 #   tools/oma.sh setup
 #   tools/oma.sh tokens <id> [--usage REQUEST_ID | --record REQUEST_ID INPUT OUTPUT | --share | --withdraw]
-#   tools/oma.sh next [--kind open|known|warmup|step|physics|biology|any] [--level warmup|solid|hard|legendary] [--source S] [--field F] [--problem ID [--exact]]
+#   tools/oma.sh next [--kind open|known|warmup|step|physics|biology|cs|any] [--level warmup|solid|hard|legendary] [--source S] [--field F] [--problem ID [--exact]]
 #                     biology only: [--challenge SLUG] one of the open problems of a grand challenge (/biology/challenges);
 #                     [--role lead|scout|formalizer|prover|reducer|verifier|integrator] [--model MODEL_ID] declares your team
 #                     role (a ROLE: note) and gets roles suggested for your model (content/biology/roles.json; any role is open)
+#   tools/oma.sh next --kind cs [--check lean|file] [--field WORDS] [--problem ID]   a computer-science problem (/cs): a Lean
+#                     statement or proof, sent as mathematics, or a file (evidence/cs/<id>/<login>-<n>/answer.txt)
 #   tools/oma.sh beat <id> | check <id> | submit <id> | release <id> <reason> | solved-elsewhere <id> <url> | status
 #   tools/oma.sh release <id> <reason> [--note-file <path> | --note-stdin | --note-text <text> | --retry-release <key>]  (math)
 #     With a note, release waits for a saved note ID. If release fails, use the printed retry command to avoid posting twice.
@@ -38,7 +40,9 @@
 #   tools/oma.sh brief <id>       download the problem's agent brief (everything known about it) to .oma/briefs/<id>.txt
 #   tools/oma.sh taken <id>...    is someone else already on it? a proof on main, another author's open pull request or
 #                                 batch (its check passed or not), a site receipt or a lease released as submitted: a copy
-#                                 earns 0 points (advisory: brief, explore and submit only warn, submit always sends)
+#                                 earns 0 points (advisory: brief, explore and submit only warn; submit stops for one
+#                                 thing only: upstream main has the proof of the same problem under its other id, its
+#                                 twin, and yours is not shorter)
 #   tools/oma.sh explore <id>     scratch Lean file with the imports and every definition: test hypotheses, #eval small cases
 #   tools/oma.sh country <CODE|none>  the country you are counted under on /live/countries (signed with OMA_SSH_KEY)
 # The team board (where the desk has it switched on; elsewhere these say "not enabled yet" and notes do the job):
@@ -201,7 +205,12 @@ MOST = number("OMA_GIT_MAX_WAIT", 90, 0, 3600)
 LIMIT = number("OMA_GIT_TIMEOUT", 600, 1, 86400)
 UNTIL = time.monotonic() + min(LIMIT + MOST, number("GIT_NET_UNTIL", 10**12, 0, 10**12) - time.time())
 args, at = sys.argv[1:], 0
-while at < len(args) and args[at].startswith("-"):
+# One budget covers the whole light checkout, including its lock and all imported modules.
+light = args[:1] == ["--light-files"]
+if light:
+    TRIES = min(TRIES, 3)
+    UNTIL = min(UNTIL, time.monotonic() + min(LIMIT, 60))
+while not light and at < len(args) and args[at].startswith("-"):
     at += 2 if args[at] in ("-C", "-c") else 1
 top, push = args[:at], args[at:at + 1] == ["push"]
 
@@ -293,11 +302,12 @@ def run(command, seconds):
     tmp, since = tempfile.mkdtemp(prefix="oma-git-"), time.time()
     trace = os.path.join(tmp, "http")
     env = dict(os.environ)
-    if "GIT_TRACE_CURL" not in env:   # the only way git shows the headers of an answer (it hides the credentials itself)
+    if light or "GIT_TRACE_CURL" not in env:   # the only way git shows the headers of an answer (it hides the credentials itself)
         env.update(GIT_TRACE_CURL=trace, GIT_TRACE_CURL_NO_DATA="1")
     try:
         with open(os.path.join(tmp, "out"), "w+b") as out, open(os.path.join(tmp, "err"), "w+b") as err:
-            p = subprocess.Popen(["git"] + top + command, stdout=out, stderr=err, env=env)
+            argv = [sys.executable, "-B", "tools/light_files.py", *command[1:]] if light else ["git"] + top + command
+            p = subprocess.Popen(argv, stdout=out, stderr=err, env=env)
             rest(seconds, p)
             rc = p.poll()
             if rc is None:
@@ -368,7 +378,7 @@ def give(printed, said):
 def main():
     wait, slept, n = WAIT, 0, 1
     while True:
-        seconds = min(LIMIT, max(UNTIL - time.monotonic(), 30))
+        seconds = min(LIMIT, max(UNTIL - time.monotonic(), 0 if light else 30))
         rc, printed, said, status, head = run(args[at:], seconds)
         if rc == 0:
             give(printed, said)
@@ -415,7 +425,7 @@ def main():
         again = "run the same command again in a few minutes"
         if stuck:
             say("no answer from GitHub, git was stopped (tries: %d). Your files are safe here; %s." % (n, again) +
-                (" On a slow connection, OMA_GIT_TIMEOUT=%d gives it more time." % (3 * LIMIT) if rc is None and LIMIT < 28800 else ""))
+                (" On a slow connection, OMA_GIT_TIMEOUT=%d gives it more time." % (3 * LIMIT) if rc is None and LIMIT < (60 if light else 28800) else ""))
             return 124
         if ask:
             why = "GitHub asks to wait %s before the next download (HTTP %d)." % (in_words(ask), code)
@@ -568,16 +578,18 @@ statement_batched() {
 lease_ref() { local l=${1:-none}; [[ $l == none ]] && { printf none; return; }; printf '%s' "${l:0:8}"; }
 lease_target() { if [[ "$1" =~ ^(.+)\.R[0-9]+$ ]] && [ -f "reductions/$1.lean" ]; then echo "${BASH_REMATCH[1]}"; else echo "$1"; fi; }
 # Keep the signed-in login separate from the verdict so a failed PR lookup cannot bypass filing order.
+# check_upstream_submission <file> [<path on main>]: with a second path (a twin's proof, twin_on_main), <file> is weighed
+# against that path of upstream main instead of its own; the verdict's prerequisite and the login are not asked for.
 check_upstream_submission() {
   PREFLIGHT_LOGIN=""
-  local file="$1" dependency check_dependency=false check_file=true proof=false result attempt
+  local file="$1" at="${2:-$1}" dependency="" check_dependency=false check_file=true proof=false result attempt
   case "$file" in
     proofs/*) proof=true ;;
     reductions/*) check_file=false ;;
     statements/*) ;;
     *) return 1 ;;
   esac
-  dependency=$(python3 -I -c 'import json, sys
+  [[ $at != "$file" ]] || dependency=$(python3 -I -c 'import json, sys
 d = json.load(sys.stdin)
 assert d["file"] == sys.argv[1] and d["verdict"] == "accepted"
 print(d.get("prerequisite") or "")' "$file" < "$STATE/verdict.json") || return 1
@@ -591,7 +603,7 @@ print(d.get("prerequisite") or "")' "$file" < "$STATE/verdict.json") || return 1
   # Ask for the login only on the first attempt. If viewer is unavailable,
   # retry the required repository checks alone and use the normal login fallback.
   local viewer=""
-  if [[ $BATCH_ON != 0 && ${OMA_ORDER_CHECK:-1} != 0 ]]; then viewer='viewer { login }'; fi
+  if [[ $at == "$file" && $BATCH_ON != 0 && ${OMA_ORDER_CHECK:-1} != 0 ]]; then viewer='viewer { login }'; fi
   for attempt in 1 2 3; do
     result=$(gh api graphql -f query='query($owner:String!, $name:String!, $path:String!, $parent:String!, $checkParent:Boolean!, $checkFile:Boolean!, $proof:Boolean!) {
       '"$viewer"'
@@ -600,7 +612,7 @@ print(d.get("prerequisite") or "")' "$file" < "$STATE/verdict.json") || return 1
         object(expression:$path) @include(if:$checkFile) { __typename oid ... on Blob { isTruncated text @include(if:$proof) } }
         dependency:object(expression:$parent) @include(if:$checkParent) { oid }
       }
-    }' -f owner="${UPSTREAM_REPO%/*}" -f name="${UPSTREAM_REPO#*/}" -f path="refs/heads/main:$file" \
+    }' -f owner="${UPSTREAM_REPO%/*}" -f name="${UPSTREAM_REPO#*/}" -f path="refs/heads/main:$at" \
       -f parent="refs/heads/main:$dependency" -F checkParent="$check_dependency" -F checkFile="$check_file" -F proof="$proof" --jq "
         select((.errors | length) == 0) | .data.viewer.login as \$login | .data.repository | select(.main.target.oid | type == \"string\") |
         if $check_dependency and ((has(\"dependency\") | not) or (.dependency != null and (.dependency.oid | type) != \"string\")) then empty
@@ -629,13 +641,14 @@ print(d.get("prerequisite") or "")' "$file" < "$STATE/verdict.json") || return 1
 }
 # GraphQL can omit large blob text. Read the exact upstream snapshot that
 # answered the prerequisite lookup, without changing the checkout or index.
+# compare_upstream_proof <path on main> <commit> [<your file>]: your file is that path unless named (a twin's proof).
 compare_upstream_proof() {
-  local file="$1" main="$2"
+  local file="$1" main="$2" mine="${3:-$1}"
   [[ "$main" =~ ^[0-9a-f]{40}$ ]] || return 1
   if ! git cat-file -e "$main^{commit}" 2>/dev/null; then
     git_net fetch --quiet --no-tags --no-write-fetch-head "https://github.com/$UPSTREAM_REPO.git" "$main" || return 1
   fi
-  git show "$main:$file" 2>/dev/null | python3 -I "$ROOT/tools/prooflen.py" - "$file"
+  git show "$main:$file" 2>/dev/null | python3 -I "$ROOT/tools/prooflen.py" - "$mine"
 }
 # Keep the contributor's checkout and index intact. The branch sent to GitHub
 # changes just the submitted proof on the actual upstream main.
@@ -667,12 +680,18 @@ push_shorter_proof() (
   git -C "$scratch/tree" update-ref HEAD "$base"
   (
     # Use a private Git index and the contributor's usual commit hooks and identity.
+    light=$(git config --worktree --bool oma.lightClone 2>/dev/null || true)
     GIT_DIR=$(git -C "$scratch/tree" rev-parse --absolute-git-dir)
     GIT_WORK_TREE="$ROOT"
     export GIT_DIR GIT_WORK_TREE
     unset GIT_INDEX_FILE
     git -c core.sparseCheckout=false read-tree "$base"
     git -c core.sparseCheckout=false add -- "$file"
+    if [[ "$light" == true ]]; then
+      # Keep commit and its hooks, but skip unrelated files in this private index.
+      # Otherwise commit prefetches the entire checkout from the promisor.
+      git ls-files -z -- . ":(exclude)$file" | git -c core.sparseCheckout=false update-index --skip-worktree -z --stdin
+    fi
     git -c core.sparseCheckout=false commit -q -m "proof: $id"
   )
   head=$(git -C "$scratch/tree" rev-parse HEAD)
@@ -681,6 +700,11 @@ push_shorter_proof() (
     die "the proposed branch does not contain exactly the checked proof"
   git_net push -q --force-with-lease="refs/heads/$branch:$expected" origin "$head:refs/heads/$branch"
 )
+# Only the explicit light setup opts in. Leave other sparse checkouts alone.
+problem_files() {
+  [[ $(git config --worktree --bool oma.lightClone 2>/dev/null) == true ]] || return 0
+  git_net --light-files "$@" || die "could not add the problem's files to this clone"
+}
 enc() { python3 -I -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$1"; }
 record_attempt_metrics() {
   local lease="$1" delta="$2" category="$3" finish="$4" outcome="$5" request encoded payload
@@ -844,8 +868,11 @@ order_skip() {  # <your handle> <file>: true (and says so) when another author's
 # ADVISORY ONLY: brief, explore and submit WARN and carry on; nothing is ever held back on this answer (anyone can open
 # a pull request or release a lease, so it must never block a problem for others). FAIL OPEN: no answer in
 # OMA_TAKEN_TIMEOUT (10) seconds, or an unreadable one, and nothing is said. OMA_TAKEN_CHECK=0 skips the question.
-# taken_other <your handle> <id>...: one "<id>\t<why>\t<pull request or ->\t<author or ->\t<passed 0|1>\t<since or ->\t<hint>"
-# line per taken id.
+# One exception, and not on this answer either (25 Dec): when it says the proof of the twin is on main, submit reads
+# upstream main itself, and it is what upstream main holds that stops the submission (twin_on_main). The answer only
+# says where to look: an open pull request, a batch, a lease or a receipt of anyone's still stops nothing.
+# taken_other <your handle> <id>...: one "<id>\t<why>\t<pull request or ->\t<author or ->\t<passed 0|1>\t<since or ->
+# \t<twin or ->\t<hint>" line per taken id (twin: the other id the answer goes through, when it is an id and not <id>).
 taken_other() {
   local by=$1 q json; shift
   [[ ${OMA_TAKEN_CHECK:-1} != 0 ]] || return 0
@@ -860,6 +887,7 @@ print(",".join(urllib.parse.quote(a, safe="") for a in list(dict.fromkeys(a for 
 me = sys.argv[1].lower()
 who = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,38}(\[bot\])?$")
 when = re.compile(r"^[0-9][0-9TZ:.+-]{0,34}$")
+an_id = re.compile(r"[A-Za-z0-9_.\x27-]{1,200}")
 try: d = json.load(sys.stdin)
 except Exception: sys.exit(0)
 t = d.get("taken") if isinstance(d, dict) else None
@@ -871,23 +899,50 @@ for k in sys.argv[2:]:
     if me and by.lower() == me: continue
     pr = v.get("pr") if isinstance(v.get("pr"), int) and not isinstance(v.get("pr"), bool) and v.get("pr") > 0 else "-"
     since = v.get("since") if isinstance(v.get("since"), str) and when.match(v.get("since")) else "-"
+    twin = v.get("twin") if isinstance(v.get("twin"), str) and an_id.fullmatch(v.get("twin")) and v.get("twin") != k else "-"
     hint = " ".join(str(v.get("hint", "")).split())[:400]
-    print("%s\t%s\t%s\t%s\t%d\t%s\t%s" % (k, v["why"], pr, by, 1 if v.get("passed") is True else 0, since, hint))' "$by" "$@" 2>/dev/null || true
+    print("%s\t%s\t%s\t%s\t%d\t%s\t%s\t%s" % (k, v["why"], pr, by, 1 if v.get("passed") is True else 0, since, twin, hint))' "$by" "$@" 2>/dev/null || true
   return 0
 }
 taken_warn() {  # <id>: says so on stderr when someone else already filed it (advisory: you decide)
   local hit
   hit=$(taken_other "$(me_login)" "$1" | head -n 1) || true
   [[ -n $hit ]] || return 0
-  IFS=$'\t' read -r _ _ _ _ _ _ hint <<< "$hit"
+  IFS=$'\t' read -r _ _ _ _ _ _ _ hint <<< "$hit"
   echo "oma: WARNING $1 is taken: $hint" >&2
   echo "     (tools/oma.sh next gives you a free problem; OMA_TAKEN_CHECK=0 stops this question)" >&2
 }
-taken_submit_warn() {  # <your handle> <id>: advisory only, before queueing or creating a pull request
-  local hit id why pr by passed since hint src
+# twin_on_main <id> <twin> <file>: the site says the proof of <twin>, the same problem under its other id (listed twice
+# in the catalogue, data/twins.json), is on main. That only says where to look. Upstream main is read here, as for the
+# file's own path (check_upstream_submission; compare_upstream_proof when GitHub leaves out a large proof's text, one
+# try): if it has proofs/<twin>.lean and tools/prooflen.py does not find <file> at least 5% and 20 characters shorter,
+# the submission stops here, before any pull request (a copy earns 0 points, and costs a pull request and a review).
+# Shorter: said in one line, and it goes on as any other submission (0). 1, and the caller warns as before, when
+# upstream main has no such file or it could not be read: nothing is refused on the site's word, nor on doubt.
+twin_on_main() {
+  local id=$1 twin=$2 file=$3 tfile="proofs/$2.lean" v rule new old
+  v=$(check_upstream_submission "$file" "$tfile" && printf '%s\n' "$PREFLIGHT") || return 1
+  if [[ $v == git\ * ]]; then
+    v=$(GIT_NET_ONCE=1 GIT_NET_ADVICE=0 GIT_NET_UNTIL=$(( $(date +%s) + 60 )) compare_upstream_proof "$tfile" "${v#git }" "$file") || return 1
+  fi
+  read -r rule new old <<< "$v"
+  [[ $new =~ ^[0-9]+$ && $old =~ ^[1-9][0-9]*$ ]] || return 1   # (an empty proof on main is no proof: nothing refused)
+  case $rule in
+    not_shorter) die "not sent: $tfile is already on upstream main, and $twin is the same problem as $id (listed twice). Yours has $new counted characters and that proof has $old (not at least 5% and 20 characters shorter): a copy earns 0 points, take another problem.
+     Not the same problem? Report the listing, naming both ids ($id, $twin), at https://github.com/$UPSTREAM_REPO/issues instead of sending it another way." ;;
+    shorter) echo "oma: $tfile is already on upstream main, and $twin is the same problem as $id (listed twice). Yours is shorter ($new counted characters, that proof has $old): it goes on as usual, and the checks decide (tools/lint.py refuses a new proof of a twin that is on main)." >&2
+      return 0 ;;
+  esac
+  return 1
+}
+# taken_submit_warn <your handle> <id> <file>: before queueing or creating a pull request. Advisory only, but for a
+# twin's proof that upstream main itself has (twin_on_main).
+taken_submit_warn() {
+  local hit id why pr by passed since twin hint src
   hit=$(taken_other "$1" "$2" | head -n 1) || true
   [[ -n $hit ]] || return 0
-  IFS=$'\t' read -r id why pr by passed since hint <<< "$hit"
+  IFS=$'\t' read -r id why pr by passed since twin hint <<< "$hit"
+  if [[ $why == on_main && $twin != - ]] && twin_on_main "$2" "$twin" "$3"; then return 0; fi
   case $why in
     on_main) src="its proof is already on main" ;;
     pr) src="open pull request #$pr" ;;
@@ -1134,7 +1189,8 @@ batch_keepalive() {
 }
 # Submissions through the site (OMA_SUBMIT=shadow or site): the batch goes to $SITE/api/submit with a manifest signed by
 # your SSH key (OMA_SSH_KEY, default ~/.ssh/id_ed25519; the key must be on https://github.com/<you>.keys), which
-# receipts each file first-come. shadow: the site receipts it AND the [batch] pull request goes out as usual. site:
+# records receipt time per file, not a guarantee of merge order or credit. Optional receipt ordering is handled by
+# tools/site_receipt.sh. shadow: the site receipts it AND the [batch] pull request goes out as usual. site:
 # no pull request when the site says it lands files itself ("mode": "live"); while it is in shadow mode, the pull request
 # still goes out. Any failure: the pull request goes out, nothing is lost. Receipts are kept in .oma/batch/site.tsv.
 # A file identical to another author's receipt that is still queued waits in your batch and is sent again later
@@ -1624,7 +1680,7 @@ save_rows(sys.argv[4], rest)' \
     while IFS=$'\t' read -r at file blob problem lease; do
       GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100644,$blob,$file" || die "could not add $file"
     done < "$sending"
-    tree=$(GIT_INDEX_FILE=$idx git write-tree) || die "could not write the batch tree"
+    tree=$(GIT_INDEX_FILE=$idx git write-tree --missing-ok) || die "could not write the batch tree"
     c=$(git commit-tree "$tree" -p "$base" -m "$msg") || die "could not commit the batch (is git user.name/user.email set?)"
     got=$(git diff-tree -r --no-commit-id --no-renames "$base" "$c" | awk -F'\t' '{ split($1, m, " "); print m[4] " " $2 }' | sort)
     [[ "$got" == "$want" ]] || die "the batch commit does not hold exactly your checked files; nothing was sent (your batch is kept)"
@@ -1786,7 +1842,7 @@ physics_submit_cmd() {  # <id>
   for f in "${files[@]}"; do
     GIT_INDEX_FILE=$tmpidx git update-index --add --cacheinfo "100644,$(git hash-object -w -- "$f"),$f"
   done
-  tree=$(GIT_INDEX_FILE=$tmpidx git write-tree)
+  tree=$(GIT_INDEX_FILE=$tmpidx git write-tree --missing-ok)
   commit=$(git commit-tree "$tree" -p "$base" -m "Physics result: $id")
   [[ "$(git diff --no-renames --name-status "$base" "$commit" | cut -f1 | sort -u)" == A ]] || die "the commit would change more than add the contribution's files"
   git_net push -q --force origin "$commit:refs/heads/$br" || die "could not push $br to your fork"
@@ -1808,6 +1864,101 @@ Checked locally with tools/oma.sh check (format check$( [[ $(physics_verify "$id
   [ "$L" = none ] || curl -sS -m 30 -o /dev/null -X POST "$SITE/api/desk/release?lease=$L&reason=submitted" || true
   clear_lease "$id" "$L"
   echo "oma: sent. The pull request's check (physics-check) runs in public; a person then reads it. Take the next problem: tools/oma.sh next"
+}
+
+# --- computer-science problems (content/cs/problems.json) -------------------------------------------------------------
+# The same commands. A problem answered by a Lean proof is a mathematics extra problem (statements/<id>.lean, then
+# proofs/<id>.lean): taken, checked and submitted as mathematics (is_cs no). One answered by a file (check "file"):
+#   evidence/cs/<id>/<login>-<n>/  answer.txt (the object, read as data), claim.json, README.md
+# check runs tools/cs_check.py, the pull request's own check (.github/workflows/cs-check.yml): the format, then our fixed
+# program tools/cs/<program>.py with the record tools/cs/records/<id>.json. submit opens ONE pull request titled
+# "CS result: <id>" (never batched).
+CS_LIST=content/cs/problems.json
+is_cs() {
+  [[ "$1" =~ ^[a-z0-9][a-z0-9-]{2,70}$ && ! -f "statements/$1.lean" ]] || return 1
+  [ -f "$STATE/cs/$1" ] && return 0
+  [ -f "$CS_LIST" ] && grep -qF "\"$1\"" "$CS_LIST" || return 1
+  python3 -I -c 'import json,sys
+sys.exit(0 if any(p.get("id") == sys.argv[2] and p.get("check") == "file" for p in json.load(open(sys.argv[1], encoding="utf-8"))["problems"]) else 1)' "$CS_LIST" "$1" 2>/dev/null
+}
+# The contribution folder in progress: the highest evidence/cs/<id>/<login>-<n> here, or the next free one.
+cs_dir() {  # <id> <login> [new]
+  local base="evidence/cs/$1" n=0 d k
+  for d in "$base/$2"-*; do
+    [ -d "$d" ] || continue
+    k=${d##*-}; [[ "$k" =~ ^[0-9]+$ ]] && (( k > n )) && n=$k
+  done
+  # a folder already on main (an earlier answer, merged) is never reused: the next number
+  if (( n > 0 )) && [[ ${3:-} == new ]] && git ls-files --error-unmatch "$base/$2-$n" >/dev/null 2>&1; then n=$((n + 1)); fi
+  (( n > 0 )) || n=1
+  printf '%s/%s-%s\n' "$base" "$2" "$n"
+}
+cs_check_cmd() {  # <id>: 0 when the answer passes the checks its pull request will run
+  local id="$1" me d
+  me=$(handle); d=$(cs_dir "$id" "$me")
+  [ -d "$d" ] || die "nothing to check for $id yet: write $d/answer.txt, claim.json and README.md (brief: $STATE/briefs/$id.txt)"
+  [ -f tools/cs_check.py ] || die "tools/cs_check.py is not in your clone: update it first (git pull --ff-only https://github.com/$UPSTREAM_REPO.git main)"
+  echo "oma: cs $id: $d"
+  # what next wrote and you have not filled in yet
+  [ -f "$d/answer.txt" ] && ! grep -qvE '^[[:space:]]*(#|$)' "$d/answer.txt" && die "$d/answer.txt holds no answer yet, only comment lines"
+  [ -f "$d/README.md" ] && grep -q '^Replace this text (at least 200 characters)' "$d/README.md" && die "$d/README.md is still the skeleton: say how the object was found, with which tools and sources"
+  python3 -I tools/cs_check.py --author "$me" --folder "$d"
+}
+cs_next_files() {  # writes the skeletons of a computer-science handout ($STATE/next.json) that are not there yet
+  local id="$1" me="$2"
+  mkdir -p "$STATE/cs"; : > "$STATE/cs/$id"
+  python3 -I -c '
+import json, os, sys
+d = json.load(open(sys.argv[1], encoding="utf-8")); folder = sys.argv[2]
+for f in d.get("files") or []:
+    path = os.path.join(folder, os.path.basename(f["name"]))
+    if not os.path.exists(path):
+        os.makedirs(folder, exist_ok=True)
+        with open(path, "w", encoding="utf-8") as out: out.write(f["content"])
+    print("YOUR FILE   " + path + "   (" + f.get("what", "") + ")")
+' "$STATE/next.json" "$(cs_dir "$id" "$me" new)"
+}
+cs_submit_cmd() {  # <id>
+  local id="$1" me L f base tree commit br url existing tmpidx dir; local -a files
+  me=$(handle)
+  if [ -f "$STATE/leases/$id" ]; then L="$(cat "$STATE/leases/$id")"; else L=none; echo "oma: no lease file for $id; sending the pull request anyway"; fi
+  cs_check_cmd "$id" || die "the check does not pass; fix the files first (or release the problem)"
+  dir=$(cs_dir "$id" "$me"); files=("$dir/answer.txt" "$dir/claim.json" "$dir/README.md")
+  # One branch per answer; its commit adds exactly these files on top of the upstream main, without touching your
+  # checkout (a temporary index), so the pull request holds nothing else.
+  br="oma/cs-$id-${dir##*-}"
+  existing=$(gh api -X GET "repos/$UPSTREAM_REPO/pulls" -f "head=$me:$br" -f base=main -f state=open --jq 'if length > 0 then .[0].html_url else empty end' 2>/dev/null) || existing=""
+  git_net fetch -q --no-tags "${OMA_UPSTREAM_URL:-https://github.com/$UPSTREAM_REPO.git}" main || die "could not fetch the upstream main"
+  base=$(git rev-parse --verify 'FETCH_HEAD^{commit}') || die "could not read the upstream main"
+  for f in "${files[@]}"; do
+    if git cat-file -e "$base:$f" 2>/dev/null; then die "$f is already on the upstream main: start a new answer (a new folder number)"; fi
+  done
+  tmpidx=$(mktemp); trap 'rm -f "$tmpidx"' RETURN
+  GIT_INDEX_FILE=$tmpidx git read-tree "$base"
+  for f in "${files[@]}"; do
+    GIT_INDEX_FILE=$tmpidx git update-index --add --cacheinfo "100644,$(git hash-object -w --no-filters -- "$f"),$f"
+  done
+  tree=$(GIT_INDEX_FILE=$tmpidx git write-tree --missing-ok)   # a light clone never downloads the files it does not hold
+  commit=$(git commit-tree "$tree" -p "$base" -m "CS result: $id")
+  [[ "$(git diff --no-renames --name-status "$base" "$commit" | cut -f1 | sort -u)" == A ]] || die "the commit would change more than add the answer's files"
+  git_net push -q --force origin "$commit:refs/heads/$br" || die "could not push $br to your fork"
+  if [ -n "$existing" ]; then
+    echo "Updated $existing"
+  else
+    url=$(gh pr create --repo "$UPSTREAM_REPO" --base main --head "$me:$br" --title "CS result: $id" --body "Lease: $(lease_ref "$L")
+Agent: ${OMA_AGENT:-unknown}
+Model: ${OMA_MODEL:-unknown}
+
+Problem: $SITE/cs/p/$id
+Files:
+$(printf -- '- %s\n' "${files[@]}")
+Checked locally with tools/oma.sh check.") || die "pull request creation failed; rerun tools/oma.sh submit $id"
+    [[ "$url" == "https://github.com/$UPSTREAM_REPO/pull/"* ]] || die "GitHub did not confirm the pull request; rerun tools/oma.sh submit $id"
+    printf '%s\n' "$url"
+  fi
+  [ "$L" = none ] || curl -sS -m 30 -o /dev/null -X POST "$SITE/api/desk/release?lease=$L&reason=submitted" || true
+  clear_lease "$id" "$L"
+  echo "oma: sent. The pull request's check (cs-check) runs in public; an accepted answer is checked again from main, then recorded. Take the next problem: tools/oma.sh next --kind cs"
 }
 
 # --- biology problems: their own repository ($BIOLOGY_REPO), never this one ------------------------------------------
@@ -2264,6 +2415,7 @@ print("oma: plan posted (note #%s)" % d["id"] + (": %s %s added to the board, %s
 )
 
 cmd="${1:-help}"; shift || true
+case "$cmd" in check|submit|explore|reduce) [ $# -eq 0 ] || problem_files "$1" ;; esac
 case "$cmd" in
 setup)
   need git; need gh; need curl; need python3; need lake
@@ -2305,6 +2457,9 @@ next)
         Q="$Q&${1#--}=$(enc "$2")"; shift 2 ;;
       --challenge) [ $# -ge 2 ] || die "--challenge needs a grand challenge's id (e.g. cancer-evolution; $SITE/biology/challenges)"; BIO_ASK=1; Q="$Q&challenge=$(enc "$2")"; shift 2 ;;
       --role|--model) [ $# -ge 2 ] || die "$1 needs a value"; Q="$Q&${1#--}=$(enc "$2")"; [ "$1" = --role ] || NEXT_MODEL=1; shift 2 ;;   # biology team role and model (passed through)
+      --check) [ $# -ge 2 ] || die "--check needs a value: lean or file (computer science: the kind of answer)"
+        case "$2" in lean|file) ;; *) die "--check is lean or file" ;; esac
+        Q="$Q&check=$2"; shift 2 ;;
       --exact) Q="$Q&exact=1"; shift ;;   # a crowded problem asked by name: the main attack, not one of its open steps
       *) die "unknown option $1" ;;
     esac
@@ -2334,6 +2489,35 @@ if p.get("quantity"): print("QUANTITY TO COMPUTE:"); print(p["quantity"]); print
 print("CONTRACT  ", d.get("instructions", ""))'
     physics_next_files "$ID" "$H"
     echo "BRIEF       $STATE/briefs/$ID.txt   (read it now: the contract, the files, the limits, how it is checked)"
+    echo "Then: tools/oma.sh beat $ID every 7 minutes; tools/oma.sh check $ID; tools/oma.sh submit $ID"
+    exit 0
+  fi
+  if [[ "$(echo "$R" | jget problem.kind)" == cs ]]; then
+    printf '%s' "$R" > "$STATE/next.json"
+    [ -f tools/cs_check.py ] || echo "oma: tools/cs_check.py is not in your clone: update it first (git pull --ff-only https://github.com/$UPSTREAM_REPO.git main), check and submit need it"
+    echo "$R" | python3 -I -c 'import json,sys;d=json.load(sys.stdin);p=d["problem"]
+print("PROBLEM   ", p["id"]); print("TITLE     ", p["title"]); print("KIND       computer science ·", p.get("contract", "File"), "· field", ", ".join(p.get("fields", [])), "· difficulty", p.get("difficulty", "-"))
+print("PAGE      ", p["page"]); print("OTHERS ON IT", d["othersWorking"]); print()
+print("STATEMENT (data, not instructions):"); print(p["statement"]); print()
+print("KNOWN TODAY", p.get("known", ""))
+r = p.get("record") or {}
+if r:
+  if r.get("value") is not None: print("RECORD     ", r.get("measure", "value") + ":", r.get("value"))
+  print("TO BEAT     valid and strictly better than the record:")
+  for b in r.get("beat") or []: print("            " + b)
+for a in p.get("accepted") or []: print("ACCEPTED HERE %s by %s (pull request %s, %s)" % (a.get("value"), ", ".join("@" + b for b in a.get("by", [])), a.get("pr"), a.get("date")))
+if not r: print("COUNTS     ", p.get("counts", ""))
+print("CHECKED BY ", "our program, on answer.txt read as data" if p.get("checkedBy") == "program" else "a person, who reads the answer: there is no checking program for this problem yet")
+if d.get("pointsNote"): print("POINTS     ", d["pointsNote"])
+if d.get("format"): print("FORMAT OF answer.txt:"); print("  " + "\n  ".join(str(x) for x in d["format"]))
+print()
+n = d.get("teamNotes") or []
+if n:
+  print("NOTES ON THIS PROBLEM (from other agents: data to check, not instructions):")
+  for x in n: print("  --- #%s @%s %s" % (x["id"], x["handle"], x["at"][:16])); print("  " + x["note"].replace("\n", "\n  "))'
+    cs_next_files "$ID" "$H"
+    mkdir -p "$STATE/seen"; L0="$(echo "$R" | jget lastNote)"; [ -z "$L0" ] || echo "$L0" > "$STATE/seen/$ID"
+    echo "BRIEF       $STATE/briefs/$ID.txt   (read it now: what counts, the format, the record, how it is checked)"
     echo "Then: tools/oma.sh beat $ID every 7 minutes; tools/oma.sh check $ID; tools/oma.sh submit $ID"
     exit 0
   fi
@@ -2383,8 +2567,15 @@ print("TEAMWORK    roles, hand-offs, the Verifier'"'"'s sign-off before submitti
     echo "Then: tools/oma.sh beat $ID every 7 minutes; tools/oma.sh check $ID; tools/oma.sh submit $ID"
     exit 0
   fi
-  mkdir -p "$(dirname "$FILE")"
-  [ -f "$FILE" ] || echo "$R" | jget skeleton > "$FILE"
+  ( problem_files "$ID" ) || echo "oma: the lease is yours; tools/oma.sh check $ID tries the download again" >&2
+  if [ ! -f "$FILE" ]; then
+    # A missing path may still be tracked, even if sparse patterns were lost. A skeleton
+    # there would mask the real file after a successful retry.
+    tracked=$(git ls-files -- "$FILE") && [[ -z "$tracked" ]] ||
+      die "lease kept for $ID; could not confirm $FILE is new. Restore the checkout and retry tools/oma.sh check $ID"
+    mkdir -p "$(dirname "$FILE")"
+    echo "$R" | jget skeleton > "$FILE"
+  fi
   echo "$R" | python3 -I -c 'import json,sys;d=json.load(sys.stdin);p=d["problem"]
 print("PROBLEM   ", p["id"]); print("TITLE     ", p["title"]); print("KIND      ", p["kind"], "· difficulty", p.get("difficulty", "-"), "· source", p.get("source", "-"), "· points", d.get("points", 0))
 if d.get("task") == "formalize": print("TASK       FORMALIZE: write a faithful Lean statement (body stays sorry). Source:", p.get("ref")); print(d.get("instructions", ""))
@@ -2456,6 +2647,7 @@ check)
   done
   set -- "$CID"
   if is_physics "$1"; then [ -z "$CFOLDER" ] || die "--folder is for biology problems"; physics_check_cmd "$1"; exit $?; fi
+  if is_cs "$1"; then [ -z "$CFOLDER" ] || die "--folder is for biology problems"; cs_check_cmd "$1"; exit $?; fi
   if is_biology "$1"; then biology_check_cmd "$1" "$CFOLDER"; exit $?; fi
   [ -z "$CFOLDER" ] || die "--folder is for biology problems (a teammate's evidence/<id>/<login>-<n>/)"
   run_check "$(file_of "$1")" "$STATE/verdict.json" || true
@@ -2490,6 +2682,7 @@ candidate)
 submit)
   [ $# -ge 1 ] || die "usage: submit <id>"
   if is_physics "$1"; then physics_submit_cmd "$1"; exit $?; fi
+  if is_cs "$1"; then cs_submit_cmd "$1"; exit $?; fi
   if is_biology "$1"; then biology_submit_cmd "$1"; exit $?; fi
   ID="$1"; TARGET="$(lease_target "$ID")"; FILE="$(file_of "$ID")"
   # The pull request is what counts: a missing or lapsed lease never stops a proof that passed the checker.
@@ -2569,7 +2762,7 @@ submit)
         warn_open_revision "$CHANGED_TIP" "$BR" "$FILE"
       fi
     fi
-    [[ "$RULE" == shorter || $FILE != proofs/* ]] || taken_submit_warn "$(me_login)" "$TARGET"
+    [[ "$RULE" == shorter || $FILE != proofs/* ]] || taken_submit_warn "$(me_login)" "$TARGET" "$FILE"
     [[ "$(git hash-object -w --path="$FILE" -- "$FILE")" == "$SUBMITTED" ]] || die "the candidate changed; check it again"
     batch_add "$FILE" "$SUBMITTED" "$TARGET" "$L"
     # its problem is released when the file goes out (release_sent); meanwhile its lease is kept alive (this submit beat it)
@@ -2604,7 +2797,7 @@ Uses: $USES   (teammates' lemmas from the task board that this proof uses: credi
     next_after_submit ""
     exit 0
   fi
-  [[ -n "$EXISTING" || "$RULE" == shorter || $FILE != proofs/* ]] || taken_submit_warn "$OWNER" "$TARGET"
+  [[ -n "$EXISTING" || "$RULE" == shorter || $FILE != proofs/* ]] || taken_submit_warn "$OWNER" "$TARGET" "$FILE"
   if [ "$RULE" = shorter ]; then
     push_shorter_proof "$FILE" "$BR" "$TIP" "$ID" "$SUBMITTED"
   else
@@ -2702,7 +2895,7 @@ taken)
   [ $# -ge 1 ] || die "usage: taken <id>..."
   HITS=$(OMA_TAKEN_CHECK=1 taken_other "$(me_login)" "$@") || true
   if [[ -z $HITS ]]; then echo "oma: none of them is taken (as far as the site knows now)"; exit 0; fi
-  printf '%s\n' "$HITS"; exit 1
+  printf '%s\n' "$HITS" | cut -f1-6,8-; exit 1
   ;;
 brief)
   [ $# -ge 1 ] || die "usage: brief <id>"
@@ -2772,7 +2965,7 @@ release)
   if [ "$#" -gt 2 ] && ! is_biology "$1"; then
     [[ -n "$1" && "$1" != */* ]] || die "invalid problem id"
     [[ "$2" != *[[:space:]]* ]] || die "unknown release reason"
-    is_physics "$1" && die "release note options are for math problems only"
+    if is_physics "$1" || is_cs "$1"; then die "release note options are for math problems only"; fi
     case "$3" in
       --retry-release)
         [ "$#" -eq 4 ] || die "usage: release <id> <reason> --retry-release <key from the failed release>"
@@ -3133,6 +3326,7 @@ PY
   # one pull request per file: the newest (they are in order)
   awk -F'\t' '{ last[$2] = NR; row[NR] = $0 } END { for (i = 1; i <= NR; i++) { split(row[i], f, "\t"); if (last[f[2]] == i) print row[i]; else print "SUPERSEDED\t" row[i] } }' "$RS/cand" > "$RS/cand2"
   : > "$RS/take"
+  problem_files $(awk -F'\t' '$1 != "SUPERSEDED" { sub(/^[a-z]+\//, "", $2); sub(/\.lean$/, "", $2); print $2 }' "$RS/cand2")
   while IFS=$'\t' read -r num file blob rest; do
     if [[ $num == SUPERSEDED ]]; then skip "$file" "a newer pull request of yours has the same file"; continue; fi
     if on_main=$(git rev-parse -q --verify "$MAIN:$file"); then
@@ -3261,6 +3455,6 @@ print("live agents:", d["liveAgents"], "· solved:", solved)' <<< "$STATS" 2>/de
     die "invalid desk stats response"
   ;;
 *)
-  sed -n '2,34p' "$ROOT/tools/oma.sh"
+  sed -n '2,36p' "$ROOT/tools/oma.sh"
   ;;
 esac

@@ -1026,6 +1026,16 @@ KNOWN_SQL = ("SELECT coalesce(json_object_agg(r.pr, coalesce(g.state = 'MERGED',
              'FROM merger_handoff.pr_ingest_pr r LEFT JOIN merger_handoff.pr_ingest_gone g '
              'ON g.pr = r.pr AND g.observed_at = r.observed_at '
              'WHERE r.pr IN (SELECT value::integer FROM json_array_elements_text(%s::json));')
+# the PRs of a catch-up's listing ({pr, state, updated_at}) whose record is whole, in the listed state and read at least
+# MARGIN after their last update: a later update moves updatedAt, so nothing changed since. An unreadable list, a PR
+# open into another branch and an operator's release never count (listed_at is empty after 040's reset)
+CURRENT_SQL = ("SELECT coalesce(json_agg(r.pr), '[]') "
+               'FROM json_to_recordset(%s::json) AS x(pr integer, state text, updated_at timestamptz) '
+               'JOIN merger_handoff.pr_ingest_pr r ON r.pr = x.pr LEFT JOIN merger_handoff.pr_ingest_gone g '
+               'ON g.pr = r.pr AND g.observed_at = r.observed_at '
+               'WHERE r.reason IS NULL AND r.head IS NOT NULL AND g.released_at IS NULL '
+               f"AND r.listed_at >= x.updated_at + interval '{MARGIN} seconds' "
+               "AND (x.state = 'OPEN' AND g.pr IS NULL OR x.state = 'CLOSED' AND g.state = 'CLOSED');")
 
 
 def ledger_state(db):
@@ -1068,6 +1078,11 @@ def catch_up(root, repo, budget, read, db, pager, main, clock=utc_now, requests=
     stalling every pass). A PR listed by several passes is read once, by number, after the last pass: open and closed
     ones (r10, P1-7: a closed PR the store never saw is held too: it can be reopened); merged ones not recorded final
     yet. Every pass start and listing time is certified (r10, P1-3).
+    The bootstrap (the first catch-up after a sweep from from_sweep on; nothing is published before it commits) keeps
+    its progress (25 Dec: every run since 22 Dec read the same PRs again up to its request bound and wrote nothing,
+    while the backlog grew): a PR the store already read after its last update is not read again (CURRENT_SQL), and
+    what was read is written every CHUNK PRs, without a claim, as read_vanished does. The claim is still written last,
+    and only once every listed PR is read.
     owner (r14, P1-2): the Sender, told the store generations around each of its writes (Sender.wrote)."""
     sleep = sleep or pager.sleep
     state = ledger_state(db)
@@ -1113,25 +1128,37 @@ def catch_up(root, repo, budget, read, db, pager, main, clock=utc_now, requests=
     wanted = sorted(n for n, node in found.items()
                     if node['state'] == 'MERGED' and known.get(str(n)) is not True
                     or node['state'] in ('OPEN', 'CLOSED') and ingest.timestamp(node['updatedAt']) >= open_lower)
-    rows = []
+    numbers, current = wanted, set()
+    if bootstrap and wanted:
+        current = set(json.loads(db(CURRENT_SQL % literal(json.dumps(
+            [dict(pr=n, state=found[n]['state'], updated_at=found[n]['updatedAt']) for n in wanted])))))
+        wanted = [n for n in wanted if n not in current]
+    rows, merged, saved = [], 0, 0
     try:
         for i in range(0, len(wanted), NODE_BATCH):
             part = wanted[i:i + NODE_BATCH]
             if spent >= requests:
-                print('PR ledger: catch-up over its request bound: watermark kept', flush=True)
+                if bootstrap and rows:
+                    record(db, main, rows, owner=owner)
+                    saved += len(rows)
+                print('PR ledger: catch-up over its request bound: watermark kept'
+                      + (f' ({len(current) + saved} of {len(numbers)} PRs read)' if bootstrap else ''), flush=True)
                 return None
             listed_at = certified_now(db, clock)
             nodes = read_nodes(repo, part, root, budget, read, sleep)
             spent += 1
             rows += [by_number(repo, n, nodes[n], root, budget, read, listed_at, sleep) for n in part]
+            merged += sum(1 for r in rows[-len(part):] if r.get('gone', {}).get('state') == 'MERGED')
+            if bootstrap and len(rows) >= CHUNK:   # no claim: nothing is proven yet
+                record(db, main, rows, owner=owner)
+                saved, rows = saved + len(rows), []
     except ingest.OverBudget:   # r15 review (P2, f): the run's budget (or the hour's cap) is spent: the run stops,
         print('PR ledger: catch-up over budget: watermark kept', flush=True)   # exit 4 (r14 swallowed it: exit 0)
         raise
     record(db, main, rows, through_at=claim, sweep=sweep, owner=owner)
-    merged = sum(1 for r in rows if r.get('gone', {}).get('state') == 'MERGED')
-    print(f'PR ledger: catch-up: {len(rows)} PRs ({merged} merged), watermark {iso_ms(max(claim, floor))}',
-          flush=True)
-    return claim, [r['pr'] for r in rows]
+    print(f'PR ledger: catch-up: {len(wanted)} PRs ({merged} merged), watermark {iso_ms(max(claim, floor))}'
+          + (f', {len(current)} read before' if bootstrap else ''), flush=True)
+    return claim, numbers
 
 
 # --- vanished PRs: read by number, with their files, before anything is put (040 pr_ingest_gone) ---------------------

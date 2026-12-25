@@ -191,7 +191,9 @@ review_disk_fits() {
 # Below the emergency floor, give back the private copies of idle slots, highest slot first, at
 # most two per minute. A slot that runs a review or a copy keeps its checkout; a released slot is
 # copied again by ready_review_slot once can_prepare_review_slot finds room for it.
-REVIEW_DISK_FLOOR=${REVIEW_DISK_FLOOR:-1536}
+# The floor is the 3 GiB work reserve: below it new reviews pause (review_disk_allows_work) and
+# reclaim_review_slot does nothing, so a lower floor left a band where nothing ran and nothing was freed.
+REVIEW_DISK_FLOOR=${REVIEW_DISK_FLOOR:-3072}
 reclaim_review_disk() {
   local free slot freed=0
   (( NOW - ${REVIEW_DISK_RECLAIM_AT:-0} >= 60 )) || return 0
@@ -509,8 +511,9 @@ REVIEW_TOOLS_EXEMPT="merger_priority.txt merger_batch_dispatch.sh requeue.tsv ba
   batch_check_yml.py batch_pr.sh batch_routes.py batch_handover.py physics_check.py physics_claim.py physics_evidence_check.py
   physics_merge.py physics_record.py physics_requirements.txt physics_run.sh proposal_check.py proposal_vote.py
   review_vote.py writeup_check.py ledger_backfill.mjs fleet.sh audit_solved.txt
-  batch_lib.sh site_batch.sh site_batch_remote.sh site_lane.sh site_split.sh lane_rest.sh api_commits.py
-  proof_checkout.py pr_ledger.py pr_ingest.py"
+  batch_lib.sh site_batch.sh site_batch_remote.sh site_lane.sh site_split.sh lane_rest.sh api_commits.py accept_mirror.sh
+  proof_checkout.py pr_ledger.py pr_ingest.py
+  mirror_snapshot.sh mirror_artifact.py mirror_workflow.py mirror_publish_dir.sh mirror_manifest.py ws_mirror_fetch.sh"
 review_tools_rev() {  # $1 a checkout of main: a digest of tools/ without the exempt files
   local repo=$1 list
   [[ ! -e "$repo/.github/merger-full-tools-refresh" ]] || return 1

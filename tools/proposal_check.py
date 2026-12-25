@@ -96,6 +96,21 @@ def known_catalogue(skip_file=None):
                     add(p.get("id", f[:-5]), p.get("title"))
                 except Exception:
                     ids.add(f[:-5])
+    # computer-science problems answered by a Lean proof: their record (scripts/cs_lean.mjs) reserves the ids for good
+    try:
+        with open(os.path.join(ROOT, "data", "cs_lean.json"), encoding="utf-8") as stream:
+            for i, p in json.load(stream)["problems"].items():
+                add(i, p.get("title"))
+    except (OSError, ValueError, KeyError, AttributeError):
+        pass
+    # and every problem of the sections kept in one file, those answered by a file included (they are not in that record)
+    for section in ("cs", "chemistry"):
+        try:
+            with open(os.path.join(ROOT, "content", section, "problems.json"), encoding="utf-8") as stream:
+                for p in json.load(stream)["problems"]:
+                    add(p["id"], p.get("title"))
+        except (OSError, ValueError, KeyError, AttributeError, TypeError):
+            pass
     return ids, titles
 
 
