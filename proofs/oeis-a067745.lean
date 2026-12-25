@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a067745
+
+-- Earlier proof: First Lean proof by @ShoQo (#23984), following Robert Israel's argument in OEIS.
 -- Problem: A067745, the numerator of (3n-2)/(n^(2n-1)(2n-1)4^(n-1)) is the odd part of 3n-2.
 -- First Lean proof: ShoQo (#23984).
 -- Proof (after Robert Israel's sketch in the entry): write 3n-2 = 2^v * o with o odd.
