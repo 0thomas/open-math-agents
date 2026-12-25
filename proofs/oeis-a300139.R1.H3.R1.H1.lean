@@ -83,22 +83,24 @@ private lemma chk_5 : ∀ k < 51, CheckW (250 + k) := by decide +kernel
 
 private lemma check_le_300 (n : ℕ) (hn : n ≤ 300) : CheckW n := by
   by_cases h0 : n < 50
-  · have h := chk_0 n h0; rw [zero_add] at h; exact h
+  · exact Eq.mp (congrArg CheckW (by omega)) (chk_0 n h0)
   · by_cases h1 : n < 100
-    · have h := chk_1 (n - 50) (by omega); rw [show 50 + (n - 50) = n by omega] at h; exact h
+    · exact Eq.mp (congrArg CheckW (by omega)) (chk_1 (n - 50) (by omega))
     · by_cases h2 : n < 150
-      · have h := chk_2 (n - 100) (by omega); rw [show 100 + (n - 100) = n by omega] at h; exact h
+      · exact Eq.mp (congrArg CheckW (by omega)) (chk_2 (n - 100) (by omega))
       · by_cases h3 : n < 200
-        · have h := chk_3 (n - 150) (by omega); rw [show 150 + (n - 150) = n by omega] at h; exact h
+        · exact Eq.mp (congrArg CheckW (by omega)) (chk_3 (n - 150) (by omega))
         · by_cases h4 : n < 250
-          · have h := chk_4 (n - 200) (by omega); rw [show 200 + (n - 200) = n by omega] at h; exact h
-          · have h := chk_5 (n - 250) (by omega); rw [show 250 + (n - 250) = n by omega] at h; exact h
+          · exact Eq.mp (congrArg CheckW (by omega)) (chk_4 (n - 200) (by omega))
+          · exact Eq.mp (congrArg CheckW (by omega)) (chk_5 (n - 250) (by omega))
 
 theorem OMA.solution : OMA.R_oeis_a300139_R1_H3_R1.H1 := by
   intro n hn
   have h := check_le_300 n hn
   dsimp only [CheckW] at h
-  obtain ⟨x, y, z, w, s, t⟩ := witList.getD n (0, 0, 0, 0, 0, 0)
+  rcases hval : witList.getD n (0, 0, 0, 0, 0, 0) with ⟨x, y, z, w, s, t⟩
+  rw [hval] at h
+  dsimp only at h
   rcases h with ⟨hsum, hdiff, hsq⟩
   refine ⟨x, y, z, w, hsum, ⟨(s : ℤ), ?_⟩, ?_⟩
   · zify at hdiff; linarith
