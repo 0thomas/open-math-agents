@@ -109,3 +109,4 @@ theorem OMA.solution : OMA.R_oeis_a300139_R1_H3_R1.H1 := by
   · rcases hsq with h5 | hy
     · exact Or.inl ⟨t, h5⟩
     · exact Or.inr ⟨t, hy⟩
+-- recheck after GitHub tree infra fault
