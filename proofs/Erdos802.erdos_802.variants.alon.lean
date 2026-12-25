@@ -1,706 +1,282 @@
 import FormalConjectures.ErdosProblems.«802»
 
--- Problem: Erdős Problem 802 — alon
--- Upstream: formal-conjectures FormalConjectures/ErdosProblems/802.lean:105 (declaration Erdos802.erdos_802.variants.alon)
 -- Credit: @rorcores (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/207e1eb6174a4c7633d7edc0d12cc6368f8322f0/proofs/Erdos802.erdos_802.variants.alon.lean
 
 /-!
-Alon's theorem on locally sparse graphs: if every neighbourhood of `G` is `q`-colourable then
-`G` has an independent set of size at least `c_q * (log t / t) * n`, `t` the average degree.
+# Alon's bound for locally colorable graphs
 
-Proof (counting over all independent sets, after Alon and Spencer).  Restrict to the set `S` of
-vertices of degree at most `D = ⌊2t⌋`; it has at least `n / 2` vertices.  For an independent
-`I ⊆ S` and `v ∈ S` put `X_v(I) = D * [v ∈ I] + |I ∩ N(v)|`, so that `∑_v X_v(I) ≤ 2 * D * |I|`.
-Group the independent sets by `J = I \ N[v]`.  With `F` the neighbours of `v` in `S` having no
-neighbour in `J`, the group consists of `J ∪ {v}` and of the sets `J ∪ B`, `B ⊆ F` independent.
-`F` contains an independent set `C` with `|F| ≤ q * |C|`, hence there are at least `2 ^ |C|`
-such `B`.  If `F` is large, a binomial tail estimate shows that fewer than half of them have less
-than `2k` elements, so the average of `X_v` over the group is at least `k / 4`; if `F` is small
-the group has at most `2 ^ |F| + 1` members and the term `D` from `J ∪ {v}` suffices.  Here `k`
-is of order `log D`.  Averaging over `v` and `I` gives `k * |S| ≤ 8 * D * α(G)`.
+Use the uniform independent set and the restriction to low-degree vertices
+as in the merged proof. Instead of a binomial tail bound, use one exponential
+moment on the entire available closed neighborhood. This gives a logarithmic
+dependence on the local color count and avoids integer rounding.
 -/
 
-namespace OMA
+namespace Local802
+open Real Finset SimpleGraph
+open scoped Classical
 
-open Finset Classical
+variable {V : Type*}
 
-/-- A single term of the binomial expansion of `(t + 1) ^ x`. -/
-theorem a802_choose_mul_pow (t x s : ℕ) : x.choose s * t ^ x ≤ t ^ s * (t + 1) ^ x := by
-  induction x generalizing s with
-  | zero =>
-    cases s with
-    | zero => simp
-    | succ s => simp
-  | succ x ih =>
-    cases s with
-    | zero =>
-      simp only [Nat.choose_zero_right, one_mul, pow_zero]
-      exact Nat.pow_le_pow_left (Nat.le_succ t) _
-    | succ s =>
-      rw [Nat.choose_succ_succ]
-      have h1 := ih s
-      have h2 := ih (s + 1)
-      calc (x.choose s + x.choose (s + 1)) * t ^ (x + 1)
-          = t * (x.choose s * t ^ x) + t * (x.choose (s + 1) * t ^ x) := by ring
-        _ ≤ t * (t ^ s * (t + 1) ^ x) + t * (t ^ (s + 1) * (t + 1) ^ x) :=
-            Nat.add_le_add (Nat.mul_le_mul_left _ h1) (Nat.mul_le_mul_left _ h2)
-        _ = t ^ (s + 1) * (t + 1) ^ (x + 1) := by ring
+/-- Summing the tangent inequality for exp against the powerset partition function. -/
+lemma entropy {ι : Type*} {P : Finset ι} (hP : P.Nonempty) {F : Finset V}
+    (b : ι → Finset V) (sub : ∀ i ∈ P, b i ⊆ F) (inj : Set.InjOn b P) (L : ℝ) :
+    log #P * (#P:ℝ) ≤ exp (-L) * #F * #P + L * ∑ i ∈ P, (#(b i) : ℝ) := by
+  let x := exp (-L)
+  have hx : 0 < x := exp_pos _
+  have hp : (0:ℝ) < #P := by exact_mod_cast hP.card_pos
+  have moment : (∑ i ∈ P, x ^ #(b i)) ≤ exp (#F * x) := by
+    calc
+      _ = ∑ B ∈ P.image b, x ^ #B := (sum_image inj).symm
+      _ ≤ ∑ B ∈ F.powerset, x ^ #B :=
+        sum_le_sum_of_subset_of_nonneg (image_subset_iff.2 fun i hi =>
+          mem_powerset.2 (sub i hi)) fun _ _ _ => by positivity
+      _ = (1+x) ^ #F := by simpa using (prod_one_add (f := fun _ => x) F).symm
+      _ ≤ _ := by
+        rw [exp_nat_mul]
+        exact pow_le_pow_left₀ (by positivity) (by linarith [add_one_le_exp x]) _
+  have step (i : ι) :
+      log #P - #F*x - L * #(b i) + 1 ≤ exp (log #P - #F*x) * x ^ #(b i) := by
+    dsimp [x]
+    rw [← exp_nat_mul, ← exp_add]
+    convert add_one_le_exp (log #P - #F * exp (-L) + #(b i) * (-L)) using 1
+    ring
+  have total := sum_le_sum (s := P) fun i _ => step i
+  rw [← mul_sum] at total
+  have bound := total.trans (mul_le_mul_of_nonneg_left moment (exp_pos _).le)
+  rw [← exp_add, sub_add_cancel, exp_log hp] at bound
+  simp only [sum_add_distrib, sum_sub_distrib, sum_const, nsmul_eq_mul, ← mul_sum] at bound
+  dsimp [x] at bound
+  linarith
 
-/-- The number of subsets of `F` with fewer than `s` elements, weighted by `t ^ |F|`. -/
-theorem a802_small_count {V : Type*} (F : Finset V) (t s : ℕ) (ht : 2 ≤ t) :
-    (F.powerset.filter (fun A => A.card < s)).card * t ^ F.card ≤ t ^ s * (t + 1) ^ F.card := by
-  induction s with
-  | zero => simp
-  | succ s ih =>
-    have hsub : F.powerset.filter (fun A => A.card < s + 1) ⊆
-        F.powerset.filter (fun A => A.card < s) ∪ F.powersetCard s := by
-      intro A hA
-      rw [mem_filter, mem_powerset] at hA
-      rw [mem_union, mem_filter, mem_powerset, mem_powersetCard]
-      rcases Nat.lt_or_ge A.card s with h | h
-      · exact Or.inl ⟨hA.1, h⟩
-      · exact Or.inr ⟨hA.1, by omega⟩
-    have hc : (F.powerset.filter (fun A => A.card < s + 1)).card ≤
-        (F.powerset.filter (fun A => A.card < s)).card + F.card.choose s := by
-      calc (F.powerset.filter (fun A => A.card < s + 1)).card
-          ≤ (F.powerset.filter (fun A => A.card < s) ∪ F.powersetCard s).card := card_le_card hsub
-        _ ≤ (F.powerset.filter (fun A => A.card < s)).card + (F.powersetCard s).card :=
-            card_union_le _ _
-        _ = (F.powerset.filter (fun A => A.card < s)).card + F.card.choose s := by
-            rw [card_powersetCard]
-    have h1 := a802_choose_mul_pow t F.card s
-    calc (F.powerset.filter (fun A => A.card < s + 1)).card * t ^ F.card
-        ≤ ((F.powerset.filter (fun A => A.card < s)).card + F.card.choose s) * t ^ F.card :=
-          Nat.mul_le_mul_right _ hc
-      _ = (F.powerset.filter (fun A => A.card < s)).card * t ^ F.card +
-            F.card.choose s * t ^ F.card := by ring
-      _ ≤ t ^ s * (t + 1) ^ F.card + t ^ s * (t + 1) ^ F.card := Nat.add_le_add ih h1
-      _ = 2 * (t ^ s * (t + 1) ^ F.card) := by ring
-      _ ≤ t * (t ^ s * (t + 1) ^ F.card) := Nat.mul_le_mul_right _ ht
-      _ = t ^ (s + 1) * (t + 1) ^ F.card := by ring
+/-- Local input for the averaging argument. F is the available part of
+the closed neighborhood of v. N counts possible completions, and B sums
+their sizes inside that neighborhood. -/
+def Budget (G : SimpleGraph V) (t W : ℝ) : Prop :=
+  ∀ (v : V) (F : Finset V), (∀ x ∈ F, x = v ∨ G.Adj v x) →
+    ∀ N B : ℝ, 0 < N → 0 ≤ B →
+    (∀ C ⊆ F, G.IsIndepSet (C : Set V) → (2:ℝ) ^ #C ≤ N) →
+    (∀ L : ℝ, log N * N ≤ exp (-L) * #F * N + L * B) →
+    log t * N ≤ t + W * B
 
-/-- A Bernoulli type inequality. -/
-theorem a802_bern (t ρ : ℕ) (h : ρ ≤ t) : (t + 1) ^ ρ * (t - ρ) ≤ t ^ (ρ + 1) := by
-  induction ρ with
-  | zero => simp
-  | succ ρ ih =>
-    have ih' := ih (by omega)
-    have h2 : (t + 1) * (t - (ρ + 1)) ≤ t * (t - ρ) := by
-      obtain ⟨m, rfl⟩ : ∃ m, t = ρ + 1 + m := ⟨t - (ρ + 1), by omega⟩
-      have e1 : ρ + 1 + m - (ρ + 1) = m := by omega
-      have e2 : ρ + 1 + m - ρ = m + 1 := by omega
-      rw [e1, e2]
-      nlinarith
-    calc (t + 1) ^ (ρ + 1) * (t - (ρ + 1)) = (t + 1) ^ ρ * ((t + 1) * (t - (ρ + 1))) := by ring
-      _ ≤ (t + 1) ^ ρ * (t * (t - ρ)) := Nat.mul_le_mul_left _ h2
-      _ = t * ((t + 1) ^ ρ * (t - ρ)) := by ring
-      _ ≤ t * t ^ (ρ + 1) := Nat.mul_le_mul_left _ ih'
-      _ = t ^ (ρ + 1 + 1) := by ring
+variable (G : SimpleGraph V)
 
-theorem a802_pow_le_two (t ρ : ℕ) (ht : 0 < t) (h : 2 * ρ ≤ t) : (t + 1) ^ ρ ≤ 2 * t ^ ρ := by
-  have h1 := a802_bern t ρ (by omega)
-  have h3 : (t + 1) ^ ρ * t ≤ 2 * t ^ ρ * t := by
-    calc (t + 1) ^ ρ * t ≤ (t + 1) ^ ρ * (2 * (t - ρ)) := Nat.mul_le_mul_left _ (by omega)
-      _ = 2 * ((t + 1) ^ ρ * (t - ρ)) := by ring
-      _ ≤ 2 * t ^ (ρ + 1) := Nat.mul_le_mul_left _ h1
-      _ = 2 * t ^ ρ * t := by ring
-  exact Nat.le_of_mul_le_mul_right h3 ht
+noncomputable def closed (G : SimpleGraph V) (S : Finset V) (v : V) :=
+  S.filter fun x => x = v ∨ G.Adj v x
 
-/-- If `F` is large compared with `s`, fewer than `2 ^ (m - 1)` subsets of `F` have fewer than
-`s` elements, where `|F| ≤ q * m`. -/
-theorem a802_small_sets {V : Type*} (F : Finset V) (q s lam m : ℕ) (hq : 1 ≤ q)
-    (hlam : 4 * q ≤ 2 ^ lam) (hm : F.card ≤ q * m) (hx : 2 * q * (lam * s + 2) ≤ F.card) :
-    2 * (F.powerset.filter (fun A => A.card < s)).card ≤ 2 ^ m := by
-  obtain ⟨x, hxdef⟩ : ∃ x, x = F.card := ⟨_, rfl⟩
-  obtain ⟨N, hN⟩ : ∃ N, N = (F.powerset.filter (fun A => A.card < s)).card := ⟨_, rfl⟩
-  obtain ⟨t, ht⟩ : ∃ t, t = 4 * q := ⟨_, rfl⟩
-  rw [← hxdef] at hm hx
-  rw [← hN]
-  have ht2 : 2 ≤ t := by omega
-  have htpos : 0 < t := by omega
-  have h0 : N * t ^ x ≤ t ^ s * (t + 1) ^ x := by
-    rw [hN, hxdef]; exact a802_small_count F t s ht2
-  obtain ⟨w, hw⟩ : ∃ w, w = x / (2 * q) := ⟨_, rfl⟩
-  obtain ⟨ρ, hρ⟩ : ∃ ρ, ρ = x % (2 * q) := ⟨_, rfl⟩
-  have hxw : x = 2 * q * w + ρ := by rw [hw, hρ]; exact (Nat.div_add_mod x (2 * q)).symm
-  have hρlt : ρ < 2 * q := by rw [hρ]; exact Nat.mod_lt _ (by omega)
-  have hA : (t + 1) ^ (2 * q) ≤ 2 * t ^ (2 * q) := a802_pow_le_two t (2 * q) htpos (by omega)
-  have hB : (t + 1) ^ ρ ≤ 2 * t ^ ρ := a802_pow_le_two t ρ htpos (by omega)
-  have hC : (t + 1) ^ x ≤ 2 ^ (w + 1) * t ^ x := by
-    calc (t + 1) ^ x = ((t + 1) ^ (2 * q)) ^ w * (t + 1) ^ ρ := by rw [hxw, pow_add, pow_mul]
-      _ ≤ (2 * t ^ (2 * q)) ^ w * (2 * t ^ ρ) := Nat.mul_le_mul (Nat.pow_le_pow_left hA w) hB
-      _ = 2 ^ (w + 1) * t ^ x := by rw [hxw]; ring
-  have hD : N * t ^ x ≤ (t ^ s * 2 ^ (w + 1)) * t ^ x := by
-    calc N * t ^ x ≤ t ^ s * (t + 1) ^ x := h0
-      _ ≤ t ^ s * (2 ^ (w + 1) * t ^ x) := Nat.mul_le_mul_left _ hC
-      _ = (t ^ s * 2 ^ (w + 1)) * t ^ x := by ring
-  have hE : N ≤ t ^ s * 2 ^ (w + 1) := Nat.le_of_mul_le_mul_right hD (by positivity)
-  have hF : t ^ s ≤ 2 ^ (lam * s) := by
-    rw [pow_mul, ht]; exact Nat.pow_le_pow_left hlam s
-  have hw1 : lam * s + 2 ≤ w := by
-    rw [hw, Nat.le_div_iff_mul_le (by omega)]
-    calc (lam * s + 2) * (2 * q) = 2 * q * (lam * s + 2) := by ring
-      _ ≤ x := hx
-  have hw2 : 2 * w ≤ m := by
-    have h5 : q * (2 * w) ≤ q * m := by
-      calc q * (2 * w) = 2 * q * w := by ring
-        _ ≤ x := by omega
-        _ ≤ q * m := hm
-    exact Nat.le_of_mul_le_mul_left h5 (by omega)
-  calc 2 * N ≤ 2 * (t ^ s * 2 ^ (w + 1)) := Nat.mul_le_mul_left _ hE
-    _ ≤ 2 * (2 ^ (lam * s) * 2 ^ (w + 1)) :=
-        Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ hF)
-    _ = 2 ^ (lam * s + w + 2) := by ring
-    _ ≤ 2 ^ m := Nat.pow_le_pow_right (by norm_num) (by omega)
+noncomputable def family (G : SimpleGraph V) (S : Finset V) :=
+  S.powerset.filter fun I : Finset V => G.IsIndepSet (I : Set V)
 
-/-- A set of neighbours of `v` contains an independent set of proportional size when the
-neighbourhood of `v` is `q`-colourable. -/
-theorem a802_colour_class {V : Type*} (G : SimpleGraph V) (v : V) (q : ℕ)
-    (hcol : (G.induce (G.neighborSet v)).Colorable q) (F : Finset V)
-    (hF : ∀ u ∈ F, G.Adj v u) :
-    ∃ C ⊆ F, (∀ a ∈ C, ∀ b ∈ C, ¬ G.Adj a b) ∧ F.card ≤ q * C.card := by
-  obtain ⟨c⟩ := hcol
-  rcases Nat.eq_zero_or_pos q with hq0 | hqpos
-  · subst hq0
-    have hFe : F = ∅ := by
-      by_contra hne
-      obtain ⟨u, hu⟩ := Finset.nonempty_iff_ne_empty.mpr hne
-      exact (c ⟨u, hF u hu⟩).elim0
-    exact ⟨∅, by simp, by simp, by simp [hFe]⟩
-  · obtain ⟨f, hf⟩ : ∃ f : V → Fin q, ∀ u (h : G.Adj v u), f u = c ⟨u, h⟩ :=
-      ⟨fun u => if h : G.Adj v u then c ⟨u, h⟩ else ⟨0, hqpos⟩, fun u h => by simp [h]⟩
-    obtain ⟨y, -, hy⟩ := Finset.exists_max_image (Finset.univ : Finset (Fin q))
-      (fun y => (F.filter (fun u => f u = y)).card) ⟨⟨0, hqpos⟩, Finset.mem_univ _⟩
-    refine ⟨F.filter (fun u => f u = y), Finset.filter_subset _ _, ?_, ?_⟩
-    · intro a ha b hb hab
-      rw [Finset.mem_filter] at ha hb
-      have hva := hF a ha.1
-      have hvb := hF b hb.1
-      have hadj : (G.induce (G.neighborSet v)).Adj ⟨a, hva⟩ ⟨b, hvb⟩ := hab
-      exact c.valid hadj (by rw [← hf a hva, ← hf b hvb, ha.2, hb.2])
-    · have hsum : F.card = ∑ y' : Fin q, (F.filter (fun u => f u = y')).card :=
-        Finset.card_eq_sum_card_fiberwise (fun u _ => Finset.mem_coe.mpr (Finset.mem_univ (f u)))
-      calc F.card = ∑ y' : Fin q, (F.filter (fun u => f u = y')).card := hsum
-        _ ≤ ∑ _y' : Fin q, (F.filter (fun u => f u = y)).card :=
-            Finset.sum_le_sum fun y' _ => hy y' (Finset.mem_univ _)
-        _ = q * (F.filter (fun u => f u = y)).card := by simp
+lemma member {S I : Finset V} : I ∈ family G S ↔ I ⊆ S ∧ G.IsIndepSet (I : Set V) := by
+  simp [family]
 
-/-- Independence of a finite set of vertices. -/
-abbrev Ind {V : Type*} (G : SimpleGraph V) (I : Finset V) : Prop :=
-  ∀ a ∈ I, ∀ b ∈ I, ¬ G.Adj a b
+/-- For one fixed restriction, an independent subset C of the available
+vertices supplies all 2^|C| completions coming from its subsets. -/
+lemma fiber {S : Finset V} {v : V} (hv : v ∈ S)
+    {t W : ℝ} (ht : 0 < t) (cost : Budget G t W) (J : Finset V)
+    (hj : J ∈ (family G S).image fun I => I \ closed G S v) :
+    let C := closed G S v
+    let P := (family G S).filter fun I => I \ C = J
+    (∑ _ ∈ P, log t) ≤ ∑ I ∈ P, ((if v ∈ I then t else 0) + W * (#(I ∩ C) : ℝ)) := by
+  intro C P
+  obtain ⟨I₀, h₀, rfl⟩ := mem_image.1 hj
+  let J := I₀ \ C
+  let F := C.filter fun x => ∀ y ∈ J, ¬G.Adj x y
+  have jp : J ⊆ S := sdiff_subset.trans ((member G).1 h₀).1
+  have ji : G.IsIndepSet (J : Set V) := ((member G).1 h₀).2.mono fun _ h => sdiff_subset h
+  have insertable {B : Finset V} (hb : B ⊆ F) (bi : G.IsIndepSet (B : Set V)) :
+      J ∪ B ∈ P := by
+    have bc : B ⊆ C := hb.trans (filter_subset _ _)
+    refine mem_filter.2 ⟨(member G).2 ⟨union_subset jp (bc.trans (filter_subset _ _)), ?_⟩, ?_⟩
+    · intro x hx y hy ne
+      rcases mem_union.1 hx with h | h <;> rcases mem_union.1 hy with k | k
+      · exact ji h k ne
+      · exact fun e => (mem_filter.1 (hb k)).2 _ h e.symm
+      · exact (mem_filter.1 (hb h)).2 _ k
+      · exact bi h k ne
+    · change (J ∪ B) \ C = J
+      ext x
+      simp only [J, mem_sdiff, mem_union]
+      exact ⟨fun h => Or.elim h.1 id (fun b => False.elim (h.2 (bc b))), fun h => ⟨Or.inl h, h.2⟩⟩
+  have nonempty : P.Nonempty := ⟨I₀, mem_filter.2 ⟨h₀, rfl⟩⟩
+  have fv : v ∈ F := by
+    refine mem_filter.2 ⟨mem_filter.2 ⟨hv, Or.inl rfl⟩, fun y hy e => ?_⟩
+    exact (mem_sdiff.1 hy).2 (mem_filter.2 ⟨jp hy, Or.inr e⟩)
+  have paid : t ≤ ∑ I ∈ P, if v ∈ I then t else 0 := by
+    rw [← sum_filter, sum_const, nsmul_eq_mul]
+    have hn : (P.filter fun I => v ∈ I).Nonempty :=
+      ⟨_, mem_filter.2 ⟨insertable (singleton_subset_iff.2 fv) (by simp), mem_union_right _ (by simp)⟩⟩
+    exact le_mul_of_one_le_left ht.le (by exact_mod_cast hn.card_pos)
+  rw [sum_const, nsmul_eq_mul, mul_comm, sum_add_distrib, ← mul_sum]
+  refine le_trans (cost v F (fun _ h => (mem_filter.1 (mem_filter.1 h).1).2)
+    #P (∑ I ∈ P, (#(I ∩ C) : ℝ)) (by exact_mod_cast nonempty.card_pos)
+    (sum_nonneg fun _ _ => Nat.cast_nonneg _) ?_ ?_) (add_le_add paid le_rfl)
+  · intro D hd hi
+    have h : #D.powerset ≤ #P := by
+      apply card_le_card_of_injOn (fun B => J ∪ B)
+      · intro B h
+        have bd := mem_powerset.1 h
+        exact insertable (bd.trans hd) (hi.mono fun _ h => bd h)
+      · have dc : D ⊆ C := hd.trans (filter_subset _ _)
+        intro B h E k eq
+        have recover (L : Finset V) (hl : L ∈ D.powerset) : (J ∪ L) ∩ C = L := by
+          ext x
+          simp only [J, mem_inter, mem_union, mem_sdiff]
+          exact ⟨fun hh => hh.1.resolve_left fun no => no.2 hh.2,
+            fun hx => ⟨Or.inr hx, dc (mem_powerset.1 hl hx)⟩⟩
+        change J ∪ B = J ∪ E at eq
+        rw [← recover B h, eq, recover E k]
+    rw [card_powerset] at h
+    exact_mod_cast h
+  · intro L
+    refine entropy nonempty (F := F) (fun I => I ∩ C) ?_ ?_ L
+    · intro I h x hx
+      obtain ⟨hi, he⟩ := mem_filter.1 h
+      obtain ⟨xi, xc⟩ := mem_inter.1 hx
+      refine mem_filter.2 ⟨xc, fun y hy e => ?_⟩
+      have yi : y ∈ I \ C := he.symm ▸ hy
+      exact ((member G).1 hi).2 xi (mem_sdiff.1 yi).1 e.ne e
+    · intro I h K k eq
+      change I ∩ C = K ∩ C at eq
+      have same : I \ C = K \ C := (mem_filter.1 h).2.trans (mem_filter.1 k).2.symm
+      exact (sdiff_union_inter I C).symm.trans (by rw [same, eq, sdiff_union_inter])
 
-/-- The averaging step: among the independent subsets `I` of `S` with a prescribed part `J`
-outside the closed neighbourhood of `v`, the quantity `Δ * [v ∈ I] + |I ∩ N(v)|` is at least
-`k / 4` on average. -/
-theorem a802_fiber {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj] (S : Finset V) (v : V)
-    (hv : v ∈ S) (Δ k q lam : ℕ) (hq : 1 ≤ q) (hlam : 4 * q ≤ 2 ^ lam)
-    (hcol : (G.induce (G.neighborSet v)).Colorable q)
-    (H1 : k * 2 ^ (2 * q * (lam * (2 * k) + 2)) ≤ 4 * Δ) (J : Finset V) :
-    k * ((S.powerset.filter (Ind G)).filter
-        (fun I => I.filter (fun u => u ≠ v ∧ ¬ G.Adj v u) = J)).card
-      ≤ 4 * ∑ I ∈ (S.powerset.filter (Ind G)).filter
-          (fun I => I.filter (fun u => u ≠ v ∧ ¬ G.Adj v u) = J),
-          ((if v ∈ I then Δ else 0) + (I.filter (G.Adj v)).card) := by
-  obtain ⟨Φ, hΦ⟩ : ∃ Φ, Φ = (S.powerset.filter (Ind G)).filter
-      (fun I => I.filter (fun u => u ≠ v ∧ ¬ G.Adj v u) = J) := ⟨_, rfl⟩
-  rw [← hΦ]
-  rcases Φ.eq_empty_or_nonempty with h0 | ⟨I0, hI0⟩
-  · rw [h0]; simp
-  have memΦ : ∀ I, I ∈ Φ ↔
-      (I ⊆ S ∧ Ind G I ∧ I.filter (fun u => u ≠ v ∧ ¬ G.Adj v u) = J) := by
-    intro I; rw [hΦ, mem_filter, mem_filter, mem_powerset, and_assoc]
-  obtain ⟨hI0S, hI0ind, hI0J⟩ := (memΦ I0).mp hI0
-  have hJmem : ∀ u ∈ J, u ∈ I0 ∧ u ≠ v ∧ ¬ G.Adj v u := by
-    intro u hu; rw [← hI0J, mem_filter] at hu; exact hu
-  have hJS : J ⊆ S := fun u hu => hI0S (hJmem u hu).1
-  have hJind : Ind G J := fun a ha b hb => hI0ind a (hJmem a ha).1 b (hJmem b hb).1
-  have hvJ : v ∉ J := fun h => (hJmem v h).2.1 rfl
-  -- the free part of the neighbourhood of `v`
-  obtain ⟨F, hFdef⟩ : ∃ F, F = (S.filter (G.Adj v)).filter (fun u => ∀ j ∈ J, ¬ G.Adj u j) :=
-    ⟨_, rfl⟩
-  have hFmem : ∀ u, u ∈ F ↔ (u ∈ S ∧ G.Adj v u ∧ ∀ j ∈ J, ¬ G.Adj u j) := by
-    intro u; rw [hFdef, mem_filter, mem_filter, and_assoc]
-  -- every independent `B ⊆ F` gives the member `J ∪ B`
-  have hput : ∀ B, B ⊆ F → Ind G B →
-      (J ∪ B ∈ Φ ∧ v ∉ J ∪ B ∧ (J ∪ B).filter (G.Adj v) = B) := by
-    intro B hBF hBind
-    have hBv : ∀ u ∈ B, G.Adj v u := fun u hu => ((hFmem u).mp (hBF hu)).2.1
-    have hvB : v ∉ B := fun h => G.irrefl (hBv v h)
-    refine ⟨(memΦ _).mpr ⟨?_, ?_, ?_⟩, ?_, ?_⟩
-    · exact union_subset hJS (fun u hu => ((hFmem u).mp (hBF hu)).1)
-    · intro a ha b hb
-      rw [mem_union] at ha hb
-      rcases ha with ha | ha <;> rcases hb with hb | hb
-      · exact hJind a ha b hb
-      · exact fun h => ((hFmem b).mp (hBF hb)).2.2 a ha h.symm
-      · exact ((hFmem a).mp (hBF ha)).2.2 b hb
-      · exact hBind a ha b hb
-    · ext u
-      simp only [mem_filter, mem_union]
-      constructor
-      · rintro ⟨hu | hu, -, hnadj⟩
-        · exact hu
-        · exact absurd (hBv u hu) hnadj
-      · intro hu
-        exact ⟨Or.inl hu, (hJmem u hu).2.1, (hJmem u hu).2.2⟩
-    · rw [mem_union]
-      rintro (h | h)
-      · exact hvJ h
-      · exact hvB h
-    · ext u
-      simp only [mem_filter, mem_union]
-      constructor
-      · rintro ⟨hu | hu, hadj⟩
-        · exact absurd hadj (hJmem u hu).2.2
-        · exact hu
-      · intro hu
-        exact ⟨Or.inr hu, hBv u hu⟩
-  -- the member containing `v`
-  have hvmem : insert v J ∈ Φ := by
-    refine (memΦ _).mpr ⟨insert_subset hv hJS, ?_, ?_⟩
-    · intro a ha b hb
-      rw [mem_insert] at ha hb
-      rcases ha with ha | ha <;> rcases hb with hb | hb
-      · rw [ha, hb]; exact G.irrefl
-      · rw [ha]; exact (hJmem b hb).2.2
-      · rw [hb]; exact fun h => (hJmem a ha).2.2 h.symm
-      · exact hJind a ha b hb
-    · ext u
-      simp only [mem_filter, mem_insert]
-      constructor
-      · rintro ⟨hu | hu, hne, -⟩
-        · exact absurd hu hne
-        · exact hu
-      · intro hu
-        exact ⟨Or.inr hu, (hJmem u hu).2.1, (hJmem u hu).2.2⟩
-  -- members not containing `v`
-  have hsplit : ∀ I ∈ Φ, v ∉ I → (I.filter (G.Adj v) ⊆ F ∧ I = J ∪ I.filter (G.Adj v)) := by
-    intro I hI hvI
-    obtain ⟨hIS, hIind, hIJ⟩ := (memΦ I).mp hI
-    refine ⟨?_, ?_⟩
-    · intro u hu
-      rw [mem_filter] at hu
-      refine (hFmem u).mpr ⟨hIS hu.1, hu.2, fun j hj => ?_⟩
-      have hjI : j ∈ I := by rw [← hIJ, mem_filter] at hj; exact hj.1
-      exact hIind u hu.1 j hjI
-    · ext u
-      constructor
-      · intro hu
-        rw [mem_union]
-        by_cases hadj : G.Adj v u
-        · exact Or.inr (mem_filter.mpr ⟨hu, hadj⟩)
-        · left
-          rw [← hIJ, mem_filter]
-          exact ⟨hu, fun h => hvI (h ▸ hu), hadj⟩
-      · intro hu
-        rw [mem_union] at hu
-        rcases hu with hu | hu
-        · rw [← hIJ, mem_filter] at hu; exact hu.1
-        · exact (mem_filter.mp hu).1
-  obtain ⟨Φ0, hΦ0⟩ : ∃ Φ0, Φ0 = Φ.filter (fun I => v ∉ I) := ⟨_, rfl⟩
-  have hΦ0mem : ∀ I, I ∈ Φ0 ↔ (I ∈ Φ ∧ v ∉ I) := by
-    intro I; rw [hΦ0, mem_filter]
-  have hAinj : Set.InjOn (fun I : Finset V => I.filter (G.Adj v)) (Φ0 : Set (Finset V)) := by
-    intro I hI I' hI' h
-    rw [mem_coe, hΦ0mem] at hI hI'
-    calc I = J ∪ I.filter (G.Adj v) := (hsplit I hI.1 hI.2).2
-      _ = J ∪ I'.filter (G.Adj v) := by rw [show I.filter (G.Adj v) = I'.filter (G.Adj v) from h]
-      _ = I' := ((hsplit I' hI'.1 hI'.2).2).symm
-  have hcard_le : Φ0.card ≤ 2 ^ F.card := by
-    rw [← card_powerset]
-    refine card_le_card_of_injOn (fun I : Finset V => I.filter (G.Adj v)) ?_ hAinj
-    intro I hI
-    rw [mem_coe, hΦ0mem] at hI
-    exact mem_coe.mpr (mem_powerset.mpr (hsplit I hI.1 hI.2).1)
-  have hNle : (Φ0.filter (fun I => (I.filter (G.Adj v)).card < 2 * k)).card ≤
-      (F.powerset.filter (fun B => B.card < 2 * k)).card := by
-    refine card_le_card_of_injOn (fun I : Finset V => I.filter (G.Adj v)) ?_ ?_
-    · intro I hI
-      rw [mem_coe, mem_filter, hΦ0mem] at hI
-      rw [mem_coe, mem_filter, mem_powerset]
-      exact ⟨(hsplit I hI.1.1 hI.1.2).1, hI.2⟩
-    · exact hAinj.mono (fun I hI => by
-        rw [mem_coe, mem_filter] at hI; exact mem_coe.mpr hI.1)
-  have hsum_ge : 2 * k * (Φ0.card - (Φ0.filter (fun I => (I.filter (G.Adj v)).card < 2 * k)).card)
-      ≤ ∑ I ∈ Φ0, (I.filter (G.Adj v)).card := by
-    have h1 : (Φ0.filter (fun I => ¬ (I.filter (G.Adj v)).card < 2 * k)).card =
-        Φ0.card - (Φ0.filter (fun I => (I.filter (G.Adj v)).card < 2 * k)).card := by
-      have := card_filter_add_card_filter_not (s := Φ0)
-        (fun I => (I.filter (G.Adj v)).card < 2 * k)
-      omega
-    calc 2 * k * (Φ0.card - (Φ0.filter (fun I => (I.filter (G.Adj v)).card < 2 * k)).card)
-        = ∑ _I ∈ Φ0.filter (fun I => ¬ (I.filter (G.Adj v)).card < 2 * k), 2 * k := by
-          rw [sum_const, smul_eq_mul, h1, mul_comm]
-      _ ≤ ∑ I ∈ Φ0.filter (fun I => ¬ (I.filter (G.Adj v)).card < 2 * k),
-            (I.filter (G.Adj v)).card :=
-          sum_le_sum fun I hI => by
-            have := (mem_filter.mp hI).2
-            omega
-      _ ≤ ∑ I ∈ Φ0, (I.filter (G.Adj v)).card :=
-          sum_le_sum_of_subset (filter_subset _ _)
-  have hSig : Δ + ∑ I ∈ Φ0, (I.filter (G.Adj v)).card ≤
-      ∑ I ∈ Φ, ((if v ∈ I then Δ else 0) + (I.filter (G.Adj v)).card) := by
-    have hdisj : Disjoint Φ0 {insert v J} := by
-      rw [disjoint_singleton_right, hΦ0mem]
-      exact fun h => h.2 (mem_insert_self v J)
-    have hsub : Φ0 ∪ {insert v J} ⊆ Φ := by
-      intro I hI
-      rw [mem_union, mem_singleton] at hI
-      rcases hI with hI | hI
-      · exact ((hΦ0mem I).mp hI).1
-      · rw [hI]; exact hvmem
-    have h1 : ∑ I ∈ Φ0, (I.filter (G.Adj v)).card ≤
-        ∑ I ∈ Φ0, ((if v ∈ I then Δ else 0) + (I.filter (G.Adj v)).card) :=
-      sum_le_sum fun I _ => Nat.le_add_left _ _
-    have h2 : Δ ≤ ∑ I ∈ ({insert v J} : Finset (Finset V)),
-        ((if v ∈ I then Δ else 0) + (I.filter (G.Adj v)).card) := by
-      rw [sum_singleton, if_pos (mem_insert_self v J)]
-      exact Nat.le_add_right _ _
-    calc Δ + ∑ I ∈ Φ0, (I.filter (G.Adj v)).card
-        ≤ ∑ I ∈ Φ0, ((if v ∈ I then Δ else 0) + (I.filter (G.Adj v)).card) +
-          ∑ I ∈ ({insert v J} : Finset (Finset V)),
-            ((if v ∈ I then Δ else 0) + (I.filter (G.Adj v)).card) := by omega
-      _ = ∑ I ∈ Φ0 ∪ {insert v J}, ((if v ∈ I then Δ else 0) + (I.filter (G.Adj v)).card) :=
-          (sum_union hdisj).symm
-      _ ≤ ∑ I ∈ Φ, ((if v ∈ I then Δ else 0) + (I.filter (G.Adj v)).card) :=
-          sum_le_sum_of_subset hsub
-  have hΦle : Φ.card ≤ Φ0.card + 1 := by
-    have hsub : Φ ⊆ Φ0 ∪ {insert v J} := by
-      intro I hI
-      rw [mem_union, mem_singleton]
-      by_cases hvI : v ∈ I
-      · right
-        obtain ⟨-, hIind, hIJ⟩ := (memΦ I).mp hI
-        ext u
-        rw [mem_insert]
-        constructor
-        · intro hu
-          by_cases huv : u = v
-          · exact Or.inl huv
-          · right
-            rw [← hIJ, mem_filter]
-            exact ⟨hu, huv, fun hadj => hIind v hvI u hu hadj⟩
-        · rintro (huv | hu)
-          · rw [huv]; exact hvI
-          · rw [← hIJ, mem_filter] at hu; exact hu.1
-      · left; exact (hΦ0mem I).mpr ⟨hI, hvI⟩
-    calc Φ.card ≤ (Φ0 ∪ {insert v J}).card := card_le_card hsub
-      _ ≤ Φ0.card + ({insert v J} : Finset (Finset V)).card := card_union_le _ _
-      _ = Φ0.card + 1 := by rw [card_singleton]
-  have hk4 : k ≤ 4 * Δ := by
-    calc k = k * 1 := (mul_one k).symm
-      _ ≤ k * 2 ^ (2 * q * (lam * (2 * k) + 2)) := Nat.mul_le_mul_left _ Nat.one_le_two_pow
-      _ ≤ 4 * Δ := H1
-  rcases Nat.lt_or_ge F.card (2 * q * (lam * (2 * k) + 2)) with hx | hx
-  · -- few free neighbours: the group is small
-    have h1 : Φ.card ≤ 2 ^ (2 * q * (lam * (2 * k) + 2)) := by
-      have h2 : (1 : ℕ) ≤ 2 ^ F.card := Nat.one_le_two_pow
-      calc Φ.card ≤ Φ0.card + 1 := hΦle
-        _ ≤ 2 ^ F.card + 2 ^ F.card := by omega
-        _ = 2 ^ (F.card + 1) := by ring
-        _ ≤ 2 ^ (2 * q * (lam * (2 * k) + 2)) := Nat.pow_le_pow_right (by norm_num) hx
-    calc k * Φ.card ≤ k * 2 ^ (2 * q * (lam * (2 * k) + 2)) := Nat.mul_le_mul_left _ h1
-      _ ≤ 4 * Δ := H1
-      _ ≤ 4 * (Δ + ∑ I ∈ Φ0, (I.filter (G.Adj v)).card) := by omega
-      _ ≤ 4 * ∑ I ∈ Φ, ((if v ∈ I then Δ else 0) + (I.filter (G.Adj v)).card) :=
-          Nat.mul_le_mul_left _ hSig
-  · -- many free neighbours: most independent subsets are large
-    obtain ⟨C, hCF, hCind, hCcard⟩ := a802_colour_class G v q hcol F
-      (fun u hu => ((hFmem u).mp hu).2.1)
-    have hsmall := a802_small_sets F q (2 * k) lam C.card hq hlam hCcard hx
-    have hbig : 2 ^ C.card ≤ Φ0.card := by
-      rw [← card_powerset]
-      refine card_le_card_of_injOn (fun B : Finset V => J ∪ B) ?_ ?_
-      · intro B hB
-        rw [mem_coe, mem_powerset] at hB
-        have hB' := hput B (hB.trans hCF) (fun a ha b hb => hCind a (hB ha) b (hB hb))
-        exact mem_coe.mpr ((hΦ0mem _).mpr ⟨hB'.1, hB'.2.1⟩)
-      · intro B hB B' hB' h
-        rw [mem_coe, mem_powerset] at hB hB'
-        have e1 := (hput B (hB.trans hCF) (fun a ha b hb => hCind a (hB ha) b (hB hb))).2.2
-        have e2 := (hput B' (hB'.trans hCF) (fun a ha b hb => hCind a (hB' ha) b (hB' hb))).2.2
-        calc B = (J ∪ B).filter (G.Adj v) := e1.symm
-          _ = (J ∪ B').filter (G.Adj v) := by rw [show J ∪ B = J ∪ B' from h]
-          _ = B' := e2
-    have hN : 2 * (Φ0.filter (fun I => (I.filter (G.Adj v)).card < 2 * k)).card ≤ Φ0.card :=
-      le_trans (le_trans (Nat.mul_le_mul_left 2 hNle) hsmall) hbig
-    have hki : k * Φ0.card ≤ ∑ I ∈ Φ0, (I.filter (G.Adj v)).card := by
-      refine le_trans ?_ hsum_ge
-      have h3 : Φ0.card ≤
-          2 * (Φ0.card - (Φ0.filter (fun I => (I.filter (G.Adj v)).card < 2 * k)).card) := by
-        omega
-      calc k * Φ0.card
-          ≤ k * (2 * (Φ0.card -
-              (Φ0.filter (fun I => (I.filter (G.Adj v)).card < 2 * k)).card)) :=
-            Nat.mul_le_mul_left _ h3
-        _ = 2 * k * (Φ0.card -
-              (Φ0.filter (fun I => (I.filter (G.Adj v)).card < 2 * k)).card) := by ring
-    calc k * Φ.card ≤ k * (Φ0.card + 1) := Nat.mul_le_mul_left _ hΦle
-      _ = k * Φ0.card + k := by ring
-      _ ≤ ∑ I ∈ Φ0, (I.filter (G.Adj v)).card + 4 * Δ := Nat.add_le_add hki hk4
-      _ ≤ 4 * (Δ + ∑ I ∈ Φ0, (I.filter (G.Adj v)).card) := by omega
-      _ ≤ 4 * ∑ I ∈ Φ, ((if v ∈ I then Δ else 0) + (I.filter (G.Adj v)).card) :=
-          Nat.mul_le_mul_left _ hSig
-
-/-- Double counting over all independent subsets of `S`. -/
-theorem a802_main {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj] (S : Finset V)
-    (Δ k q lam : ℕ) (hq : 1 ≤ q) (hlam : 4 * q ≤ 2 ^ lam)
-    (hcol : ∀ v, (G.induce (G.neighborSet v)).Colorable q)
-    (hdeg : ∀ v ∈ S, (S.filter (G.Adj v)).card ≤ Δ)
-    (H1 : k * 2 ^ (2 * q * (lam * (2 * k) + 2)) ≤ 4 * Δ) :
-    ∃ I ⊆ S, Ind G I ∧ k * S.card ≤ 8 * Δ * I.card := by
-  obtain ⟨𝓘, h𝓘⟩ : ∃ 𝓘, 𝓘 = S.powerset.filter (Ind G) := ⟨_, rfl⟩
-  have hmem : ∀ I, I ∈ 𝓘 ↔ (I ⊆ S ∧ Ind G I) := by
-    intro I; rw [h𝓘, mem_filter, mem_powerset]
-  have hne : 𝓘.Nonempty :=
-    ⟨∅, (hmem ∅).mpr ⟨empty_subset _, fun a ha => absurd ha (notMem_empty a)⟩⟩
-  -- a largest independent subset of `S`
-  obtain ⟨I, hI𝓘, hImax⟩ := exists_max_image 𝓘 Finset.card hne
-  obtain ⟨hIS, hIind⟩ := (hmem I).mp hI𝓘
-  refine ⟨I, hIS, hIind, ?_⟩
-  have hv : ∀ v ∈ S, k * 𝓘.card ≤
-      4 * ∑ I' ∈ 𝓘, ((if v ∈ I' then Δ else 0) + (I'.filter (G.Adj v)).card) := by
-    intro v hv
-    have hmaps : (𝓘 : Set (Finset V)).MapsTo
-        (fun I' => I'.filter (fun u => u ≠ v ∧ ¬ G.Adj v u))
-        (𝓘.image (fun I' => I'.filter (fun u => u ≠ v ∧ ¬ G.Adj v u)) : Finset (Finset V)) :=
-      fun I' hI' => mem_coe.mpr (mem_image_of_mem _ hI')
-    rw [card_eq_sum_card_fiberwise hmaps, ← sum_fiberwise_of_maps_to hmaps, mul_sum, mul_sum]
-    refine sum_le_sum (fun J _ => ?_)
-    have h := a802_fiber G S v hv Δ k q lam hq hlam (hcol v) H1 J
-    rw [← h𝓘] at h
-    exact h
-  have hI : ∀ I' ∈ 𝓘, ∑ v ∈ S, ((if v ∈ I' then Δ else 0) + (I'.filter (G.Adj v)).card)
-      ≤ 2 * Δ * I.card := by
-    intro I' hI'
-    obtain ⟨hI'S, -⟩ := (hmem I').mp hI'
-    have hle : I'.card ≤ I.card := hImax I' hI'
-    rw [sum_add_distrib]
-    have h1 : ∑ v ∈ S, (if v ∈ I' then Δ else 0) = I'.card * Δ := by
-      rw [← sum_filter, filter_mem_eq_inter, inter_eq_right.mpr hI'S]; simp
-    have h2 : ∑ v ∈ S, (I'.filter (G.Adj v)).card = ∑ u ∈ I', (S.filter (G.Adj u)).card := by
-      simp only [card_filter]
+/-- Uniform independent sets on vertices of degree at most twice the average. -/
+lemma average [Fintype V] {W : ℝ} (hW : 0 ≤ W) (ht : 1 < (G.averageDegree : ℝ))
+    (cost : Budget G G.averageDegree W) :
+    log G.averageDegree * Fintype.card V ≤
+      (2 + 6 * W) * G.averageDegree * G.indepNum := by
+  let t : ℝ := G.averageDegree
+  have pos : 0 < t := zero_lt_one.trans ht
+  let S := univ.filter fun v => (G.degree v : ℝ) ≤ 2*t
+  let P := family G S
+  have half : (Fintype.card V : ℝ) ≤ 2 * #S := by
+    have degree : ∑ v, (G.degree v : ℝ) = t * Fintype.card V := by
+      by_cases hn : Fintype.card V = 0
+      · have := Fintype.card_eq_zero_iff.mp hn
+        simp
+      dsimp [t, SimpleGraph.averageDegree]
+      push_cast
+      field_simp
+    let H := univ.filter fun v => ¬(G.degree v : ℝ) ≤ 2*t
+    have total : (#S : ℝ) + #H = Fintype.card V := by
+      exact_mod_cast card_filter_add_card_filter_not (s := univ) (fun v => (G.degree v : ℝ) ≤ 2*t)
+    have high : ∑ _ ∈ H, 2*t ≤ ∑ v, (G.degree v : ℝ) :=
+      (sum_le_sum fun _ h => le_of_not_ge (mem_filter.1 h).2).trans
+        (sum_le_sum_of_subset_of_nonneg (subset_univ _) fun _ _ _ => by positivity)
+    rw [sum_const, nsmul_eq_mul, degree] at high
+    apply le_of_mul_le_mul_left _ pos
+    nlinarith only [high, congrArg (t * ·) total]
+  have lower (v : V) (hv : v ∈ S) :
+      (∑ _ ∈ P, log t) ≤
+      ∑ I ∈ P, ((if v ∈ I then t else 0) + W * (#(I ∩ closed G S v) : ℝ)) := by
+    let f (I : Finset V) := I \ closed G S v
+    have maps : ∀ I ∈ P, f I ∈ P.image f := fun _ h => mem_image_of_mem _ h
+    rw [← sum_fiberwise_of_maps_to maps, ← sum_fiberwise_of_maps_to maps
+      (fun I => ((if v ∈ I then t else 0) + W * (#(I ∩ closed G S v) : ℝ)))]
+    exact sum_le_sum fun J hj => fiber G hv pos cost J hj
+  have upper (I : Finset V) (hi : I ∈ P) :
+      (∑ v ∈ S, ((if v ∈ I then t else 0) + W * (#(I ∩ closed G S v) : ℝ))) ≤
+      (1 + 3*W) * t * G.indepNum := by
+    obtain ⟨is, ii⟩ := (member G).1 hi
+    have degrees : ∑ v ∈ S, #(I ∩ closed G S v) = ∑ x ∈ I, #(closed G S x) := by
+      simp only [closed, ← filter_mem_eq_inter, card_filter]
       rw [sum_comm]
-      refine sum_congr rfl fun u _ => sum_congr rfl fun w _ => ?_
-      simp only [SimpleGraph.adj_comm]
-    have h3 : ∑ u ∈ I', (S.filter (G.Adj u)).card ≤ I'.card * Δ := by
-      calc ∑ u ∈ I', (S.filter (G.Adj u)).card ≤ ∑ _u ∈ I', Δ :=
-            sum_le_sum fun u hu => hdeg u (hI'S hu)
-        _ = I'.card * Δ := by simp
-    have h4 : I'.card * Δ ≤ I.card * Δ := Nat.mul_le_mul_right Δ hle
-    rw [h1, h2]
-    calc I'.card * Δ + ∑ u ∈ I', (S.filter (G.Adj u)).card ≤ I.card * Δ + I.card * Δ := by omega
-      _ = 2 * Δ * I.card := by ring
-  have htot : S.card * (k * 𝓘.card) ≤ 4 * (𝓘.card * (2 * Δ * I.card)) := by
-    calc S.card * (k * 𝓘.card) = ∑ _v ∈ S, k * 𝓘.card := by simp
-      _ ≤ ∑ v ∈ S, 4 * ∑ I' ∈ 𝓘, ((if v ∈ I' then Δ else 0) + (I'.filter (G.Adj v)).card) :=
-          sum_le_sum hv
-      _ = 4 * ∑ I' ∈ 𝓘, ∑ v ∈ S, ((if v ∈ I' then Δ else 0) + (I'.filter (G.Adj v)).card) := by
-          rw [← mul_sum, sum_comm]
-      _ ≤ 4 * ∑ _I' ∈ 𝓘, 2 * Δ * I.card := Nat.mul_le_mul_left 4 (sum_le_sum hI)
-      _ = 4 * (𝓘.card * (2 * Δ * I.card)) := by simp
-  have hpos : 0 < 𝓘.card := card_pos.mpr hne
-  have hfin : (k * S.card) * 𝓘.card ≤ (8 * Δ * I.card) * 𝓘.card := by
-    calc (k * S.card) * 𝓘.card = S.card * (k * 𝓘.card) := by ring
-      _ ≤ 4 * (𝓘.card * (2 * Δ * I.card)) := htot
-      _ = (8 * Δ * I.card) * 𝓘.card := by ring
-  exact Nat.le_of_mul_le_mul_right hfin hpos
+      exact sum_congr rfl fun x hx => sum_congr rfl fun v _ => by simp [mem_filter, is hx, eq_comm, G.adj_comm]
+    have cap (x : V) (hx : x ∈ I) : (#(closed G S x) : ℝ) ≤ 3*t := by
+      have sub : closed G S x ⊆ insert x (G.neighborFinset x) :=
+        fun y hy => mem_insert.2 ((mem_filter.1 hy).2.imp_right fun e => by simpa using e)
+      have h := (card_le_card sub).trans (card_insert_le _ _)
+      rw [G.card_neighborFinset_eq_degree] at h
+      have h' : (#(closed G S x) : ℝ) ≤ G.degree x + (1:ℝ) := by exact_mod_cast h
+      linarith only [h', (mem_filter.1 (is hx)).2, show 1 < t from ht]
+    have bound : ∑ v ∈ S, (#(I ∩ closed G S v) : ℝ) ≤ #I * (3*t) := by
+      rw [← Nat.cast_sum, degrees, Nat.cast_sum]
+      exact (sum_le_sum cap).trans_eq (by simp)
+    rw [sum_add_distrib, ← mul_sum, ← sum_filter, filter_mem_eq_inter,
+      inter_eq_right.mpr is, sum_const, nsmul_eq_mul]
+    have card : (#I:ℝ) ≤ G.indepNum := by exact_mod_cast ii.card_le_indepNum
+    nlinarith only [mul_le_mul_of_nonneg_left bound hW,
+      mul_le_mul_of_nonneg_left card (show 0 ≤ (1 + 3 * W) * t by positivity)]
+  have h := sum_le_sum lower
+  nth_rw 2 [sum_comm] at h
+  have both := h.trans (sum_le_sum upper)
+  simp only [sum_const, nsmul_eq_mul] at both
+  have pc : (0:ℝ) < #P := by
+    exact_mod_cast (show P.Nonempty from ⟨∅, (member G).2 ⟨empty_subset _, by simp⟩⟩).card_pos
+  apply le_of_mul_le_mul_left _ pc
+  change _ * (log t * _) ≤ _ * ((2 + 6 * W) * t * _)
+  nlinarith only [both, mul_le_mul_of_nonneg_left half (mul_nonneg pc.le (Real.log_pos ht).le)]
 
-/-- A maximum independent subset of `S` dominates `S`. -/
-theorem a802_greedy {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj] (S : Finset V) (Δ : ℕ)
-    (hdeg : ∀ v ∈ S, (S.filter (G.Adj v)).card ≤ Δ) :
-    ∃ I ⊆ S, Ind G I ∧ S.card ≤ (Δ + 1) * I.card := by
-  obtain ⟨𝓘, h𝓘⟩ : ∃ 𝓘, 𝓘 = S.powerset.filter (Ind G) := ⟨_, rfl⟩
-  have hmem : ∀ I, I ∈ 𝓘 ↔ (I ⊆ S ∧ Ind G I) := by
-    intro I; rw [h𝓘, mem_filter, mem_powerset]
-  have hne : 𝓘.Nonempty :=
-    ⟨∅, (hmem ∅).mpr ⟨empty_subset _, fun a ha => absurd ha (notMem_empty a)⟩⟩
-  obtain ⟨I, hI𝓘, hImax⟩ := exists_max_image 𝓘 Finset.card hne
-  obtain ⟨hIS, hIind⟩ := (hmem I).mp hI𝓘
-  refine ⟨I, hIS, hIind, ?_⟩
-  have hcover : S ⊆ I ∪ I.biUnion (fun u => S.filter (G.Adj u)) := by
-    intro v hvS
-    by_contra hcon
-    rw [mem_union, not_or, mem_biUnion] at hcon
-    obtain ⟨hvI, hnadj⟩ := hcon
-    have hind : Ind G (insert v I) := by
-      intro a ha b hb
-      rw [mem_insert] at ha hb
-      rcases ha with ha | ha <;> rcases hb with hb | hb
-      · rw [ha, hb]; exact G.irrefl
-      · rw [ha]; exact fun h => hnadj ⟨b, hb, mem_filter.mpr ⟨hvS, h.symm⟩⟩
-      · rw [hb]; exact fun h => hnadj ⟨a, ha, mem_filter.mpr ⟨hvS, h⟩⟩
-      · exact hIind a ha b hb
-    have h1 := hImax (insert v I) ((hmem _).mpr ⟨insert_subset hvS hIS, hind⟩)
-    rw [card_insert_of_notMem hvI] at h1
-    omega
-  calc S.card ≤ (I ∪ I.biUnion (fun u => S.filter (G.Adj u))).card := card_le_card hcover
-    _ ≤ I.card + (I.biUnion (fun u => S.filter (G.Adj u))).card := card_union_le _ _
-    _ ≤ I.card + ∑ u ∈ I, (S.filter (G.Adj u)).card := Nat.add_le_add_left card_biUnion_le _
-    _ ≤ I.card + ∑ _u ∈ I, Δ :=
-        Nat.add_le_add_left (sum_le_sum fun u hu => hdeg u (hIS hu)) _
-    _ = (Δ + 1) * I.card := by rw [sum_const, smul_eq_mul]; ring
+/-- A coloring of the open neighborhood suffices, by giving the
+central vertex its own color. -/
+lemma color_class {v : V} {q : ℕ} (hc : (G.induce (G.neighborSet v)).Colorable q)
+    {F : Finset V} (hf : ∀ x ∈ F, x = v ∨ G.Adj v x) :
+    ∃ C ⊆ F, G.IsIndepSet (C : Set V) ∧ #F ≤ (q + 1) * #C := by
+  obtain ⟨c⟩ := hc
+  let f (x : V) : Option (Fin q) := if h : G.Adj v x then some (c ⟨x,h⟩) else none
+  let K y := F.filter fun x => f x = y
+  obtain ⟨y, _, hy⟩ := exists_max_image univ (fun y => #(K y)) ⟨none, mem_univ _⟩
+  refine ⟨K y, filter_subset _ _, ?_, ?_⟩
+  · intro a ha b hb ne adj
+    have eq := (mem_filter.1 ha).2.trans (mem_filter.1 hb).2.symm
+    have va := hf a (mem_filter.1 ha).1
+    have vb := hf b (mem_filter.1 hb).1
+    by_cases xa : G.Adj v a <;> by_cases xb : G.Adj v b
+    · have edge : (G.induce (G.neighborSet v)).Adj ⟨a,xa⟩ ⟨b,xb⟩ := adj
+      exact c.valid edge (by simpa [f, xa, xb] using eq)
+    · simp [f, xa, xb] at eq
+    · simp [f, xa, xb] at eq
+    · exact ne ((va.resolve_right xa).trans (vb.resolve_right xb).symm)
+  · have eq : #F = ∑ z, #(K z) :=
+      card_eq_sum_card_fiberwise (fun i _ => mem_univ (f i))
+    rw [eq]
+    exact (sum_le_sum fun i hi => hy i hi).trans_eq (by simp)
 
-/-- The bound for a graph on an arbitrary finite vertex type. -/
-theorem a802_core {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] (q lam : ℕ) (hq : 1 ≤ q) (hlam : 4 * q ≤ 2 ^ lam)
-    (hcol : ∀ v, (G.induce (G.neighborSet v)).Colorable q) :
-    (1 / (40 * ((4 * q * lam + 4 * q + 1 : ℕ) : ℝ))) *
-      (Real.log G.averageDegree / G.averageDegree) * Fintype.card V ≤ G.indepNum := by
-  obtain ⟨M, hM⟩ : ∃ M : ℕ, M = 4 * q * lam + 4 * q + 1 := ⟨_, rfl⟩
-  rw [← hM]
-  have hMpos : 0 < M := by omega
-  have hMR : (0 : ℝ) < M := by exact_mod_cast hMpos
-  have hM0 : (M : ℝ) ≠ 0 := hMR.ne'
-  have havg0 : (0 : ℚ) ≤ G.averageDegree := by
-    unfold SimpleGraph.averageDegree; positivity
-  obtain ⟨t, htdef⟩ : ∃ t : ℝ, t = (G.averageDegree : ℝ) := ⟨_, rfl⟩
-  rw [← htdef]
-  have ht0 : 0 ≤ t := by rw [htdef]; exact_mod_cast havg0
-  have hα0 : (0 : ℝ) ≤ G.indepNum := by positivity
-  have hn0 : (0 : ℝ) ≤ Fintype.card V := by positivity
-  rcases le_or_gt t 1 with ht1 | ht1
-  · -- the left side is not positive
-    have hlog : Real.log t / t ≤ 0 :=
-      div_nonpos_of_nonpos_of_nonneg (Real.log_nonpos ht0 ht1) ht0
-    have hc : 0 ≤ (1 / (40 * (M : ℝ))) := by positivity
-    have h1 : (1 / (40 * (M : ℝ))) * (Real.log t / t) * Fintype.card V ≤ 0 :=
-      mul_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos hc hlog) hn0
-    exact le_trans h1 hα0
-  · have htpos : 0 < t := by linarith
-    have htne : t ≠ 0 := htpos.ne'
-    obtain ⟨D, hD⟩ : ∃ D : ℕ, D = ⌊2 * t⌋₊ := ⟨_, rfl⟩
-    have hDle : (D : ℝ) ≤ 2 * t := by rw [hD]; exact Nat.floor_le (by linarith)
-    have hDlt : 2 * t < D + 1 := by rw [hD]; exact Nat.lt_floor_add_one _
-    have hD2 : 2 ≤ D := by rw [hD]; exact Nat.le_floor (by push_cast; linarith)
-    have hn : (0 : ℝ) < Fintype.card V := by
-      rw [Nat.cast_pos, Fintype.card_pos_iff]
-      by_contra hemp
-      rw [not_nonempty_iff] at hemp
-      have h0 : G.averageDegree = 0 := by simp [SimpleGraph.averageDegree]
-      rw [htdef, h0] at ht1
-      norm_num at ht1
-    have hsum : (∑ v, (G.degree v : ℝ)) = t * Fintype.card V := by
-      rw [htdef, SimpleGraph.averageDegree]; push_cast; field_simp
-    -- the vertices of small degree
-    obtain ⟨S, hS⟩ : ∃ S : Finset V, S = univ.filter (fun v => G.degree v ≤ D) := ⟨_, rfl⟩
-    have hSmem : ∀ v, v ∈ S ↔ G.degree v ≤ D := by
-      intro v; rw [hS, mem_filter]; simp
-    have hSn : Fintype.card V ≤ 2 * S.card := by
-      have hc : S.card + (univ.filter (fun v => ¬ G.degree v ≤ D)).card = Fintype.card V := by
-        rw [hS, card_filter_add_card_filter_not, card_univ]
-      have h1 : ((univ.filter (fun v => ¬ G.degree v ≤ D)).card : ℝ) * (2 * t) ≤
-          t * Fintype.card V := by
-        rw [← hsum]
-        calc ((univ.filter (fun v => ¬ G.degree v ≤ D)).card : ℝ) * (2 * t)
-            = ∑ _v ∈ univ.filter (fun v => ¬ G.degree v ≤ D), (2 * t) := by simp
-          _ ≤ ∑ v ∈ univ.filter (fun v => ¬ G.degree v ≤ D), (G.degree v : ℝ) := by
-              refine sum_le_sum fun v hv => ?_
-              have h := (mem_filter.mp hv).2
-              have h' : (D : ℝ) + 1 ≤ G.degree v := by
-                exact_mod_cast (by omega : D + 1 ≤ G.degree v)
-              linarith
-          _ ≤ ∑ v, (G.degree v : ℝ) :=
-              sum_le_sum_of_subset_of_nonneg (filter_subset _ _) (fun _ _ _ => by positivity)
-      have h2 : ((univ.filter (fun v => ¬ G.degree v ≤ D)).card : ℝ) * 2 ≤ Fintype.card V := by
-        nlinarith
-      have h3 : (Fintype.card V : ℝ) ≤ 2 * S.card := by
-        have h4 : ((S.card + (univ.filter (fun v => ¬ G.degree v ≤ D)).card : ℕ) : ℝ) =
-            Fintype.card V := by rw [hc]
-        push_cast at h4; linarith
-      exact_mod_cast h3
-    have hdeg : ∀ v ∈ S, (S.filter (G.Adj v)).card ≤ D := by
-      intro v hv
-      calc (S.filter (G.Adj v)).card ≤ (univ.filter (G.Adj v)).card :=
-            card_le_card (filter_subset_filter _ (subset_univ _))
-        _ = G.degree v := by
-            rw [← SimpleGraph.card_neighborFinset_eq_degree]
-            congr 1
-            ext w
-            simp
-        _ ≤ D := (hSmem v).mp hv
-    -- the gain `k`, of order `log D`
-    obtain ⟨l, hl⟩ : ∃ l, l = Nat.log 2 D := ⟨_, rfl⟩
-    obtain ⟨k, hk⟩ : ∃ k, k = l / M := ⟨_, rfl⟩
-    have hD0 : D ≠ 0 := by omega
-    have h2l : 2 ^ l ≤ D := by rw [hl]; exact Nat.pow_log_le_self 2 hD0
-    have hDl : D < 2 ^ (l + 1) := by rw [hl]; exact Nat.lt_pow_succ_log_self (by norm_num) D
-    have hkM : k * M ≤ l := by rw [hk]; exact Nat.div_mul_le_self l M
-    have hlk : l < M * (k + 1) := by rw [hk]; exact Nat.lt_mul_div_succ l hMpos
-    have H1 : k * 2 ^ (2 * q * (lam * (2 * k) + 2)) ≤ 4 * D := by
-      rcases Nat.eq_zero_or_pos k with hk0 | hk1
-      · rw [hk0]; simp
-      · have hkk : k ≤ 2 ^ k := Nat.lt_two_pow_self.le
-        have e3 : 4 * q ≤ 4 * q * k := Nat.le_mul_of_pos_right _ hk1
-        have hexp : k + 2 * q * (lam * (2 * k) + 2) ≤ l := by
-          calc k + 2 * q * (lam * (2 * k) + 2) = k * (4 * q * lam + 1) + 4 * q := by ring
-            _ ≤ k * (4 * q * lam + 1) + 4 * q * k := Nat.add_le_add_left e3 _
-            _ = k * M := by rw [hM]; ring
-            _ ≤ l := hkM
-        calc k * 2 ^ (2 * q * (lam * (2 * k) + 2))
-            ≤ 2 ^ k * 2 ^ (2 * q * (lam * (2 * k) + 2)) := Nat.mul_le_mul_right _ hkk
-          _ = 2 ^ (k + 2 * q * (lam * (2 * k) + 2)) := by rw [pow_add]
-          _ ≤ 2 ^ l := Nat.pow_le_pow_right (by norm_num) hexp
-          _ ≤ D := h2l
-          _ ≤ 4 * D := by omega
-    obtain ⟨I, -, hIind, hIk⟩ := a802_main G S D k q lam hq hlam hcol hdeg H1
-    obtain ⟨I', -, hI'ind, hI'g⟩ := a802_greedy G S D hdeg
-    have hα : ∀ I : Finset V, Ind G I → I.card ≤ G.indepNum := by
-      intro I hI
-      have hind : G.IsIndepSet (I : Set V) := fun a ha b hb _ => hI a ha b hb
-      exact hind.card_le_indepNum
-    have hIα := hα I hIind
-    have hI'α := hα I' hI'ind
-    have key : (k + 1) * Fintype.card V ≤ 20 * D * G.indepNum := by
-      have a1 : k * S.card ≤ 8 * D * G.indepNum := le_trans hIk (Nat.mul_le_mul_left _ hIα)
-      have a2 : S.card ≤ (D + 1) * G.indepNum := le_trans hI'g (Nat.mul_le_mul_left _ hI'α)
-      calc (k + 1) * Fintype.card V ≤ (k + 1) * (2 * S.card) := Nat.mul_le_mul_left _ hSn
-        _ = 2 * (k * S.card) + 2 * S.card := by ring
-        _ ≤ 2 * (8 * D * G.indepNum) + 2 * ((D + 1) * G.indepNum) :=
-            Nat.add_le_add (Nat.mul_le_mul_left _ a1) (Nat.mul_le_mul_left _ a2)
-        _ = (18 * D + 2) * G.indepNum := by ring
-        _ ≤ 20 * D * G.indepNum := Nat.mul_le_mul_right _ (by omega)
-    have hlogt : Real.log t ≤ ((k : ℝ) + 1) * M := by
-      have h1 : t < (2 : ℝ) ^ l := by
-        have h2 : (D : ℝ) + 1 ≤ (2 : ℝ) ^ (l + 1) := by
-          exact_mod_cast Nat.succ_le_of_lt hDl
-        have h3 : (2 : ℝ) ^ (l + 1) = 2 * 2 ^ l := by ring
-        linarith
-      have h4 : Real.log t < Real.log ((2 : ℝ) ^ l) := Real.log_lt_log htpos h1
-      have h5 : Real.log ((2 : ℝ) ^ l) = l * Real.log 2 := by rw [Real.log_pow]
-      have h6 : Real.log 2 ≤ 1 := by
-        have h := Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2)
-        linarith
-      have h7 : (l : ℝ) * Real.log 2 ≤ l := by
-        have h : (0 : ℝ) ≤ l := by positivity
-        nlinarith
-      have h8 : (l : ℝ) < (M : ℝ) * ((k : ℝ) + 1) := by exact_mod_cast hlk
-      linarith
-    have keyR : ((k : ℝ) + 1) * Fintype.card V ≤ 20 * D * G.indepNum := by
-      exact_mod_cast key
-    rw [show (1 / (40 * (M : ℝ))) * (Real.log t / t) * (Fintype.card V : ℝ) =
-      (Real.log t * Fintype.card V) / (40 * M * t) by field_simp]
-    rw [div_le_iff₀ (by positivity)]
-    calc Real.log t * Fintype.card V ≤ (((k : ℝ) + 1) * M) * Fintype.card V :=
-          mul_le_mul_of_nonneg_right hlogt hn0
-      _ = M * (((k : ℝ) + 1) * Fintype.card V) := by ring
-      _ ≤ M * (20 * D * G.indepNum) := mul_le_mul_of_nonneg_left keyR hMR.le
-      _ ≤ M * (20 * (2 * t) * G.indepNum) := by
-          have h9 : (20 : ℝ) * D * G.indepNum ≤ 20 * (2 * t) * G.indepNum := by
-            have h10 : (20 : ℝ) * D ≤ 20 * (2 * t) := by linarith
-            exact mul_le_mul_of_nonneg_right h10 hα0
-          exact mul_le_mul_of_nonneg_left h9 hMR.le
-      _ = G.indepNum * (40 * M * t) := by ring
+lemma log_transfer {N t : ℝ} (hn : 0 < N) (ht : 0 < t) :
+    log t * N ≤ t + log N * N := by
+  have h := log_le_sub_one_of_pos (div_pos ht hn)
+  rw [log_div ht.ne' hn.ne'] at h
+  have h' := mul_le_mul_of_nonneg_right h hn.le
+  rw [sub_mul, sub_mul, div_mul_cancel₀ _ hn.ne'] at h'
+  linarith
 
-end OMA
+lemma local_colors {q : ℕ} (hc : ∀ v, (G.induce (G.neighborSet v)).Colorable q)
+    {t : ℝ} (ht : 0 < t) : Budget G t (2 * log (4 * (q + (1:ℝ)))) := by
+  intro v F hf N B hn _ subs ent
+  obtain ⟨C, hcf, hi, size⟩ := color_class G (hc v) hf
+  have bound : (#F : ℝ) ≤ (q + (1:ℝ)) * #C := by exact_mod_cast size
+  have cnt := log_le_log (by positivity) (subs C hcf hi)
+  rw [log_pow] at cnt
+  have h : exp (-log (4 * (q + (1:ℝ)))) * #F ≤ log N / 2 := by
+    rw [exp_neg, exp_log (by positivity), inv_mul_le_iff₀ (by positivity)]
+    have half : (#C:ℝ) ≤ 2 * log N := by
+      nlinarith only [cnt, mul_le_mul_of_nonneg_right log_two_gt_d9.le (Nat.cast_nonneg #C),
+        Nat.cast_nonneg (α := ℝ) #C]
+    nlinarith only [bound, mul_le_mul_of_nonneg_left half (show 0 ≤ q + (1:ℝ) by positivity)]
+  exact (log_transfer hn ht).trans (add_le_add le_rfl (by
+    nlinarith only [ent (log (4 * (q + (1:ℝ)))), mul_le_mul_of_nonneg_right h hn.le]))
+
+end Local802
 
 theorem OMA.solution : type_of% @Erdos802.erdos_802.variants.alon := by
   classical
   intro r
-  obtain ⟨q, hq, hqr⟩ : ∃ q, 1 ≤ q ∧ r - 2 ≤ q := ⟨r - 2 + 1, by omega, by omega⟩
-  have hlam : 4 * q ≤ 2 ^ (4 * q) := Nat.lt_two_pow_self.le
-  refine ⟨1 / (40 * ((4 * q * (4 * q) + 4 * q + 1 : ℕ) : ℝ)), by positivity, ?_⟩
-  intro n G hcol
-  have h := OMA.a802_core G q (4 * q) hq hlam (fun v => (hcol v).mono hqr)
-  simpa using h
+  let W := 2 * Real.log (4 * ((r - 2 : ℕ) + (1:ℝ)))
+  have hw : 0 ≤ W := mul_nonneg (by norm_num) (Real.log_nonneg (by
+    linarith [Nat.cast_nonneg (α := ℝ) (r - 2)]))
+  refine ⟨(2 + 6 * W)⁻¹, by positivity, fun n G hc => ?_⟩
+  let t : ℝ := G.averageDegree
+  by_cases ht : 1 < t
+  · have h := Local802.average G hw ht (Local802.local_colors G hc (zero_lt_one.trans ht))
+    rw [Fintype.card_fin] at h
+    change _ * (Real.log t / t) * n ≤ _
+    rw [mul_assoc, div_mul_eq_mul_div, inv_mul_le_iff₀ (by positivity),
+      div_le_iff₀ (zero_lt_one.trans ht)]
+    exact h.trans_eq (by dsimp [t]; ring)
+  · have ht0 : 0 ≤ t := by dsimp [t, SimpleGraph.averageDegree]; positivity
+    have neg := div_nonpos_of_nonpos_of_nonneg (Real.log_nonpos ht0 (le_of_not_gt ht)) ht0
+    exact le_trans (mul_nonpos_of_nonpos_of_nonneg
+      (mul_nonpos_of_nonneg_of_nonpos (by positivity) neg) (Nat.cast_nonneg _))
+      (Nat.cast_nonneg _)
+
