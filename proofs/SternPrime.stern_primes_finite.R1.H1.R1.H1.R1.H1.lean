@@ -64,16 +64,39 @@ private def witnessB (q : ℕ) : ℕ :=
   | 293 => 9
   | _ => 0
 
-private lemma check_le_300 :
-    ∀ q < 301,
-      q.Prime →
-        (q = 2 ∨ q = 3 ∨ q = 17 ∨ q = 137 ∨ q = 227) ∨
-        (1 ≤ witnessB q ∧ 2 * witnessB q ^ 2 < q ∧ (q - 2 * witnessB q ^ 2).Prime) := by
-  decide
+private abbrev CheckProp (q : ℕ) : Prop :=
+  q.Prime →
+    (q = 2 ∨ q = 3 ∨ q = 17 ∨ q = 137 ∨ q = 227) ∨
+    (1 ≤ witnessB q ∧ 2 * witnessB q ^ 2 < q ∧ (q - 2 * witnessB q ^ 2).Prime)
+
+private lemma check_0 : ∀ k < 50, CheckProp k := by decide +kernel
+private lemma check_1 : ∀ k < 50, CheckProp (50 + k) := by decide +kernel
+private lemma check_2 : ∀ k < 50, CheckProp (100 + k) := by decide +kernel
+private lemma check_3 : ∀ k < 50, CheckProp (150 + k) := by decide +kernel
+private lemma check_4 : ∀ k < 50, CheckProp (200 + k) := by decide +kernel
+private lemma check_5 : ∀ k < 51, CheckProp (250 + k) := by decide +kernel
+
+private lemma check_le_300 (q : ℕ) (hq : q ≤ 300) : CheckProp q := by
+  by_cases h0 : q < 50
+  · exact check_0 q h0
+  · by_cases h1 : q < 100
+    · have := check_1 (q - 50) (by omega)
+      rwa [show 50 + (q - 50) = q by omega] at this
+    · by_cases h2 : q < 150
+      · have := check_2 (q - 100) (by omega)
+        rwa [show 100 + (q - 100) = q by omega] at this
+      · by_cases h3 : q < 200
+        · have := check_3 (q - 150) (by omega)
+          rwa [show 150 + (q - 150) = q by omega] at this
+        · by_cases h4 : q < 250
+          · have := check_4 (q - 200) (by omega)
+            rwa [show 200 + (q - 200) = q by omega] at this
+          · have := check_5 (q - 250) (by omega)
+            rwa [show 250 + (q - 250) = q by omega] at this
 
 theorem OMA.solution : OMA.R_SternPrime_stern_primes_finite_R1_H1_R1_H1_R1.H1 := by
   intro q hle hstern
-  have h := check_le_300 q (by omega) hstern.1
+  have h := check_le_300 q hle hstern.1
   rcases h with (rfl | rfl | rfl | rfl | rfl) | ⟨hb, hlt, hp⟩
   · simp
   · simp
