@@ -340,7 +340,6 @@ theorem OMA.solution : OMA.R_oeis_a232270_R1_H2_R1.H1 := by
   · omega
   · dsimp only at h
     obtain ⟨x1, x2⟩ := wits2 n
-    dsimp only at h
     rcases h with ⟨hx1, hlt, hx2, hp1, hp2⟩
     have hsub : ({x1, x2} : Finset ℕ) ⊆
         (Finset.Icc 1 (n / 2)).filter
