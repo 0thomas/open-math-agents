@@ -1,5 +1,13 @@
 import OMAStatements.S_mo_501645
 
+/-!
+Source: https://mathoverflow.net/questions/501645
+Credit: @Kay0k1
+
+Cofinality for preorder diagrams of sets when each upper comma preorder is nonempty and directed. Restriction gives unique extension of cocones to any set. This sufficient condition does not cover general higher categories.
+-/
+
+-- Shorter proof by KoaOkano.
 theorem OMA.solution : type_of% @OMA.S_mo_501645.main := by
   intro C D _ _ f hf hco hdir X T u hu hcomp v hv
   choose i hi using hco
