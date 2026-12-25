@@ -1,5 +1,17 @@
 import OMAStatements.S_mo_275200
 
+/-!
+Source: https://mathoverflow.net/questions/275200
+Credit: @Kay0k1
+
+Peripheral criterion for ideal points with nonzero integral translation character.
+In meridian-longitude coordinates, compute every primitive kernel slope when
+the longitude has zero translation, and characterize absence of longitudinal
+slopes across a family. This obstructs Seifert surfaces but does not infer a
+single boundary component from slope or construct the tree actions.
+-/
+
+-- Shorter proof by KoaOkano.
 theorem OMA.solution : type_of% @OMA.S_mo_275200.main := by
   intro I m l hm
   have unit (b : ℤ) (h : IsCoprime 0 b) : IsUnit b := by
