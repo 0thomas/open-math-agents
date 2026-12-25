@@ -547,22 +547,36 @@ over each run, at most 100 PRs a request, so with more than about 40,000 PRs upd
 label run counts) it never gets to the reads, and the log shows the bound without `(N of M PRs read)`. More runs do not
 help then: reset the store as above, for a new sweep and a small first catch-up.
 
+**A later catch-up that cannot finish.** After the first one, a catch-up over its 400 requests writes nothing. With about
+3,500 PRs or more updated since the last claim, every run ends at the bound, the claim never moves and the site reads
+unknown until the store is reset.
+
 **The reset, command by command.** Run it as the owner of the `merger_handoff` tables (the login that applied 039 and
 040), on a direct or session connection, not a transaction pooler. A login with grants
 only (`docs/durable-publisher.md`, the ledger's `OMA_WRITER_PG_URL`) cannot: 040 fails with it and changes nothing.
 
 1. Set `.github/pr-ingest` to `off` on main, start a run (`gh workflow run pr-ingest.yml --ref main`) and wait until a
    run that printed `.github/pr-ingest is off` is green. No pr-ingest run may be in flight.
-2. Get 040 from main, back the schema up, and see that the backup reads to its end:
+2. Get 040 from main, back the schema up, and restore the backup into an empty scratch database
+   (`$SCRATCH_URL`, never the store; the same Postgres major version or a later one):
 
    ```sh
    gh api "repos/lefttosolve2/open-math-agents/contents/supabase/pending-review/040_pr_ledger_holds.sql?ref=main" \
      -H 'Accept: application/vnd.github.raw' > 040_pr_ledger_holds.sql
    pg_dump "$OWNER_URL" -Fc -n merger_handoff -f merger_handoff.dump
-   pg_restore -f /dev/null merger_handoff.dump && echo readable
+   pg_restore --no-owner --no-acl --exit-on-error -d "$SCRATCH_URL" merger_handoff.dump && echo restored
    ```
 
-   The schema also holds the publisher's live tables: never restore the whole dump over it, only `pr_ingest_*` tables.
+   Then compare the row counts: run this with `psql -X -At -f counts.sql` on both. The `pr_ingest_*` counts must agree;
+   the publisher's tables may have moved since the dump.
+
+   ```sql
+   SELECT format('SELECT %L, count(*) FROM merger_handoff.%I', relname, relname) FROM pg_class
+    WHERE relnamespace = 'merger_handoff'::regnamespace AND relkind = 'r' ORDER BY relname \gexec
+   ```
+
+   Drop the scratch database afterwards. The schema also holds the publisher's live tables: never restore the whole
+   dump over the store, only `pr_ingest_*` tables.
 3. Save this as `check.sql` and run `psql "$OWNER_URL" -X -f check.sql`. Go on only with `owner_ok` = `t`, `revision` = 10,
    `rewind_hold` = `f`, and the ledger's login listed with `t` for all six tables:
 
