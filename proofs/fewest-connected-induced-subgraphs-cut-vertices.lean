@@ -59,7 +59,7 @@ theorem Zcr {S : Finset V} {v w : V} (hS : (G.induce (S:Set V)).Connected)
 set_option maxHeartbeats 1000000 in
 theorem Zdw {S T : Finset V} (hT : (G.induce (T:Set V)).Connected)
     (hS : (G.induce (S:Set V)).Connected) (hs : S.Nonempty) (hST : S ⊆ T)
-    (hlt : S.card<T.card) :
+    (hlt : S.card< T.card) :
     ∃ v ∈ T, v ∉ S ∧ (G.induce ((insert v S:Finset V):Set V)).Connected:=by
   classical
   let P : Set (T:Set V):={x|x.val ∈ S}
@@ -74,7 +74,7 @@ theorem Zdw {S T : Finset V} (hT : (G.induce (T:Set V)).Connected)
   exact ⟨y.val,y.property,hy,Zcr G hS hx hadj⟩
 set_option maxHeartbeats 1000000 in
 theorem Zdk {T : Finset V} (hT : (G.induce (T:Set V)).Connected)
-    {v : V} (hv : v ∈ T) (k : ℕ) (hk : 1≤k) (hkT : k≤T.card) :
+    {v : V} (hv : v ∈ T) (k : ℕ) (hk : 1≤ k) (hkT : k≤ T.card) :
     ∃ S : Finset V, S⊆T ∧ v∈S ∧ S.card=k ∧ (G.induce (S:Set V)).Connected:=by
   induction k with
   | zero => omega
@@ -118,10 +118,10 @@ theorem Zcn (T : Finset V) (hT : (G.induce (T:Set V)).Connected) :
       subst n
       norm_num at hn ⊢
       exact Finset.card_pos.mp (by omega)
-    · obtain ⟨r,hr⟩:=Finset.card_pos.mp (show 0<T.card by omega)
+    · obtain ⟨r,hr⟩:=Finset.card_pos.mp (show 0< T.card by omega)
       obtain ⟨S,hST,hrS,hSn,hS⟩:=Zdk G hT hr n (by omega) (by omega)
       have hind:=ih S hS hSn
-      have hnsub : ¬ T⊆S:=fun h => (not_le_of_gt (show S.card<T.card by omega)) (Finset.card_le_card h)
+      have hnsub : ¬ T⊆S:=fun h => (not_le_of_gt (show S.card< T.card by omega)) (Finset.card_le_card h)
       obtain ⟨v,hv,hvs⟩:=Finset.not_subset.mp hnsub
       have hvroot:=ZlE G hT hv
       have hd : Disjoint (Zcj G S) (Zlx G T v):=by
@@ -477,7 +477,7 @@ theorem Split.ZlI {A B : Finset V} {v : V} (h : Split G A B v)
 set_option maxHeartbeats 1000000 in
 theorem Split.ZcU {A B : Finset V} {v : V} (h : Split G A B v)
     (hA : (G.induce (A:Set V)).Connected) (hB : (G.induce (B:Set V)).Connected)
-    (hA2 : 2≤A.card) (hB2 : 2≤B.card) :
+    (hA2 : 2≤ A.card) (hB2 : 2≤ B.card) :
     ZcR G Finset.univ=insert v ((ZcR G A).erase v ∪ (ZcR G B).erase v):=by
   ext x
   by_cases hxv : x=v
@@ -502,7 +502,7 @@ theorem Split.ZbO {A B : Finset V} {v : V} (h : Split G A B v) :
 set_option maxHeartbeats 1000000 in
 theorem Split.ZcT {A B : Finset V} {v : V} (h : Split G A B v)
     (hA : (G.induce (A:Set V)).Connected) (hB : (G.induce (B:Set V)).Connected)
-    (hA2 : 2≤A.card) (hB2 : 2≤B.card) :
+    (hA2 : 2≤ A.card) (hB2 : 2≤ B.card) :
     (ZcR G Finset.univ).card =
       (ZcR G A |>.erase v).card+(ZcR G B |>.erase v).card+1:=by
   have hd : Disjoint ((ZcR G A).erase v) ((ZcR G B).erase v):=by
@@ -556,7 +556,7 @@ theorem Zdn (hG : Zax G) (S : Finset V)
     have hq : q∈C.supp:=(C.mem_supp_congr_adj (show K.Adj p q from hab)).mp hp
     exact ⟨q,hq,rfl⟩
   have hAc : Aᶜ.Nonempty:=by
-    obtain ⟨s,hs⟩:=Finset.card_pos.mp (show 0<S.card by omega)
+    obtain ⟨s,hs⟩:=Finset.card_pos.mp (show 0< S.card by omega)
     exact ⟨s,fun h => hAS s h hs⟩
   obtain ⟨a,ha,x,hx,hax⟩:=Zcq G hG.1 A hA hAc
   have hxS : x∈S:=by
@@ -693,7 +693,7 @@ set_option maxHeartbeats 1000000 in
 theorem Zau.extend {s t : V} {l : List V} (hG : Zax G)
     (h : Zau G s t l) (hst : s≠t) (hproper : l.toFinset≠Finset.univ) :
     ∃ l', Zau G s t l' ∧ l.length < l'.length:=by
-  have hcard : 2≤l.toFinset.card:=by
+  have hcard : 2≤ l.toFinset.card:=by
     have hh : {s,t}⊆l.toFinset:=by
       intro v hv
       simp at hv
@@ -705,7 +705,7 @@ theorem Zau.extend {s t : V} {l : List V} (hG : Zax G)
   have hLout' : ∀ z∈L,z∉l:=by
     intro z hz hzl
     exact hLout z hz (List.mem_toFinset.mpr hzl)
-  have hLpos : 0<L.length:=List.length_pos_iff.mpr hLne
+  have hLpos : 0< L.length:=List.length_pos_iff.mpr hLne
   obtain ⟨A,B,hAB⟩:=List.mem_iff_append.mp (List.mem_toFinset.mp hx)
   have hyAB : y∈A ∨ y∈B:=by
     have hh:=List.mem_toFinset.mp hy
@@ -750,7 +750,7 @@ theorem Zdp (hG : Zax G) {s t : V} (ha : G.Adj s t) :
       by_cases he : l.toFinset=Finset.univ
       · exact ⟨l,hl,he⟩
       · obtain ⟨l',hl',hgt⟩:=hl.extend G hG ha.ne he
-        have hle : l'.length≤Fintype.card V:=by
+        have hle : l'.length≤ Fintype.card V:=by
           rw [← List.toFinset_card_of_nodup hl'.nodup]
           exact Finset.card_le_univ _
         exact ih _ (by omega) l' hl' rfl
@@ -776,11 +776,11 @@ theorem Zbv {a b : V} {l : List V} (hn : l.Nodup) (h : [a,b].Sublist l) :
       have hxb : x≠b:=fun he' => hnd.1 (he'.symm ▸ hb)
       rw [List.idxOf_cons_self,List.idxOf_cons_ne _ hxb]
       omega
-theorem Zfq {l : List V} (h : l.Nodup) {i : ℕ} (hi : i<l.length) :
+theorem Zfq {l : List V} (h : l.Nodup) {i : ℕ} (hi : i< l.length) :
     l.idxOf l[i]=i:=by
   have hm : l[i]∈l:=List.getElem_mem hi
   let j:=l.idxOf l[i]
-  have hj : j<l.length:=List.idxOf_lt_length_of_mem hm
+  have hj : j< l.length:=List.idxOf_lt_length_of_mem hm
   exact (h.getElem_inj_iff).mp (List.getElem_idxOf hj)
 set_option maxHeartbeats 1000000 in
 theorem Zau.idx_s {s t : V} {l : List V} (h : Zau G s t l) :
@@ -806,7 +806,7 @@ theorem Zau.ZmB {s t : V} {l : List V} (h : Zau G s t l) :
     exact ⟨a,ha.symm,by simpa using hbefore.reverse⟩
 set_option maxHeartbeats 1000000 in
 theorem Zau.Zna {s t : V} {l : List V} (h : Zau G s t l)
-    (k : ℕ) (hk : 1≤k) (hkl : k≤l.length) :
+    (k : ℕ) (hk : 1≤ k) (hkl : k≤ l.length) :
     (G.induce ((l.take k).toFinset : Set V)).Connected:=by
   induction k with
   | zero => omega
@@ -820,7 +820,7 @@ theorem Zau.Zna {s t : V} {l : List V} (h : Zau G s t l)
         have he : (([a]:List V).toFinset:Set V)={a}:=by ext x; simp
         rw [he]
         exact Zmf G a
-    · have hi : k<l.length:=by omega
+    · have hi : k< l.length:=by omega
       let z:=l[k]
       have hz : z∈l:=List.getElem_mem hi
       have hzidx : l.idxOf z=k:=Zfq h.nodup hi
@@ -850,11 +850,11 @@ def ZfM (l : List V) (i j : ℕ) : Finset V :=
   (l.take i).toFinset ∪ (l.drop (l.length-j)).toFinset
 set_option maxHeartbeats 1000000 in
 theorem Zhp {l : List V} {x : V} (hn : l.Nodup) (hx : x∈l) (i : ℕ) :
-    x∈l.drop i ↔ i≤l.idxOf x:=by
+    x∈l.drop i ↔ i≤ l.idxOf x:=by
   rw [List.mem_drop_iff_getElem]
   constructor
   · rintro ⟨k,hk,he⟩
-    have hix:=Zfq hn (show i+k<l.length by omega)
+    have hix:=Zfq hn (show i+k< l.length by omega)
     rw [he] at hix
     omega
   · intro h
@@ -873,7 +873,7 @@ theorem ZfS (l : List V) (i j : ℕ) : ZfM l i j⊆l.toFinset:=by
 set_option maxHeartbeats 1000000 in
 theorem ZfQ {l : List V} (hn : l.Nodup) {i j : ℕ} (hij : i+j < l.length) :
     ∃ x∈l.toFinset, x∉ZfM l i j:=by
-  have hi : i<l.length:=by omega
+  have hi : i< l.length:=by omega
   let x:=l[i]
   have hx : x∈l:=List.getElem_mem hi
   refine ⟨x,List.mem_toFinset.mpr hx,?_⟩
@@ -886,7 +886,7 @@ theorem ZfO {l : List V} (hn : l.Nodup) {i j a b : ℕ}
   have hi : i=a:=by
     by_contra hne
     rcases lt_or_gt_of_ne hne with hlt|hlt
-    · have hi : i<l.length:=by omega
+    · have hi : i< l.length:=by omega
       let x:=l[i]
       have hx : x∈l:=List.getElem_mem hi
       have hxa : x∈ZfM l a b:=by
@@ -894,7 +894,7 @@ theorem ZfO {l : List V} (hn : l.Nodup) {i j a b : ℕ}
         exact Or.inl hlt
       rw [← he,ZfP hn hx,Zfq hn hi] at hxa
       omega
-    · have ha : a<l.length:=by omega
+    · have ha : a< l.length:=by omega
       let x:=l[a]
       have hx : x∈l:=List.getElem_mem ha
       have hxi : x∈ZfM l i j:=by
@@ -906,14 +906,14 @@ theorem ZfO {l : List V} (hn : l.Nodup) {i j a b : ℕ}
   refine ⟨rfl,?_⟩
   by_contra hne
   rcases lt_or_gt_of_ne hne with hlt|hlt
-  · have hp : l.length-b<l.length:=by omega
+  · have hp : l.length-b< l.length:=by omega
     let x:=l[l.length-b]
     have hx : x∈l:=List.getElem_mem hp
     have hxb : x∈ZfM l i b:=by
       rw [ZfP hn hx,Zfq hn hp]; omega
     rw [← he,ZfP hn hx,Zfq hn hp] at hxb
     omega
-  · have hp : l.length-j<l.length:=by omega
+  · have hp : l.length-j< l.length:=by omega
     let x:=l[l.length-j]
     have hx : x∈l:=List.getElem_mem hp
     have hxj : x∈ZfM l i j:=by
@@ -949,7 +949,7 @@ theorem Zau.ZfR {s t : V} {l : List V} (h : Zau G s t l)
   rw [ZfP h.nodup h.smem,h.idx_s G]
   exact Or.inl (by omega)
 def tri (d : ℕ) : Finset (Σ _ : ℕ, ℕ):=(Finset.range d).sigma fun a => Finset.range (d-a)
-theorem Zhy {d : ℕ} {p : Σ _ : ℕ, ℕ} : p∈tri d ↔ p.1+p.2<d:=by
+theorem Zhy {d : ℕ} {p : Σ _ : ℕ, ℕ} : p∈tri d ↔ p.1+p.2< d:=by
   rw [tri,Finset.mem_sigma]
   simp only [Finset.mem_range]
   omega
@@ -977,15 +977,15 @@ def ZfK (l : List V) (a b d : ℕ) : Finset (Finset V) :=
   (tri d).image (fun p => ZfM l (a+p.1) (b+p.2))
 set_option maxHeartbeats 1000000 in
 theorem ZfL {l : List V} (hn : l.Nodup) (a b d : ℕ)
-    (hab : a+b+d≤l.length) : 2*(ZfK l a b d).card=d*(d+1):=by
+    (hab : a+b+d≤ l.length) : 2*(ZfK l a b d).card=d*(d+1):=by
   unfold ZfK
   rw [Finset.card_image_of_injOn]
   · exact Znn d
   · intro p hp q hq he
     have hp':=Zhy.mp (show p∈tri d from hp)
     have hq':=Zhy.mp (show q∈tri d from hq)
-    have hh:=ZfO hn (show (a+p.1)+(b+p.2)<l.length by omega)
-      (show (a+q.1)+(b+q.2)<l.length by omega) he
+    have hh:=ZfO hn (show (a+p.1)+(b+p.2)< l.length by omega)
+      (show (a+q.1)+(b+q.2)< l.length by omega) he
     rcases p with ⟨p1,p2⟩
     rcases q with ⟨q1,q2⟩
     simp only at hh ⊢
@@ -996,7 +996,7 @@ theorem ZfL {l : List V} (hn : l.Nodup) (a b d : ℕ)
     rfl
 set_option maxHeartbeats 1000000 in
 theorem Zau.Zdx {s t : V} {l : List V} (h : Zau G s t l)
-    (ha : G.Adj s t) (a b d : ℕ) (hpos : 1 ≤ a) (hab : a+b+d≤l.length) :
+    (ha : G.Adj s t) (a b d : ℕ) (hpos : 1 ≤ a) (hab : a+b+d≤ l.length) :
     ZfK l a b d ⊆ Zlx G l.toFinset s:=by
   intro S hS
   obtain ⟨p,hp,rfl⟩:=Finset.mem_image.mp hS
@@ -1006,17 +1006,17 @@ theorem Zau.Zdx {s t : V} {l : List V} (h : Zau G s t l)
   apply (Zhx G).mpr
   exact ⟨⟨ZfS _ _ _,⟨s,hs⟩,h.ZfN G ha hi (by omega)⟩,hs⟩
 theorem Zek {l : List V} (hn : l.Nodup) (a b d : ℕ)
-    (hab : a+b+d≤l.length) : l.toFinset∉ZfK l a b d:=by
+    (hab : a+b+d≤ l.length) : l.toFinset∉ZfK l a b d:=by
   intro h
   obtain ⟨p,hp,he⟩:=Finset.mem_image.mp h
   have hp':=Zhy.mp hp
-  obtain ⟨x,hx,hxn⟩:=ZfQ hn (show (a+p.1)+(b+p.2)<l.length by omega)
+  obtain ⟨x,hx,hxn⟩:=ZfQ hn (show (a+p.1)+(b+p.2)< l.length by omega)
   exact hxn (he.symm ▸ hx)
 set_option maxHeartbeats 1000000 in
 theorem Zau.ZlH {s t : V} {l : List V} (h : Zau G s t l)
     (ha : G.Adj s t) (hconn : (G.induce (l.toFinset:Set V)).Connected)
     (hn : 2 ≤ l.length) :
-    l.length*(l.length-1)+2≤2*(Zlx G l.toFinset s).card:=by
+    l.length*(l.length-1)+2≤ 2*(Zlx G l.toFinset s).card:=by
   let d:=l.length-1
   let C:=ZfK l 1 0 d
   have hC : C⊆Zlx G l.toFinset s:=h.Zdx G ha 1 0 d (by omega) (by dsimp [d]; omega)
@@ -1054,8 +1054,8 @@ theorem Zau.Zgf {s t u : V} {l : List V} (h : Zau G s t l)
   let e:=p-1
   let A:=ZfK l (p+1) 0 d
   let B:=ZfK l 1 (n-p) e
-  have haLen : p+1+0+d≤l.length:=by dsimp [d,n] at *; omega
-  have hbLen : 1+(n-p)+e≤l.length:=by dsimp [e,n] at *; omega
+  have haLen : p+1+0+d≤ l.length:=by dsimp [d,n] at *; omega
+  have hbLen : 1+(n-p)+e≤ l.length:=by dsimp [e,n] at *; omega
   have hAr:=h.Zdx G ha (p+1) 0 d (by omega) haLen
   have hBr:=h.Zdx G ha 1 (n-p) e (by omega) hbLen
   have hA : A⊆Zge G l.toFinset s u:=by
@@ -1078,8 +1078,8 @@ theorem Zau.Zgf {s t u : V} {l : List V} (h : Zau G s t l)
     have hq':=Zhy.mp hq
     have hr':=Zhy.mp hr
     have hh:=ZfO h.nodup
-      (show (p+1+q.1)+(0+q.2)<l.length by omega)
-      (show (1+r.1)+(n-p+r.2)<l.length by omega) (heq.trans her.symm)
+      (show (p+1+q.1)+(0+q.2)< l.length by omega)
+      (show (1+r.1)+(n-p+r.2)< l.length by omega) (heq.trans her.symm)
     omega
   have hfull : l.toFinset∈Zge G l.toFinset s u:=by
     apply Finset.mem_filter.mpr
@@ -1104,7 +1104,7 @@ theorem Zau.Zgf {s t u : V} {l : List V} (h : Zau G s t l)
   omega
 set_option maxHeartbeats 1000000 in
 theorem Zax.ZlH (hG : Zax G) (hn : 2 ≤ Fintype.card V) (s : V) :
-    Fintype.card V*(Fintype.card V-1)+2≤2*(Zlx G Finset.univ s).card:=by
+    Fintype.card V*(Fintype.card V-1)+2≤ 2*(Zlx G Finset.univ s).card:=by
   letI : Nontrivial V:=Fintype.one_lt_card_iff_nontrivial.mp (by omega)
   obtain ⟨t,ha⟩:=hG.1.preconnected.exists_adj_of_nontrivial s
   obtain ⟨l,h,hl⟩:=Zdp G hG ha
@@ -1363,7 +1363,7 @@ theorem Zht {A : Finset V} {x : V} :
 set_option maxHeartbeats 1000000 in
 theorem Split.ZhU {A B : Finset V} {v : V} (h : Split G A B v)
     (hA : (G.induce (A:Set V)).Connected) (hB : (G.induce (B:Set V)).Connected)
-    (hA2 : 2≤A.card) (hB2 : 2≤B.card) :
+    (hA2 : 2≤ A.card) (hB2 : 2≤ B.card) :
     ZhR G Finset.univ = (ZhR G A).erase v ∪ (ZhR G B).erase v:=by
   ext x
   by_cases hxr : x=v
@@ -1388,7 +1388,7 @@ theorem Split.ZhV {A B : Finset V} {v : V} (h : Split G A B v) :
 set_option maxHeartbeats 1000000 in
 theorem Split.ZhX {A B : Finset V} {v : V} (h : Split G A B v)
     (hA : (G.induce (A:Set V)).Connected) (hB : (G.induce (B:Set V)).Connected)
-    (hA2 : 2≤A.card) (hB2 : 2≤B.card) :
+    (hA2 : 2≤ A.card) (hB2 : 2≤ B.card) :
     (ZhP G Finset.univ v).card=(ZhP G A v).card+(ZhP G B v).card:=by
   unfold ZhP
   rw [h.ZhU G hA hB hA2 hB2]
@@ -1399,7 +1399,7 @@ set_option maxHeartbeats 1000000 in
 theorem Split.ZhW {A B : Finset V} {r v : V} (h : Split G A B v)
     (hr : r∈A) (hrv : r≠v)
     (hA : (G.induce (A:Set V)).Connected) (hB : (G.induce (B:Set V)).Connected)
-    (hA2 : 2≤A.card) (hB2 : 2≤B.card) :
+    (hA2 : 2≤ A.card) (hB2 : 2≤ B.card) :
     (ZhP G Finset.univ r).card=
       ((ZhP G A r).erase v).card+(ZhP G B v).card:=by
   have hrB : r∉B:=fun he => hrv (h.Zdi G hr he)
@@ -1604,7 +1604,7 @@ theorem ZaA (t : ℕ) : 0 ≤ X (t:ℝ):=by
   · unfold X
     have h : (1:ℝ) ≤ (↑(t+1):ℝ):=by exact_mod_cast Nat.succ_pos t
     positivity
-theorem Zaz {a b : ℕ} (h : a≤b) : X (a:ℝ) ≤ X (b:ℝ):=by
+theorem Zaz {a b : ℕ} (h : a≤ b) : X (a:ℝ) ≤ X (b:ℝ):=by
   rcases a with _|a
   · simpa [X] using ZaA b
   · have ha : (1:ℝ) ≤ (↑(a+1):ℝ):=by exact_mod_cast Nat.succ_pos a
@@ -1613,21 +1613,21 @@ theorem Zaz {a b : ℕ} (h : a≤b) : X (a:ℝ) ≤ X (b:ℝ):=by
     exact div_le_div_of_nonneg_right (mul_le_mul hab (sub_le_sub_right hab _) (by linarith) (by positivity)) (by norm_num)
 set_option maxHeartbeats 2000000 in
 theorem Zlj (a b t s H K : ℝ)
-    (ht : 0≤t) (hs : 0≤s) (hta : t+1≤a) (hsb : s+1≤b)
-    (hH : a+X t≤H) (hK : b+X s≤K) (hXt : 0≤X t) (hXs : 0≤X s) :
-    a+b-1+X (t+s)≤H*K:=by
-  have hHt : t≤H-1:=by linarith
-  have hKs : s≤K-1:=by linarith
+    (ht : 0≤ t) (hs : 0≤ s) (hta : t+1≤ a) (hsb : s+1≤ b)
+    (hH : a+X t≤ H) (hK : b+X s≤ K) (hXt : 0≤ X t) (hXs : 0≤ X s) :
+    a+b-1+X (t+s)≤ H*K:=by
+  have hHt : t≤ H-1:=by linarith
+  have hKs : s≤ K-1:=by linarith
   have hh:=mul_le_mul hHt hKs hs (by linarith)
   unfold X at *
   nlinarith
 set_option maxHeartbeats 2000000 in
 theorem Zli (a b t s H K J R : ℝ)
-    (ht : 0≤t) (hs : 0≤s) (hsb : s+1≤b)
-    (hH : a+X t≤H) (hK : b+X s≤K) (hXs : 0≤X s)
-    (hJ : 1+t≤J) (hR : R+J=H+J*K) :
-    a+b-1+X (t+s)≤R:=by
-  have hKs : s≤K-1:=by linarith
+    (ht : 0≤ t) (hs : 0≤ s) (hsb : s+1≤ b)
+    (hH : a+X t≤ H) (hK : b+X s≤ K) (hXs : 0≤ X s)
+    (hJ : 1+t≤ J) (hR : R+J=H+J*K) :
+    a+b-1+X (t+s)≤ R:=by
+  have hKs : s≤ K-1:=by linarith
   have hh:=mul_le_mul hJ hKs hs (by linarith)
   have hhh : t*s≤(J-1)*(K-1):=mul_le_mul (by linarith) hKs hs (by linarith)
   unfold X at *
@@ -1643,7 +1643,7 @@ variable {V : Type u} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
 def Zat (A : Finset V) (r : V) : Prop :=
   (A.card:ℝ)+X ((ZhP G A r).card:ℝ) ≤ ((Zlx G A r).card:ℝ)
 theorem ZhS (A : Finset V) (r : V) (hr : r∈A) :
-    (ZhP G A r).card+1≤A.card:=by
+    (ZhP G A r).card+1≤ A.card:=by
   have h:=ZhT G A r hr
   have hp:=Finset.card_pos.mpr ⟨r,hr⟩
   omega
@@ -1657,11 +1657,11 @@ theorem Zlk (A : Finset V) (r : ↥(A:Set V))
 set_option maxHeartbeats 2000000 in
 theorem Split.ZlC {A B : Finset V} {v : V} (h : Split G A B v)
     (hA : (G.induce (A:Set V)).Connected) (hB : (G.induce (B:Set V)).Connected)
-    (ha : 2≤A.card) (hb : 2≤B.card) (h₁ : Zat G A v) (h₂ : Zat G B v) :
+    (ha : 2≤ A.card) (hb : 2≤ B.card) (h₁ : Zat G A v) (h₂ : Zat G B v) :
     Zat G Finset.univ v:=by
   unfold Zat at *
-  have hta : ((ZhP G A v).card:ℝ)+1≤A.card:=by exact_mod_cast ZhS G A v (h.ZlL G)
-  have hsb : ((ZhP G B v).card:ℝ)+1≤B.card:=by exact_mod_cast ZhS G B v (h.ZlT G)
+  have hta : ((ZhP G A v).card:ℝ)+1≤ A.card:=by exact_mod_cast ZhS G A v (h.ZlL G)
+  have hsb : ((ZhP G B v).card:ℝ)+1≤ B.card:=by exact_mod_cast ZhS G B v (h.ZlT G)
   have hh:=Zlj (A.card:ℝ) (B.card:ℝ) ((ZhP G A v).card:ℝ) ((ZhP G B v).card:ℝ)
     ((Zlx G A v).card:ℝ) ((Zlx G B v).card:ℝ)
     (by positivity) (by positivity) hta hsb h₁ h₂ (ZaA _) (ZaA _)
@@ -1672,10 +1672,10 @@ set_option maxHeartbeats 2000000 in
 theorem Split.ZlB {A B : Finset V} {r v : V} (h : Split G A B v)
     (hr : r∈A) (hrv : r≠v)
     (hA : (G.induce (A:Set V)).Connected) (hB : (G.induce (B:Set V)).Connected)
-    (ha : 2≤A.card) (hb : 2≤B.card) (h₁ : Zat G A r) (h₂ : Zat G B v) :
+    (ha : 2≤ A.card) (hb : 2≤ B.card) (h₁ : Zat G A r) (h₂ : Zat G B v) :
     Zat G Finset.univ r:=by
   unfold Zat at *
-  have hsb : ((ZhP G B v).card:ℝ)+1≤B.card:=by exact_mod_cast ZhS G B v (h.ZlT G)
+  have hsb : ((ZhP G B v).card:ℝ)+1≤ B.card:=by exact_mod_cast ZhS G B v (h.ZlT G)
   have hm:=Zaz (Finset.card_erase_le (a:=v) (s:=ZhP G A r))
   have h₁' : (A.card:ℝ)+X (((ZhP G A r).erase v).card:ℝ) ≤ ((Zlx G A r).card:ℝ):=by linarith
   have hJ : 1+(((ZhP G A r).erase v).card:ℝ) ≤ ((Zge G A r v).card:ℝ):=by
@@ -1707,7 +1707,7 @@ theorem ZlA (n : ℕ) : ∀ (W : Type u) [Fintype W] [DecidableEq W]
       rw [hz]
       norm_num [X]
       exact_mod_cast hh
-    · have hlarge : 2≤Fintype.card W:=by omega
+    · have hlarge : 2≤ Fintype.card W:=by omega
       by_cases htwo : Zax K
       · have hcut : ZcR K Finset.univ=∅:=by
           ext v
@@ -1718,12 +1718,12 @@ theorem ZlA (n : ℕ) : ∀ (W : Type u) [Fintype W] [DecidableEq W]
         have ht : (ZhP K Finset.univ r).card=Fintype.card W-1:=by
           simp [ZhP,ZhR,hcut,Finset.card_erase_of_mem]
         have hh:=htwo.ZlH K hlarge r
-        have hh' : (Fintype.card W:ℝ)*((Fintype.card W:ℝ)-1)+2≤2*((Zlx K Finset.univ r).card:ℝ):=by
-          have hc : (Fintype.card W:ℝ)*((Fintype.card W-1:ℕ):ℝ)+2≤2*((Zlx K Finset.univ r).card:ℝ):=by exact_mod_cast hh
-          rw [Nat.cast_sub (by omega : 1≤Fintype.card W)] at hc
+        have hh' : (Fintype.card W:ℝ)*((Fintype.card W:ℝ)-1)+2≤ 2*((Zlx K Finset.univ r).card:ℝ):=by
+          have hc : (Fintype.card W:ℝ)*((Fintype.card W-1:ℕ):ℝ)+2≤ 2*((Zlx K Finset.univ r).card:ℝ):=by exact_mod_cast hh
+          rw [Nat.cast_sub (by omega : 1≤ Fintype.card W)] at hc
           simpa using hc
         unfold Zat
-        rw [ht,Finset.card_univ,Nat.cast_sub (by omega : 1≤Fintype.card W)]
+        rw [ht,Finset.card_univ,Nat.cast_sub (by omega : 1≤ Fintype.card W)]
         unfold X
         nlinarith
       · have hcut : ∃ v : W, ¬ (K.induce ({v}ᶜ:Set W)).Connected:=by
@@ -1763,7 +1763,7 @@ theorem ZfE (A : Finset V) :
   rw [hc]
 set_option maxHeartbeats 1000000 in
 theorem Zib (n : ℕ) : ∀ (W : Type u) [Fintype W] [DecidableEq W]
-    (K : SimpleGraph W), Fintype.card W=n → 2≤n → K.Connected →
+    (K : SimpleGraph W), Fintype.card W=n → 2≤ n → K.Connected →
     2≤(ZhR K Finset.univ).card:=by
   induction n using Nat.strong_induction_on with
   | h n ih =>
@@ -1797,10 +1797,10 @@ theorem Zib (n : ℕ) : ∀ (W : Type u) [Fintype W] [DecidableEq W]
         · rw [Finset.card_erase_of_mem hh]; omega
         · rw [Finset.erase_eq_of_notMem hh]; exact le_trans (by decide) IB
       omega
-theorem Zia (hG : G.Connected) (h : 2≤Fintype.card V) :
+theorem Zia (hG : G.Connected) (h : 2≤ Fintype.card V) :
     2≤(ZhR G Finset.univ).card :=
   Zib (Fintype.card V) V G rfl h hG
-theorem ZhQ (hG : G.Connected) (h : 2≤Fintype.card V) (r : V) :
+theorem ZhQ (hG : G.Connected) (h : 2≤ Fintype.card V) (r : V) :
     1≤(ZhP G Finset.univ r).card:=by
   have hh:=Zia G hG h
   unfold ZhP
@@ -1812,7 +1812,7 @@ def Zcx (A R : Finset V) : Finset (Finset V) :=
 theorem Zho {A R S : Finset V} :
     S∈Zcx G A R ↔ S∈Zcj G A ∧ R⊆S:=by simp [Zcx]
 set_option maxHeartbeats 1000000 in
-theorem Zax.Zcy (hG : Zax G) (hn : 2≤Fintype.card V) (R : Finset V) :
+theorem Zax.Zcy (hG : Zax G) (hn : 2≤ Fintype.card V) (R : Finset V) :
     (Finset.univ \ R).card+1≤(Zcx G Finset.univ R).card:=by
   let F : Finset V:=Finset.univ \ R
   let A : Finset V:=Finset.univ
@@ -1895,10 +1895,10 @@ theorem ZgH (T : Finset V) (v : ↥(T:Set V)) :
 set_option maxHeartbeats 2000000 in
 theorem Zmt {T : Finset V} {v : V}
     (hc : (G.induce (T:Set V)).Connected) (hv : v∈T)
-    (hcut : ¬(G.induce ((T.erase v:Finset V):Set V)).Connected) (hn : 2≤T.card) :
+    (hcut : ¬(G.induce ((T.erase v:Finset V):Set V)).Connected) (hn : 2≤ T.card) :
     ∃ A B : Finset V, Zav G T A B v ∧
       (G.induce (A:Set V)).Connected ∧ (G.induce (B:Set V)).Connected ∧
-      2≤A.card ∧ 2≤B.card ∧ A.card<T.card ∧ B.card<T.card:=by
+      2≤ A.card ∧ 2≤ B.card ∧ A.card< T.card ∧ B.card< T.card:=by
   let K:=G.induce (T:Set V)
   let z : ↥(T:Set V):=⟨v,hv⟩
   have hK : ¬(K.induce ({z}ᶜ:Set ↥(T:Set V))).Connected:=by
@@ -1972,7 +1972,7 @@ theorem Zav.Zns {T A B U : Finset V} {v : V}
       · exact hB (Finset.mem_erase.mpr ⟨hh,hx⟩)
   · exact h.Zcu G hUT hv hc.1
 def Zal (T B : Finset V) : Prop :=
-  B⊆T ∧ Zay G B ∧ 2≤B.card ∧
+  B⊆T ∧ Zay G B ∧ 2≤ B.card ∧
     ∀ C : Finset V, B⊆C → C⊆T → Zay G C → C=B
 theorem Zal.Zkz {T A B : Finset V} (h : Zal G T B) (hBA : B⊆A) (hAT : A⊆T) :
     Zal G A B :=
@@ -2122,7 +2122,7 @@ theorem Zbx (n : ℕ) (T B : Finset V) (hn : T.card=n)
       subst T
       exact ⟨Zac.Zno G B⟩
     · have hcard:=Finset.card_le_card hB.1
-      have hnT : 2≤T.card:=le_trans hB.2.2.1 hcard
+      have hnT : 2≤ T.card:=le_trans hB.2.2.1 hcard
       have hc : ∃ v∈T, ¬(G.induce ((T.erase v:Finset V):Set V)).Connected:=by
         by_contra! hh
         exact htwo ⟨hT,hh⟩
@@ -2247,7 +2247,7 @@ theorem Zac.Zku {T B : Finset V} (C : Zac G T B) (b : V) :
     B⊆C.rest G b:=by intro x hx; exact (C.Zkx G).mpr (Or.inl hx)
 set_option maxHeartbeats 1000000 in
 theorem Zac.ZcK {B : Finset V} (C : Zac G Finset.univ B)
-    (hB : Zay G B) (hB2 : 2≤B.card) (b : V) (hb : b∈B) :
+    (hB : Zay G B) (hB2 : 2≤ B.card) (b : V) (hb : b∈B) :
     b∈ZcR G Finset.univ ↔ 2≤(C.sets b).card:=by
   have hs:=C.ZaM G hb
   have hrest : 2≤(C.rest G b).card:=hB2.trans (Finset.card_le_card (C.Zku G b))
@@ -2302,7 +2302,7 @@ theorem Zac.Zis {T B : Finset V} (C : Zac G T B) {b x : V}
   exact hxb (Finset.mem_singleton.mp h)
 set_option maxHeartbeats 2000000 in
 theorem Zac.Zda {B : Finset V} (C : Zac G Finset.univ B)
-    (hB : Zay G B) (hB2 : 2≤B.card) :
+    (hB : Zay G B) (hB2 : 2≤ B.card) :
     ZcR G Finset.univ=C.active G ∪ (C.active G).biUnion (C.ZbB G):=by
   ext x
   rw [Finset.mem_union,Finset.mem_biUnion]
@@ -2324,7 +2324,7 @@ theorem Zac.Zda {B : Finset V} (C : Zac G Finset.univ B)
       exact (C.Zir G hB (C.ZaC G hb) (ZcS G _ hc) hne).mpr hc
 set_option maxHeartbeats 2000000 in
 theorem Zac.ZhY {B : Finset V} (C : Zac G Finset.univ B)
-    (hB : Zay G B) (hB2 : 2≤B.card) :
+    (hB : Zay G B) (hB2 : 2≤ B.card) :
     ZhR G Finset.univ=(B\C.active G) ∪ (C.active G).biUnion (C.ZbE G):=by
   ext x
   simp only [ZhR,Finset.mem_sdiff,Finset.mem_univ,true_and,Finset.mem_union,Finset.mem_biUnion]
@@ -2366,7 +2366,7 @@ theorem Zac.ZmU {T B : Finset V} (C : Zac G T B) (D : Finset V) (hD : D⊆B) :
   exact (C.disj b (hD hb) c (hD hc) hbc).mono (C.ZbG G b) (C.ZbG G c)
 set_option maxHeartbeats 2000000 in
 theorem Zac.Znj {B : Finset V} (C : Zac G Finset.univ B)
-    (hB : Zay G B) (hB2 : 2≤B.card) :
+    (hB : Zay G B) (hB2 : 2≤ B.card) :
     (ZcR G Finset.univ).card = ∑ b∈C.active G, ((C.ZbB G b).card+1):=by
   have hd : Disjoint (C.active G) ((C.active G).biUnion (C.ZbB G)):=by
     rw [Finset.disjoint_left]
@@ -2377,7 +2377,7 @@ theorem Zac.Znj {B : Finset V} (C : Zac G Finset.univ B)
   simp [Nat.add_comm]
 set_option maxHeartbeats 2000000 in
 theorem Zac.Znk {B : Finset V} (C : Zac G Finset.univ B)
-    (hB : Zay G B) (hB2 : 2≤B.card) :
+    (hB : Zay G B) (hB2 : 2≤ B.card) :
     (ZhR G Finset.univ).card = (B\C.active G).card + ∑ b∈C.active G, (C.ZbE G b).card:=by
   have hd : Disjoint (B\C.active G) ((C.active G).biUnion (C.ZbE G)):=by
     rw [Finset.disjoint_left]
@@ -2687,35 +2687,35 @@ noncomputable section
 set_option maxHeartbeats 2000000 in
 theorem ZiW {n : ℕ} {S : Finset (Fin n)}
     (hc : ((pathGraph n).induce (S:Set (Fin n))).Connected)
-    {a b x : Fin n} (ha : a∈S) (hb : b∈S) (hax : a≤x) (hxb : x≤b) : x∈S:=by
+    {a b x : Fin n} (ha : a∈S) (hb : b∈S) (hax : a≤ x) (hxb : x≤ b) : x∈S:=by
   by_contra hn
-  have hax' : a.val<x.val:=by
+  have hax' : a.val< x.val:=by
     have hn' : a.val≠x.val:=fun h=>hn (Fin.ext h ▸ ha)
-    have hle : a.val≤x.val:=hax
+    have hle : a.val≤ x.val:=hax
     omega
-  have hxb' : x.val<b.val:=by
+  have hxb' : x.val< b.val:=by
     have hn' : x.val≠b.val:=fun h=>hn ((Fin.ext h).symm ▸ hb)
-    have hle : x.val≤b.val:=hxb
+    have hle : x.val≤ b.val:=hxb
     omega
-  let P : Set (S:Set (Fin n)):={y|y.val.val<x.val}
+  let P : Set (S:Set (Fin n)):={y|y.val.val< x.val}
   have hP : P.Nonempty:=⟨⟨a,ha⟩,hax'⟩
-  have hPc : Pᶜ.Nonempty:=⟨⟨b,hb⟩,by change ¬b.val<x.val; omega⟩
+  have hPc : Pᶜ.Nonempty:=⟨⟨b,hb⟩,by change ¬b.val< x.val; omega⟩
   obtain ⟨u,hu,v,hv,hadj⟩:=Zcq (pathGraph n |>.induce (S:Set (Fin n))) hc P hP hPc
-  change u.val.val<x.val at hu
-  change ¬v.val.val<x.val at hv
+  change u.val.val< x.val at hu
+  change ¬v.val.val< x.val at hv
   change (pathGraph n).Adj u.val v.val at hadj
   rw [pathGraph_adj] at hadj
   have he : v.val.val=x.val:=by omega
   exact hn ((Fin.ext he) ▸ v.property)
 def ZiI {n : ℕ} (a b : Fin n) : Finset (Fin n) :=
-  Finset.univ.filter (fun x => a.val≤x.val ∧ x.val≤b.val)
+  Finset.univ.filter (fun x => a.val≤ x.val ∧ x.val≤ b.val)
 theorem Zhv {n : ℕ} {a b x : Fin n} :
-    x∈ZiI a b ↔ a.val≤x.val ∧ x.val≤b.val:=by simp [ZiI]
+    x∈ZiI a b ↔ a.val≤ x.val ∧ x.val≤ b.val:=by simp [ZiI]
 set_option maxHeartbeats 2000000 in
-theorem ZiR {n : ℕ} {a b : Fin n} (hab : a.val≤b.val) :
+theorem ZiR {n : ℕ} {a b : Fin n} (hab : a.val≤ b.val) :
     ((pathGraph n).induce (ZiI a b:Set (Fin n))).Connected:=by
   let m:=b.val-a.val+1
-  have hm : 0<m:=by omega
+  have hm : 0< m:=by omega
   let e : Fin m ≃ ↥(ZiI a b:Set (Fin n)) :=
     { toFun:=fun i => ⟨⟨a.val+i.val,by have hi:=i.isLt; dsimp [m] at hi; omega⟩,
         (Zhv).mpr ⟨by simp only [Fin.val_mk]; omega,by simp only [Fin.val_mk]; have hi:=i.isLt; dsimp [m] at hi; omega⟩⟩
@@ -2743,13 +2743,13 @@ theorem ZiR {n : ℕ} {a b : Fin n} (hab : a.val≤b.val) :
 set_option maxHeartbeats 2000000 in
 theorem ZiM {n : ℕ} {S : Finset (Fin n)}
     (h : S∈Zcj (pathGraph n) Finset.univ) :
-    ∃ a b : Fin n, a.val≤b.val ∧ S=ZiI a b:=by
+    ∃ a b : Fin n, a.val≤ b.val ∧ S=ZiI a b:=by
   obtain ⟨_,hne,hc⟩:=(Zhn _).mp h
   let a:=S.min' hne
   let b:=S.max' hne
   have ha : a∈S:=Finset.min'_mem _ _
   have hb : b∈S:=Finset.max'_mem _ _
-  have hab : a≤b:=Finset.min'_le _ _ hb
+  have hab : a≤ b:=Finset.min'_le _ _ hb
   refine ⟨a,b,hab,?_⟩
   ext x
   rw [Zhv]
@@ -2759,9 +2759,9 @@ theorem ZiM {n : ℕ} {S : Finset (Fin n)}
   · rintro ⟨hax,hxb⟩
     exact ZiW hc ha hb hax hxb
 def pathIJ (n : ℕ) (p : Σ _ : ℕ, ℕ) : Finset (Fin n) :=
-  Finset.univ.filter fun x=>p.1≤x.val ∧ x.val+p.2<n
+  Finset.univ.filter fun x=>p.1≤ x.val ∧ x.val+p.2< n
 theorem Zhu {n : ℕ} {p : Σ _ : ℕ, ℕ} {x : Fin n} :
-    x∈pathIJ n p ↔ p.1≤x.val ∧ x.val+p.2<n:=by simp [pathIJ]
+    x∈pathIJ n p ↔ p.1≤ x.val ∧ x.val+p.2< n:=by simp [pathIJ]
 set_option maxHeartbeats 2000000 in
 theorem ZiH {n : ℕ} {p : Σ _ : ℕ, ℕ} (hp : p∈tri n) :
     pathIJ n p=ZiI ⟨p.1,by have h:=Zhy.mp hp; omega⟩
@@ -2813,7 +2813,7 @@ theorem ZiK (n : ℕ) :
     2*(Zcj (pathGraph n) Finset.univ).card=n*(n+1):=by
   rw [ZiL,Finset.card_image_of_injOn (ZiG n),Znn]
 set_option maxHeartbeats 2000000 in
-theorem ZlR (n : ℕ) (hn : 0<n) :
+theorem ZlR (n : ℕ) (hn : 0< n) :
     Zlx (pathGraph n) Finset.univ (⟨0,hn⟩:Fin n) =
       (Finset.range n).image (fun j=>pathIJ n ⟨0,j⟩):=by
   ext S
@@ -2830,7 +2830,7 @@ theorem ZlR (n : ℕ) (hn : 0<n) :
     obtain ⟨j,hj,rfl⟩:=Finset.mem_image.mp hS
     have hj':=Finset.mem_range.mp hj
     exact ⟨Finset.mem_image.mpr ⟨⟨0,j⟩,Zhy.mpr (by simpa using hj'),rfl⟩,Zhu.mpr ⟨by simp,by simpa using hj'⟩⟩
-theorem ZlQ (n : ℕ) (hn : 0<n) :
+theorem ZlQ (n : ℕ) (hn : 0< n) :
     (Zlx (pathGraph n) Finset.univ (⟨0,hn⟩:Fin n)).card=n:=by
   rw [ZlR,Finset.card_image_of_injOn,Finset.card_range]
   intro a ha b hb he
@@ -2863,11 +2863,11 @@ theorem ZlF {T P Q : Finset V} {r : V}
   have hh:=(Finset.card_le_card hsub).trans Finset.card_image_le
   have hI : (Finset.Icc 1 T.card).card=T.card:=by simp
   rw [hI] at hh
-  change T.card≤F'.card at hh
+  change T.card≤ F'.card at hh
   have hcard : F'.card=F.card-1:=Finset.card_erase_of_mem hP
   have hpos:=Finset.card_pos.mpr ⟨P,hP⟩
-  change 0<F.card at hpos
-  change T.card<F.card
+  change 0< F.card at hpos
+  change T.card< F.card
   omega
 set_option maxHeartbeats 1000000 in
 theorem ZlG {T : Finset V} {r x y : V}
@@ -2925,12 +2925,12 @@ open SimpleGraph
 open scoped Classical
 noncomputable section
 variable {V : Type*} [Fintype V] [DecidableEq V] {G H : SimpleGraph V}
-theorem Zck (h : G≤H) (A : Finset V) :
+theorem Zck (h : G≤ H) (A : Finset V) :
     Zcj G A ⊆ Zcj H A:=by
   intro S hs
   obtain ⟨hSA,hne,hcon⟩:=(Zhn G).mp hs
   exact (Zhn H).mpr ⟨hSA,hne,hcon.mono (fun _ _ ha=>h ha)⟩
-theorem Zly (h : G≤H) (A : Finset V) (r : V) :
+theorem Zly (h : G≤ H) (A : Finset V) (r : V) :
     Zlx G A r ⊆ Zlx H A r:=by
   intro S hs
   obtain ⟨hconn,hr⟩:=(Zhx G).mp hs
@@ -2960,7 +2960,7 @@ theorem Ziv {x y : V} (hxy : x≠y) :
     exact Zcr G (S:={y}) (v:=x) (w:=y)
       (by rw [Finset.coe_singleton]; exact Zmf G y) (by simp) h.symm
 set_option maxHeartbeats 1000000 in
-theorem Zcl (h : G≤H) {A : Finset V} {x y : V}
+theorem Zcl (h : G≤ H) {A : Finset V} {x y : V}
     (hx : x∈A) (hy : y∈A) (ha : H.Adj x y) (hn : ¬G.Adj x y) :
     (Zcj G A).card<(Zcj H A).card:=by
   let S : Finset V:={x,y}
@@ -2971,7 +2971,7 @@ theorem Zcl (h : G≤H) {A : Finset V} {x y : V}
   exact Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr
     ⟨Zck h A,fun he=>hnm (by rw [he]; exact hm)⟩)
 set_option maxHeartbeats 1000000 in
-theorem Zlz (h : G≤H) {A : Finset V} {r y : V}
+theorem Zlz (h : G≤ H) {A : Finset V} {r y : V}
     (hr : r∈A) (hy : y∈A) (ha : H.Adj r y) (hn : ¬G.Adj r y) :
     (Zlx G A r).card<(Zlx H A r).card:=by
   let S : Finset V:={r,y}
@@ -3003,29 +3003,29 @@ def ZkJ (n : ℕ) : SimpleGraph (Fin n) where
 theorem ZkQ {n : ℕ} {u v : Fin n} :
     (ZkJ n).Adj u v ↔ u.val+1=v.val ∨ v.val+1=u.val ∨
     (u.val=0 ∧ v.val+1=n ∧ u≠v) ∨ (v.val=0 ∧ u.val+1=n ∧ u≠v):=Iff.rfl
-theorem ZiT (n : ℕ) : pathGraph n≤ZkJ n:=by
+theorem ZiT (n : ℕ) : pathGraph n≤ ZkJ n:=by
   intro u v h
   rw [pathGraph_adj] at h
   rw [ZkQ]
   tauto
-theorem ZkT {n : ℕ} (hn : 0<n) : (ZkJ n).Connected:=by
+theorem ZkT {n : ℕ} (hn : 0< n) : (ZkJ n).Connected:=by
   have h : n=n-1+1:=by omega
   have hp : (pathGraph n).Connected:=by rw [h]; exact pathGraph_connected _
   exact hp.mono (ZiT n)
-theorem ZkU {n : ℕ} {a b : Fin n} (hab : a.val≤b.val) :
+theorem ZkU {n : ℕ} {a b : Fin n} (hab : a.val≤ b.val) :
     ((ZkJ n).induce (ZiI a b:Set (Fin n))).Connected :=
   (ZiR hab).mono (fun _ _ h=>ZiT n h)
 def ZkE (n : ℕ) (p : Σ _ : ℕ, ℕ) : Finset (Fin n) :=
-  Finset.univ.filter fun x=>x.val≤p.1 ∨ n≤x.val+p.2
+  Finset.univ.filter fun x=>x.val≤ p.1 ∨ n≤ x.val+p.2
 theorem Zhw {n : ℕ} {p : Σ _ : ℕ, ℕ} {x : Fin n} :
-    x∈ZkE n p ↔ x.val≤p.1 ∨ n≤x.val+p.2:=by simp [ZkE]
-theorem ZkI {n : ℕ} {p : Σ _ : ℕ, ℕ} (hp : p∈tri (n-1)) (hn : 0<n) :
+    x∈ZkE n p ↔ x.val≤ p.1 ∨ n≤ x.val+p.2:=by simp [ZkE]
+theorem ZkI {n : ℕ} {p : Σ _ : ℕ, ℕ} (hp : p∈tri (n-1)) (hn : 0< n) :
     (⟨0,hn⟩:Fin n)∈ZkE n p:=Zhw.mpr (Or.inl (by simp))
 set_option maxHeartbeats 2000000 in
 theorem ZkF {n : ℕ} {p : Σ _ : ℕ, ℕ} (hp : p∈tri (n-1)) :
     ((ZkJ n).induce (ZkE n p:Set (Fin n))).Connected:=by
   have h:=Zhy.mp hp
-  have hn : 0<n:=by omega
+  have hn : 0< n:=by omega
   let a : Fin n:=⟨0,hn⟩
   let b : Fin n:=⟨p.1,by omega⟩
   let P:=ZiI a b
@@ -3059,30 +3059,30 @@ theorem ZkF {n : ℕ} {p : Σ _ : ℕ, ℕ} (hp : p∈tri (n-1)) :
     rw [he,Finset.coe_union]
     exact (ZkJ n).connected_induce_union hP.preconnected hQ.preconnected (show a∈(P:Set (Fin n)) from ha) (show d∈(Q:Set (Fin n)) from hd) had
 set_option maxHeartbeats 2000000 in
-theorem Zlb {n : ℕ} {S : Finset (Fin n)} (hn : 0<n)
+theorem Zlb {n : ℕ} {S : Finset (Fin n)} (hn : 0< n)
     (hs : (⟨0,hn⟩:Fin n)∈S)
     (hc : ((ZkJ n).induce (S:Set (Fin n))).Connected)
-    {a b x : Fin n} (ha : a∉S) (hb : b∉S) (hax : a.val≤x.val) (hxb : x.val≤b.val) :
+    {a b x : Fin n} (ha : a∉S) (hb : b∉S) (hax : a.val≤ x.val) (hxb : x.val≤ b.val) :
     x∉S:=by
   intro hx
-  have ha0 : 0<a.val:=by
+  have ha0 : 0< a.val:=by
     by_contra! h
     have he : a=(⟨0,hn⟩:Fin n):=Fin.ext (by simp only [Fin.val_mk]; omega)
     exact ha (he ▸ hs)
-  have hax' : a.val<x.val:=by
+  have hax' : a.val< x.val:=by
     by_contra! h
     have he : a=x:=Fin.ext (by omega)
     exact ha (he ▸ hx)
-  have hxb' : x.val<b.val:=by
+  have hxb' : x.val< b.val:=by
     by_contra! h
     have he : b=x:=Fin.ext (by omega)
     exact hb (he ▸ hx)
-  let P : Set (S:Set (Fin n)):={u|a.val<u.val.val ∧ u.val.val<b.val}
+  let P : Set (S:Set (Fin n)):={u|a.val< u.val.val ∧ u.val.val< b.val}
   have hP : P.Nonempty:=⟨⟨x,hx⟩,hax',hxb'⟩
-  have hPc : Pᶜ.Nonempty:=⟨⟨⟨0,hn⟩,hs⟩,by change ¬(a.val<0 ∧ 0<b.val); omega⟩
+  have hPc : Pᶜ.Nonempty:=⟨⟨⟨0,hn⟩,hs⟩,by change ¬(a.val< 0 ∧ 0< b.val); omega⟩
   obtain ⟨u,hu,v,hv,hadj⟩:=Zcq (ZkJ n |>.induce (S:Set (Fin n))) hc P hP hPc
-  change a.val<u.val.val ∧ u.val.val<b.val at hu
-  change ¬(a.val<v.val.val ∧ v.val.val<b.val) at hv
+  change a.val< u.val.val ∧ u.val.val< b.val at hu
+  change ¬(a.val< v.val.val ∧ v.val.val< b.val) at hv
   change (ZkJ n).Adj u.val v.val at hadj
   have hbN:=b.isLt
   rw [ZkQ] at hadj
@@ -3092,7 +3092,7 @@ theorem Zlb {n : ℕ} {S : Finset (Fin n)} (hn : 0<n)
   · exact ha ((Fin.ext he) ▸ v.property)
   · exact hb ((Fin.ext he) ▸ v.property)
 set_option maxHeartbeats 2000000 in
-theorem Zle {n : ℕ} (hn : 0<n) :
+theorem Zle {n : ℕ} (hn : 0< n) :
     Zlx (ZkJ n) Finset.univ (⟨0,hn⟩:Fin n) =
       insert Finset.univ ((tri (n-1)).image (ZkE n)):=by
   ext S
@@ -3120,11 +3120,11 @@ theorem Zle {n : ℕ} (hn : 0<n) :
       have hb : b∈C:=Finset.max'_mem _ _
       have ha' : a∉S:=(Finset.mem_sdiff.mp ha).2
       have hb' : b∉S:=(Finset.mem_sdiff.mp hb).2
-      have ha0 : 0<a.val:=by
+      have ha0 : 0< a.val:=by
         by_contra! h
         have he : a=(⟨0,hn⟩:Fin n):=Fin.ext (by simp only [Fin.val_mk]; omega)
         exact ha' (he ▸ hs.2)
-      have hab : a.val≤b.val:=Finset.min'_le _ _ hb
+      have hab : a.val≤ b.val:=Finset.min'_le _ _ hb
       let p : Σ _ : ℕ, ℕ:=⟨a.val-1,n-1-b.val⟩
       have hp : p∈tri (n-1):=Zhy.mpr (by dsimp [p]; have hbN:=b.isLt; omega)
       apply Finset.mem_insert_of_mem
@@ -3137,8 +3137,8 @@ theorem Zle {n : ℕ} (hn : 0<n) :
       · intro hh
         by_contra hnS
         have hm : x∈C:=Finset.mem_sdiff.mpr ⟨Finset.mem_univ _,hnS⟩
-        have h₁ : a.val≤x.val:=Finset.min'_le _ _ hm
-        have h₂ : x.val≤b.val:=Finset.le_max' _ _ hm
+        have h₁ : a.val≤ x.val:=Finset.min'_le _ _ hm
+        have h₂ : x.val≤ b.val:=Finset.le_max' _ _ hm
         omega
       · intro hx
         by_contra! hh
@@ -3176,7 +3176,7 @@ theorem ZkH {n : ℕ} {p : Σ _ : ℕ, ℕ} (hp : p∈tri (n-1)) :
   intro he
   exact hm (he.symm ▸ Finset.mem_univ _)
 set_option maxHeartbeats 2000000 in
-theorem Zlc {n : ℕ} (hn : 0<n) :
+theorem Zlc {n : ℕ} (hn : 0< n) :
     2*(Zlx (ZkJ n) Finset.univ (⟨0,hn⟩:Fin n)).card=n*(n-1)+2:=by
   rw [Zle hn,Finset.card_insert_of_notMem,Finset.card_image_of_injOn (ZkG n)]
   · have hh:=Znn (n-1)
@@ -3298,9 +3298,9 @@ theorem Zma (k : ℕ) : Function.Injective (ZlZ k):=by
   simp [ZlZ] at h ⊢
   omega
 def Zgb (n j : ℕ) : Finset (Σ _ : ℕ, ℕ) :=
-  ((tri (n-1)).filter fun p=>j≤p.1 ∨ n≤j+p.2)
+  ((tri (n-1)).filter fun p=>j≤ p.1 ∨ n≤ j+p.2)
 set_option maxHeartbeats 2000000 in
-theorem Zgd {n j : ℕ} (hj : 0<j) (hjn : j<n) :
+theorem Zgd {n j : ℕ} (hj : 0< j) (hjn : j< n) :
     Zgb n j=(tri (n-1-j)).image (ZlX j) ∪ (tri (j-1)).image (ZlZ (n-j)):=by
   ext p
   simp only [Zgb,Finset.mem_filter,Zhy,Finset.mem_union,Finset.mem_image]
@@ -3322,7 +3322,7 @@ theorem Zgd {n j : ℕ} (hj : 0<j) (hjn : j<n) :
     · dsimp [ZlZ] at *
       omega
 set_option maxHeartbeats 2000000 in
-theorem Zgc {n j : ℕ} (hj : 0<j) (hjn : j<n) :
+theorem Zgc {n j : ℕ} (hj : 0< j) (hjn : j< n) :
     (Zgb n j).card=(tri (n-1-j)).card+(tri (j-1)).card:=by
   have hd : Disjoint ((tri (n-1-j)).image (ZlX j)) ((tri (j-1)).image (ZlZ (n-j))):=by
     rw [Finset.disjoint_left]
@@ -3338,7 +3338,7 @@ theorem Zgc {n j : ℕ} (hj : 0<j) (hjn : j<n) :
   rw [Zgd hj hjn,Finset.card_union_of_disjoint hd,
     Finset.card_image_of_injOn (ZlY _).injOn,Finset.card_image_of_injOn (Zma _).injOn]
 set_option maxHeartbeats 2000000 in
-theorem ZkZ {n : ℕ} (hn : 0<n) (u : Fin n) :
+theorem ZkZ {n : ℕ} (hn : 0< n) (u : Fin n) :
     Zge (ZkJ n) Finset.univ (⟨0,hn⟩:Fin n) u =
       insert Finset.univ ((Zgb n u.val).image (ZkE n)):=by
   ext S
@@ -3356,7 +3356,7 @@ theorem ZkZ {n : ℕ} (hn : 0<n) (u : Fin n) :
       obtain ⟨hpt,hpu⟩:=Finset.mem_filter.mp hp
       exact ⟨Finset.mem_insert_of_mem (Finset.mem_image.mpr ⟨p,hpt,rfl⟩),Zhw.mpr hpu⟩
 set_option maxHeartbeats 2000000 in
-theorem ZkX {n : ℕ} (hn : 0<n) (u : Fin n) (hu : 0<u.val) :
+theorem ZkX {n : ℕ} (hn : 0< n) (u : Fin n) (hu : 0< u.val) :
     (Zge (ZkJ n) Finset.univ (⟨0,hn⟩:Fin n) u).card =
       1+(tri (n-1-u.val)).card+(tri (u.val-1)).card:=by
   rw [ZkZ hn u,Finset.card_insert_of_notMem,Finset.card_image_of_injOn,Zgc hu u.isLt]
@@ -3367,11 +3367,11 @@ theorem ZkX {n : ℕ} (hn : 0<n) (u : Fin n) (hu : 0<u.val) :
     obtain ⟨p,hp,he⟩:=Finset.mem_image.mp h
     exact ZkH (Finset.mem_filter.mp hp).1 he
 set_option maxHeartbeats 2000000 in
-theorem ZkW {n : ℕ} (hn : 2≤n) (u : Fin n)
+theorem ZkW {n : ℕ} (hn : 2≤ n) (u : Fin n)
     (hu : u.val=n/2) :
     (Zge (ZkJ n) Finset.univ (⟨0,by omega⟩:Fin n) u).card =
       1+(n-1)^2/4:=by
-  have hp : 0<u.val:=by omega
+  have hp : 0< u.val:=by omega
   rw [ZkX (by omega) u hp]
   have h₁:=Znn (n-1-u.val)
   have h₂:=Znn (u.val-1)
@@ -3384,7 +3384,7 @@ theorem ZkW {n : ℕ} (hn : 2≤n) (u : Fin n)
       have hnsub : n-1+1=n:=by omega
       nlinarith
     rw [hh]
-    rw [Nat.mul_add_div (by decide : 0<4)]
+    rw [Nat.mul_add_div (by decide : 0< 4)]
     have hh' : u.val-1+1=u.val:=by omega
     rw [hh'] at h₂
     omega
@@ -3393,7 +3393,7 @@ theorem ZkW {n : ℕ} (hn : 2≤n) (u : Fin n)
     have hh : (n-1)^2=4*u.val^2:=by
       have hnsub : n-1=2*u.val:=by omega
       rw [hnsub]; ring
-    rw [hh,Nat.mul_div_cancel_left _ (by decide : 0<4)]
+    rw [hh,Nat.mul_div_cancel_left _ (by decide : 0< 4)]
     have hh' : u.val-1+1=u.val:=by omega
     rw [hh'] at h₂
     have hmul : u.val*(u.val+1)+(u.val-1)*u.val=2*u.val^2:=by nlinarith
@@ -3417,7 +3417,7 @@ def ZkP (n : ℕ) :
     invFun:=fun x=>⟨x.val.val-1,by
       have h:=x.val.isLt
       have hne:=(Finset.mem_erase.mp x.property).1
-      have h0 : 0<x.val.val:=by
+      have h0 : 0< x.val.val:=by
         by_contra! hh
         exact hne (Fin.ext (by simp only [Fin.val_mk]; omega))
       omega⟩
@@ -3425,7 +3425,7 @@ def ZkP (n : ℕ) :
     right_inv:=by
       intro x; apply Subtype.ext; apply Fin.ext
       have hne:=(Finset.mem_erase.mp x.property).1
-      have h0 : 0<x.val.val:=by
+      have h0 : 0< x.val.val:=by
         by_contra! hh
         exact hne (Fin.ext (by simp only [Fin.val_mk]; omega))
       change x.val.val-1+1=x.val.val
@@ -3775,7 +3775,7 @@ theorem Zfl (G : SimpleGraph V) (r : V) (H : SimpleGraph (Option W)) :
   exact h
 set_option maxHeartbeats 2000000 in
 theorem Zfm (G : SimpleGraph V) (r : V) (H : SimpleGraph (Option W))
-    (hG : G.Connected) (hH : H.Connected) (hG2 : 2≤Fintype.card V) (hH2 : 1≤Fintype.card W) :
+    (hG : G.Connected) (hH : H.Connected) (hG2 : 2≤ Fintype.card V) (hH2 : 1≤ Fintype.card W) :
     (ZcR (ZeT G r H) Finset.univ).card =
       ((ZcR G Finset.univ).erase r).card+((ZcR H Finset.univ).erase none).card+1:=by
   let K:=ZeT G r H
@@ -3813,7 +3813,7 @@ theorem ZlV (hG : G.Connected) (r : V)
     ∃ i : pathGraph (Fintype.card V) ≃g G, i ⟨0,Fintype.card_pos_iff.mpr ⟨r⟩⟩=r:=by
   let n:=Fintype.card V
   let U : Finset V:=Finset.univ
-  have hn : 0<n:=Fintype.card_pos_iff.mpr ⟨r⟩
+  have hn : 0< n:=Fintype.card_pos_iff.mpr ⟨r⟩
   have hU : (G.induce (U:Set V)).Connected:=by
     change (G.induce ((Finset.univ:Finset V):Set V)).Connected
     rw [Finset.coe_univ]
@@ -3822,19 +3822,19 @@ theorem ZlV (hG : G.Connected) (r : V)
   have hru : r∈U:=Finset.mem_univ _
   have hUnique {P Q : Finset V} (hP : P∈Zlx G U r) (hQ : Q∈Zlx G U r)
       (hc : P.card=Q.card) : P=Q:=ZlW G hU hru (he.trans hu.symm) hP hQ hc
-  have hchoose (k : ℕ) : ∃ S : Finset V, k≤n →
+  have hchoose (k : ℕ) : ∃ S : Finset V, k≤ n →
       S.card=k ∧ (k=0 ∨ S∈Zlx G U r):=by
-    by_cases hk : k≤n
+    by_cases hk : k≤ n
     · by_cases hk0 : k=0
       · exact ⟨∅,fun _=>⟨by simp [hk0],Or.inl hk0⟩⟩
       · obtain ⟨S,hSU,hrS,hSk,hSc⟩:=Zdk G hU hru k (by omega) (by omega)
         exact ⟨S,fun _=>⟨hSk,Or.inr ((Zhx G).mpr ⟨⟨hSU,⟨r,hrS⟩,hSc⟩,hrS⟩)⟩⟩
     · exact ⟨∅,fun h => (hk h).elim⟩
   choose S hS using hchoose
-  have hcard (k : ℕ) (hk : k≤n):=(hS k hk).1
-  have hroot (k : ℕ) (hk : k≤n) (hk0 : 0<k) : S k∈Zlx G U r :=
+  have hcard (k : ℕ) (hk : k≤ n):=(hS k hk).1
+  have hroot (k : ℕ) (hk : k≤ n) (hk0 : 0< k) : S k∈Zlx G U r :=
     (hS k hk).2.resolve_left (by omega)
-  have hmono {a b : ℕ} (hab : a≤b) (hb : b≤n) : S a⊆S b:=by
+  have hmono {a b : ℕ} (hab : a≤ b) (hb : b≤ n) : S a⊆S b:=by
     by_cases ha : a=0
     · have he : S a=∅:=Finset.card_eq_zero.mp (by simpa [ha] using hcard a (by omega))
       rw [he]; exact Finset.empty_subset _
@@ -3850,7 +3850,7 @@ theorem ZlV (hG : G.Connected) (r : V)
     rw [hcard _ (by omega),hcard _ (by omega)] at hh
     omega
   choose f hf using hchoose'
-  have hmem (i : Fin n) (k : ℕ) (hk : k≤n) : f i∈S k ↔ i.val<k:=by
+  have hmem (i : Fin n) (k : ℕ) (hk : k≤ n) : f i∈S k ↔ i.val< k:=by
     constructor
     · intro h
       by_contra hn
@@ -3870,7 +3870,7 @@ theorem ZlV (hG : G.Connected) (r : V)
       exact (hf i).2 hh
   have hbij : Function.Bijective f:=(Fintype.bijective_iff_injective_and_card f).mpr ⟨hinj,by simp [n]⟩
   let e:=Equiv.ofBijective f hbij
-  have hskip (i j : Fin n) (hij : i.val+1<j.val) (ha : G.Adj (f i) (f j)) : False:=by
+  have hskip (i j : Fin n) (hij : i.val+1< j.val) (ha : G.Adj (f i) (f j)) : False:=by
     have hrS:=(Zhx G).mp (hroot (i.val+1) (by omega) (by omega))
     have hnS : f j∉S (i.val+1):=by
       intro h
@@ -3901,11 +3901,11 @@ theorem ZlV (hG : G.Connected) (r : V)
     obtain ⟨b,hb'⟩:=hbij.2 y.val
     change x.val∈S j.val at hx
     change y.val∉S j.val at hy
-    have hx' : a.val<j.val:=(hmem a _ (by omega)).mp (by rw [ha']; exact hx)
-    have hy' : b.val≤j.val:=by
+    have hx' : a.val< j.val:=(hmem a _ (by omega)).mp (by rw [ha']; exact hx)
+    have hy' : b.val≤ j.val:=by
       have hh:=(hmem b (j.val+1) (by omega)).mp (by rw [hb']; exact y.property)
       omega
-    have hy'' : j.val≤b.val:=by
+    have hy'' : j.val≤ b.val:=by
       by_contra hn
       exact hy (by rw [←hb']; exact (hmem b _ (by omega)).mpr (by omega))
     have hbJ : b=j:=Fin.ext (by omega)
@@ -3929,7 +3929,7 @@ theorem ZlV (hG : G.Connected) (r : V)
   have hs1:=(Zhx G).mp (hroot 1 (by omega) (by decide))
   have hm : f ⟨0,hn⟩∈S 1:=(hf ⟨0,hn⟩).1
   have hc : (S 1).card=1:=hcard 1 (by omega)
-  exact Finset.card_le_one.mp (by omega : (S 1).card≤1) _ hm _ hs1.2
+  exact Finset.card_le_one.mp (by omega : (S 1).card≤ 1) _ hm _ hs1.2
 end
 end CutGraph
 namespace CutGraph
@@ -3941,7 +3941,7 @@ set_option maxHeartbeats 1000000 in
 theorem ZiV (hG : G.Connected)
     (he : Fintype.card V*(Fintype.card V+1)=2*(Zcj G Finset.univ).card) :
     Nonempty (pathGraph (Fintype.card V) ≃g G):=by
-  by_cases hn : 2≤Fintype.card V
+  by_cases hn : 2≤ Fintype.card V
   · have hh:=Zia G hG hn
     obtain ⟨r,hr⟩:=Finset.card_pos.mp (by omega : 0<(ZhR G Finset.univ).card)
     have hdel:=(Zht G).mp hr
@@ -3953,7 +3953,7 @@ theorem ZiV (hG : G.Connected)
     obtain ⟨iso,_⟩:=ZlV G hG r hh.1
     exact ⟨iso⟩
   · obtain ⟨r⟩:=hG.nonempty
-    have hpos : 0<Fintype.card V:=Fintype.card_pos_iff.mpr ⟨r⟩
+    have hpos : 0< Fintype.card V:=Fintype.card_pos_iff.mpr ⟨r⟩
     have hcard : Fintype.card V=1:=by omega
     have hle : (Zlx G Finset.univ r).card≤(Zcj G Finset.univ).card :=
       Finset.card_le_card (Finset.filter_subset _ _)
@@ -3973,7 +3973,7 @@ open scoped Classical
 noncomputable section
 variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
 set_option maxHeartbeats 2000000 in
-theorem Zax.Zni (hG : Zax G) (hn : 2≤Fintype.card V) (r : V) :
+theorem Zax.Zni (hG : Zax G) (hn : 2≤ Fintype.card V) (r : V) :
     Fintype.card V*(Fintype.card V-1)+1≤(Zcj G Finset.univ).card:=by
   have hroot:=hG.ZlH G hn r
   have he : (((Finset.univ:Finset V).erase r):Set V)={r}ᶜ:=by ext x; simp
@@ -3985,7 +3985,7 @@ theorem Zax.Zni (hG : Zax G) (hn : 2≤Fintype.card V) (r : V) :
   rw [hsub] at ha
   nlinarith
 set_option maxHeartbeats 2000000 in
-theorem Zax.ZmZ (hG : Zax G) (hn : 2≤Fintype.card V) (r : V)
+theorem Zax.ZmZ (hG : Zax G) (hn : 2≤ Fintype.card V) (r : V)
     (heq : (Zcj G Finset.univ).card=Fintype.card V*(Fintype.card V-1)+1) :
     Nonempty (pathGraph (Fintype.card V-1) ≃g G.induce (((Finset.univ:Finset V).erase r):Set V)):=by
   let A : Finset V:=Finset.univ.erase r
@@ -4002,7 +4002,7 @@ theorem Zax.ZmZ (hG : Zax G) (hn : 2≤Fintype.card V) (r : V)
   have hn' : n+1=Fintype.card V:=by dsimp [n]; omega
   have heA : A.card*(A.card+1)=2*(Zcj G A).card:=by
     rw [hA,hn'] at ha ⊢
-    change Fintype.card V*n+2≤2*(Zlx G Finset.univ r).card at hr
+    change Fintype.card V*n+2≤ 2*(Zlx G Finset.univ r).card at hr
     change (Zcj G Finset.univ).card=Fintype.card V*n+1 at heq
     nlinarith
   have he' : Fintype.card ↥(A:Set V)*(Fintype.card ↥(A:Set V)+1)=
@@ -4012,7 +4012,7 @@ theorem Zax.ZmZ (hG : Zax G) (hn : 2≤Fintype.card V) (r : V)
   have hiso:=ZiV _ hc he'
   rwa [hAcard] at hiso
 set_option maxHeartbeats 2000000 in
-theorem ZmY {n : ℕ} (hG : Zax G) (hn : 2≤n)
+theorem ZmY {n : ℕ} (hG : Zax G) (hn : 2≤ n)
     (r : V) (e : pathGraph n ≃g G.induce (((Finset.univ:Finset V).erase r):Set V))
     (i j : Fin n) (hij : i≠j)
     (hend : ∀ k : Fin n, (pathGraph n).Adj i k → k=j) :
@@ -4075,7 +4075,7 @@ theorem Zdu {n : ℕ} (r : V) (hcard : Fintype.card V=n+1)
   unfold Zdt
   simp only [Equiv.ofBijective_apply, dif_neg (show i.val≠0 by omega)]
 set_option maxHeartbeats 2000000 in
-theorem Zax.ZkV {n : ℕ} (hG : Zax G) (hn : 2≤n)
+theorem Zax.ZkV {n : ℕ} (hG : Zax G) (hn : 2≤ n)
     (hcard : Fintype.card V=n+1)
     (heq : (Zcj G Finset.univ).card=n*(n+1)+1) (r : V) :
     ∃ e : ZkJ (n+1) ≃g G, e ⟨0,by omega⟩=r:=by
@@ -4132,7 +4132,7 @@ theorem Zax.ZkV {n : ℕ} (hG : Zax G) (hn : 2≤n)
         rcases h with h|h|⟨h,_,_⟩|⟨h,_,_⟩ <;> omega
   let K:=(ZkJ (n+1)).map E
   let I:=SimpleGraph.Iso.map E (ZkJ (n+1))
-  have hKG : K≤G:=by
+  have hKG : K≤ G:=by
     intro x y hxy
     obtain ⟨i,rfl⟩:=E.surjective x
     obtain ⟨j,rfl⟩:=E.surjective y
@@ -4177,12 +4177,12 @@ theorem ZfD (A : Finset V) (r u : ↥(A:Set V)) :
 theorem ZfB (A : Finset V) (r u : ↥(A:Set V)) :
     (Zge (G.induce (A:Set V)) Finset.univ r u).card=(Zge G A r.val u.val).card:=by
   rw [←ZfD G A r u,Finset.card_image_of_injOn (ZgF A).injOn]
-theorem Zay.ZlH {A : Finset V} (hA : Zay G A) (ha : 2≤A.card) {r : V} (hr : r∈A) :
-    A.card*(A.card-1)+2≤2*(Zlx G A r).card:=by
+theorem Zay.ZlH {A : Finset V} (hA : Zay G A) (ha : 2≤ A.card) {r : V} (hr : r∈A) :
+    A.card*(A.card-1)+2≤ 2*(Zlx G A r).card:=by
   have he : Fintype.card ↥(A:Set V)=A.card:=Fintype.card_coe A
   have h:=((Znp G A).mp hA).ZlH (G.induce (A:Set V)) (by rwa [he]) ⟨r,hr⟩
   rwa [he,ZfG] at h
-theorem Zay.Zgf {A : Finset V} (hA : Zay G A) (ha : 2≤A.card) {r u : V} (hr : r∈A) (hu : u∈A) (hru : r≠u) :
+theorem Zay.Zgf {A : Finset V} (hA : Zay G A) (ha : 2≤ A.card) {r u : V} (hr : r∈A) (hu : u∈A) (hru : r≠u) :
     1+(A.card-1)^2/4≤(Zge G A r u).card:=by
   have he : Fintype.card ↥(A:Set V)=A.card:=Fintype.card_coe A
   have h:=((Znp G A).mp hA).Zgf (G.induce (A:Set V)) (by rwa [he]) (s:=⟨r,hr⟩) (u:=⟨u,hu⟩) (fun h=>hru (congrArg Subtype.val h))
@@ -4224,9 +4224,9 @@ theorem Zay.Zcy {A R : Finset V} (hA : Zay G A) (hR : R⊆A) :
         fun z hz=>Finset.mem_erase.mpr ⟨fun he=>(hD x hx).2 (he ▸ hz),hR hz⟩⟩
   have h:=Finset.card_le_card hsubset
   rw [Finset.card_insert_of_notMem hnot] at h
-  change (D.image (fun x=>A.erase x)).card+1≤_ at h
+  change (D.image (fun x=>A.erase x)).card+1≤ _ at h
   rwa [Finset.card_image_of_injOn hInj] at h
-theorem Zay.Zni {B : Finset V} (hB : Zay G B) (hB2 : 2≤B.card) (r : V) (hr : r∈B) :
+theorem Zay.Zni {B : Finset V} (hB : Zay G B) (hB2 : 2≤ B.card) (r : V) (hr : r∈B) :
     B.card*(B.card-1)+1≤(Zcj G B).card:=by
   have hcard : Fintype.card ↥(B:Set V)=B.card:=Fintype.card_coe B
   have h:=((Znp G B).mp hB).Zni (G.induce (B:Set V)) (by rwa [hcard]) ⟨r,hr⟩
@@ -4279,7 +4279,7 @@ theorem Zfo (G : SimpleGraph V) (r : V) (H : SimpleGraph (Option W)) :
   rw [Zgj G] at h
   omega
 set_option maxHeartbeats 1000000 in
-theorem ZiS {n : ℕ} (hn : 0<n) :
+theorem ZiS {n : ℕ} (hn : 0< n) :
     (Zge (pathGraph n) Finset.univ (⟨n-1,by omega⟩:Fin n) ⟨0,hn⟩).card=1:=by
   have he : Zge (pathGraph n) Finset.univ (⟨n-1,by omega⟩:Fin n) ⟨0,hn⟩={Finset.univ}:=by
     ext S
@@ -4288,7 +4288,7 @@ theorem ZiS {n : ℕ} (hn : 0<n) :
     · rintro ⟨⟨⟨_,hne,hc⟩,hr⟩,hs⟩
       apply Finset.eq_univ_of_forall
       intro x
-      exact ZiW hc hs hr (by change 0≤x.val; omega) (by change x.val≤n-1; omega)
+      exact ZiW hc hs hr (by change 0≤ x.val; omega) (by change x.val≤ n-1; omega)
     · rintro rfl
       have hc : ((pathGraph n).induce ((Finset.univ:Finset (Fin n)):Set (Fin n))).Connected:=by
         rw [Finset.coe_univ]
@@ -4312,7 +4312,7 @@ def ZiJ (n : ℕ) : pathGraph n ≃g pathGraph n where
     have hi:=i.isLt
     have hj:=j.isLt
     omega
-theorem ZlS {n : ℕ} (hn : 0<n) :
+theorem ZlS {n : ℕ} (hn : 0< n) :
     (Zlx (pathGraph n) Finset.univ (⟨n-1,by omega⟩:Fin n)).card=n:=by
   have h:=ZfZ (ZiJ n) (⟨0,hn⟩:Fin n)
   change (Zlx (pathGraph n) Finset.univ (⟨n-1-0,_⟩:Fin n)).card= _ at h
@@ -4412,16 +4412,16 @@ theorem ZmI : ((ZcR (ZmC W) Finset.univ).erase none).card=0:=by
   simp only [Finset.mem_erase,ZcR,Finset.mem_filter,Finset.mem_univ,true_and,Finset.notMem_empty,iff_false,not_and]
   intro h
   exact fun hn=>hn (ZmL (Finset.mem_erase.mpr ⟨h.symm,Finset.mem_univ _⟩))
-theorem ZeG {a : ℕ} (ha : a≤3) : Zen a=ZmC (Fin (a-1)):=by
+theorem ZeG {a : ℕ} (ha : a≤ 3) : Zen a=ZmC (Fin (a-1)):=by
   unfold Zen ZmC
   congr 1
   funext u v
   simp [Zew,ha]
-def Zem (a : ℕ) (ha : 0<a) : Option (Fin (a-1))→Fin a
+def Zem (a : ℕ) (ha : 0< a) : Option (Fin (a-1))→Fin a
   | none => ⟨0,ha⟩
   | some x => ⟨x.val+1,by have h:=x.isLt; omega⟩
 set_option maxHeartbeats 2000000 in
-def Zel (a : ℕ) (ha : 0<a) : Option (Fin (a-1))≃Fin a :=
+def Zel (a : ℕ) (ha : 0< a) : Option (Fin (a-1))≃Fin a :=
   Equiv.ofBijective (Zem a ha) ⟨by
     intro x y h
     rcases x with _|x <;> rcases y with _|y
@@ -4437,7 +4437,7 @@ def Zel (a : ℕ) (ha : 0<a) : Option (Fin (a-1))≃Fin a :=
     · refine ⟨some ⟨i.val-1,by have h:=i.isLt; omega⟩,Fin.ext ?_⟩
       change i.val-1+1=i.val; omega⟩
 set_option maxHeartbeats 2000000 in
-def Zey (a : ℕ) (ha : 4≤a) : Zen a ≃g ZkJ a where
+def Zey (a : ℕ) (ha : 4≤ a) : Zen a ≃g ZkJ a where
   toEquiv:=Zel a (by omega)
   map_rel_iff':=by
     intro u v
@@ -4446,15 +4446,15 @@ def Zey (a : ℕ) (ha : 4≤a) : Zen a ≃g ZkJ a where
       simp
     · change (ZkJ a).Adj ⟨0,_⟩ ⟨v.val+1,_⟩ ↔ _
       rw [ZkQ]
-      simp [Zen,Zew,show ¬a≤3 by omega]
+      simp [Zen,Zew,show ¬a≤ 3 by omega]
       constructor <;> intro h <;> omega
     · change (ZkJ a).Adj ⟨u.val+1,_⟩ ⟨0,_⟩ ↔ _
       rw [ZkQ]
-      simp [Zen,Zew,show ¬a≤3 by omega]
+      simp [Zen,Zew,show ¬a≤ 3 by omega]
       constructor <;> intro h <;> omega
     · change (ZkJ a).Adj ⟨u.val+1,_⟩ ⟨v.val+1,_⟩ ↔ _
       rw [ZkQ]
-      simp [Zen,Zew,show ¬a≤3 by omega]
+      simp [Zen,Zew,show ¬a≤ 3 by omega]
       have hn : u.val+1=v.val ∨ v.val+1=u.val → u≠v:=by
         intro h he
         subst v; omega
@@ -4465,7 +4465,7 @@ def Zey (a : ℕ) (ha : 4≤a) : Zen a ≃g ZkJ a where
       · rintro ⟨_,h⟩
         omega
 set_option maxHeartbeats 2000000 in
-theorem Zlf (n : ℕ) (hn : 1≤n) : Zax (ZkJ (n+1)):=by
+theorem Zlf (n : ℕ) (hn : 1≤ n) : Zax (ZkJ (n+1)):=by
   refine ⟨ZkT (by omega),fun v=>?_⟩
   have he : (((Finset.univ:Finset (Fin (n+1))).erase v):Set (Fin (n+1)))={v}ᶜ:=by ext x; simp
   rw [←he]
@@ -4492,14 +4492,14 @@ theorem Zlf (n : ℕ) (hn : 1≤n) : Zax (ZkJ (n+1)):=by
         omega
     rw [←hh]
     exact ZkF hp
-theorem ZeC {a : ℕ} (ha : 1≤a) : (Zen a).Connected:=by
-  by_cases hs : a≤3
+theorem ZeC {a : ℕ} (ha : 1≤ a) : (Zen a).Connected:=by
+  by_cases hs : a≤ 3
   · rw [ZeG hs]; exact ZmH
   · exact (Zey a (by omega)).connected_iff.mpr (ZkT (by omega))
 set_option maxHeartbeats 2000000 in
-theorem ZeE {a : ℕ} (ha : 1≤a) :
+theorem ZeE {a : ℕ} (ha : 1≤ a) :
     2*(Zlx (Zen a) Finset.univ none).card=a*(a-1)+2:=by
-  by_cases hs : a≤3
+  by_cases hs : a≤ 3
   · rw [ZeG hs,ZmM]
     simp only [Fintype.card_fin]
     interval_cases a <;> decide
@@ -4507,9 +4507,9 @@ theorem ZeE {a : ℕ} (ha : 1≤a) :
     change (Zlx (ZkJ a) Finset.univ ⟨0,by omega⟩).card=(Zlx (Zen a) Finset.univ none).card at h
     rw [←h]; exact Zlc (by omega)
 set_option maxHeartbeats 2000000 in
-theorem ZeA {a : ℕ} (ha : 1≤a) :
+theorem ZeA {a : ℕ} (ha : 1≤ a) :
     2*(ZaY (Zen a) Finset.univ none).card=a*(a-1)-2*(if a=3 then 1 else 0):=by
-  by_cases hs : a≤3
+  by_cases hs : a≤ 3
   · rw [ZeG hs,ZmE]
     simp only [Fintype.card_fin]
     interval_cases a <;> decide
@@ -4519,9 +4519,9 @@ theorem ZeA {a : ℕ} (ha : 1≤a) :
     obtain ⟨n,rfl⟩:=Nat.exists_eq_succ_of_ne_zero (by omega : a≠0)
     simpa [Nat.mul_comm] using ZkR n
 set_option maxHeartbeats 2000000 in
-theorem ZeD {a : ℕ} (ha : 1≤a) :
+theorem ZeD {a : ℕ} (ha : 1≤ a) :
     ((ZcR (Zen a) Finset.univ).erase none).card=0:=by
-  by_cases hs : a≤3
+  by_cases hs : a≤ 3
   · rw [ZeG hs,ZmI]
   · have h:=ZfX (Zey a (by omega)) none
     change ((ZcR (ZkJ a) Finset.univ).erase ⟨0,by omega⟩).card=((ZcR (Zen a) Finset.univ).erase none).card at h
@@ -5117,7 +5117,7 @@ theorem Zaf (l : List Branch) (H r : ℕ) (h : Good (H:ℝ) l)
     by_cases hz : U ≤ r+1
     · have hh : (U:ℝ) ≤ (r:ℝ)+1:=by exact_mod_cast hz
       exact mul_nonneg (by linarith) (by linarith)
-    · have hh : (r:ℝ)+2 ≤ U:=by exact_mod_cast (show r+2≤U by omega)
+    · have hh : (r:ℝ)+2 ≤ U:=by exact_mod_cast (show r+2≤ U by omega)
       exact mul_nonneg_of_nonpos_of_nonpos (by linarith) (by linarith)
   have hyoung : (r:ℝ)*((U:ℝ)-1) ≤ T r+X ((U:ℝ)-1):=by
     unfold T X; nlinarith
@@ -5240,10 +5240,10 @@ theorem ZgN (l : List Branch) (H r : ℕ) (h : Good (H:ℝ) l)
 def q (x : ℕ) : ℕ:=1+x^2/4
 theorem q_even (z : ℕ) : q (2*z)=1+z^2:=by
   unfold q
-  rw [show (2*z)^2=z^2*4 by ring,Nat.mul_div_cancel _ (by decide : 0<4)]
+  rw [show (2*z)^2=z^2*4 by ring,Nat.mul_div_cancel _ (by decide : 0< 4)]
 theorem q_odd (z : ℕ) : q (2*z+1)=1+z*(z+1):=by
   unfold q
-  rw [show (2*z+1)^2=1+4*(z*(z+1)) by ring,Nat.add_mul_div_left _ _ (by decide : 0<4)]
+  rw [show (2*z+1)^2=1+4*(z*(z+1)) by ring,Nat.add_mul_div_left _ _ (by decide : 0< 4)]
   omega
 set_option maxHeartbeats 1000000 in
 theorem q_succ (x : ℕ) : q (x+1)=q x+(x+1)/2:=by
@@ -5251,9 +5251,9 @@ theorem q_succ (x : ℕ) : q (x+1)=q x+(x+1)/2:=by
   generalize hz : x/2=z at hx
   rcases hx with hx|hx
   · rw [hx,q_odd,q_even]
-    rw [show 2*z+1=1+2*z by omega,Nat.add_mul_div_left _ _ (by decide : 0<2)]
+    rw [show 2*z+1=1+2*z by omega,Nat.add_mul_div_left _ _ (by decide : 0< 2)]
     norm_num; ring
-  · rw [hx,q_odd,show 2*z+1+1=2*(z+1) by omega,q_even,Nat.mul_div_cancel_left _ (by decide : 0<2)]
+  · rw [hx,q_odd,show 2*z+1+1=2*(z+1) by omega,q_even,Nat.mul_div_cancel_left _ (by decide : 0< 2)]
     ring
 theorem Q_q (x : ℕ) : Q (x+1) = q x:=by simp [Q,q]
 def E (l : List Branch) (t : ℕ) : ℝ :=
@@ -5302,7 +5302,7 @@ theorem ZaL (l : List Branch) (H r : ℕ) (h : Good (H:ℝ) l)
   | zero => simpa [E_zero] using Zaf l H r h hm hr hHr
   | succ t ih =>
     have hfloor : ((l.length:ℝ)+(t:ℝ))/2 ≤ (((t+l.length+1)/2:ℕ):ℝ):=by
-      have hh : t+l.length≤2*((t+l.length+1)/2):=by omega
+      have hh : t+l.length≤ 2*((t+l.length+1)/2):=by omega
       have hh' : (t:ℝ)+(l.length:ℝ) ≤ 2*(((t+l.length+1)/2:ℕ):ℝ):=by exact_mod_cast hh
       linarith
     have hE:=E_step l t
@@ -5339,35 +5339,35 @@ theorem ZbW (c d a b : ℝ) :
   ring
 set_option maxHeartbeats 1000000 in
 theorem ZbX (c d a b D : ℝ)
-    (hd : 0≤d) (ha : 2≤a) (hb : 2≤b) (hD : a+b=D+2) :
+    (hd : 0≤ d) (ha : 2≤ a) (hb : 2≤ b) (hD : a+b=D+2) :
     ZbV (c+d) a b-ZbV c a b ≤ T d+d*(c+1+T (D-1)):=by
   rw [ZbW]
   have hnon : 0≤(a-2)*(b-2):=mul_nonneg (by linarith) (by linarith)
-  have hh : X a+X b≤1+T (D-1):=by
+  have hh : X a+X b≤ 1+T (D-1):=by
     have he : D=a+b-2:=by linarith
     rw [he]
     unfold X T
     nlinarith
-  have hh' : c+X a+X b≤c+1+T (D-1):=by linarith
+  have hh' : c+X a+X b≤ c+1+T (D-1):=by linarith
   nlinarith [mul_le_mul_of_nonneg_left hh' hd]
 set_option maxHeartbeats 1000000 in
 theorem ZnI (l : List Branch) (H r t : ℕ) (c R S : ℝ)
-    (good : Good (H:ℝ) l) (hm : 2≤l.length) (hr : 1≤r)
-    (hc : 1≤c) (hH : c+T (r:ℝ)≤H)
-    (hR : 1+T ((t:ℝ)+sm l Branch.uR)+sm l Branch.dR+E l t≤R)
-    (hS : T (sm l Branch.dR+(t:ℝ)+sm l Branch.uR)≤S) :
+    (good : Good (H:ℝ) l) (hm : 2≤ l.length) (hr : 1≤ r)
+    (hc : 1≤ c) (hH : c+T (r:ℝ)≤ H)
+    (hR : 1+T ((t:ℝ)+sm l Branch.uR)+sm l Branch.dR+E l t≤ R)
+    (hS : T (sm l Branch.dR+(t:ℝ)+sm l Branch.uR)≤ S) :
     T (sm l Branch.dR)+sm l Branch.dR*(c+1+T ((r:ℝ)+t+sm l Branch.uR-1)) <
       S-T ((t:ℝ)+sm l Branch.uR)+(H:ℝ)*(R-(1+T ((t:ℝ)+sm l Branch.uR))):=by
-  have hHr : 1+T (r:ℝ)≤H:=by linarith
+  have hHr : 1+T (r:ℝ)≤ H:=by linarith
   have hg:=ZaL l H r good hm hr hHr t
   have hs:=ZeM l H good
-  have hd : 0≤sm l Branch.dR:=by linarith [hs.2.2.1]
+  have hd : 0≤ sm l Branch.dR:=by linarith [hs.2.2.1]
   have hhn : 0≤(H:ℝ):=by positivity
   let e : ℝ:=(t:ℝ)+sm l Branch.uR
   let d : ℝ:=sm l Branch.dR
   change d*F (r:ℝ) e < (H:ℝ)*E l t at hg
-  change 1+T e+d+E l t≤R at hR
-  have hS' : T (d+e)≤S:=by simpa [d,e,add_assoc] using hS
+  change 1+T e+d+E l t≤ R at hR
+  have hS' : T (d+e)≤ S:=by simpa [d,e,add_assoc] using hS
   have hhR:=mul_le_mul_of_nonneg_left hR hhn
   have hhH:=mul_le_mul_of_nonneg_left hH hd
   have hT : T (d+e)-T e=T d+d*e:=by unfold T; ring
@@ -5395,7 +5395,7 @@ def ZbT (a c b : ℕ) (hc : 0 < c) : SimpleGraph (Fin c ⊕ (Fin (a - 1) ⊕ Fin
     (∃ i j : Fin c, u = Sum.inl i ∧ v = Sum.inl j ∧ j.val = i.val + 1) ∨
       (∃ p q, Zew a p q ∧ u = Zgy (b:=b) hc p ∧ v = Zgy (b:=b) hc q) ∨
       ∃ p q, Zew b p q ∧ u = ZkC (a:=a) hc p ∧ v = ZkC (a:=a) hc q
-def ZbR (a c b : ℕ) (hc : 0<c) : SimpleGraph ((Fin c⊕Fin (a-1))⊕Fin (b-1)) :=
+def ZbR (a c b : ℕ) (hc : 0< c) : SimpleGraph ((Fin c⊕Fin (a-1))⊕Fin (b-1)) :=
   ZeT (ZeT (pathGraph c) ⟨0,hc⟩ (Zen a)) (Sum.inl ⟨c-1,by omega⟩) (Zen b)
 set_option maxHeartbeats 2000000 in
 theorem Zii {W : Type*} {p : Option W→Prop} :
@@ -5420,23 +5420,23 @@ def ZbP {X Y Z : Type*} : (X⊕Y)⊕Z≃X⊕(Y⊕Z) where
     | Sum.inr (Sum.inr z) => Sum.inr z
   left_inv:=by rintro ((x|y)|z) <;> rfl
   right_inv:=by rintro (x|(y|z)) <;> rfl
-def ZbQ (a c b : ℕ) (hc : 0<c) : ZbR a c b hc ≃g ZbT a c b hc where
+def ZbQ (a c b : ℕ) (hc : 0< c) : ZbR a c b hc ≃g ZbT a c b hc where
   toEquiv:=ZbP
   map_rel_iff':=by
     rintro ((x|x)|x) ((y|y)|y)
     all_goals simp [ZbP,ZbR,ZeT,ZbT,Zen,pathGraph_adj,Zii,Zgy,ZkC,Zex]
     all_goals first | tauto | (constructor <;> intro h <;> aesop)
-theorem ZeF {a : ℕ} (ha : 1≤a) :
+theorem ZeF {a : ℕ} (ha : 1≤ a) :
     ((Zlx (Zen a) Finset.univ none).card:ℝ)=1+X (a:ℝ):=by
   have h:=ZeE ha
   have hh : 2*((Zlx (Zen a) Finset.univ none).card:ℝ)=(a:ℝ)*((a-1:ℕ):ℝ)+2:=by exact_mod_cast h
   rw [Nat.cast_sub ha,Nat.cast_one] at hh
   unfold X; linarith
 set_option maxHeartbeats 2000000 in
-theorem ZeB {a : ℕ} (ha : 1≤a) :
+theorem ZeB {a : ℕ} (ha : 1≤ a) :
     ((ZaY (Zen a) Finset.univ none).card:ℝ)=X (a:ℝ)-delta (a:ℝ):=by
   have h:=ZeA ha
-  have hd : 2*(if a=3 then 1 else 0)≤a*(a-1):=by
+  have hd : 2*(if a=3 then 1 else 0)≤ a*(a-1):=by
     by_cases he : a=3
     · subst a; decide
     · rw [if_neg he]; omega
@@ -5457,7 +5457,7 @@ theorem ZiN (c : ℕ) :
   have hh : 2*((Zcj (pathGraph c) Finset.univ).card:ℝ)=(c:ℝ)*(c+1):=by exact_mod_cast h
   unfold T; linarith
 set_option maxHeartbeats 2000000 in
-theorem ZbS (a c b : ℕ) (hc : 0<c) (ha : 1≤a) (hb : 1≤b) :
+theorem ZbS (a c b : ℕ) (hc : 0< c) (ha : 1≤ a) (hb : 1≤ b) :
     ((Zcj (ZbR a c b hc) Finset.univ).card:ℝ)=ZbV (c:ℝ) (a:ℝ) (b:ℝ):=by
   let P:=pathGraph c
   let E:=Zen a
@@ -5502,7 +5502,7 @@ theorem ZbS (a c b : ℕ) (hc : 0<c) (ha : 1≤a) (hb : 1≤b) :
   rw [ZeB hb,ZeF hb] at hfinal
   unfold ZbV
   nlinarith
-theorem ZbZ (a c b : ℕ) (hc : 0<c) (ha : 1≤a) (hb : 1≤b) :
+theorem ZbZ (a c b : ℕ) (hc : 0< c) (ha : 1≤ a) (hb : 1≤ b) :
     ((Zcj (ZbT a c b hc) Finset.univ).card:ℝ)=ZbV (c:ℝ) (a:ℝ) (b:ℝ):=by
   rw [ZfU (ZbQ a c b hc),ZbS a c b hc ha hb]
 end
@@ -5512,7 +5512,7 @@ noncomputable section
 open BigOperators
 def Zeo (a : ℝ) : ℝ:=1+X a
 def Zez (a : ℝ) : ℝ:=X a-delta a
-theorem Zdb (a : ℝ) : 0≤delta a ∧ delta a≤1:=by unfold delta; split <;> norm_num
+theorem Zdb (a : ℝ) : 0≤ delta a ∧ delta a≤ 1:=by unfold delta; split <;> norm_num
 def prefH (a l : ℝ) : ℝ:=Zeo a+l
 def prefS (a l : ℝ) : ℝ:=Zez a+l*Zeo a+X l
 def beadH (a l p q : ℝ) : ℝ:=p+q*prefH a l
@@ -5529,13 +5529,13 @@ theorem Zbm (a l t p q R : ℝ) :
   ring
 set_option maxHeartbeats 1000000 in
 theorem Zbk (a t p q R : ℝ)
-    (ha : 2≤a) (ht : 1≤t) (hR : 3≤R)
-    (hpq : p+q-2=X t+2*t) (hq : t≤q-1) :
+    (ha : 2≤ a) (ht : 1≤ t) (hR : 3≤ R)
+    (hpq : p+q-2=X t+2*t) (hq : t≤ q-1) :
     prefS (a+t) 1+R*prefH (a+t) 1 < beadS a 0 p q+R*beadH a 0 p q:=by
-  have hXa : 1≤X a:=by unfold X; nlinarith
-  have hA : 1≤X a-a+2:=by unfold X; nlinarith [mul_nonneg (show 0≤a-2 by linarith) (show 0≤a-1 by linarith)]
-  have hXt : 0≤X t:=by unfold X; positivity
-  have hd : 0≤delta a ∧ delta a≤1:=Zdb a
+  have hXa : 1≤ X a:=by unfold X; nlinarith
+  have hA : 1≤ X a-a+2:=by unfold X; nlinarith [mul_nonneg (show 0≤ a-2 by linarith) (show 0≤ a-1 by linarith)]
+  have hXt : 0≤ X t:=by unfold X; positivity
+  have hd : 0≤ delta a ∧ delta a≤ 1:=Zdb a
   have hd2:=(Zdb (a+t)).1
   have h₁ : beadH a 0 p q-prefH (a+t) 1=(q-1)*X a-(a-2)*t:=by
     unfold beadH prefH Zeo
@@ -5549,28 +5549,28 @@ theorem Zbk (a t p q R : ℝ)
     have h11 : X 1=0:=by norm_num [X]
     rw [he,h01,h11]
     nlinarith
-  have hh : t≤beadH a 0 p q-prefH (a+t) 1:=by
+  have hh : t≤ beadH a 0 p q-prefH (a+t) 1:=by
     rw [h₁]
-    nlinarith [mul_le_mul_of_nonneg_right hq (show 0≤X a by linarith),mul_le_mul_of_nonneg_right hA (show 0≤t by linarith)]
-  have hpq' : X t+4*t≤p+3*q-4:=by linarith
-  have hc : 2≤4*X a-5*a+8:=by unfold X; nlinarith [mul_nonneg (show 0≤a-2 by linarith) (show 0≤2*a-3 by linarith)]
-  have hbase : 1≤beadS a 0 p q-prefS (a+t) 1+3*(beadH a 0 p q-prefH (a+t) 1):=by
+    nlinarith [mul_le_mul_of_nonneg_right hq (show 0≤ X a by linarith),mul_le_mul_of_nonneg_right hA (show 0≤ t by linarith)]
+  have hpq' : X t+4*t≤ p+3*q-4:=by linarith
+  have hc : 2≤ 4*X a-5*a+8:=by unfold X; nlinarith [mul_nonneg (show 0≤ a-2 by linarith) (show 0≤ 2*a-3 by linarith)]
+  have hbase : 1≤ beadS a 0 p q-prefS (a+t) 1+3*(beadH a 0 p q-prefH (a+t) 1):=by
     rw [h₁,h₂]
-    nlinarith [mul_le_mul_of_nonneg_right hpq' (show 0≤X a by linarith),mul_nonneg (show 0≤X a-1 by linarith) hXt,mul_le_mul_of_nonneg_right hc (show 0≤t by linarith)]
-  nlinarith [mul_nonneg (show 0≤R-3 by linarith) (show 0≤beadH a 0 p q-prefH (a+t) 1 by linarith)]
+    nlinarith [mul_le_mul_of_nonneg_right hpq' (show 0≤ X a by linarith),mul_nonneg (show 0≤ X a-1 by linarith) hXt,mul_le_mul_of_nonneg_right hc (show 0≤ t by linarith)]
+  nlinarith [mul_nonneg (show 0≤ R-3 by linarith) (show 0≤ beadH a 0 p q-prefH (a+t) 1 by linarith)]
 set_option maxHeartbeats 1000000 in
 theorem Zbq (a l t p q R : ℝ)
-    (ha : 2≤a) (hl : 0≤l) (ht : 1≤t) (hR : 3≤R) (hRa : a≤R)
-    (hpq : p+q-2=X t+2*t) (hq : t≤q-1) :
+    (ha : 2≤ a) (hl : 0≤ l) (ht : 1≤ t) (hR : 3≤ R) (hRa : a≤ R)
+    (hpq : p+q-2=X t+2*t) (hq : t≤ q-1) :
     prefS (a+t) (l+1)+R*prefH (a+t) (l+1) < beadS a l p q+R*beadH a l p q:=by
   have hbase:=Zbk a t p q R ha ht hR hpq hq
   have hdiff:=Zbm a l t p q R
   have he : p-1-(X (a+t)-X a)+R*(q-1)=(2-a)*t+(R-1)*(q-1):=by
     have h : X (a+t)=X a+X t+a*t:=by unfold X; ring
     rw [h]; nlinarith
-  have hc : 0≤p-1-(X (a+t)-X a)+R*(q-1):=by
+  have hc : 0≤ p-1-(X (a+t)-X a)+R*(q-1):=by
     rw [he]
-    nlinarith [mul_le_mul_of_nonneg_left hq (show 0≤R-1 by linarith),mul_nonneg (show 0≤R-a+1 by linarith) (show 0≤t by linarith)]
+    nlinarith [mul_le_mul_of_nonneg_left hq (show 0≤ R-1 by linarith),mul_nonneg (show 0≤ R-a+1 by linarith) (show 0≤ t by linarith)]
   nlinarith [mul_nonneg hl hc]
 set_option maxHeartbeats 1000000 in
 theorem ZbL (a l r R : ℝ) :
@@ -5583,18 +5583,18 @@ theorem ZbL (a l r R : ℝ) :
   ring
 set_option maxHeartbeats 1000000 in
 theorem ZbK (a r : ℕ) (R : ℝ)
-    (ha : 2≤a) (hr : 1≤r) (hR : 3≤R) (hRa : Zeo (a:ℝ)≤R) :
+    (ha : 2≤ a) (hr : 1≤ r) (hR : 3≤ R) (hRa : Zeo (a:ℝ)≤ R) :
     prefS ((a:ℝ)+r) 1+R*prefH ((a:ℝ)+r) 1 <
       prefS (a:ℝ) 1+Zez ((r:ℝ)+1)+R*prefH (a:ℝ) 1*Zeo ((r:ℝ)+1):=by
   let A : ℝ:=a
   let B : ℝ:=r
-  have hA : 2≤A:=by dsimp [A]; exact_mod_cast ha
-  have hB : 1≤B:=by dsimp [B]; exact_mod_cast hr
-  have hX : 0≤X B:=by unfold X; positivity
-  have hE : 1≤X B*(1+X A)+B*(2+X A-A):=by
-    have h1 : 1≤2+X A-A:=by unfold X; nlinarith [mul_nonneg (show 0≤A-2 by linarith) (show 0≤A-1 by linarith)]
-    have h2 : 0≤1+X A:=by unfold X; nlinarith [mul_nonneg (show 0≤A by linarith) (show 0≤A-1 by linarith)]
-    nlinarith [mul_nonneg hX h2,mul_le_mul_of_nonneg_left h1 (show 0≤B by linarith)]
+  have hA : 2≤ A:=by dsimp [A]; exact_mod_cast ha
+  have hB : 1≤ B:=by dsimp [B]; exact_mod_cast hr
+  have hX : 0≤ X B:=by unfold X; positivity
+  have hE : 1≤ X B*(1+X A)+B*(2+X A-A):=by
+    have h1 : 1≤ 2+X A-A:=by unfold X; nlinarith [mul_nonneg (show 0≤ A-2 by linarith) (show 0≤ A-1 by linarith)]
+    have h2 : 0≤ 1+X A:=by unfold X; nlinarith [mul_nonneg (show 0≤ A by linarith) (show 0≤ A-1 by linarith)]
+    nlinarith [mul_nonneg hX h2,mul_le_mul_of_nonneg_left h1 (show 0≤ B by linarith)]
   have he :
     prefS A 1+Zez (B+1)+R*prefH A 1*Zeo (B+1)-
       (prefS (A+B) 1+R*prefH (A+B) 1) =
@@ -5605,7 +5605,7 @@ theorem ZbK (a r : ℕ) (R : ℝ)
   have hδ:=Zdb A
   have hδ':=Zdb (B+1)
   have hδ'':=Zdb (A+B)
-  change Zeo A≤R at hRa
+  change Zeo A≤ R at hRa
   change prefS (A+B) 1+R*prefH (A+B) 1 <
     prefS A 1+Zez (B+1)+R*prefH A 1*Zeo (B+1)
   by_cases ha2 : a=2
@@ -5615,53 +5615,53 @@ theorem ZbK (a r : ℕ) (R : ℝ)
       by_cases hr1 : r=1
       · have hB1 : B=1:=by dsimp [B]; exact_mod_cast hr1
         norm_num [hB1,X,delta]
-      · have hB2 : 2≤B:=by dsimp [B]; exact_mod_cast (show 2≤r by omega)
-        have hx : 1≤X B:=by unfold X; nlinarith
+      · have hB2 : 2≤ B:=by dsimp [B]; exact_mod_cast (show 2≤ r by omega)
+        have hx : 1≤ X B:=by unfold X; nlinarith
         have hδ₁:=(Zdb (2+B)).1
         have hδ₂:=(Zdb (B+1)).2
         have hd2 : delta 2=0:=by norm_num [delta]
         have hx2 : X 2=1:=by norm_num [X]
         rw [hd2,hx2]
         nlinarith
-    nlinarith [mul_nonneg (show 0≤R-3 by linarith) (show 0≤X B*(1+X 2)+B*(2+X 2-2) by linarith)]
+    nlinarith [mul_nonneg (show 0≤ R-3 by linarith) (show 0≤ X B*(1+X 2)+B*(2+X 2-2) by linarith)]
   · by_cases ha3 : a=3
     · have hA3 : A=3:=by dsimp [A]; exact_mod_cast ha3
-      have hR4 : 4≤R:=by norm_num [hA3,Zeo,X] at hRa; exact hRa
+      have hR4 : 4≤ R:=by norm_num [hA3,Zeo,X] at hRa; exact hRa
       rw [hA3] at he hE hδ ⊢
-      have hΛ : 0≤X B*(2+3*X 3)+B*(3*3-7)*(3-2)/2-delta 3+delta (3+B)-delta (B+1):=by
+      have hΛ : 0≤ X B*(2+3*X 3)+B*(3*3-7)*(3-2)/2-delta 3+delta (3+B)-delta (B+1):=by
         by_cases hr1 : r=1
         · have hB1 : B=1:=by dsimp [B]; exact_mod_cast hr1
           norm_num [hB1,X,delta]
-        · have hB2 : 2≤B:=by dsimp [B]; exact_mod_cast (show 2≤r by omega)
-          have hx : 1≤X B:=by unfold X; nlinarith
+        · have hB2 : 2≤ B:=by dsimp [B]; exact_mod_cast (show 2≤ r by omega)
+          have hx : 1≤ X B:=by unfold X; nlinarith
           have hδ₁:=(Zdb (3+B)).1
           have hδ₂:=(Zdb (B+1)).2
           have hd3 : delta 3=1:=by norm_num [delta]
           have hx3 : X 3=3:=by norm_num [X]
           rw [hd3,hx3]
           nlinarith
-      nlinarith [mul_le_mul (show 1≤R-3 by linarith) hE (by norm_num) (by linarith)]
-    · have hA4 : 4≤A:=by dsimp [A]; exact_mod_cast (show 4≤a by omega)
-      have hΛ : 0<X B*(2+3*X A)+B*(3*A-7)*(A-2)/2-delta A+delta (A+B)-delta (B+1):=by
-        have hx : 0≤2+3*X A:=by unfold X; nlinarith [mul_nonneg (show 0≤A by linarith) (show 0≤A-1 by linarith)]
-        have hprod : 10≤(3*A-7)*(A-2):=by nlinarith [mul_nonneg (show 0≤A-4 by linarith) (show 0≤3*A-1 by linarith)]
-        nlinarith [mul_nonneg hX hx,mul_le_mul_of_nonneg_left hprod (show 0≤B by linarith)]
-      nlinarith [mul_nonneg (show 0≤R-3 by linarith) (show 0≤X B*(1+X A)+B*(2+X A-A) by linarith)]
+      nlinarith [mul_le_mul (show 1≤ R-3 by linarith) hE (by norm_num) (by linarith)]
+    · have hA4 : 4≤ A:=by dsimp [A]; exact_mod_cast (show 4≤ a by omega)
+      have hΛ : 0< X B*(2+3*X A)+B*(3*A-7)*(A-2)/2-delta A+delta (A+B)-delta (B+1):=by
+        have hx : 0≤ 2+3*X A:=by unfold X; nlinarith [mul_nonneg (show 0≤ A by linarith) (show 0≤ A-1 by linarith)]
+        have hprod : 10≤(3*A-7)*(A-2):=by nlinarith [mul_nonneg (show 0≤ A-4 by linarith) (show 0≤ 3*A-1 by linarith)]
+        nlinarith [mul_nonneg hX hx,mul_le_mul_of_nonneg_left hprod (show 0≤ B by linarith)]
+      nlinarith [mul_nonneg (show 0≤ R-3 by linarith) (show 0≤ X B*(1+X A)+B*(2+X A-A) by linarith)]
 set_option maxHeartbeats 1000000 in
 theorem ZbM (a r : ℕ) (l R : ℝ)
-    (ha : 2≤a) (hr : 1≤r) (hl : 1≤l) (hR : 3≤R) (hRa : Zeo (a:ℝ)≤R) :
+    (ha : 2≤ a) (hr : 1≤ r) (hl : 1≤ l) (hR : 3≤ R) (hRa : Zeo (a:ℝ)≤ R) :
     prefS ((a:ℝ)+r) l+R*prefH ((a:ℝ)+r) l <
       prefS (a:ℝ) l+Zez ((r:ℝ)+1)+R*prefH (a:ℝ) l*Zeo ((r:ℝ)+1):=by
   have hb:=ZbK a r R ha hr hR hRa
   have hd:=ZbL (a:ℝ) l r R
-  have hA : (2:ℝ)≤a:=by exact_mod_cast ha
-  have hB : (1:ℝ)≤r:=by exact_mod_cast hr
-  have hx : 0≤X (r:ℝ):=by unfold X; positivity
-  have hRa' : (a:ℝ)≤R:=by
+  have hA : (2:ℝ)≤ a:=by exact_mod_cast ha
+  have hB : (1:ℝ)≤ r:=by exact_mod_cast hr
+  have hx : 0≤ X (r:ℝ):=by unfold X; positivity
+  have hRa' : (a:ℝ)≤ R:=by
     unfold Zeo X at hRa
     nlinarith [mul_nonneg (show 0≤(a:ℝ)-2 by linarith) (show 0≤(a:ℝ)-1 by linarith)]
   have hc : 0≤(R-1)*X (r:ℝ)+(R-a)*r:=add_nonneg (mul_nonneg (by linarith) hx) (mul_nonneg (by linarith) (by positivity))
-  nlinarith [mul_nonneg (show 0≤l-1 by linarith) hc]
+  nlinarith [mul_nonneg (show 0≤ l-1 by linarith) hc]
 end
 end CutArithmetic
 namespace CutGraph
@@ -5669,7 +5669,7 @@ open SimpleGraph CutArithmetic
 open scoped Classical
 noncomputable section
 set_option maxHeartbeats 2000000 in
-theorem ZiQ {n : ℕ} (hn : 2≤n) (x : Fin n) (hx : x.val=0 ∨ x.val=n-1) :
+theorem ZiQ {n : ℕ} (hn : 2≤ n) (x : Fin n) (hx : x.val=0 ∨ x.val=n-1) :
     ((pathGraph n).induce ((Finset.univ.erase x : Finset (Fin n)):Set (Fin n))).Connected:=by
   rcases hx with hx|hx
   · let a : Fin n:=⟨1,by omega⟩
@@ -5677,24 +5677,24 @@ theorem ZiQ {n : ℕ} (hn : 2≤n) (x : Fin n) (hx : x.val=0 ∨ x.val=n-1) :
     have hE : Finset.univ.erase x=ZiI a b:=by
       ext y
       simp only [Finset.mem_erase,Finset.mem_univ,and_true,Zhv]
-      change y≠x ↔ 1≤y.val ∧ y.val≤n-1
+      change y≠x ↔ 1≤ y.val ∧ y.val≤ n-1
       have hy:=y.isLt
       have he : y≠x ↔ y.val≠x.val:=⟨fun h e=>h (Fin.ext e),fun h e=>h (congrArg Fin.val e)⟩
       rw [he]; omega
-    rw [hE]; exact ZiR (by change 1≤n-1; omega)
+    rw [hE]; exact ZiR (by change 1≤ n-1; omega)
   · let a : Fin n:=⟨0,by omega⟩
     let b : Fin n:=⟨n-2,by omega⟩
     have hE : Finset.univ.erase x=ZiI a b:=by
       ext y
       simp only [Finset.mem_erase,Finset.mem_univ,and_true,Zhv]
-      change y≠x ↔ 0≤y.val ∧ y.val≤n-2
+      change y≠x ↔ 0≤ y.val ∧ y.val≤ n-2
       have hy:=y.isLt
       have he : y≠x ↔ y.val≠x.val:=⟨fun h e=>h (Fin.ext e),fun h e=>h (congrArg Fin.val e)⟩
       rw [he]; omega
-    rw [hE]; exact ZiR (by change 0≤n-2; omega)
+    rw [hE]; exact ZiR (by change 0≤ n-2; omega)
 set_option maxHeartbeats 2000000 in
-theorem ZiP {n : ℕ} (hn : 2≤n) (x : Fin n) :
-    x∈ZcR (pathGraph n) Finset.univ ↔ 0<x.val ∧ x.val<n-1:=by
+theorem ZiP {n : ℕ} (hn : 2≤ n) (x : Fin n) :
+    x∈ZcR (pathGraph n) Finset.univ ↔ 0< x.val ∧ x.val< n-1:=by
   rw [ZcR,Finset.mem_filter]
   simp only [Finset.mem_univ,true_and]
   constructor
@@ -5706,9 +5706,9 @@ theorem ZiP {n : ℕ} (hn : 2≤n) (x : Fin n) :
     let b : Fin n:=⟨n-1,by omega⟩
     have ha : a∈Finset.univ.erase x:=Finset.mem_erase.mpr ⟨fun h=>by have hh:=congrArg Fin.val h; change 0=x.val at hh; omega,Finset.mem_univ _⟩
     have hb : b∈Finset.univ.erase x:=Finset.mem_erase.mpr ⟨fun h=>by have hh:=congrArg Fin.val h; change n-1=x.val at hh; omega,Finset.mem_univ _⟩
-    exact (Finset.notMem_erase x _) (ZiW hconn ha hb (by change 0≤x.val; omega) (by change x.val≤n-1; omega))
+    exact (Finset.notMem_erase x _) (ZiW hconn ha hb (by change 0≤ x.val; omega) (by change x.val≤ n-1; omega))
 set_option maxHeartbeats 2000000 in
-theorem ZiO {n : ℕ} (hn : 2≤n) : (ZcR (pathGraph n) Finset.univ).card=n-2:=by
+theorem ZiO {n : ℕ} (hn : 2≤ n) : (ZcR (pathGraph n) Finset.univ).card=n-2:=by
   let f : Fin (n-2)→Fin n:=fun i=>⟨i.val+1,by have h:=i.isLt; omega⟩
   have hf : Function.Injective f:=by
     intro i j he
@@ -5731,11 +5731,11 @@ theorem ZiO {n : ℕ} (hn : 2≤n) : (ZcR (pathGraph n) Finset.univ).card=n-2:=b
 def Zjn (a l : ℕ) : SimpleGraph (Fin (l+1)⊕Fin (a-1)) :=
   ZeT (pathGraph (l+1)) ⟨0,by omega⟩ (Zen a)
 def Zjo (a l : ℕ) : Fin (l+1)⊕Fin (a-1):=Sum.inl ⟨l,by omega⟩
-theorem Zjr {a l : ℕ} (ha : 1≤a) : (Zjn a l).Connected :=
+theorem Zjr {a l : ℕ} (ha : 1≤ a) : (Zjn a l).Connected :=
   Zfk _ _ _ (pathGraph_connected _) (ZeC ha)
-theorem Zjz {a l : ℕ} (ha : 1≤a) : Fintype.card (Fin (l+1)⊕Fin (a-1))=a+l:=by simp; omega
+theorem Zjz {a l : ℕ} (ha : 1≤ a) : Fintype.card (Fin (l+1)⊕Fin (a-1))=a+l:=by simp; omega
 set_option maxHeartbeats 2000000 in
-theorem ZjC {a l : ℕ} (ha : 1≤a) :
+theorem ZjC {a l : ℕ} (ha : 1≤ a) :
     ((Zlx (Zjn a l) Finset.univ (Zjo a l)).card:ℝ)=prefH (a:ℝ) (l:ℝ):=by
   let P:=pathGraph (l+1)
   let r : Fin (l+1):=⟨0,by omega⟩
@@ -5749,7 +5749,7 @@ theorem ZjC {a l : ℕ} (ha : 1≤a) :
   rw [ZeF ha] at hh'
   unfold prefH Zeo; linarith
 set_option maxHeartbeats 2000000 in
-theorem Zjq {a l : ℕ} (ha : 1≤a) :
+theorem Zjq {a l : ℕ} (ha : 1≤ a) :
     ((ZaY (Zjn a l) Finset.univ (Zjo a l)).card:ℝ)=prefS (a:ℝ) (l:ℝ):=by
   let P:=pathGraph (l+1)
   let r : Fin (l+1):=⟨0,by omega⟩
@@ -5775,7 +5775,7 @@ theorem Zjq {a l : ℕ} (ha : 1≤a) :
   unfold prefS prefH Zez Zeo X T at *
   nlinarith
 set_option maxHeartbeats 2000000 in
-theorem Zjs {a l : ℕ} (ha : 2≤a) (hl : 1≤l) :
+theorem Zjs {a l : ℕ} (ha : 2≤ a) (hl : 1≤ l) :
     ((ZcR (Zjn a l) Finset.univ).erase (Zjo a l)).card=l:=by
   let P:=pathGraph (l+1)
   let r : Fin (l+1):=⟨0,by omega⟩
@@ -5785,10 +5785,10 @@ theorem Zjs {a l : ℕ} (ha : 2≤a) (hl : 1≤l) :
   have hQ : Q.Connected:=ZeC (by omega)
   have hnr : r∉ZcR P Finset.univ:=by
     rw [ZiP (by omega)]
-    change ¬(0<0∧0<l+1-1); omega
+    change ¬(0< 0∧0< l+1-1); omega
   have hns : s∉ZcR P Finset.univ:=by
     rw [ZiP (by omega)]
-    change ¬(0<l∧l<l+1-1); omega
+    change ¬(0< l∧l< l+1-1); omega
   have hcut:=Zfm P r Q hP hQ (by simp; omega) (by simp; omega)
   rw [Finset.erase_eq_of_notMem hnr,ZiO (by omega),ZeD (by omega)] at hcut
   have hne : s≠r:=fun h=>by have hh:=congrArg Fin.val h; change l=0 at hh; omega
@@ -5845,7 +5845,7 @@ theorem ZjQ (l : List α) {β : Type} (g : α→β) (f : β→β→β→ℝ) :
   | cons x l ih => simp [ZjF,ih]
 set_option maxHeartbeats 2000000 in
 theorem ZjH (l : List α) (hn : l.Nodup) {f g : α→α→ℝ}
-    (h : ∀ x∈l, ∀ y∈l, x≠y → f x y≤g x y) : ps l f≤ps l g:=by
+    (h : ∀ x∈l, ∀ y∈l, x≠y → f x y≤ g x y) : ps l f≤ ps l g:=by
   induction l with
   | nil => simp
   | cons x l ih =>
@@ -5858,7 +5858,7 @@ theorem ZjH (l : List α) (hn : l.Nodup) {f g : α→α→ℝ}
     · exact ih hn' (fun a ha b hb hab=>h a (by simp [ha]) b (by simp [hb]) hab)
 set_option maxHeartbeats 2000000 in
 theorem ZjS (l : List α) (hn : l.Nodup) {f g : α→α→α→ℝ}
-    (h : ∀ x∈l, ∀ y∈l, ∀ z∈l, x≠y → x≠z → y≠z → f x y z≤g x y z) : qs l f≤qs l g:=by
+    (h : ∀ x∈l, ∀ y∈l, ∀ z∈l, x≠y → x≠z → y≠z → f x y z≤ g x y z) : qs l f≤ qs l g:=by
   induction l with
   | nil => simp
   | cons x l ih =>
@@ -5869,11 +5869,11 @@ theorem ZjS (l : List α) (hn : l.Nodup) {f g : α→α→α→ℝ}
       intro y hy z hz hyz
       exact h x (by simp) y (by simp [hy]) z (by simp [hz]) (fun he=>hx (he.symm ▸ hy)) (fun he=>hx (he.symm ▸ hz)) hyz
     · exact ih hn' (fun a ha b hb c hc han hcn hbc=>h a (by simp [ha]) b (by simp [hb]) c (by simp [hc]) han hcn hbc)
-theorem Zjg (l : List α) (f : Finset α→ℝ) (hf : ∀ J,0≤f J) :
+theorem Zjg (l : List α) (f : Finset α→ℝ) (hf : ∀ J,0≤ f J) :
     f ∅≤∑ J∈l.toFinset.powerset,f J:=by
   exact Finset.single_le_sum (fun J _=>hf J) (Finset.mem_powerset.mpr (Finset.empty_subset _))
 set_option maxHeartbeats 2000000 in
-theorem Zjh (l : List α) (hn : l.Nodup) (f : Finset α→ℝ) (hf : ∀ J,0≤f J) :
+theorem Zjh (l : List α) (hn : l.Nodup) (f : Finset α→ℝ) (hf : ∀ J,0≤ f J) :
     f ∅+sm l (fun x=>f {x})≤∑ J∈l.toFinset.powerset,f J:=by
   induction l with
   | nil => simp
@@ -5885,7 +5885,7 @@ theorem Zjh (l : List α) (hn : l.Nodup) (f : Finset α→ℝ) (hf : ∀ J,0≤f
     simp only [Zmi,show insert x (∅:Finset α)={x} from rfl] at *
     linarith
 set_option maxHeartbeats 2000000 in
-theorem Zji (l : List α) (hn : l.Nodup) (f : Finset α→ℝ) (hf : ∀ J,0≤f J) :
+theorem Zji (l : List α) (hn : l.Nodup) (f : Finset α→ℝ) (hf : ∀ J,0≤ f J) :
     f ∅+sm l (fun x=>f {x})+ps l (fun x y=>f {x,y})≤∑ J∈l.toFinset.powerset,f J:=by
   induction l with
   | nil => simp
@@ -5897,7 +5897,7 @@ theorem Zji (l : List α) (hn : l.Nodup) (f : Finset α→ℝ) (hf : ∀ J,0≤f
     simp only [Zmi,ZjE,show insert x (∅:Finset α)={x} from rfl] at *
     linarith
 set_option maxHeartbeats 2000000 in
-theorem Zjj (l : List α) (hn : l.Nodup) (f : Finset α→ℝ) (hf : ∀ J,0≤f J) :
+theorem Zjj (l : List α) (hn : l.Nodup) (f : Finset α→ℝ) (hf : ∀ J,0≤ f J) :
     f ∅+sm l (fun x=>f {x})+ps l (fun x y=>f {x,y})+qs l (fun x y z=>f {x,y,z})≤∑ J∈l.toFinset.powerset,f J:=by
   induction l with
   | nil => simp
@@ -5936,7 +5936,7 @@ theorem Zac.ZlM {T B : Finset V} (C : Zac G T B) {b : V} (hb : b∈B) :
   unfold Zat at h
   change (A.card:ℝ)+X ((C.ZbE G b).card:ℝ)≤((Zlx G A b).card:ℝ) at h
   have hc:=ZhT G A b (C.root_mem b hb)
-  have hpos : 0<A.card:=Finset.card_pos.mpr ⟨b,C.root_mem b hb⟩
+  have hpos : 0< A.card:=Finset.card_pos.mpr ⟨b,C.root_mem b hb⟩
   have he : (C.ZbB G b).card+(C.ZbE G b).card+1=A.card:=by
     change ((ZcR G A).erase b).card+(ZhP G A b).card+1=A.card
     omega
@@ -5946,8 +5946,8 @@ theorem Zac.ZlM {T B : Finset V} (C : Zac G T B) {b : V} (hb : b∈B) :
   unfold X at h
   nlinarith
 theorem Zac.Ziy {T B : Finset V} (C : Zac G T B)
-    {b : V} (hb : b∈C.active G) (H : ℝ) (hH : ((Zlx G (C.sets b) b).card:ℝ)≤H) :
-    1≤(C.Ziz G b).u ∧ 1≤(C.Ziz G b).d ∧ (C.Ziz G b).y+1≤H :=
+    {b : V} (hb : b∈C.active G) (H : ℝ) (hH : ((Zlx G (C.sets b) b).card:ℝ)≤ H) :
+    1≤(C.Ziz G b).u ∧ 1≤(C.Ziz G b).d ∧ (C.Ziz G b).y+1≤ H :=
   ⟨C.ZhZ G hb,by simp [Zac.Ziz],(C.ZlM G (C.ZaC G hb)).trans hH⟩
 set_option maxHeartbeats 2000000 in
 theorem Zac.Zcf {T B : Finset V} (C : Zac G T B) {b : V} (hb : b∈C.active G) :
@@ -5964,7 +5964,7 @@ theorem Zac.Zcf {T B : Finset V} (C : Zac G T B) {b : V} (hb : b∈C.active G) :
   linarith
 set_option maxHeartbeats 2000000 in
 theorem Zac.ZnQ {U B : Finset V} (C : Zac G U B)
-    (hB : Zay G B) (hB3 : 3≤B.card) (r : V) (hr : r∈B)
+    (hB : Zay G B) (hB3 : 3≤ B.card) (r : V) (hr : r∈B)
     (l : List V) (hl : l.Nodup) (hD : l.toFinset⊆(C.active G).erase r) :
     1+X (B.card:ℝ)+(Q B.card:ℝ)*sm l (fun b=>(C.Ziz G b).y)+
       ((B.card:ℝ)-2)*pprod l (fun b=>(C.Ziz G b).y)+
@@ -5973,7 +5973,7 @@ theorem Zac.ZnQ {U B : Finset V} (C : Zac G U B)
   let y:=fun b=>(C.Ziz G b).y
   let R : ℝ:=(Zlx G (C.rest G r) r).card
   let f : Finset V→ℝ:=fun J=>((Zcx G B (insert r J)).card:ℝ)*∏ b∈J,((C.Zci G b).card:ℝ)
-  have hf : ∀ J,0≤f J:=by intro J; dsimp [f]; positivity
+  have hf : ∀ J,0≤ f J:=by intro J; dsimp [f]; positivity
   have hD' : l.toFinset⊆B.erase r:=by
     intro b hb
     obtain ⟨hne,hba⟩:=Finset.mem_erase.mp (hD hb)
@@ -5981,23 +5981,23 @@ theorem Zac.ZnQ {U B : Finset V} (C : Zac G U B)
   have hmem (b : V) (hb : b∈l) : b≠r ∧ b∈C.active G ∧ b∈B:=by
     obtain ⟨hne,hba⟩:=Finset.mem_erase.mp (hD (List.mem_toFinset.mpr hb))
     exact ⟨hne,hba,C.ZaC G hba⟩
-  have hY (b : V) (hb : b∈l) : 0≤y b ∧ y b≤((C.Zci G b).card:ℝ):=C.Zcf G (hmem b hb).2.1
-  have hn : (3:ℝ)≤B.card:=by exact_mod_cast hB3
-  have hweighted : ∑ J∈l.toFinset.powerset,f J≤R:=by
+  have hY (b : V) (hb : b∈l) : 0≤ y b ∧ y b≤((C.Zci G b).card:ℝ):=C.Zcf G (hmem b hb).2.1
+  have hn : (3:ℝ)≤ B.card:=by exact_mod_cast hB3
+  have hweighted : ∑ J∈l.toFinset.powerset,f J≤ R:=by
     have h:=C.ZnP G r l.toFinset hD'
-    have hh : ((∑ J∈l.toFinset.powerset,(Zcx G B (insert r J)).card*∏ b∈J,(C.Zci G b).card:ℕ):ℝ)≤R:=by dsimp [R]; exact_mod_cast h
+    have hh : ((∑ J∈l.toFinset.powerset,(Zcx G B (insert r J)).card*∏ b∈J,(C.Zci G b).card:ℕ):ℝ)≤ R:=by dsimp [R]; exact_mod_cast h
     push_cast at hh
     exact hh
   have hsum:=Zjj l hl f hf
-  have h0 : 1+X (B.card:ℝ)≤f ∅:=by
+  have h0 : 1+X (B.card:ℝ)≤ f ∅:=by
     have hrB:=hB.ZlH G (by omega) hr
-    have hh : (B.card:ℝ)*((B.card:ℕ)-1:ℕ)+2≤2*((Zlx G B r).card:ℝ):=by exact_mod_cast hrB
+    have hh : (B.card:ℝ)*((B.card:ℕ)-1:ℕ)+2≤ 2*((Zlx G B r).card:ℝ):=by exact_mod_cast hrB
     rw [Nat.cast_sub (by omega),Nat.cast_one] at hh
     dsimp [f]
     rw [ZcB G,mul_one]
     unfold X
     nlinarith
-  have h1 : sm l (fun b=>(Q B.card:ℝ)*y b)≤sm l (fun b=>f {b}):=by
+  have h1 : sm l (fun b=>(Q B.card:ℝ)*y b)≤ sm l (fun b=>f {b}):=by
     apply Zmm
     intro b hb
     have h:=hB.Zgf G (by omega) hr (hmem b hb).2.2 (hmem b hb).1.symm
@@ -6005,7 +6005,7 @@ theorem Zac.ZnQ {U B : Finset V} (C : Zac G U B)
     dsimp [f]
     rw [ZcA G,Finset.prod_singleton]
     exact mul_le_mul h' (hY b hb).2 (hY b hb).1 (by positivity)
-  have h2 : ps l (fun a b=>((B.card:ℝ)-2)*(y a*y b))≤ps l (fun a b=>f {a,b}):=by
+  have h2 : ps l (fun a b=>((B.card:ℝ)-2)*(y a*y b))≤ ps l (fun a b=>f {a,b}):=by
     apply ZjH l hl
     intro a ha b hb hab
     have ha':=hmem a ha
@@ -6022,7 +6022,7 @@ theorem Zac.ZnQ {U B : Finset V} (C : Zac G U B)
     dsimp [f]
     rw [Finset.prod_insert (by simp [hab]),Finset.prod_singleton]
     exact mul_le_mul h' hy (mul_nonneg (hY a ha).1 (hY b hb).1) (by positivity)
-  have h3 : qs l (fun a b c=>((B.card:ℝ)-3)*(y a*y b*y c))≤qs l (fun a b c=>f {a,b,c}):=by
+  have h3 : qs l (fun a b c=>((B.card:ℝ)-3)*(y a*y b*y c))≤ qs l (fun a b c=>f {a,b,c}):=by
     apply ZjS l hl
     intro a ha b hb c hc hab hac hbc
     have ha':=hmem a ha
@@ -6031,7 +6031,7 @@ theorem Zac.ZnQ {U B : Finset V} (C : Zac G U B)
     let J : Finset V:={r,a,b,c}
     have hJ : J⊆B:=by intro x hx; simp only [J,Finset.mem_insert,Finset.mem_singleton] at hx; rcases hx with rfl|rfl|rfl|rfl <;> tauto
     have hJC : J.card=4:=by simp [J,ha'.1.symm,hb'.1.symm,hc'.1.symm,hab,hac,hbc,Finset.card_insert_of_notMem]
-    have hB4 : 4≤B.card:=by have hh:=Finset.card_le_card hJ; omega
+    have hB4 : 4≤ B.card:=by have hh:=Finset.card_le_card hJ; omega
     have h:=hB.Zcy G hJ
     rw [Finset.card_sdiff_of_subset hJ,hJC] at h
     have h' : (B.card:ℝ)-3≤(Zcx G B J).card:=by
@@ -6046,7 +6046,7 @@ theorem Zac.ZnQ {U B : Finset V} (C : Zac G U B)
   rw [Zmn] at h1
   rw [ZjJ,←pprod] at h2
   rw [ZjU,←qprod] at h3
-  change 1+X (B.card:ℝ)+(Q B.card:ℝ)*sm l y+((B.card:ℝ)-2)*pprod l y+((B.card:ℝ)-3)*qprod l y≤R
+  change 1+X (B.card:ℝ)+(Q B.card:ℝ)*sm l y+((B.card:ℝ)-2)*pprod l y+((B.card:ℝ)-3)*qprod l y≤ R
   linarith
 end
 end CutGraph
@@ -6065,18 +6065,18 @@ theorem ZcY :
 set_option maxHeartbeats 500000 in
 theorem Zac.ZnJ {B : Finset V} (C : Zac G Finset.univ B)
     (hB : Zay G B) (hD : 3≤(C.active G).card) :
-    ∃ (n' : ℕ) (K : SimpleGraph (Fin n')), n'<Fintype.card V ∧ K.Connected ∧
+    ∃ (n' : ℕ) (K : SimpleGraph (Fin n')), n'< Fintype.card V ∧ K.Connected ∧
       1≤(ZcR K Finset.univ).card ∧
-      (ZcR K Finset.univ).card≤n'-2 ∧
+      (ZcR K Finset.univ).card≤ n'-2 ∧
       (ZhR K Finset.univ).card=(ZhR G Finset.univ).card ∧
       (ZcR K Finset.univ).card<(ZcR G Finset.univ).card ∧
-      ∀ a b : ℕ, 2≤a → 2≤b → a+b=(ZhR G Finset.univ).card+2 →
+      ∀ a b : ℕ, 2≤ a → 2≤ b → a+b=(ZhR G Finset.univ).card+2 →
         (ZbV ((ZcR G Finset.univ).card:ℝ) a b)-
           (ZbV ((ZcR K Finset.univ).card:ℝ) a b) <
           ((Zcj G Finset.univ).card:ℝ)-((Zcj K Finset.univ).card:ℝ):=by
   let D:=C.active G
-  change 3≤D.card at hD
-  have hB3 : 3≤B.card:=hD.trans (Finset.card_le_card (C.ZaC G))
+  change 3≤ D.card at hD
+  have hB3 : 3≤ B.card:=hD.trans (Finset.card_le_card (C.ZaC G))
   let hfun:=fun b=> (Zlx G (C.sets b) b).card
   obtain ⟨i,hi,hmax⟩:=Finset.exists_max_image D hfun (Finset.card_pos.mp (by omega))
   have hiB:=C.ZaC G hi
@@ -6098,7 +6098,7 @@ theorem Zac.ZnJ {B : Finset V} (C : Zac G Finset.univ B)
   have hlf : l.toFinset=J:=Finset.toList_toFinset _
   have hlen : l.length=J.card:=Finset.length_toList _
   have hJcard : J.card+1=D.card:=by dsimp [J]; rw [Finset.card_erase_of_mem hi]; have h:=Finset.card_pos.mpr ⟨i,hi⟩; omega
-  have hm : 2≤L.length:=by simp [L,hlen]; omega
+  have hm : 2≤ L.length:=by simp [L,hlen]; omega
   have hLA : L.length=l.length:=List.length_map _
   have hBcard : B.card=t+L.length+1:=by
     have hh:=Finset.card_sdiff_add_card_eq_card (C.ZaC G)
@@ -6115,9 +6115,9 @@ theorem Zac.ZnJ {B : Finset V} (C : Zac G Finset.univ B)
     change t+∑ b∈D,(C.ZbE G b).card=r+e
     rw [←Finset.sum_erase_add _ _ hi]
     dsimp [e,u,r,J]; omega
-  have ht : 1≤r:=C.ZhZ G hi
-  have hc : 1≤c:=by dsimp [c]; omega
-  have hAi : 2≤A.card:=(Finset.mem_filter.mp hi).2
+  have ht : 1≤ r:=C.ZhZ G hi
+  have hc : 1≤ c:=by dsimp [c]; omega
+  have hAi : 2≤ A.card:=(Finset.mem_filter.mp hi).2
   have hAcard : A.card=c+r:=by
     have hh:=ZhT G A i (C.root_mem i hiB)
     change (C.ZbB G i).card+(C.ZbE G i).card=A.card-1 at hh
@@ -6142,16 +6142,16 @@ theorem Zac.ZnJ {B : Finset V} (C : Zac G Finset.univ B)
     rw [Zml,Zmk l hl,hlf]
     dsimp [Function.comp_def,Zac.Ziz,Branch.uR,u]
     push_cast <;> rfl
-  have hd2 : 2≤d:=by
+  have hd2 : 2≤ d:=by
     have hh:=(ZeM L (H:ℝ) hgood).2.2.1
     rw [hsmD] at hh
     exact hm.trans (by exact_mod_cast hh)
-  have hu2 : 2≤u:=by
+  have hu2 : 2≤ u:=by
     have hh:=(ZeM L (H:ℝ) hgood).1
     rw [hsmU] at hh
     exact hm.trans (by exact_mod_cast hh)
-  have he2 : 2≤e:=by dsimp [e]; omega
-  have hH : (c:ℝ)+T (r:ℝ)≤H:=by
+  have he2 : 2≤ e:=by dsimp [e]; omega
+  have hH : (c:ℝ)+T (r:ℝ)≤ H:=by
     have h:=C.ZlM G hiB
     change (C.Ziz G i).y+1≤(H:ℝ) at h
     unfold Zac.Ziz Branch.y Branch.dR Branch.uR at h
@@ -6178,7 +6178,7 @@ theorem Zac.ZnJ {B : Finset V} (C : Zac G Finset.univ B)
     rw [hW] at hh
     have hs : S=(Zcj G (W.erase i)).card:=by dsimp [S]; rw [Zbe]
     rw [←hs] at hh
-    have hh' : ((d+e:ℕ):ℝ)*((d+e+1:ℕ):ℝ)≤2*(S:ℝ):=by exact_mod_cast hh
+    have hh' : ((d+e:ℕ):ℝ)*((d+e+1:ℕ):ℝ)≤ 2*(S:ℝ):=by exact_mod_cast hh
     rw [hsmD,hsmU]
     push_cast at hh'
     dsimp [e] at hh'
@@ -6215,7 +6215,7 @@ theorem Zac.ZnJ {B : Finset V} (C : Zac G Finset.univ B)
     omega
   have hNtotal:=ZcY G
   rw [hC,hN] at hNtotal
-  have hsmall : n'<Fintype.card V:=by omega
+  have hsmall : n'< Fintype.card V:=by omega
   refine ⟨n',K,hsmall,iso.connected_iff.mp hK₀,by omega,by omega,by omega,by omega,?_⟩
   intro a b ha hb hab
   have hcount:=hsplit.ZcQ G
@@ -6295,7 +6295,7 @@ theorem Zfu (B : Finset V) (r : ↥(B:Set V)) :
 set_option maxHeartbeats 2000000 in
 theorem Split.ZjZ {A B : Finset V} {r u : V} (h : Split G A B r)
     (hA : (G.induce (A:Set V)).Connected) (hB : (G.induce (B:Set V)).Connected)
-    (hA2 : 2≤A.card) (hB2 : 2≤B.card) (hu : u∈B)
+    (hA2 : 2≤ A.card) (hB2 : 2≤ B.card) (hu : u∈B)
     (hcut : (r∈ZcR G B ↔ u∈ZcR G B))
     (hroot : (Zlx G B u).card<(Zlx G B r).card) :
     ∃ K : SimpleGraph V, K.Connected ∧ (ZcR K Finset.univ).card=(ZcR G Finset.univ).card ∧
@@ -6495,7 +6495,7 @@ def Zjp (a : ℕ) : Zjn a 0 ≃g Zen a where
       simp [he]
     · rfl
 set_option maxHeartbeats 2000000 in
-theorem Zjt {a l : ℕ} (ha : 2≤a) :
+theorem Zjt {a l : ℕ} (ha : 2≤ a) :
     ((ZcR (Zjn a l) Finset.univ).erase (Zjo a l)).card=l:=by
   cases l with
   | zero =>
@@ -6504,7 +6504,7 @@ theorem Zjt {a l : ℕ} (ha : 2≤a) :
     rw [ZeD (by omega)] at h
     exact h.symm
   | succ l => exact Zjs ha (by omega)
-theorem ZbY (a c b : ℕ) (hc : 0 < c) (ha : 2≤a) (hb : 2≤b) :
+theorem ZbY (a c b : ℕ) (hc : 0 < c) (ha : 2≤ a) (hb : 2≤ b) :
     (ZbT a c b hc).Connected:=by
   apply (ZbQ a c b hc).connected_iff.mp
   unfold ZbR
@@ -6512,7 +6512,7 @@ theorem ZbY (a c b : ℕ) (hc : 0 < c) (ha : 2≤a) (hb : 2≤b) :
   · exact Zfk _ _ _ (by cases c with | zero => omega | succ n => exact pathGraph_connected n) (ZeC (by omega))
   · exact ZeC (by omega)
 set_option maxHeartbeats 2000000 in
-theorem Zca (a c b : ℕ) (hc : 0 < c) (ha : 2≤a) (hb : 2≤b) :
+theorem Zca (a c b : ℕ) (hc : 0 < c) (ha : 2≤ a) (hb : 2≤ b) :
     (ZcR (ZbT a c b hc) Finset.univ).card=c:=by
   rw [ZfW (ZbQ a c b hc)]
   have hC : (pathGraph c).Connected:=by cases c with | zero => omega | succ n => exact pathGraph_connected n
@@ -6531,10 +6531,10 @@ theorem Zca (a c b : ℕ) (hc : 0 < c) (ha : 2≤a) (hb : 2≤b) :
   change (ZcR (ZeT P r (Zen b)) Finset.univ).card=c
   rw [hcut,hP,ZeD (by omega)]
   omega
-theorem Zcd (a c b : ℕ) (ha : 2≤a) (hb : 2≤b) :
+theorem Zcd (a c b : ℕ) (ha : 2≤ a) (hb : 2≤ b) :
     Fintype.card (Fin c⊕(Fin (a-1)⊕Fin (b-1)))=a+b+c-2:=by simp; omega
 set_option maxHeartbeats 2000000 in
-theorem Zcb {V : Type} [Fintype V] [DecidableEq V] (a c b : ℕ) (hc : 0 < c) (ha : 2≤a) (hb : 2≤b)
+theorem Zcb {V : Type} [Fintype V] [DecidableEq V] (a c b : ℕ) (hc : 0 < c) (ha : 2≤ a) (hb : 2≤ b)
     (hsize : Fintype.card V=a+b+c-2) :
     ∃ K : SimpleGraph V,K.Connected ∧ (ZcR K Finset.univ).card=c ∧
       ((Zcj K Finset.univ).card:ℝ)=ZbV c a b:=by
@@ -6552,7 +6552,7 @@ open SimpleGraph
 open scoped Classical
 noncomputable section
 def ZkM {n : ℕ} (k : Fin n) (i : Fin n) : Fin n :=
-  ⟨if i.val+k.val<n then i.val+k.val else i.val+k.val-n,by have hi:=i.isLt; have hk:=k.isLt; split <;> omega⟩
+  ⟨if i.val+k.val< n then i.val+k.val else i.val+k.val-n,by have hi:=i.isLt; have hk:=k.isLt; split <;> omega⟩
 set_option maxHeartbeats 1000000 in
 theorem ZkN {n : ℕ} (k : Fin n) : Function.Injective (ZkM k):=by
   intro x y h
@@ -6561,12 +6561,12 @@ theorem ZkN {n : ℕ} (k : Fin n) : Function.Injective (ZkM k):=by
   have hk:=k.isLt
   apply Fin.ext
   have hh:=congrArg Fin.val h
-  change (if x.val+k.val<n then x.val+k.val else x.val+k.val-n)=(if y.val+k.val<n then y.val+k.val else y.val+k.val-n) at hh
+  change (if x.val+k.val< n then x.val+k.val else x.val+k.val-n)=(if y.val+k.val< n then y.val+k.val else y.val+k.val-n) at hh
   split_ifs at hh <;> omega
 def ZkL {n : ℕ} (k : Fin n) : Fin n≃Fin n :=
   Equiv.ofBijective (ZkM k) ⟨ZkN k,Finite.surjective_of_injective (ZkN k)⟩
 set_option maxHeartbeats 1000000 in
-def ZkK {n : ℕ} (hn : 2≤n) (k : Fin n) : ZkJ n ≃g ZkJ n where
+def ZkK {n : ℕ} (hn : 2≤ n) (k : Fin n) : ZkJ n ≃g ZkJ n where
   toEquiv:=ZkL k
   map_rel_iff':=by
     intro x y
@@ -6584,13 +6584,13 @@ def ZkK {n : ℕ} (hn : 2≤n) (k : Fin n) : ZkJ n ≃g ZkJ n where
     simp only [ne_eq,hxy,not_false_eq_true,and_true]
     simp only [ZkM,Fin.val_mk]
     split_ifs <;> omega
-theorem ZkO {n : ℕ} (hn : 2≤n) (k : Fin n) :
+theorem ZkO {n : ℕ} (hn : 2≤ n) (k : Fin n) :
     ZkK hn k ⟨0,by omega⟩=k:=by
   apply Fin.ext
-  change (if 0+k.val<n then 0+k.val else 0+k.val-n)=k.val
+  change (if 0+k.val< n then 0+k.val else 0+k.val-n)=k.val
   rw [if_pos (by simpa using k.isLt)]
   simp
-theorem Zld {n : ℕ} (hn : 2≤n) (k : Fin n) :
+theorem Zld {n : ℕ} (hn : 2≤ n) (k : Fin n) :
     2*(Zlx (ZkJ n) Finset.univ k).card=n*(n-1)+2:=by
   have h:=ZfZ (ZkK hn k) ⟨0,by omega⟩
   rw [ZkO hn k] at h
@@ -6830,7 +6830,7 @@ theorem Znr {x y : V} (h : G.Adj x y) : Zay G {x,y}:=by
     have he : ({x,y}:Finset V).erase y={x}:=by ext z; simp [h.ne]; aesop
     rw [he,Finset.coe_singleton]; exact Zmf G _
 set_option maxHeartbeats 2000000 in
-theorem Zhd {T A : Finset V} (hAT : A⊆T) (hA : Zay G A) (hA2 : 2≤A.card) :
+theorem Zhd {T A : Finset V} (hAT : A⊆T) (hA : Zay G A) (hA2 : 2≤ A.card) :
     ∃ B : Finset V, Zal G T B ∧ A⊆B:=by
   let F:=T.powerset.filter fun B=>A⊆B ∧ Zay G B
   have ha : A∈F:=Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr hAT,Finset.Subset.rfl,hA⟩
@@ -6886,7 +6886,7 @@ theorem Zhg {A B : Finset V} (hG : G.Connected)
     exact Finset.mem_singleton.mp hh
   subst x
   exact (C.ZcK G hB.2.1 hB.2.2.1 b hb).mpr (hA.2.2.1.trans (Finset.card_le_card hsub))
-theorem Zdj (hG : G.Connected) (hn : 2≤Fintype.card V) (x : V) :
+theorem Zdj (hG : G.Connected) (hn : 2≤ Fintype.card V) (x : V) :
     ∃ B : Finset V, Zal G Finset.univ B ∧ x∈B:=by
   letI : Nontrivial V:=Fintype.one_lt_card_iff_nontrivial.mp (by omega)
   obtain ⟨y,ha⟩:=hG.preconnected.exists_adj_of_nontrivial x
@@ -6905,7 +6905,7 @@ theorem Zbz (hG : G.Connected) {B : Finset V} (hB : Zal G Finset.univ B)
     have hx:=Finset.mem_univ x
     refine ⟨fun _=>hx,fun _=>?_⟩
     obtain ⟨b,hb,hxb⟩:=C.cover x hx
-    have hC : (C.sets b).card<2:=by
+    have hC : (C.sets b).card< 2:=by
       by_contra! hh
       exact hn b hb ((C.ZcK G hB.2.1 hB.2.2.1 b hb).mpr hh)
     have he : C.sets b={b}:=by
@@ -6925,7 +6925,7 @@ noncomputable section
 variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
 set_option maxHeartbeats 1000000 in
 theorem Zac.ZaB {B : Finset V} (C : Zac G Finset.univ B)
-    (hB : Zay G B) (hn : 2≤B.card) :
+    (hB : Zay G B) (hn : 2≤ B.card) :
     C.active G=B∩ZcR G Finset.univ:=by
   ext b
   rw [Finset.mem_inter]
@@ -6939,10 +6939,10 @@ set_option maxHeartbeats 1000000 in
 theorem ZhJ (hG : G.Connected) {B : Finset V}
     (hB : Zal G Finset.univ B) (hm : 3≤(B∩ZcR G Finset.univ).card)
     (ih : ∀ n < Fintype.card V, ∀ K : SimpleGraph (Fin n), K.Connected →
-      1≤(ZcR K Finset.univ).card → (ZcR K Finset.univ).card≤n-2 →
-      ∃ a b : ℕ, 2≤a ∧ 2≤b ∧ a+b=(ZhR K Finset.univ).card+2 ∧
+      1≤(ZcR K Finset.univ).card → (ZcR K Finset.univ).card≤ n-2 →
+      ∃ a b : ℕ, 2≤ a ∧ 2≤ b ∧ a+b=(ZhR K Finset.univ).card+2 ∧
         ZbV ((ZcR K Finset.univ).card:ℝ) a b≤((Zcj K Finset.univ).card:ℝ)) :
-    ∃ a b : ℕ, 2≤a ∧ 2≤b ∧ a+b=(ZhR G Finset.univ).card+2 ∧
+    ∃ a b : ℕ, 2≤ a ∧ 2≤ b ∧ a+b=(ZhR G Finset.univ).card+2 ∧
       ZbV ((ZcR G Finset.univ).card:ℝ) a b<((Zcj G Finset.univ).card:ℝ):=by
   have hU : (G.induce ((Finset.univ:Finset V):Set V)).Connected:=by
     rw [Finset.coe_univ]
@@ -7049,7 +7049,7 @@ theorem Zac.Zkm {T B : Finset V} (C : Zac G T B)
   rw [←h₁,←h₂]
 set_option maxHeartbeats 2000000 in
 theorem Zac.Zks {B : Finset V} (C : Zac G Finset.univ B)
-    (hB : Zay G B) (hB2 : 2≤B.card)
+    (hB : Zay G B) (hB2 : 2≤ B.card)
     (K : SimpleGraph ↥(B:Set V)) (hK : Zax K) :
     ZcR (Zkb G B K) Finset.univ=ZcR G Finset.univ:=by
   let G':=Zkb G B K
@@ -7188,7 +7188,7 @@ open SimpleGraph CutArithmetic
 open scoped Classical
 noncomputable section
 set_option maxHeartbeats 2000000 in
-theorem Zla {n : ℕ} (hn : 2≤n) (u : Fin n) (hu : 0<u.val) :
+theorem Zla {n : ℕ} (hn : 2≤ n) (u : Fin n) (hu : 0< u.val) :
     2*((Zge (ZkJ n) Finset.univ (⟨0,by omega⟩:Fin n) u).card:ℝ) =
       2+((n:ℝ)-1-u.val)*((n:ℝ)-u.val)+((u.val:ℝ)-1)*u.val:=by
   have h:=ZkX (by omega) u hu
@@ -7205,29 +7205,29 @@ theorem Zla {n : ℕ} (hn : 2≤n) (u : Fin n) (hu : 0<u.val) :
   rw [he₂] at h₂'
   nlinarith
 set_option maxHeartbeats 2000000 in
-theorem ZkY {n : ℕ} (hn : 2≤n) (u : Fin n) (hu : 0<u.val) :
+theorem ZkY {n : ℕ} (hn : 2≤ n) (u : Fin n) (hu : 0< u.val) :
     (Zge (ZkJ n) Finset.univ (⟨0,by omega⟩:Fin n) u).card=Q n ↔
     u.val=n/2 ∨ u.val=(n+1)/2:=by
   let k : Fin n:=⟨n/2,by omega⟩
-  have hk : 0<k.val:=by dsimp [k]; omega
+  have hk : 0< k.val:=by dsimp [k]; omega
   have hq:=ZkW hn k (by rfl)
   change (Zge (ZkJ n) Finset.univ (⟨0,by omega⟩:Fin n) k).card=Q n at hq
   have hi:=Zla hn u hu
   have hj:=Zla hn k hk
   have hprod (h : u.val≠n/2 ∧ u.val≠(n+1)/2) :
       0<((u.val:ℝ)-k.val)*((u.val:ℝ)+k.val-n):=by
-    by_cases hlt : u.val<k.val
+    by_cases hlt : u.val< k.val
     · apply mul_pos_of_neg_of_neg
       · exact sub_neg.mpr (by exact_mod_cast hlt)
       · apply sub_neg.mpr
-        have hh : u.val+k.val<n:=by dsimp [k] at hlt ⊢; omega
+        have hh : u.val+k.val< n:=by dsimp [k] at hlt ⊢; omega
         exact_mod_cast hh
     · apply mul_pos
       · apply sub_pos.mpr
-        have hh : k.val<u.val:=by dsimp [k] at hlt ⊢; omega
+        have hh : k.val< u.val:=by dsimp [k] at hlt ⊢; omega
         exact_mod_cast hh
       · apply sub_pos.mpr
-        have hh : n<u.val+k.val:=by dsimp [k] at hlt ⊢; omega
+        have hh : n< u.val+k.val:=by dsimp [k] at hlt ⊢; omega
         exact_mod_cast hh
   constructor
   · intro he
@@ -7250,7 +7250,7 @@ theorem ZkY {n : ℕ} (hn : 2≤n) (u : Fin n) (hu : 0<u.val) :
       exact_mod_cast hcount
 universe u
 variable {V : Type u} [Fintype V] [DecidableEq V]
-def ZhK (r s : V) (hrs : r≠s) (hn : 2≤Fintype.card V) :
+def ZhK (r s : V) (hrs : r≠s) (hn : 2≤ Fintype.card V) :
     V≃Fin (Fintype.card V):=by
   let e:=Fintype.equivFin V
   let z : Fin (Fintype.card V):=⟨0,by omega⟩
@@ -7258,7 +7258,7 @@ def ZhK (r s : V) (hrs : r≠s) (hn : 2≤Fintype.card V) :
   let f:=e.trans (Equiv.swap (e r) z)
   exact f.trans (Equiv.swap (f s) m)
 set_option maxHeartbeats 2000000 in
-theorem ZhL (r s : V) (hrs : r≠s) (hn : 2≤Fintype.card V) :
+theorem ZhL (r s : V) (hrs : r≠s) (hn : 2≤ Fintype.card V) :
     ZhK r s hrs hn r=⟨0,by omega⟩:=by
   let e:=Fintype.equivFin V
   let z : Fin (Fintype.card V):=⟨0,by omega⟩
@@ -7269,17 +7269,17 @@ theorem ZhL (r s : V) (hrs : r≠s) (hn : 2≤Fintype.card V) :
   have hzm : z≠m:=by intro h; have hh:=congrArg Fin.val h; change 0=Fintype.card V/2 at hh; omega
   change Equiv.swap (f s) m (f r)=z
   rw [he,Equiv.swap_apply_of_ne_of_ne hne hzm]
-theorem ZhM (r s : V) (hrs : r≠s) (hn : 2≤Fintype.card V) :
+theorem ZhM (r s : V) (hrs : r≠s) (hn : 2≤ Fintype.card V) :
     ZhK r s hrs hn s=⟨Fintype.card V/2,by omega⟩:=by
   unfold ZhK
   simp
-def ZaF (r s : V) (hrs : r≠s) (hn : 2≤Fintype.card V) : SimpleGraph V :=
+def ZaF (r s : V) (hrs : r≠s) (hn : 2≤ Fintype.card V) : SimpleGraph V :=
   (ZkJ (Fintype.card V)).comap (ZhK r s hrs hn)
-def ZaG (r s : V) (hrs : r≠s) (hn : 2≤Fintype.card V) :
+def ZaG (r s : V) (hrs : r≠s) (hn : 2≤ Fintype.card V) :
     ZaF r s hrs hn ≃g ZkJ (Fintype.card V) :=
   SimpleGraph.Iso.comap (ZhK r s hrs hn) _
 set_option maxHeartbeats 2000000 in
-theorem ZaK (r s : V) (hrs : r≠s) (hn : 2≤Fintype.card V) :
+theorem ZaK (r s : V) (hrs : r≠s) (hn : 2≤ Fintype.card V) :
     Zax (ZaF r s hrs hn):=by
   let e:=ZaG r s hrs hn
   have hh : Zax (ZkJ (Fintype.card V)):=by
@@ -7293,17 +7293,17 @@ theorem ZaK (r s : V) (hrs : r≠s) (hn : 2≤Fintype.card V) :
   have he' : (((Finset.univ:Finset (Fin (Fintype.card V))).erase (e v)):Set (Fin (Fintype.card V)))={e v}ᶜ:=by ext x; simp
   rw [he']
   exact hh.2 (e v)
-theorem ZaH (r s : V) (hrs : r≠s) (hn : 2≤Fintype.card V) :
+theorem ZaH (r s : V) (hrs : r≠s) (hn : 2≤ Fintype.card V) :
     (Zcj (ZaF r s hrs hn) Finset.univ).card=Fintype.card V*(Fintype.card V-1)+1:=by
   rw [←ZfU (ZaG r s hrs hn)]
   obtain ⟨n,hn'⟩:=Nat.exists_eq_succ_of_ne_zero (by omega : Fintype.card V≠0)
   rw [hn']
   simpa [Nat.mul_comm] using ZkS n
-theorem ZaJ (r s : V) (hrs : r≠s) (hn : 2≤Fintype.card V) (x : V) :
+theorem ZaJ (r s : V) (hrs : r≠s) (hn : 2≤ Fintype.card V) (x : V) :
     2*(Zlx (ZaF r s hrs hn) Finset.univ x).card=Fintype.card V*(Fintype.card V-1)+2:=by
   rw [←ZfZ (ZaG r s hrs hn) x]
   exact Zld hn _
-theorem ZaI (r s : V) (hrs : r≠s) (hn : 2≤Fintype.card V) :
+theorem ZaI (r s : V) (hrs : r≠s) (hn : 2≤ Fintype.card V) :
     (Zge (ZaF r s hrs hn) Finset.univ r s).card=Q (Fintype.card V):=by
   rw [←ZfY (ZaG r s hrs hn) r s]
   change (Zge (ZkJ (Fintype.card V)) Finset.univ (ZhK r s hrs hn r) (ZhK r s hrs hn s)).card=_
@@ -7316,11 +7316,11 @@ open SimpleGraph CutArithmetic
 open scoped Classical
 noncomputable section
 variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
-def Zab (B : Finset V) (u v : V) (hu : u∈B) (hv : v∈B) (hpos : 0<B.card) : Prop :=
+def Zab (B : Finset V) (u v : V) (hu : u∈B) (hv : v∈B) (hpos : 0< B.card) : Prop :=
   ∃ e : G.induce (B:Set V) ≃g ZkJ B.card,
     e ⟨u,hu⟩=⟨0,hpos⟩ ∧ ((e ⟨v,hv⟩).val=B.card/2 ∨ (e ⟨v,hv⟩).val=(B.card+1)/2)
 set_option maxHeartbeats 2000000 in
-theorem Zby {B : Finset V} (hB : Zay G B) (hB3 : 3≤B.card)
+theorem Zby {B : Finset V} (hB : Zay G B) (hB3 : 3≤ B.card)
     {u v : V} (hu : u∈B) (hv : v∈B) (hne : u≠v)
     (hN : (Zcj G B).card=B.card*(B.card-1)+1)
     (hJ : (Zge G B u v).card=Q B.card) :
@@ -7330,7 +7330,7 @@ theorem Zby {B : Finset V} (hB : Zay G B) (hB3 : 3≤B.card)
   have hcard : Fintype.card ↥(B:Set V)=k+1:=by
     change Fintype.card ↥(B:Set V)=B.card-1+1
     rw [show Fintype.card ↥(B:Set V)=B.card from Fintype.card_coe B]; omega
-  have hk : 2≤k:=by dsimp [k]; omega
+  have hk : 2≤ k:=by dsimp [k]; omega
   have hN' : (Zcj U Finset.univ).card=k*(k+1)+1:=by
     rw [Zfv G B,hN]
     dsimp [k]
@@ -7360,7 +7360,7 @@ theorem Zby {B : Finset V} (hB : Zay G B) (hB3 : 3≤B.card)
   exact ⟨g,Fin.ext hg,hanti⟩
 set_option maxHeartbeats 2000000 in
 theorem Zac.Znu {B : Finset V} (C : Zac G Finset.univ B)
-    (hB : Zay G B) (hB3 : 3≤B.card) {u v : V} (hne : u≠v)
+    (hB : Zay G B) (hB3 : 3≤ B.card) {u v : V} (hne : u≠v)
     (ha : C.active G={u,v}) :
     ∃ H : SimpleGraph V, H.Connected ∧ ZcR H Finset.univ=ZcR G Finset.univ ∧
       (Zcj H Finset.univ).card≤(Zcj G Finset.univ).card ∧
@@ -7372,7 +7372,7 @@ theorem Zac.Znu {B : Finset V} (C : Zac G Finset.univ B)
   let V' : ↥(B:Set V):=⟨v,hvB⟩
   have hUV : U≠V':=fun h=>hne (congrArg Subtype.val h)
   have hc : Fintype.card ↥(B:Set V)=B.card:=Fintype.card_coe B
-  have hk : 2≤Fintype.card ↥(B:Set V):=by rw [hc]; omega
+  have hk : 2≤ Fintype.card ↥(B:Set V):=by rw [hc]; omega
   let K:=ZaF U V' hUV hk
   have hK : Zax K:=ZaK U V' hUV hk
   have hN:=ZaH U V' hUV hk
@@ -7389,7 +7389,7 @@ theorem Zac.Znu {B : Finset V} (C : Zac G Finset.univ B)
   change (Zge K Finset.univ U V').card=_ at hJ
   rw [hc] at hJ
   have hJle (hu : u∈B) (hv : v∈B) : (Zge K Finset.univ ⟨u,hu⟩ ⟨v,hv⟩).card≤(Zge G B u v).card:=by
-    change (Zge K Finset.univ U V').card≤_
+    change (Zge K Finset.univ U V').card≤ _
     rw [hJ]
     exact hB.Zgf G (by omega) hu hv hne
   have hcompare:=C.Znv G hne ha K hNle (hRoot u) (hRoot v) hJle
@@ -7475,13 +7475,13 @@ theorem Zac.Znw {B : Finset V} (C : Zac G Finset.univ B)
   let Q:=(Zge G B u v).card
   let U:=(Zlx G (C.sets u) u).card
   let W:=(Zlx G (C.sets v) v).card
-  have hp : Q<P:=Zgh G hu hne
-  have hUp : 0<U:=by have h:=ZlE G (C.connected u hu) (C.root_mem u hu); have hp:=Finset.card_pos.mpr ⟨u,C.root_mem u hu⟩; omega
-  have hWp : 0<W:=by have h:=ZlE G (C.connected v hv) (C.root_mem v hv); have hp:=Finset.card_pos.mpr ⟨v,C.root_mem v hv⟩; omega
+  have hp : Q< P:=Zgh G hu hne
+  have hUp : 0< U:=by have h:=ZlE G (C.connected u hu) (C.root_mem u hu); have hp:=Finset.card_pos.mpr ⟨u,C.root_mem u hu⟩; omega
+  have hWp : 0< W:=by have h:=ZlE G (C.connected v hv) (C.root_mem v hv); have hp:=Finset.card_pos.mpr ⟨v,C.root_mem v hv⟩; omega
   change (Zlx G Finset.univ u).card=U*(P+Q*(W-1)) at hU
   change (Zlx G Finset.univ v).card=W*(P+Q*(U-1)) at hV
-  have hh : U*(P+Q*(W-1))≤W*(P+Q*(U-1)):=by rw [←hU,←hV]; exact hord
-  have hle : U*(P-Q)≤W*(P-Q):=by
+  have hh : U*(P+Q*(W-1))≤ W*(P+Q*(U-1)):=by rw [←hU,←hV]; exact hord
+  have hle : U*(P-Q)≤ W*(P-Q):=by
     have he₁ : P-Q+Q=P:=Nat.sub_add_cancel hp.le
     have he₂ : W-1+1=W:=Nat.sub_add_cancel (by omega)
     have he₃ : U-1+1=U:=Nat.sub_add_cancel (by omega)
@@ -7497,7 +7497,7 @@ theorem Zac.Znw {B : Finset V} (C : Zac G Finset.univ B)
     have h₂ : W*(P+Q*(U-1))=W*(P-Q)+U*W*Q:=by rw [hP']; ring
     rw [h₁,h₂] at hh
     omega
-  exact (Nat.le_of_mul_le_mul_right hle (by omega : 0<P-Q))
+  exact (Nat.le_of_mul_le_mul_right hle (by omega : 0< P-Q))
 set_option maxHeartbeats 2000000 in
 theorem Zac.Zip {B A : Finset V} (C : Zac G Finset.univ B)
     (C' : Zac G Finset.univ A) (hB : Zal G Finset.univ B) (hA : Zal G Finset.univ A)
@@ -7623,7 +7623,7 @@ theorem Split.Zhh {A B T : Finset V} {r : V} (h : Split G A B r) (hT : Zal G A T
     have hn:=hT.2.2.1
     omega
 theorem Split.Zgz {A B : Finset V} {r : V} (h : Split G A B r)
-    (hB : (G.induce (B:Set V)).Connected) (hA2 : 2≤A.card) (hB2 : 2≤B.card) :
+    (hB : (G.induce (B:Set V)).Connected) (hA2 : 2≤ A.card) (hB2 : 2≤ B.card) :
     ZcR G A⊆ZcR G Finset.univ:=by
   intro x hx
   by_cases he : x=r
@@ -7638,10 +7638,10 @@ theorem ZfH (T : Finset V) (A : Finset ↥(T:Set V)) (r : ↥(T:Set V)) :
   rwa [he] at h
 set_option maxHeartbeats 2000000 in
 theorem Split.ZgC {A B : Finset V} {r : V} (h : Split G A B r)
-    (hB : (G.induce (B:Set V)).Connected) (hA2 : 2≤A.card) (hB2 : 2≤B.card)
-    (hsmall : ∀ T, Zal G Finset.univ T → (T∩ZcR G Finset.univ).card≤2) :
+    (hB : (G.induce (B:Set V)).Connected) (hA2 : 2≤ A.card) (hB2 : 2≤ B.card)
+    (hsmall : ∀ T, Zal G Finset.univ T → (T∩ZcR G Finset.univ).card≤ 2) :
     ∀ T, Zal (G.induce (A:Set V)) Finset.univ T →
-      (T∩ZcR (G.induce (A:Set V)) Finset.univ).card≤2:=by
+      (T∩ZcR (G.induce (A:Set V)) Finset.univ).card≤ 2:=by
   intro T hT
   have hT':=h.Zhh G ((Zhe G A T).mp hT)
   have hh:=hsmall _ hT'
@@ -7651,7 +7651,7 @@ theorem Split.ZgC {A B : Finset V} {r : V} (h : Split G A B r)
   exact (Finset.card_le_card (Finset.inter_subset_inter Finset.Subset.rfl (h.Zgz G hB hA2 hB2))).trans hh
 set_option maxHeartbeats 2000000 in
 theorem Split.ZgB {A B : Finset V} {r : V} (h : Split G A B r)
-    (hB : (G.induce (B:Set V)).Connected) (hA2 : 2≤A.card) (hB2 : 2≤B.card)
+    (hB : (G.induce (B:Set V)).Connected) (hA2 : 2≤ A.card) (hB2 : 2≤ B.card)
     (hsym : ∀ T, Zal G Finset.univ T → ∀ u∈T, ∀ v∈T,
       u∈ZcR G Finset.univ → v∈ZcR G Finset.univ →
       (Zlx G T u).card=(Zlx G T v).card) :
@@ -7691,7 +7691,7 @@ theorem ZcI {u v : Zae G} :
   · rintro ⟨hne,h⟩
     exact ⟨hne,Or.inl h⟩
 set_option maxHeartbeats 2000000 in
-theorem Zdl (hG : G.Connected) (hn : 2≤Fintype.card V)
+theorem Zdl (hG : G.Connected) (hn : 2≤ Fintype.card V)
     (hc : ∃ x,x∈ZcR G Finset.univ) (x : V) :
     ∃ u : Zae G, (∀ B, Zal G Finset.univ B → x∈B → u.val∈B) ∧
       (x∈ZcR G Finset.univ → u.val=x):=by
@@ -7705,19 +7705,19 @@ theorem Zdl (hG : G.Connected) (hn : 2≤Fintype.card V)
       by_contra hn'
       exact hx (Zhg G hG hA hB hn' hxA hxB)
     rwa [he]
-def ZcF (hG : G.Connected) (hn : 2≤Fintype.card V)
+def ZcF (hG : G.Connected) (hn : 2≤ Fintype.card V)
     (hc : ∃ x,x∈ZcR G Finset.univ) (x : V) : Zae G :=
   Classical.choose (Zdl G hG hn hc x)
-theorem ZcH (hG : G.Connected) (hn : 2≤Fintype.card V)
+theorem ZcH (hG : G.Connected) (hn : 2≤ Fintype.card V)
     (hc : ∃ x,x∈ZcR G Finset.univ) {x : V} {B : Finset V} (hB : Zal G Finset.univ B) (hx : x∈B) :
     (ZcF G hG hn hc x).val∈B :=
   (Classical.choose_spec (Zdl G hG hn hc x)).1 B hB hx
-theorem ZcG (hG : G.Connected) (hn : 2≤Fintype.card V)
+theorem ZcG (hG : G.Connected) (hn : 2≤ Fintype.card V)
     (hc : ∃ x,x∈ZcR G Finset.univ) (u : Zae G) :
     ZcF G hG hn hc u.val=u :=
   Subtype.ext ((Classical.choose_spec (Zdl G hG hn hc u.val)).2 u.property)
 set_option maxHeartbeats 2000000 in
-theorem ZcJ (hG : G.Connected) (hn : 2≤Fintype.card V)
+theorem ZcJ (hG : G.Connected) (hn : 2≤ Fintype.card V)
     (hc : ∃ x,x∈ZcR G Finset.univ) : (ZcC G).Connected:=by
   let f:=ZcF G hG hn hc
   have hf (x y : V) (hxy : G.Adj x y) : (ZcC G).Reachable (f x) (f y):=by
@@ -7734,7 +7734,7 @@ theorem ZcJ (hG : G.Connected) (hn : 2≤Fintype.card V)
   exact ⟨hreach⟩
 set_option maxHeartbeats 2000000 in
 theorem ZcL (hG : G.Connected)
-    (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2)
+    (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2)
     {x y : Zae G} (hxy : (ZcC G).Adj x y) : (ZcC G).IsBridge s(x,y):=by
   obtain ⟨hne,B,hB,hxB,hyB⟩:=(ZcI G).mp hxy
   have hU : (G.induce ((Finset.univ:Finset V):Set V)).Connected:=by
@@ -7776,9 +7776,9 @@ theorem ZcL (hG : G.Connected)
     have hbX:=C.ZlU G hb hxB (hsub huA) hu
     subst b
     exact hv (hsub hvA)
-theorem ZcN (hG : G.Connected) (hn : 2≤Fintype.card V)
+theorem ZcN (hG : G.Connected) (hn : 2≤ Fintype.card V)
     (hc : ∃ x,x∈ZcR G Finset.univ)
-    (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) :
+    (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) :
     (ZcC G).IsTree:=⟨ZcJ G hG hn hc,(SimpleGraph.isAcyclic_iff_forall_adj_isBridge).mpr (fun _ _ h=>ZcL G hG hsmall h)⟩
 end
 end CutGraph
@@ -7796,7 +7796,7 @@ theorem Zac.Zin {A B : Finset V} (C : Zac G Finset.univ B)
   rw [C.inter b hb] at hh
   have he:=Finset.mem_singleton.mp hh
   rwa [he.symm] at hsub
-theorem ZcZ {A : Finset V} {u v : V} (hsmall : (A∩ZcR G Finset.univ).card≤2)
+theorem ZcZ {A : Finset V} {u v : V} (hsmall : (A∩ZcR G Finset.univ).card≤ 2)
     (huA : u∈A) (hvA : v∈A) (hu : u∈ZcR G Finset.univ) (hv : v∈ZcR G Finset.univ) (hne : u≠v) :
     A∩ZcR G Finset.univ={u,v}:=by
   symm
@@ -7805,7 +7805,7 @@ theorem ZcZ {A : Finset V} {u v : V} (hsmall : (A∩ZcR G Finset.univ).card≤2)
   rwa [Finset.card_pair hne]
 set_option maxHeartbeats 3000000 in
 theorem Znd (hG : G.Connected)
-    (hsmall : ∀ T, Zal G Finset.univ T → (T∩ZcR G Finset.univ).card≤2)
+    (hsmall : ∀ T, Zal G Finset.univ T → (T∩ZcR G Finset.univ).card≤ 2)
     (hsym : ∀ T, Zal G Finset.univ T → ∀ u∈T, ∀ v∈T,
       u∈ZcR G Finset.univ → v∈ZcR G Finset.univ →
       (Zlx G T u).card=(Zlx G T v).card)
@@ -7828,8 +7828,8 @@ theorem Znd (hG : G.Connected)
   have hB₁ : B⊆C₁.sets r:=C₁.Zin G hB hA hAB.symm hrB hrA
   have hT : L.Connected:=C.connected r hrD
   have hR : (G.induce (R:Set V)).Connected:=C.Zkt G hD.2.1.1 r
-  have hT2 : 2≤T.card:=hA.2.2.1.trans (Finset.card_le_card hAT)
-  have hR2 : 2≤R.card:=hD.2.2.1.trans (Finset.card_le_card (C.Zku G r))
+  have hT2 : 2≤ T.card:=hA.2.2.1.trans (Finset.card_le_card hAT)
+  have hR2 : 2≤ R.card:=hD.2.2.1.trans (Finset.card_le_card (C.Zku G r))
   have hs:=C.ZaM G hrD
   have hrT : r∈T:=C.root_mem r hrD
   have huT : u∈T:=hAT huA
@@ -7926,7 +7926,7 @@ theorem Znm (hG : G.IsTree) (hdeg : Zam G) :
         have hnew:=hp.concat (h:=hab) hb
         have hh:=hmax u b (p.concat hab) hnew
         simp at hh
-      · have hlt : i<p.length:=by omega
+      · have hlt : i< p.length:=by omega
         let j:=i-1
         let k:=i+1
         have hj : j+1=i:=by dsimp [j]; omega
@@ -7940,7 +7940,7 @@ theorem Znm (hG : G.IsTree) (hdeg : Zam G) :
           exact hh
         have hjk : p.getVert j≠p.getVert k:=by
           intro he
-          have hh:=hp.getVert_injOn (by change j≤p.length; omega) (by change k≤p.length; omega) he
+          have hh:=hp.getVert_injOn (by change j≤ p.length; omega) (by change k≤ p.length; omega) he
           dsimp [j,k] at hh
           omega
         exact hdeg a (p.getVert j) (p.getVert k) b h₁ h₂ hab hjk
@@ -7948,7 +7948,7 @@ theorem Znm (hG : G.IsTree) (hdeg : Zam G) :
   let f : Fin (p.length+1)→V:=fun i=>p.getVert i.val
   have hinj : Function.Injective f:=by
     intro a b he
-    exact Fin.ext (hp.getVert_injOn (by change a.val≤p.length; omega) (by change b.val≤p.length; omega) he)
+    exact Fin.ext (hp.getVert_injOn (by change a.val≤ p.length; omega) (by change b.val≤ p.length; omega) he)
   have hsurj : Function.Surjective f:=by
     intro x
     obtain ⟨i,hi,hile⟩:=Walk.mem_support_iff_exists_getVert.mp (hall x)
@@ -7956,7 +7956,7 @@ theorem Znm (hG : G.IsTree) (hdeg : Zam G) :
   let e:=Equiv.ofBijective f ⟨hinj,hsurj⟩
   let K:=(pathGraph (p.length+1)).map e
   let I:=SimpleGraph.Iso.map e (pathGraph (p.length+1))
-  have hKG : K≤G:=by
+  have hKG : K≤ G:=by
     intro x y ha
     obtain ⟨i,rfl⟩:=e.surjective x
     obtain ⟨j,rfl⟩:=e.surjective y
@@ -7980,7 +7980,7 @@ theorem Znm (hG : G.IsTree) (hdeg : Zam G) :
   rwa [hcard] at hIso
 set_option maxHeartbeats 2000000 in
 theorem ZcO (hG : G.Connected)
-    (hsmall : ∀ T, Zal G Finset.univ T → (T∩ZcR G Finset.univ).card≤2)
+    (hsmall : ∀ T, Zal G Finset.univ T → (T∩ZcR G Finset.univ).card≤ 2)
     (hsym : ∀ T, Zal G Finset.univ T → ∀ u∈T, ∀ v∈T,
       u∈ZcR G Finset.univ → v∈ZcR G Finset.univ →
       (Zlx G T u).card=(Zlx G T v).card)
@@ -8029,9 +8029,9 @@ theorem ZcO (hG : G.Connected)
     r.property u.property v.property w.property heru herv herw hrA hrB hrD huA hvB hwD
   exact (not_lt_of_ge (hmin K hK hcut)) hlt
 set_option maxHeartbeats 2000000 in
-theorem ZcP (hG : G.Connected) (hn : 2≤Fintype.card V)
+theorem ZcP (hG : G.Connected) (hn : 2≤ Fintype.card V)
     (hc : ∃ x,x∈ZcR G Finset.univ)
-    (hsmall : ∀ T, Zal G Finset.univ T → (T∩ZcR G Finset.univ).card≤2)
+    (hsmall : ∀ T, Zal G Finset.univ T → (T∩ZcR G Finset.univ).card≤ 2)
     (hsym : ∀ T, Zal G Finset.univ T → ∀ u∈T, ∀ v∈T,
       u∈ZcR G Finset.univ → v∈ZcR G Finset.univ →
       (Zlx G T u).card=(Zlx G T v).card)
@@ -8060,28 +8060,28 @@ theorem Zed (l : List ℕ) :
   induction l with
   | nil => simp
   | cons x l ih =>
-    have hx : 1≤1+T (x:ℝ):=by
-      have h : 0≤T (x:ℝ):=by unfold T; positivity
+    have hx : 1≤ 1+T (x:ℝ):=by
+      have h : 0≤ T (x:ℝ):=by unfold T; positivity
       linarith
     change 1≤(1+T (x:ℝ))*(l.map (fun x=>1+T (x:ℝ))).prod
     nlinarith [mul_le_mul hx ih (by norm_num) (by linarith)]
 set_option maxHeartbeats 1000000 in
 theorem ZdR (R : ℝ) (x y : ℕ) (l : List ℕ)
-    (hR : 2<R) (hx : 1≤x) (hy : 1≤y) (hxy : 2≤x ∨ 2≤y) :
-    ZdI R ((x+y)::l)<ZdI R (x::y::l):=by
-  have hX : (1:ℝ)≤x:=by exact_mod_cast hx
-  have hY : (1:ℝ)≤y:=by exact_mod_cast hy
+    (hR : 2< R) (hx : 1≤ x) (hy : 1≤ y) (hxy : 2≤ x ∨ 2≤ y) :
+    ZdI R ((x+y)::l)< ZdI R (x::y::l):=by
+  have hX : (1:ℝ)≤ x:=by exact_mod_cast hx
+  have hY : (1:ℝ)≤ y:=by exact_mod_cast hy
   let P:=(l.map fun z=>1+T (z:ℝ)).prod
-  have hP : 1≤P:=Zed l
+  have hP : 1≤ P:=Zed l
   have hB : (3:ℝ)/2≤((x:ℝ)+1)*((y:ℝ)+1)/4:=by
     rcases hxy with hh|hh
-    · have hh' : (2:ℝ)≤x:=by exact_mod_cast hh
-      nlinarith [mul_le_mul (show (3:ℝ)≤x+1 by linarith) (show (2:ℝ)≤y+1 by linarith) (by norm_num) (by linarith)]
-    · have hh' : (2:ℝ)≤y:=by exact_mod_cast hh
-      nlinarith [mul_le_mul (show (2:ℝ)≤x+1 by linarith) (show (3:ℝ)≤y+1 by linarith) (by norm_num) (by linarith)]
-  have hRP : 2<R*P:=by nlinarith [mul_le_mul_of_nonneg_left hP (show 0≤R by linarith)]
-  have hpos : 0<R*P*(((x:ℝ)+1)*((y:ℝ)+1)/4-1)-1:=by
-    nlinarith [mul_le_mul_of_nonneg_left (show (1:ℝ)/2≤((x:ℝ)+1)*((y:ℝ)+1)/4-1 by linarith) (show 0≤R*P by linarith)]
+    · have hh' : (2:ℝ)≤ x:=by exact_mod_cast hh
+      nlinarith [mul_le_mul (show (3:ℝ)≤ x+1 by linarith) (show (2:ℝ)≤ y+1 by linarith) (by norm_num) (by linarith)]
+    · have hh' : (2:ℝ)≤ y:=by exact_mod_cast hh
+      nlinarith [mul_le_mul (show (2:ℝ)≤ x+1 by linarith) (show (3:ℝ)≤ y+1 by linarith) (by norm_num) (by linarith)]
+  have hRP : 2< R*P:=by nlinarith [mul_le_mul_of_nonneg_left hP (show 0≤ R by linarith)]
+  have hpos : 0< R*P*(((x:ℝ)+1)*((y:ℝ)+1)/4-1)-1:=by
+    nlinarith [mul_le_mul_of_nonneg_left (show (1:ℝ)/2≤((x:ℝ)+1)*((y:ℝ)+1)/4-1 by linarith) (show 0≤ R*P by linarith)]
   have hdiff : ZdI R (x::y::l)-ZdI R ((x+y)::l) =
       (x:ℝ)*y*(R*P*(((x:ℝ)+1)*((y:ℝ)+1)/4-1)-1):=by
     unfold ZdI T
@@ -8106,9 +8106,9 @@ theorem ZdK (R : ℝ) (l : List ℕ) (ho : ∀ x∈l,x=1) :
     · simp [hh.2,Nat.add_comm]
 set_option maxHeartbeats 1000000 in
 theorem ZdU (n : ℕ) : ∀ (R : ℝ) (l : List ℕ),
-    l.length=n → 2<R → (∀ x∈l,1≤x) → (∃ x∈l,2≤x) →
-    ZdI R [l.sum]≤ZdI R l ∧
-      (l.length≥2→ZdI R [l.sum]<ZdI R l):=by
+    l.length=n → 2< R → (∀ x∈l,1≤ x) → (∃ x∈l,2≤ x) →
+    ZdI R [l.sum]≤ ZdI R l ∧
+      (l.length≥ 2→ZdI R [l.sum]< ZdI R l):=by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     intro R l hn hR hpos hbig
@@ -8120,30 +8120,30 @@ theorem ZdU (n : ℕ) : ∀ (R : ℝ) (l : List ℕ),
       | cons y l =>
         have hx:=hpos x (by simp)
         have hy:=hpos y (by simp)
-        by_cases hxy : 2≤x ∨ 2≤y
+        by_cases hxy : 2≤ x ∨ 2≤ y
         · have hm:=ZdR R x y l hR hx hy hxy
-          have hp : ∀ z∈(x+y)::l,1≤z:=by
+          have hp : ∀ z∈(x+y)::l,1≤ z:=by
             intro z hz
             rcases List.mem_cons.mp hz with rfl|hz
             · omega
             · exact hpos z (by simp [hz])
-          have hlen : ((x+y)::l).length<n:=by simp at hn ⊢; omega
-          have hbig' : ∃ z∈(x+y)::l,2≤z:=⟨x+y,by simp,by omega⟩
+          have hlen : ((x+y)::l).length< n:=by simp at hn ⊢; omega
+          have hbig' : ∃ z∈(x+y)::l,2≤ z:=⟨x+y,by simp,by omega⟩
           have h:=(ih _ hlen R ((x+y)::l) rfl hR hp hbig').1
           have he : ((x+y)::l).sum=(x::y::l).sum:=by simp [Nat.add_assoc]
           rw [he] at h
           exact ⟨le_trans h hm.le,fun _=>lt_of_le_of_lt h hm⟩
         · have hx1 : x=1:=by omega
           have hy1 : y=1:=by omega
-          have hp : ∀ z∈y::l,1≤z:=fun z hz=>hpos z (List.mem_cons_of_mem _ hz)
-          have hbig' : ∃ z∈y::l,2≤z:=by
+          have hp : ∀ z∈y::l,1≤ z:=fun z hz=>hpos z (List.mem_cons_of_mem _ hz)
+          have hbig' : ∃ z∈y::l,2≤ z:=by
             obtain ⟨z,hz,hz2⟩:=hbig
             rcases List.mem_cons.mp hz with rfl|hz
             · omega
             · exact ⟨z,hz,hz2⟩
-          have hlen : (y::l).length<n:=by simp at hn ⊢; omega
+          have hlen : (y::l).length< n:=by simp at hn ⊢; omega
           let R':=R*(1+T (x:ℝ))
-          have hR' : 2<R':=by
+          have hR' : 2< R':=by
             dsimp [R']; rw [hx1]; norm_num [T]; linarith
           have h:=(ih _ hlen R' (y::l) rfl hR' hp hbig').1
           have hsum : 2≤(y::l).sum:=by
@@ -8151,23 +8151,23 @@ theorem ZdU (n : ℕ) : ∀ (R : ℝ) (l : List ℕ),
             exact hz2.trans (List.le_sum_of_mem hz)
           have hmerge:=ZdR R x (y::l).sum [] hR hx (by omega) (Or.inr hsum)
           have he : (x::y::l).sum=x+(y::l).sum:=rfl
-          have hcomp : ZdI R [x,(y::l).sum]≤ZdI R (x::y::l):=by
+          have hcomp : ZdI R [x,(y::l).sum]≤ ZdI R (x::y::l):=by
             rw [ZdN R x [(y::l).sum],ZdN R x (y::l)]
             change T (x:ℝ)+ZdI R' [(y::l).sum] ≤ T (x:ℝ)+ZdI R' (y::l); linarith
-          change ZdI R [x+(y::l).sum]<ZdI R [x,(y::l).sum] at hmerge
+          change ZdI R [x+(y::l).sum]< ZdI R [x,(y::l).sum] at hmerge
           rw [he]
           have hh:=lt_of_lt_of_le hmerge hcomp
           exact ⟨hh.le,fun _=>hh⟩
 theorem ZdT (R : ℝ) (l : List ℕ)
-    (hR : 2<R) (hpos : ∀ x∈l,1≤x) (hbig : ∃ x∈l,2≤x) :
-    ZdI R [l.sum]≤ZdI R l ∧
-      (l.length≥2→ZdI R [l.sum]<ZdI R l) :=
+    (hR : 2< R) (hpos : ∀ x∈l,1≤ x) (hbig : ∃ x∈l,2≤ x) :
+    ZdI R [l.sum]≤ ZdI R l ∧
+      (l.length≥ 2→ZdI R [l.sum]< ZdI R l) :=
   ZdU l.length R l rfl hR hpos hbig
 set_option maxHeartbeats 1000000 in
 theorem Zdq (k : ℕ) :
     let m:=(k+3:ℕ)
     1≤(2:ℝ)^m-1-T (m:ℝ) ∧
-    T (m:ℝ)-m≤3*((2:ℝ)^m-1-T (m:ℝ)):=by
+    T (m:ℝ)-m≤ 3*((2:ℝ)^m-1-T (m:ℝ)):=by
   induction k with
   | zero => norm_num [T]
   | succ k ih =>
@@ -8182,42 +8182,42 @@ theorem Zdq (k : ℕ) :
 def Zdy (R : ℝ) (m : ℕ) : ℝ :=
   T (m:ℝ)-(if m=2 then 1 else 0)+R*(1+T (m:ℝ))
 set_option maxHeartbeats 1000000 in
-theorem ZdY (R : ℝ) (m : ℕ) (hR : 3<R) (hm : 3 ≤ m) :
+theorem ZdY (R : ℝ) (m : ℕ) (hR : 3< R) (hm : 3 ≤ m) :
     Zdy R m < (m:ℝ)+R*2^m:=by
   have h:=Zdq (m-3)
   have he : m-3+3=m:=by omega
   dsimp at h
   rw [he] at h
   have hD : 0<(2:ℝ)^m-1-T (m:ℝ):=by linarith [h.1]
-  have hR3 : 0<R-3:=by linarith
+  have hR3 : 0< R-3:=by linarith
   have hh:=mul_pos hR3 hD
   unfold Zdy
   rw [if_neg (by omega : m≠2)]
   nlinarith [h.2]
 set_option maxHeartbeats 1000000 in
 theorem ZdP (R : ℝ) (l : List ℕ)
-    (hR : 3<R) (hl : l≠[]) (hp : ∀ x∈l,1≤x) :
-    Zdy R l.sum≤ZdI R l ∧
+    (hR : 3< R) (hl : l≠[]) (hp : ∀ x∈l,1≤ x) :
+    Zdy R l.sum≤ ZdI R l ∧
     (Zdy R l.sum=ZdI R l →
       (l=[l.sum] ∧ l.sum≠2) ∨ l=[1,1]):=by
-  by_cases hbig : ∃ x∈l,2≤x
+  by_cases hbig : ∃ x∈l,2≤ x
   · have h:=ZdT R l (by linarith) hp hbig
-    have hm : 2≤l.sum:=by
+    have hm : 2≤ l.sum:=by
       obtain ⟨x,hx,hx2⟩:=hbig
       exact hx2.trans (List.le_sum_of_mem hx)
-    have hg : Zdy R l.sum≤ZdI R [l.sum]:=by
+    have hg : Zdy R l.sum≤ ZdI R [l.sum]:=by
       rw [Zeg]
       unfold Zdy
       split <;> linarith
     refine ⟨hg.trans h.1,fun he=>?_⟩
-    have hlen : l.length<2:=by
+    have hlen : l.length< 2:=by
       by_contra! hh
       have hs:=h.2 hh
       linarith
     cases l with
     | nil => exact (hl rfl).elim
     | cons x t =>
-      have ht : t=[]:=List.length_eq_zero_iff.mp (by change t.length+1<2 at hlen; omega)
+      have ht : t=[]:=List.length_eq_zero_iff.mp (by change t.length+1< 2 at hlen; omega)
       subst t
       left
       simp only [List.sum_cons,List.sum_nil,Nat.add_zero,true_and]
@@ -8232,10 +8232,10 @@ theorem ZdP (R : ℝ) (l : List ℕ)
     have h:=ZdK R l ho
     have hVal:=h.1
     rw [←h.2] at hVal
-    have hpos : 0<l.sum:=by
+    have hpos : 0< l.sum:=by
       rw [h.2]
       exact List.length_pos_iff.mpr hl
-    by_cases hm : 3≤l.sum
+    by_cases hm : 3≤ l.sum
     · have hs:=ZdY R l.sum hR hm
       rw [←hVal] at hs
       exact ⟨hs.le,fun he=>(hs.ne he).elim⟩
@@ -8267,7 +8267,7 @@ open scoped Classical BigOperators
 noncomputable section
 variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) (r : V)
 inductive Zaj : Finset V → Type _
-  | atom (A : Finset V) (hr : r∈A) (hc : Zay G A) (hn : 2≤A.card) : Zaj A
+  | atom (A : Finset V) (hr : r∈A) (hc : Zay G A) (hn : 2≤ A.card) : Zaj A
   | merge {T A B : Finset V} (h : Zav G T A B r) (left : Zaj A) (right : Zaj B) : Zaj T
 def Zaj.parts {A : Finset V} (F : Zaj G r A) : List ℕ :=
   match F with
@@ -8275,7 +8275,7 @@ def Zaj.parts {A : Finset V} (F : Zaj G r A) : List ℕ :=
   | .merge _ L R => L.parts++R.parts
 theorem Zaj.ZiD {A : Finset V} (F : Zaj G r A) : F.parts≠[]:=by
   induction F <;> simp [Zaj.parts, *]
-theorem Zaj.ZiE {A : Finset V} (F : Zaj G r A) : ∀ n∈F.parts,1≤n:=by
+theorem Zaj.ZiE {A : Finset V} (F : Zaj G r A) : ∀ n∈F.parts,1≤ n:=by
   induction F with
   | atom A hr hc hn => simp [Zaj.parts]; omega
   | merge h L R ihL ihR =>
@@ -8296,7 +8296,7 @@ theorem Zec (l : List ℕ) : 1≤(l.map (fun n : ℕ=>1+T (n:ℝ))).prod:=by
   induction l with
   | nil => simp
   | cons x l ih =>
-    have h : 0≤T (x:ℝ):=by unfold T; positivity
+    have h : 0≤ T (x:ℝ):=by unfold T; positivity
     rw [List.map_cons,List.prod_cons]
     nlinarith [mul_nonneg h (show 0≤(l.map (fun n : ℕ=>1+T (n:ℝ))).prod by linarith)]
 set_option maxHeartbeats 2000000 in
@@ -8314,7 +8314,7 @@ theorem Zaj.Zln {A : Finset V} (F : Zaj G r A) :
   induction F with
   | atom A hr hc hn =>
     have h:=hc.ZlH G hn hr
-    have hh : (A.card:ℝ)*((A.card-1:ℕ):ℝ)+2≤2*((Zlx G A r).card:ℝ):=by exact_mod_cast h
+    have hh : (A.card:ℝ)*((A.card-1:ℕ):ℝ)+2≤ 2*((Zlx G A r).card:ℝ):=by exact_mod_cast h
     rw [Nat.cast_sub (by omega),Nat.cast_one] at hh
     simp [Zaj.parts]
     rw [Nat.cast_sub (by omega),Nat.cast_one]
@@ -8330,7 +8330,7 @@ theorem Zaj.ZaX {A : Finset V} (F : Zaj G r A) :
   | atom A hr hc hn =>
     have h:=Zcn G (A.erase r) (hc.2 r hr)
     rw [←Zbe G A r,Finset.card_erase_of_mem hr] at h
-    have hh : ((A.card-1:ℕ):ℝ)*((A.card-1+1:ℕ):ℝ)≤2*((ZaY G A r).card:ℝ):=by exact_mod_cast h
+    have hh : ((A.card-1:ℕ):ℝ)*((A.card-1+1:ℕ):ℝ)≤ 2*((ZaY G A r).card:ℝ):=by exact_mod_cast h
     have he : A.card-1+1=A.card:=by omega
     rw [he,Nat.cast_sub (by omega),Nat.cast_one] at hh
     simp only [Zaj.parts,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,add_zero]
@@ -8339,13 +8339,13 @@ theorem Zaj.ZaX {A : Finset V} (F : Zaj G r A) :
   | @merge T₀ A B h L R ihL ihR =>
     rw [Zaj.parts,List.map_append,List.sum_append,h.Zbb G,Nat.cast_add]
     linarith
-theorem Zaj.ZnM {A : Finset V} (F : Zaj G r A) (R : ℝ) (hR : 0≤R) :
+theorem Zaj.ZnM {A : Finset V} (F : Zaj G r A) (R : ℝ) (hR : 0≤ R) :
     ZdI R F.parts≤((ZaY G A r).card:ℝ)+R*((Zlx G A r).card:ℝ):=by
   rw [ZdJ]
   exact add_le_add (F.ZaX) (mul_le_mul_of_nonneg_left F.Zln hR)
 set_option maxHeartbeats 2000000 in
 theorem ZdH (n : ℕ) (A : Finset V) (hn : A.card=n)
-    (hr : r∈A) (hA : (G.induce (A:Set V)).Connected) (hA2 : 2≤A.card)
+    (hr : r∈A) (hA : (G.induce (A:Set V)).Connected) (hA2 : 2≤ A.card)
     (hNo : ∀ x∈A,x≠r → x∉ZcR G A) :
     Nonempty (Zaj G r A):=by
   induction n using Nat.strong_induction_on generalizing A with
@@ -8370,11 +8370,11 @@ theorem ZdH (n : ℕ) (A : Finset V) (hn : A.card=n)
         · exact hNo v hv he hh
       exact ⟨Zaj.atom A hr ht hA2⟩
 theorem ZdG (A : Finset V) (hr : r∈A) (hA : (G.induce (A:Set V)).Connected)
-    (hA2 : 2≤A.card) (hNo : ∀ x∈A,x≠r → x∉ZcR G A) : Nonempty (Zaj G r A) :=
+    (hA2 : 2≤ A.card) (hNo : ∀ x∈A,x≠r → x∉ZcR G A) : Nonempty (Zaj G r A) :=
   ZdH G r A.card A rfl hr hA hA2 hNo
 set_option maxHeartbeats 2000000 in
 theorem Zaj.ZiC {A : Finset V} (F : Zaj G r A)
-    (hcut : r∈ZcR G A) : 2≤F.parts.length:=by
+    (hcut : r∈ZcR G A) : 2≤ F.parts.length:=by
   cases F with
   | atom A hr hc hn => exact ((Finset.mem_filter.mp hcut).2 (hc.2 r hr)).elim
   | merge h L R =>
@@ -8382,7 +8382,7 @@ theorem Zaj.ZiC {A : Finset V} (F : Zaj G r A)
     have hl:=List.length_pos_iff.mpr L.ZiD
     have hr:=List.length_pos_iff.mpr R.ZiD
     omega
-theorem Zaj.Zik {A : Finset V} (F : Zaj G r A) (R : ℝ) (hR : 3<R) :
+theorem Zaj.Zik {A : Finset V} (F : Zaj G r A) (R : ℝ) (hR : 3< R) :
     Zdy R (A.card-1)≤((ZaY G A r).card:ℝ)+R*((Zlx G A r).card:ℝ):=by
   have h:=ZdP R F.parts hR F.ZiD F.ZiE
   rw [F.ZiF] at h
@@ -8486,7 +8486,7 @@ theorem ZcV (hG : G.Connected) {B : Finset V} (hB : Zal G Finset.univ B)
   exact ⟨A,hA,hrA,fun he=>hxB (he ▸ hxA)⟩
 set_option maxHeartbeats 2000000 in
 theorem Zgw (hG : G.Connected)
-    (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2)
+    (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2)
     (r s : Zae G) (hrs : (ZcC G).Adj r s)
     (huniq : ∀ t, (ZcC G).Adj r t → t=s) :
     2≤(Zgn G r.val).card:=by
@@ -8564,7 +8564,7 @@ theorem Split.Zki {A B : Finset V} {r : V} (h : Split G A B r)
 set_option maxHeartbeats 2000000 in
 theorem Split.Zkj {A B : Finset V} {r : V} (h : Split G A B r)
     (K : SimpleGraph ↥(A:Set V)) (hK : K.Connected) (hB : (G.induce (B:Set V)).Connected)
-    (hA2 : 2≤A.card) (hB2 : 2≤B.card) :
+    (hA2 : 2≤ A.card) (hB2 : 2≤ B.card) :
     (ZcR (Zkb G A K) Finset.univ).card=
       ((ZcR K Finset.univ).erase ⟨r,h.ZlL G⟩).card+((ZcR G B).erase r).card+1:=by
   let G':=Zkb G A K
@@ -8586,11 +8586,11 @@ theorem Zlm {W : Type*} [Fintype W] [DecidableEq W] (hcard : Fintype.card V=Fint
 def Zep (V : Type*) [Fintype V] [DecidableEq V] (r : V) : SimpleGraph V :=
   let he : Fintype.card V=Fintype.card (Option (Fin (Fintype.card V-1))):=by
     simp only [Fintype.card_option,Fintype.card_fin]
-    have h : 0<Fintype.card V:=Fintype.card_pos_iff.mpr ⟨r⟩
+    have h : 0< Fintype.card V:=Fintype.card_pos_iff.mpr ⟨r⟩
     omega
   (Zen (Fintype.card V)).comap (Zll he r none)
 def Zeq (r : V) : Zep V r≃g Zen (Fintype.card V) :=
-  SimpleGraph.Iso.comap (Zll (by simp only [Fintype.card_option,Fintype.card_fin]; have h : 0<Fintype.card V:=Fintype.card_pos_iff.mpr ⟨r⟩; omega) r none) _
+  SimpleGraph.Iso.comap (Zll (by simp only [Fintype.card_option,Fintype.card_fin]; have h : 0< Fintype.card V:=Fintype.card_pos_iff.mpr ⟨r⟩; omega) r none) _
 theorem Zer (r : V) : Zeq r r=none:=Zlm _ _ _
 theorem Zet (r : V) : (Zep V r).Connected :=
   (Zeq r).connected_iff.mpr (ZeC (Fintype.card_pos_iff.mpr ⟨r⟩))
@@ -8652,10 +8652,10 @@ theorem Zgq {r s : V} (hG : G.Connected)
   exact hrs (Finset.singleton_injective hA'.2.symm)
 set_option maxHeartbeats 2000000 in
 theorem ZdC (hG : G.Connected)
-    (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2)
+    (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2)
     (hc : 3≤(ZcR G Finset.univ).card) (r : V) (hr : r∈ZcR G Finset.univ) :
     4≤(Zlx G (ZdA G r) r).card:=by
-  have hn : 2≤Fintype.card V:=by
+  have hn : 2≤ Fintype.card V:=by
     have hh:=Finset.card_le_card (ZcS G Finset.univ)
     rw [Finset.card_univ] at hh
     omega
@@ -8729,7 +8729,7 @@ theorem Zgt (hG : G.Connected) (r : V)
   change (ZaY G A r).card+(ZaY G B r).card+(Zlx G A r).card*(Zlx G B r).card≤
     (ZaY (Zen A.card) Finset.univ none).card+(ZaY G B r).card+(Zlx (Zen A.card) Finset.univ none).card*(Zlx G B r).card at hcomp
   change 4≤(Zlx G B r).card at hR4
-  change 2≤A.card at hF2
+  change 2≤ A.card at hF2
   have hcomp' :
     ((ZaY G A r).card:ℝ)+R*((Zlx G A r).card:ℝ)≤
     ((ZaY (Zen A.card) Finset.univ none).card:ℝ)+R*((Zlx (Zen A.card) Finset.univ none).card:ℝ):=by
@@ -8742,7 +8742,7 @@ theorem Zgt (hG : G.Connected) (r : V)
   have hw:=Zdz (A.card-1) R
   rw [he] at hw
   rw [←hw] at hcomp'
-  have hR : 3<R:=by dsimp [R]; exact_mod_cast (show 3<(Zlx G B r).card by omega)
+  have hR : 3< R:=by dsimp [R]; exact_mod_cast (show 3<(Zlx G B r).card by omega)
   have hminF:=F.Zik G r R hR
   have hlow:=F.ZnM G r R (by linarith)
   have hg:=ZdP R F.parts hR (F.ZiD G r) (F.ZiE G r)
@@ -8752,8 +8752,8 @@ theorem Zgt (hG : G.Connected) (r : V)
   rw [ZdJ] at heW
   have hroot:=F.Zln G r
   have havoid:=F.ZaX G r
-  have hRp : 0<R:=by linarith
-  have hprod : 0≤R*(((Zlx G A r).card:ℝ)-(F.parts.map (fun m : ℕ=>1+T (m:ℝ))).prod):=mul_nonneg hRp.le (sub_nonneg.mpr hroot)
+  have hRp : 0< R:=by linarith
+  have hprod : 0≤ R*(((Zlx G A r).card:ℝ)-(F.parts.map (fun m : ℕ=>1+T (m:ℝ))).prod):=mul_nonneg hRp.le (sub_nonneg.mpr hroot)
   have hrootEq : ((Zlx G A r).card:ℝ)=(F.parts.map (fun m : ℕ=>1+T (m:ℝ))).prod:=by
     by_contra hn
     have hm:=mul_pos hRp (show 0<((Zlx G A r).card:ℝ)-(F.parts.map (fun m : ℕ=>1+T (m:ℝ))).prod by exact sub_pos.mpr (lt_of_le_of_ne hroot (fun he=>hn he.symm)))
@@ -8823,9 +8823,9 @@ theorem Zaj.ZaD {A : Finset V} (F : Zaj G r A)
     · exact ihR hR x hxR y hyR
 set_option maxHeartbeats 2000000 in
 theorem Zaj.ZaE {A : Finset V} (F : Zaj G r A) (hr : r∈A)
-    (hA : A.card≤3) (ho : ∀ m∈F.parts,m=1) :
+    (hA : A.card≤ 3) (ho : ∀ m∈F.parts,m=1) :
     ∃ e : G.induce (A:Set V) ≃g Zen A.card, e ⟨r,hr⟩=none:=by
-  have hpos : 0<A.card:=Finset.card_pos.mpr ⟨r,hr⟩
+  have hpos : 0< A.card:=Finset.card_pos.mpr ⟨r,hr⟩
   have hcard : Fintype.card ↥(A:Set V)=Fintype.card (Option (Fin (A.card-1))):=by
     rw [show Fintype.card ↥(A:Set V)=A.card from Fintype.card_coe A,Fintype.card_option,Fintype.card_fin]; omega
   let f:=Zll hcard (⟨r,hr⟩:↥(A:Set V)) none
@@ -8861,13 +8861,13 @@ noncomputable section
 variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) (r : V)
 set_option maxHeartbeats 2000000 in
 theorem Zaj.Zij {A : Finset V} (F : Zaj G r A) (hr : r∈A)
-    (hA2 : 2≤A.card)
+    (hA2 : 2≤ A.card)
     (hs : ((ZaY G A r).card:ℝ)=(F.parts.map (fun m : ℕ=>T (m:ℝ))).sum)
     (hh : ((Zlx G A r).card:ℝ)=(F.parts.map (fun m : ℕ=>1+T (m:ℝ))).prod)
     (hp : (F.parts=[A.card-1] ∧ A.card-1≠2) ∨ F.parts=[1,1]) :
     ∃ e : G.induce (A:Set V) ≃g Zen A.card, e ⟨r,hr⟩=none:=by
   rcases hp with ⟨hp,hn⟩|hp
-  · by_cases hA3 : A.card≤3
+  · by_cases hA3 : A.card≤ 3
     · apply F.ZaE G r hr hA3
       intro m hm
       rw [hp,List.mem_singleton] at hm
@@ -8877,7 +8877,7 @@ theorem Zaj.Zij {A : Finset V} (F : Zaj G r A) (hr : r∈A)
       let n:=A.card-1
       let rA : ↥(A:Set V):=⟨r,hr⟩
       have hcard : Fintype.card ↥(A:Set V)=n+1:=by rw [show Fintype.card ↥(A:Set V)=A.card from Fintype.card_coe A]; dsimp [n]; omega
-      have hn2 : 2≤n:=by dsimp [n]; omega
+      have hn2 : 2≤ n:=by dsimp [n]; omega
       have hne : n+1=A.card:=by dsimp [n]; omega
       have hN : (Zcj U Finset.univ).card=n*(n+1)+1:=by
         rw [Zfv G A]
@@ -8935,7 +8935,7 @@ noncomputable section
 variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
 def Zig (a b : ℕ) : (Fin 1⊕(Fin (a-1)⊕Fin (b-1))):=Sum.inl 0
 set_option maxHeartbeats 2000000 in
-theorem Zcc {a b : ℕ} (ha : a≤3) (hb : b≤3)
+theorem Zcc {a b : ℕ} (ha : a≤ 3) (hb : b≤ 3)
     (x y : Fin 1⊕(Fin (a-1)⊕Fin (b-1))) :
     (ZbT a 1 b (by decide)).Adj x y ↔ x≠y ∧ (x=Zig a b ∨ y=Zig a b):=by
   let e:=ZbQ a 1 b (by decide)
@@ -8952,7 +8952,7 @@ theorem Zcc {a b : ℕ} (ha : a≤3) (hb : b≤3)
   all_goals simp [ZbR,ZeT,ZeG ha,ZeG hb,ZmC,Zig, e,ZbQ,ZbP,he]
   all_goals first | tauto | aesop
 set_option maxHeartbeats 2000000 in
-theorem ZmG (r : V) (a b : ℕ) (ha : 2≤a) (hb : 2≤b) (ha3 : a≤3) (hb3 : b≤3)
+theorem ZmG (r : V) (a b : ℕ) (ha : 2≤ a) (hb : 2≤ b) (ha3 : a≤ 3) (hb3 : b≤ 3)
     (hn : Fintype.card V=a+b-1)
     (hG : ∀ x y : V,G.Adj x y ↔ x≠y∧(x=r∨y=r)) :
     Nonempty (G ≃g ZbT a 1 b (by decide)):=by
@@ -8993,8 +8993,8 @@ set_option maxHeartbeats 2500000 in
 theorem Zaj.ZnA (F : Zaj G r Finset.univ)
     (hs : ((ZaY G Finset.univ r).card:ℝ)=(F.parts.map (fun m : ℕ=>T (m:ℝ))).sum)
     (hh : ((Zlx G Finset.univ r).card:ℝ)=(F.parts.map (fun m : ℕ=>1+T (m:ℝ))).prod)
-    (hm : 5≤F.parts.sum) (hp : F.parts.Perm [1,F.parts.sum-1]) :
-    ∃ a b : ℕ,2≤a∧a≤b∧Nonempty (G ≃g ZbT a 1 b (by decide)):=by
+    (hm : 5≤ F.parts.sum) (hp : F.parts.Perm [1,F.parts.sum-1]) :
+    ∃ a b : ℕ,2≤ a∧a≤ b∧Nonempty (G ≃g ZbT a 1 b (by decide)):=by
   have hlen : F.parts.length=2:=hp.length_eq
   cases F with
   | atom A hr hc hn => simp [Zaj.parts] at hlen
@@ -9017,7 +9017,7 @@ theorem Zaj.ZnA (F : Zaj G r Finset.univ)
     simp only [List.mem_cons,List.mem_nil_iff,false_or] at hxmem hymem
     have h1mem : (1:ℕ)∈[x,y]:=hp.mem_iff.mpr (by simp)
     simp only [List.mem_cons,List.mem_nil_iff,or_false] at h1mem
-    have hcase : (x=1∧4≤y)∨(y=1∧4≤x):=by omega
+    have hcase : (x=1∧4≤ y)∨(y=1∧4≤ x):=by omega
     have hcut : Split G A B r:=⟨h.cover,h.inter,h.nocross⟩
     have hsa:=FL.ZaX G r
     have hsb:=FR.ZaX G r
@@ -9034,8 +9034,8 @@ theorem Zaj.ZnA (F : Zaj G r Finset.univ)
     have hsbeq : ((ZaY G B r).card:ℝ)=T (y:ℝ):=by linarith
     have hxR : 0≤(x:ℝ):=by positivity
     have hyR : 0≤(y:ℝ):=by positivity
-    have hxp : 0<1+T (x:ℝ):=by unfold T; positivity
-    have hyp : 0<1+T (y:ℝ):=by unfold T; positivity
+    have hxp : 0< 1+T (x:ℝ):=by unfold T; positivity
+    have hyp : 0< 1+T (y:ℝ):=by unfold T; positivity
     have hhaeq : ((Zlx G A r).card:ℝ)=1+T (x:ℝ):=by
       by_contra hn
       have hlt : 1+T (x:ℝ)<((Zlx G A r).card:ℝ):=lt_of_le_of_ne hha (Ne.symm hn)
@@ -9069,7 +9069,7 @@ open CutGraph
 noncomputable section
 open scoped Classical
 def ZdE (m : ℕ) : ℝ :=
-  if m≤4 then (m:ℝ)+2^m else 3+3*T ((m-1:ℕ):ℝ)
+  if m≤ 4 then (m:ℝ)+2^m else 3+3*T ((m-1:ℕ):ℝ)
 set_option maxHeartbeats 2000000 in
 theorem Zds (k : ℕ) : 3*((k+4:ℕ):ℝ)≤(2:ℝ)^(k+4):=by
   induction k with
@@ -9093,8 +9093,8 @@ theorem ZmJ (k : ℕ) :
     nlinarith
 set_option maxHeartbeats 2000000 in
 theorem Znc (m : ℕ) :
-    ZdE m≤(m:ℝ)+2^m ∧ (ZdE m=(m:ℝ)+2^m → m≤4):=by
-  by_cases hm : m≤4
+    ZdE m≤(m:ℝ)+2^m ∧ (ZdE m=(m:ℝ)+2^m → m≤ 4):=by
+  by_cases hm : m≤ 4
   · simp [ZdE,hm]
   · have he : m=m-5+5:=by omega
     have hs:=ZmJ (m-5)
@@ -9102,20 +9102,20 @@ theorem Znc (m : ℕ) :
     rw [ZdE,if_neg hm]
     exact ⟨hs.le,fun he=>False.elim (hs.ne he)⟩
 theorem Znb (m : ℕ) (hm : 2 ≤ m) :
-    ZdE m≤3+3*T ((m-1:ℕ):ℝ) ∧
+    ZdE m≤ 3+3*T ((m-1:ℕ):ℝ) ∧
     (ZdE m=3+3*T ((m-1:ℕ):ℝ) → m=2 ∨ 5 ≤ m):=by
-  by_cases h : m≤4
+  by_cases h : m≤ 4
   · interval_cases m <;> norm_num [ZdE,T]
   · simp [ZdE,h,show 5 ≤ m by omega]
 theorem Zeb (R : ℝ) {l k : List ℕ} (h : l.Perm k) : ZdI R l=ZdI R k:=by
   rw [ZdJ,ZdJ,(h.map (fun n : ℕ=>T (n:ℝ))).sum_eq,
     (h.map (fun n : ℕ=>1+T (n:ℝ))).prod_eq]
 set_option maxHeartbeats 2000000 in
-theorem Zea (a b : ℕ) (ha : 1≤a) (hb : 1≤b) :
-    3+3*T ((a+b-1:ℕ):ℝ)≤ZdI 1 [a,b] ∧
+theorem Zea (a b : ℕ) (ha : 1≤ a) (hb : 1≤ b) :
+    3+3*T ((a+b-1:ℕ):ℝ)≤ ZdI 1 [a,b] ∧
     (ZdI 1 [a,b]=3+3*T ((a+b-1:ℕ):ℝ)→a=1∨b=1):=by
-  have haR : (1:ℝ)≤a:=by exact_mod_cast ha
-  have hbR : (1:ℝ)≤b:=by exact_mod_cast hb
+  have haR : (1:ℝ)≤ a:=by exact_mod_cast ha
+  have hbR : (1:ℝ)≤ b:=by exact_mod_cast hb
   rw [ZdJ]
   simp only [List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,add_zero,List.prod_cons,List.prod_nil,mul_one,one_mul]
   rw [Nat.cast_sub (by omega),Nat.cast_add,Nat.cast_one]
@@ -9125,32 +9125,32 @@ theorem Zea (a b : ℕ) (ha : 1≤a) (hb : 1≤b) :
   · subst a; norm_num [T]; linarith
   · by_cases hb1 : b=1
     · subst b; norm_num [T]; linarith
-    · have ha2 : (2:ℝ)≤a:=by exact_mod_cast (show 2≤a by omega)
-      have hb2 : (2:ℝ)≤b:=by exact_mod_cast (show 2≤b by omega)
+    · have ha2 : (2:ℝ)≤ a:=by exact_mod_cast (show 2≤ a by omega)
+      have hb2 : (2:ℝ)≤ b:=by exact_mod_cast (show 2≤ b by omega)
       have h1 : 0<((a:ℝ)-1)*((b:ℝ)-1):=mul_pos (by linarith) (by linarith)
       have h2 : 0<(a:ℝ)*b+2*((a:ℝ)+b)-8:=by nlinarith [mul_le_mul ha2 hb2 (by norm_num) (by linarith)]
       have hp:=mul_pos h1 h2
       exact ⟨by linarith,fun heq=>by linarith⟩
 set_option maxHeartbeats 2000000 in
-theorem Zee (l : List ℕ) (hl : l≠[]) (hp : ∀ x∈l,1≤x) :
+theorem Zee (l : List ℕ) (hl : l≠[]) (hp : ∀ x∈l,1≤ x) :
     2≤(l.map (fun x : ℕ=>1+T (x:ℝ))).prod:=by
   cases l with
   | nil => exact (hl rfl).elim
   | cons x t =>
-    have hx : (1:ℝ)≤x:=by exact_mod_cast hp x (by simp)
-    have h1 : (2:ℝ)≤1+T (x:ℝ):=by unfold T; nlinarith
+    have hx : (1:ℝ)≤ x:=by exact_mod_cast hp x (by simp)
+    have h1 : (2:ℝ)≤ 1+T (x:ℝ):=by unfold T; nlinarith
     have h2:=Zec t
     rw [List.map_cons,List.prod_cons]
     nlinarith [mul_le_mul h1 h2 (by norm_num) (by linarith)]
 set_option maxHeartbeats 2000000 in
-theorem ZdS (a b : ℕ) (l : List ℕ) (ha : 1≤a) (hb : 1≤b)
-    (hl : l≠[]) (hp : ∀ x∈l,1≤x) (hab : 8≤(a+1)*(b+1)) :
-    ZdI 1 ((a+b)::l)<ZdI 1 (a::b::l):=by
+theorem ZdS (a b : ℕ) (l : List ℕ) (ha : 1≤ a) (hb : 1≤ b)
+    (hl : l≠[]) (hp : ∀ x∈l,1≤ x) (hab : 8≤(a+1)*(b+1)) :
+    ZdI 1 ((a+b)::l)< ZdI 1 (a::b::l):=by
   let P:=(l.map (fun x : ℕ=>1+T (x:ℝ))).prod
-  have hP : 2≤P:=Zee l hl hp
+  have hP : 2≤ P:=Zee l hl hp
   have hab' : (8:ℝ)≤((a:ℝ)+1)*((b:ℝ)+1):=by exact_mod_cast hab
-  have hA : (1:ℝ)≤a:=by exact_mod_cast ha
-  have hB : (1:ℝ)≤b:=by exact_mod_cast hb
+  have hA : (1:ℝ)≤ a:=by exact_mod_cast ha
+  have hB : (1:ℝ)≤ b:=by exact_mod_cast hb
   have he : ZdI 1 (a::b::l)-ZdI 1 ((a+b)::l)=
       (a:ℝ)*b*(P*(((a:ℝ)+1)*((b:ℝ)+1)/4-1)-1):=by
     rw [ZdJ,ZdJ]
@@ -9158,8 +9158,8 @@ theorem ZdS (a b : ℕ) (l : List ℕ) (ha : 1≤a) (hb : 1≤b)
     unfold T
     dsimp [P,T]
     ring
-  have hpos : 0<P*(((a:ℝ)+1)*((b:ℝ)+1)/4-1)-1:=by
-    nlinarith [mul_le_mul_of_nonneg_left (show (1:ℝ)≤((a:ℝ)+1)*((b:ℝ)+1)/4-1 by linarith) (show 0≤P by linarith)]
+  have hpos : 0< P*(((a:ℝ)+1)*((b:ℝ)+1)/4-1)-1:=by
+    nlinarith [mul_le_mul_of_nonneg_left (show (1:ℝ)≤((a:ℝ)+1)*((b:ℝ)+1)/4-1 by linarith) (show 0≤ P by linarith)]
   nlinarith [mul_pos (mul_pos (show 0<(a:ℝ) by linarith) (show 0<(b:ℝ) by linarith)) hpos]
 set_option maxHeartbeats 2000000 in
 theorem Zih (l : List ℕ) (h : ∀ m∈l,m=1) :
@@ -9174,10 +9174,10 @@ theorem Zih (l : List ℕ) (h : ∀ m∈l,m=1) :
   ring
 set_option maxHeartbeats 2000000 in
 theorem ZdX (len : ℕ) :
-    ∀ l : List ℕ, l.length=len → 2≤l.length → (∀ x∈l,1≤x) →
-      ZdE l.sum≤ZdI 1 l ∧
+    ∀ l : List ℕ, l.length=len → 2≤ l.length → (∀ x∈l,1≤ x) →
+      ZdE l.sum≤ ZdI 1 l ∧
       (ZdE l.sum=ZdI 1 l →
-        (l.sum≤4 ∧ ∀ x∈l,x=1) ∨ (5≤l.sum ∧ l.Perm [1,l.sum-1])):=by
+        (l.sum≤ 4 ∧ ∀ x∈l,x=1) ∨ (5≤ l.sum ∧ l.Perm [1,l.sum-1])):=by
   induction len using Nat.strong_induction_on with
   | h n ih =>
     intro l hn hlen hpos
@@ -9186,14 +9186,14 @@ theorem ZdX (len : ℕ) :
     have hmval : ZdI 1 M=ZdI 1 l:=Zeb 1 hperm
     have hmsum : M.sum=l.sum:=hperm.sum_eq
     have hmlen : M.length=n:=hperm.length_eq.trans hn
-    have hmlen2 : 2≤M.length:=by omega
-    have hmp : ∀ x∈M,1≤x:=fun x hx=>hpos x (hperm.mem_iff.mp hx)
+    have hmlen2 : 2≤ M.length:=by omega
+    have hmp : ∀ x∈M,1≤ x:=fun x hx=>hpos x (hperm.mem_iff.mp hx)
     have hsort : M.Pairwise (· ≥ ·):=by
       dsimp [M]
       exact (List.sortedGE_mergeSort (l:=l)).pairwise
-    have hmain : ZdE M.sum≤ZdI 1 M ∧
+    have hmain : ZdE M.sum≤ ZdI 1 M ∧
       (ZdE M.sum=ZdI 1 M →
-        (M.sum≤4 ∧ ∀ x∈M,x=1) ∨ (5≤M.sum ∧ M.Perm [1,M.sum-1])):=by
+        (M.sum≤ 4 ∧ ∀ x∈M,x=1) ∨ (5≤ M.sum ∧ M.Perm [1,M.sum-1])):=by
       cases hM : M with
       | nil => simp [hM] at hmlen2
       | cons a t =>
@@ -9203,9 +9203,9 @@ theorem ZdX (len : ℕ) :
           rw [hM] at hsort hmp hmlen
           have ha:=hmp a (by simp)
           have hb:=hmp b (by simp)
-          have hab : b≤a:=(List.pairwise_cons.mp hsort).1 b (by simp)
-          have htail : ∀ x∈t,x≤b:=(List.pairwise_cons.mp (List.pairwise_cons.mp hsort).2).1
-          have htpos : ∀ x∈t,1≤x:=fun x hx=>hmp x (by simp [hx])
+          have hab : b≤ a:=(List.pairwise_cons.mp hsort).1 b (by simp)
+          have htail : ∀ x∈t,x≤ b:=(List.pairwise_cons.mp (List.pairwise_cons.mp hsort).2).1
+          have htpos : ∀ x∈t,1≤ x:=fun x hx=>hmp x (by simp [hx])
           cases t with
           | nil =>
             simp only [hM,List.sum_cons,List.sum_nil,Nat.add_zero]
@@ -9231,8 +9231,8 @@ theorem ZdX (len : ℕ) :
             have hne : x::t≠[]:=by simp
             by_cases hprod : 8≤(a+1)*(b+1)
             · have hs:=ZdS a b (x::t) ha hb hne htpos hprod
-              have hlen' : ((a+b)::x::t).length<n:=by simp at hmlen ⊢; omega
-              have hhp : ∀ z∈(a+b)::x::t,1≤z:=by
+              have hlen' : ((a+b)::x::t).length< n:=by simp at hmlen ⊢; omega
+              have hhp : ∀ z∈(a+b)::x::t,1≤ z:=by
                 intro z hz; rcases List.mem_cons.mp hz with rfl|hz
                 · omega
                 · exact htpos z hz
@@ -9242,7 +9242,7 @@ theorem ZdX (len : ℕ) :
               exact ⟨hh.trans hs.le,fun heq=>False.elim ((lt_of_le_of_lt hh hs).ne heq)⟩
             · have hbb : b=1:=by
                 by_contra hn
-                have : 2≤b:=by omega
+                have : 2≤ b:=by omega
                 have hh : 9≤(a+1)*(b+1):=by nlinarith
                 omega
               have haa : a=1∨a=2:=by subst b; omega
@@ -9272,10 +9272,10 @@ theorem ZdX (len : ℕ) :
     rcases hmain.2 he with ⟨hm,ho⟩|⟨hm,hp⟩
     · exact Or.inl ⟨by rwa [hmsum] at hm,fun x hx=>ho x (hperm.mem_iff.mpr hx)⟩
     · exact Or.inr ⟨by rwa [hmsum] at hm, hperm.symm.trans (by rwa [hmsum] at hp)⟩
-theorem ZdW (l : List ℕ) (hlen : 2≤l.length) (hp : ∀ x∈l,1≤x) :
-    ZdE l.sum≤ZdI 1 l ∧
+theorem ZdW (l : List ℕ) (hlen : 2≤ l.length) (hp : ∀ x∈l,1≤ x) :
+    ZdE l.sum≤ ZdI 1 l ∧
       (ZdE l.sum=ZdI 1 l →
-        (l.sum≤4 ∧ ∀ x∈l,x=1) ∨ (5≤l.sum ∧ l.Perm [1,l.sum-1])) :=
+        (l.sum≤ 4 ∧ ∀ x∈l,x=1) ∨ (5≤ l.sum ∧ l.Perm [1,l.sum-1])) :=
   ZdX l.length l rfl hlen hp
 end
 end CutArithmetic
@@ -9284,14 +9284,14 @@ open scoped Classical
 noncomputable section
 set_option maxHeartbeats 1000000 in
 theorem Zbr (a : ℕ) (l t p q R : ℝ)
-    (ha : 2≤a) (hl : 0≤l) (ht : 1≤t) (hR : 2≤R) (hRa : (a:ℝ)≤R)
-    (hpq : p+q-2=X t+2*t) (hq : t≤q-1) :
+    (ha : 2≤ a) (hl : 0≤ l) (ht : 1≤ t) (hR : 2≤ R) (hRa : (a:ℝ)≤ R)
+    (hpq : p+q-2=X t+2*t) (hq : t≤ q-1) :
     prefS ((a:ℝ)+t) (l+1)+R*prefH ((a:ℝ)+t) (l+1) < beadS (a:ℝ) l p q+R*beadH (a:ℝ) l p q:=by
-  by_cases h3 : 3≤R
+  by_cases h3 : 3≤ R
   · exact Zbq (a:ℝ) l t p q R (by exact_mod_cast ha) hl ht h3 hRa hpq hq
   · have ha2 : a=2:=by
       by_contra h
-      have hh : (3:ℝ)≤a:=by exact_mod_cast (show 3≤a by omega)
+      have hh : (3:ℝ)≤ a:=by exact_mod_cast (show 3≤ a by omega)
       linarith
     subst a
     norm_num only [Nat.cast_ofNat] at *
@@ -9308,7 +9308,7 @@ theorem Zbr (a : ℕ) (l t p q R : ℝ)
       linarith
     rw [he,hcoeff] at hdiff
     have hd:=(Zdb (2+t)).1
-    have hp : 1≤(R-1)*(q-1):=by nlinarith [mul_le_mul (show 1≤R-1 by linarith) (show 1≤q-1 by linarith) (by norm_num) (by linarith)]
+    have hp : 1≤(R-1)*(q-1):=by nlinarith [mul_le_mul (show 1≤ R-1 by linarith) (show 1≤ q-1 by linarith) (by norm_num) (by linarith)]
     nlinarith [mul_nonneg hl (show 0≤(R-1)*(q-1) by linarith)]
 end
 end CutArithmetic
@@ -9346,7 +9346,7 @@ theorem Zao.Zbs {c : ℕ} (L : Zao G c) (j : Fin (c-1)) :
   exact (Finset.mem_inter.mp h).1
 set_option maxHeartbeats 2500000 in
 def Zgl {c : ℕ} (e : pathGraph c ≃g ZcC G)
-    (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) : Zao G c:=by
+    (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) : Zao G c:=by
   have hex (j : Fin (c-1)) : ∃ B, Zal G Finset.univ B∧
       (e (Zgx j)).val∈B∧(e (ZkB j)).val∈B:=by
     have h : (pathGraph c).Adj (Zgx j) (ZkB j):=pathGraph_adj.mpr (Or.inl rfl)
@@ -9370,8 +9370,8 @@ theorem Zao.ZdO {c : ℕ} (L : Zao G c) (i : Fin c) :
     subst x
     exact ⟨Zgv G _,L.ZnE G i⟩
 set_option maxHeartbeats 2500000 in
-theorem Zao.ZbA {c : ℕ} (L : Zao G c) (hG : G.Connected) (hc : 0<c)
-    (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2)
+theorem Zao.ZbA {c : ℕ} (L : Zao G c) (hG : G.Connected) (hc : 0< c)
+    (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2)
     {B : Finset V} (hB : Zal G Finset.univ B) :
     (∃ i : Fin c,B∈Zgm G (L.vertex G i)) ∨
     (∃ j : Fin (c-1),B=L.bead j):=by
@@ -9404,16 +9404,16 @@ theorem Zao.ZbA {c : ℕ} (L : Zao G c) (hG : G.Connected) (hc : 0<c)
       refine ⟨j,hB.Zdh G (L.bead_max j) (x:=s) (y:=r) hsB hrB ?_ ?_ hrs.symm⟩
       · rw [←hk,←hl]; exact L.Zbo G j
       · rw [←hi,←hr]; exact L.Zbs G j
-theorem Zao.ZnH {c : ℕ} (L : Zao G c) (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V)
-    (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) (x : V) :
+theorem Zao.ZnH {c : ℕ} (L : Zao G c) (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V)
+    (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) (x : V) :
     (∃ i : Fin c,x∈L.flower G i) ∨ (∃ j : Fin (c-1),x∈L.bead j):=by
   obtain ⟨B,hB,hx⟩:=Zdj G hG hn x
   rcases L.ZbA G hG hc hsmall hB with ⟨i,hi⟩|⟨j,hj⟩
   · exact Or.inl ⟨i,Zgo G hi hx⟩
   · exact Or.inr ⟨j,hj ▸ hx⟩
 set_option maxHeartbeats 2500000 in
-theorem Zao.Zdd {c : ℕ} (L : Zao G c) (hG : G.Connected) (hc : 0<c)
-    (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2)
+theorem Zao.Zdd {c : ℕ} (L : Zao G c) (hG : G.Connected) (hc : 0< c)
+    (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2)
     {x y : V} (hxy : G.Adj x y) :
     (∃ i : Fin c,x∈L.flower G i∧y∈L.flower G i) ∨ (∃ j : Fin (c-1),x∈L.bead j∧y∈L.bead j):=by
   obtain ⟨B,hB,hx,hy⟩:=Zhf G (Finset.mem_univ x) (Finset.mem_univ y) hxy
@@ -9474,12 +9474,12 @@ open scoped Classical
 noncomputable section
 variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
 variable {c : ℕ} (L : Zao G c)
-variable (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V)
-variable (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2)
+variable (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V)
+variable (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2)
 def Zao.PosRel (x : V) (p : ℕ) : Prop :=
   (∃ i : Fin c,p=2*i.val ∧ x∈L.flower G i) ∨
   (∃ j : Fin (c-1),p=2*j.val+1 ∧ x∈L.bead j ∧ x∉ZcR G Finset.univ)
-theorem Zao.Zjb (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) (x : V) : ∃ p,L.PosRel G x p:=by
+theorem Zao.Zjb (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) (x : V) : ∃ p,L.PosRel G x p:=by
   by_cases hx : x∈ZcR G Finset.univ
   · obtain ⟨i,hi⟩:=L.ZnF G hx
     exact ⟨_,Or.inl ⟨i,rfl,hi ▸ Zgv G (L.vertex G i)⟩⟩
@@ -9494,23 +9494,23 @@ theorem Zao.Zjf (hG : G.Connected) {x : V} {p q : ℕ} (hp : L.PosRel G x p) (hq
   · exact (L.ZdL G hG hj hi hni).elim
   · rw [hq,L.Zbu G hG hi hj hni]
 def Zao.pos (x : V) : ℕ:=Classical.choose (L.Zjb G hG hc hn hsmall x)
-theorem Zao.Zje (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) (x : V) : L.PosRel G x (L.pos G hG hc hn hsmall x) :=
+theorem Zao.Zje (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) (x : V) : L.PosRel G x (L.pos G hG hc hn hsmall x) :=
   Classical.choose_spec (L.Zjb G hG hc hn hsmall x)
-theorem Zao.Zjc (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) {i : Fin c} {x : V} (hx : x∈L.flower G i) : (L.pos G hG hc hn hsmall) x=2*i.val :=
+theorem Zao.Zjc (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) {i : Fin c} {x : V} (hx : x∈L.flower G i) : (L.pos G hG hc hn hsmall) x=2*i.val :=
   L.Zjf G hG (L.Zje G hG hc hn hsmall x) (Or.inl ⟨i,rfl,hx⟩)
-theorem Zao.Zjd (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) (i : Fin c) : (L.pos G hG hc hn hsmall) (L.vertex G i)=2*i.val :=
+theorem Zao.Zjd (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) (i : Fin c) : (L.pos G hG hc hn hsmall) (L.vertex G i)=2*i.val :=
   L.Zjc G hG hc hn hsmall (Zgv G _)
-theorem Zao.ZiY (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) {j : Fin (c-1)} {x : V} (hx : x∈L.bead j) (hcut : x∉ZcR G Finset.univ) :
+theorem Zao.ZiY (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) {j : Fin (c-1)} {x : V} (hx : x∈L.bead j) (hcut : x∉ZcR G Finset.univ) :
     (L.pos G hG hc hn hsmall) x=2*j.val+1 :=
   L.Zjf G hG (L.Zje G hG hc hn hsmall x) (Or.inr ⟨j,rfl,hx,hcut⟩)
-theorem Zao.ZiZ (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) (i : Fin c) (x : V) : (L.pos G hG hc hn hsmall) x=2*i.val ↔ x∈L.flower G i:=by
+theorem Zao.ZiZ (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) (i : Fin c) (x : V) : (L.pos G hG hc hn hsmall) x=2*i.val ↔ x∈L.flower G i:=by
   refine ⟨?_,L.Zjc G hG hc hn hsmall⟩
   intro he
   rcases L.Zje G hG hc hn hsmall x with ⟨k,hk,hx⟩|⟨k,hk,hx,hc⟩
   · have h : k=i:=Fin.ext (by omega)
     rwa [h] at hx
   · omega
-theorem Zao.Zja (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) (j : Fin (c-1)) (x : V) :
+theorem Zao.Zja (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) (j : Fin (c-1)) (x : V) :
     (L.pos G hG hc hn hsmall) x=2*j.val+1 ↔ x∈L.bead j ∧ x∉ZcR G Finset.univ:=by
   refine ⟨?_,fun h=>L.ZiY G hG hc hn hsmall h.1 h.2⟩
   intro he
@@ -9519,7 +9519,7 @@ theorem Zao.Zja (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall 
   · have h : k=j:=Fin.ext (by omega)
     exact ⟨h ▸ hx,hc⟩
 set_option maxHeartbeats 3000000 in
-theorem Zao.ZiX (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) (j : Fin (c-1)) {x : V} (hx : x∈L.bead j) :
+theorem Zao.ZiX (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) (j : Fin (c-1)) {x : V} (hx : x∈L.bead j) :
     (x=L.vertex G (Zgx j) ∧ (L.pos G hG hc hn hsmall) x=2*j.val) ∨
     (x=L.vertex G (ZkB j) ∧ (L.pos G hG hc hn hsmall) x=2*j.val+2) ∨
     (L.pos G hG hc hn hsmall) x=2*j.val+1:=by
@@ -9530,17 +9530,17 @@ theorem Zao.ZiX (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall 
     · exact Or.inl ⟨he,by rw [he,L.Zjd G hG hc hn hsmall]; rfl⟩
     · exact Or.inr (Or.inl ⟨he,by rw [he,L.Zjd G hG hc hn hsmall]; change 2*(j.val+1)=2*j.val+2; omega⟩)
   · exact Or.inr (Or.inr (L.ZiY G hG hc hn hsmall hx hcut))
-def Zao.Pfull (i : Fin c) : Finset V:=Finset.univ.filter (fun x=>(L.pos G hG hc hn hsmall) x≤2*i.val)
-def Zao.Pno (i : Fin c) : Finset V:=Finset.univ.filter (fun x=>(L.pos G hG hc hn hsmall) x<2*i.val ∨ x=L.vertex G i)
+def Zao.Pfull (i : Fin c) : Finset V:=Finset.univ.filter (fun x=>(L.pos G hG hc hn hsmall) x≤ 2*i.val)
+def Zao.Pno (i : Fin c) : Finset V:=Finset.univ.filter (fun x=>(L.pos G hG hc hn hsmall) x< 2*i.val ∨ x=L.vertex G i)
 def Zao.Sfull (i : Fin c) : Finset V:=Finset.univ.filter (fun x=>2*i.val≤(L.pos G hG hc hn hsmall) x)
 def Zao.Sno (i : Fin c) : Finset V:=Finset.univ.filter (fun x=>2*i.val<(L.pos G hG hc hn hsmall) x ∨ x=L.vertex G i)
-@[simp] theorem Zao.Zhi (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) (i : Fin c) (x : V) : x∈(L.Pfull G hG hc hn hsmall) i ↔ (L.pos G hG hc hn hsmall) x≤2*i.val:=by simp [Zao.Pfull]
-@[simp] theorem Zao.Zhj (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) (i : Fin c) (x : V) : x∈(L.Pno G hG hc hn hsmall) i ↔ (L.pos G hG hc hn hsmall) x<2*i.val ∨ x=L.vertex G i:=by simp [Zao.Pno]
-@[simp] theorem Zao.Zhk (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) (i : Fin c) (x : V) : x∈(L.Sfull G hG hc hn hsmall) i ↔ 2*i.val≤(L.pos G hG hc hn hsmall) x:=by simp [Zao.Sfull]
-@[simp] theorem Zao.Zhl (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) (i : Fin c) (x : V) : x∈(L.Sno G hG hc hn hsmall) i ↔ 2*i.val<(L.pos G hG hc hn hsmall) x ∨ x=L.vertex G i:=by simp [Zao.Sno]
+@[simp] theorem Zao.Zhi (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) (i : Fin c) (x : V) : x∈(L.Pfull G hG hc hn hsmall) i ↔ (L.pos G hG hc hn hsmall) x≤ 2*i.val:=by simp [Zao.Pfull]
+@[simp] theorem Zao.Zhj (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) (i : Fin c) (x : V) : x∈(L.Pno G hG hc hn hsmall) i ↔ (L.pos G hG hc hn hsmall) x< 2*i.val ∨ x=L.vertex G i:=by simp [Zao.Pno]
+@[simp] theorem Zao.Zhk (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) (i : Fin c) (x : V) : x∈(L.Sfull G hG hc hn hsmall) i ↔ 2*i.val≤(L.pos G hG hc hn hsmall) x:=by simp [Zao.Sfull]
+@[simp] theorem Zao.Zhl (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) (i : Fin c) (x : V) : x∈(L.Sno G hG hc hn hsmall) i ↔ 2*i.val<(L.pos G hG hc hn hsmall) x ∨ x=L.vertex G i:=by simp [Zao.Sno]
 set_option maxHeartbeats 3000000 in
-theorem Zao.ZhO (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) (i : Fin c) {x y : V} (hx : (L.pos G hG hc hn hsmall) x≤2*i.val) (hy : 2*i.val≤(L.pos G hG hc hn hsmall) y)
-    (hnx : x≠L.vertex G i) (hny : y≠L.vertex G i) (hstrict : (L.pos G hG hc hn hsmall) x<2*i.val ∨ 2*i.val<(L.pos G hG hc hn hsmall) y) : ¬G.Adj x y:=by
+theorem Zao.ZhO (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) (i : Fin c) {x y : V} (hx : (L.pos G hG hc hn hsmall) x≤ 2*i.val) (hy : 2*i.val≤(L.pos G hG hc hn hsmall) y)
+    (hnx : x≠L.vertex G i) (hny : y≠L.vertex G i) (hstrict : (L.pos G hG hc hn hsmall) x< 2*i.val ∨ 2*i.val<(L.pos G hG hc hn hsmall) y) : ¬G.Adj x y:=by
   intro hadj
   rcases L.Zdd G hG hc hsmall hadj with ⟨j,hxj,hyj⟩|⟨j,hxj,hyj⟩
   · have hpx:=L.Zjc G hG hc hn hsmall hxj
@@ -9571,10 +9571,10 @@ theorem Zao.ZhO (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall 
       · exact hneRy (Fin.ext (by rw [hR]; omega)) hey
       · omega
     have hpxlo : 2*j.val≤(L.pos G hG hc hn hsmall) x:=by rcases hpx with ⟨_,hh⟩|⟨_,hh⟩|hh <;> omega
-    have hpyhi : (L.pos G hG hc hn hsmall) y≤2*j.val+2:=by rcases hpy with ⟨_,hh⟩|⟨_,hh⟩|hh <;> omega
+    have hpyhi : (L.pos G hG hc hn hsmall) y≤ 2*j.val+2:=by rcases hpy with ⟨_,hh⟩|⟨_,hh⟩|hh <;> omega
     omega
 set_option maxHeartbeats 3000000 in
-theorem Zao.Zmx (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) (i : Fin c) : Split G ((L.Pfull G hG hc hn hsmall) i) ((L.Sno G hG hc hn hsmall) i) (L.vertex G i):=by
+theorem Zao.Zmx (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) (i : Fin c) : Split G ((L.Pfull G hG hc hn hsmall) i) ((L.Sno G hG hc hn hsmall) i) (L.vertex G i):=by
   constructor
   · ext x
     simp only [Finset.mem_union,L.Zhi G hG hc hn hsmall,L.Zhl G hG hc hn hsmall,Finset.mem_univ,iff_true]
@@ -9589,7 +9589,7 @@ theorem Zao.Zmx (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall 
     have hy':=((L.Zhl G hG hc hn hsmall i y).mp hy).resolve_right hny
     exact L.ZhO G hG hc hn hsmall i hx' hy'.le hnx hny (Or.inr hy')
 set_option maxHeartbeats 3000000 in
-theorem Zao.Zmy (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) (i : Fin c) : Split G ((L.Pno G hG hc hn hsmall) i) ((L.Sfull G hG hc hn hsmall) i) (L.vertex G i):=by
+theorem Zao.Zmy (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) (i : Fin c) : Split G ((L.Pno G hG hc hn hsmall) i) ((L.Sfull G hG hc hn hsmall) i) (L.vertex G i):=by
   constructor
   · ext x
     simp only [Finset.mem_union,L.Zhj G hG hc hn hsmall,L.Zhk G hG hc hn hsmall,Finset.mem_univ,iff_true]
@@ -9604,7 +9604,7 @@ theorem Zao.Zmy (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall 
     have hy':=(L.Zhk G hG hc hn hsmall i y).mp hy
     exact L.ZhO G hG hc hn hsmall i hx'.le hy' hnx hny (Or.inl hx')
 set_option maxHeartbeats 3000000 in
-theorem Zao.Zmw (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) (i : Fin c) : Zav G ((L.Pfull G hG hc hn hsmall) i) ((L.Pno G hG hc hn hsmall) i) (L.flower G i) (L.vertex G i):=by
+theorem Zao.Zmw (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) (i : Fin c) : Zav G ((L.Pfull G hG hc hn hsmall) i) ((L.Pno G hG hc hn hsmall) i) (L.flower G i) (L.vertex G i):=by
   constructor
   · ext x
     simp only [Finset.mem_union,L.Zhj G hG hc hn hsmall,L.Zhi G hG hc hn hsmall,←L.ZiZ G hG hc hn hsmall]
@@ -9620,11 +9620,11 @@ theorem Zao.Zmw (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall 
     have hx':=((L.Zhj G hG hc hn hsmall i x).mp hx).resolve_right hnx
     have hy':=L.Zjc G hG hc hn hsmall hy
     exact L.ZhO G hG hc hn hsmall i hx'.le hy'.ge hnx hny (Or.inl hx')
-theorem Zao.Zar (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) : (L.Pno G hG hc hn hsmall) ⟨0,hc⟩={L.vertex G ⟨0,hc⟩}:=by
+theorem Zao.Zar (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) : (L.Pno G hG hc hn hsmall) ⟨0,hc⟩={L.vertex G ⟨0,hc⟩}:=by
   ext x
   simp [Zao.Pno]
 set_option maxHeartbeats 3000000 in
-theorem Zao.Zmv (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) (j : Fin (c-1)) :
+theorem Zao.Zmv (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) (j : Fin (c-1)) :
     Zav G ((L.Pno G hG hc hn hsmall) (ZkB j)) ((L.Pfull G hG hc hn hsmall) (Zgx j)) (L.bead j) (L.vertex G (Zgx j)):=by
   have hl : (Zgx j : Fin c).val=j.val:=rfl
   have hr : (ZkB j : Fin c).val=j.val+1:=rfl
@@ -9640,7 +9640,7 @@ theorem Zao.Zmv (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall 
         · exact Or.inr he
         · exact Or.inl (by omega)
     · rintro (hx|hx)
-      · by_cases he : (L.pos G hG hc hn hsmall) x≤2*j.val
+      · by_cases he : (L.pos G hG hc hn hsmall) x≤ 2*j.val
         · exact Or.inl he
         · exact Or.inr ((L.Zja G hG hc hn hsmall j x).mp (by omega)).1
       · exact Or.inr (by rw [hx]; exact L.Zbs G j)
@@ -9667,8 +9667,8 @@ open scoped Classical
 noncomputable section
 variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
 variable {c : ℕ} (L : Zao G c)
-variable (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V)
-variable (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2)
+variable (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V)
+variable (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2)
 theorem Split.Zcv {A B : Finset V} {r : V} (h : Split G A B r) (hg : G.Connected) :
     (G.induce (A:Set V)).Connected ∧ (G.induce (B:Set V)).Connected:=by
   have hu : (G.induce ((Finset.univ:Finset V):Set V)).Connected:=by
@@ -9676,16 +9676,16 @@ theorem Split.Zcv {A B : Finset V} {r : V} (h : Split G A B r) (hg : G.Connected
   have hl:=h.Zcs G (Finset.mem_univ r) hu
   have hr:=h.Zct G (Finset.mem_univ r) hu
   rw [Finset.univ_inter] at hl hr; exact ⟨hl,hr⟩
-theorem Zao.Zjv (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) (i : Fin c) : (G.induce ((L.Pfull G hG hc hn hsmall) i:Set V)).Connected :=
+theorem Zao.Zjv (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) (i : Fin c) : (G.induce ((L.Pfull G hG hc hn hsmall) i:Set V)).Connected :=
   ((L.Zmx G hG hc hn hsmall i).Zcv G hG).1
-theorem Zao.Zjx (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) (i : Fin c) : (G.induce ((L.Pno G hG hc hn hsmall) i:Set V)).Connected :=
+theorem Zao.Zjx (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) (i : Fin c) : (G.induce ((L.Pno G hG hc hn hsmall) i:Set V)).Connected :=
   ((L.Zmy G hG hc hn hsmall i).Zcv G hG).1
-theorem Zao.ZmP (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) (i : Fin c) : (G.induce ((L.Sfull G hG hc hn hsmall) i:Set V)).Connected :=
+theorem Zao.ZmP (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) (i : Fin c) : (G.induce ((L.Sfull G hG hc hn hsmall) i:Set V)).Connected :=
   ((L.Zmy G hG hc hn hsmall i).Zcv G hG).2
-theorem Zao.ZmR (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) (i : Fin c) : (G.induce ((L.Sno G hG hc hn hsmall) i:Set V)).Connected :=
+theorem Zao.ZmR (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) (i : Fin c) : (G.induce ((L.Sno G hG hc hn hsmall) i:Set V)).Connected :=
   ((L.Zmx G hG hc hn hsmall i).Zcv G hG).2
 set_option maxHeartbeats 2000000 in
-theorem Zao.ZeI (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) (i : Fin c) (A : Finset V)
+theorem Zao.ZeI (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) (i : Fin c) (A : Finset V)
     (hA : ∀ j : Fin c, j≠i → (L.vertex G j∈A ↔ j.val < i.val)) :
     ((A∩ZcR G Finset.univ).erase (L.vertex G i)).card=i.val:=by
   let f : Fin i.val→V:=fun j=>L.vertex G ⟨j.val,lt_trans j.isLt i.isLt⟩
@@ -9720,7 +9720,7 @@ theorem Split.Zmc {A B : Finset V} {r : V} (h : Split G A B r)
   · rintro ⟨hne,hx,hc⟩
     exact ⟨hne,(h.ZcW G hx hne hB).mp hc⟩
 set_option maxHeartbeats 2000000 in
-theorem Zao.Zjw (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) (i : Fin c) :
+theorem Zao.Zjw (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) (i : Fin c) :
     ((ZcR G ((L.Pfull G hG hc hn hsmall) i)).erase (L.vertex G i)).card=i.val:=by
   rw [(L.Zmx G hG hc hn hsmall i).Zmc G (L.ZmR G hG hc hn hsmall i)]
   apply L.ZeI G hG hc hn hsmall
@@ -9729,7 +9729,7 @@ theorem Zao.Zjw (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall 
   have hne : j.val≠i.val:=fun h=>hji (Fin.ext h)
   omega
 set_option maxHeartbeats 2000000 in
-theorem Zao.Zjy (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) (i : Fin c) :
+theorem Zao.Zjy (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) (i : Fin c) :
     ((ZcR G ((L.Pno G hG hc hn hsmall) i)).erase (L.vertex G i)).card=i.val:=by
   rw [(L.Zmy G hG hc hn hsmall i).Zmc G (L.ZmP G hG hc hn hsmall i)]
   apply L.ZeI G hG hc hn hsmall
@@ -9909,22 +9909,22 @@ open scoped Classical
 noncomputable section
 variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
 variable {c : ℕ} (L : Zao G c)
-variable (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V)
-variable (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2)
-theorem Zao.Zaq (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) : (L.Pfull G hG hc hn hsmall) ⟨0,hc⟩=L.flower G ⟨0,hc⟩:=by
+variable (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V)
+variable (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2)
+theorem Zao.Zaq (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) : (L.Pfull G hG hc hn hsmall) ⟨0,hc⟩=L.flower G ⟨0,hc⟩:=by
   ext x
   rw [L.Zhi G hG hc hn hsmall,←L.ZiZ G hG hc hn hsmall]
   simp
-theorem Zao.Zeh (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) (i : Fin c) (he : (L.flower G i).card=1) :
+theorem Zao.Zeh (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) (i : Fin c) (he : (L.flower G i).card=1) :
     L.flower G i={L.vertex G i}:=by
   symm; apply Finset.eq_of_subset_of_card_le (Finset.singleton_subset_iff.mpr (Zgv G _))
   change (L.flower G i).card≤({L.vertex G i}:Finset V).card; rw [he,Finset.card_singleton]
-theorem Zao.Zap (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) (i : Fin c) (he : L.flower G i={L.vertex G i}) :
+theorem Zao.Zap (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) (i : Fin c) (he : L.flower G i={L.vertex G i}) :
     (L.Pfull G hG hc hn hsmall) i=(L.Pno G hG hc hn hsmall) i:=by
   have h:=L.Zmw G hG hc hn hsmall i
   rw [←h.cover,he,Finset.union_singleton,Finset.insert_eq_of_mem (h.ZlL G)]
 set_option maxHeartbeats 2000000 in
-theorem Zao.Zbp (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) (j : Fin (c-1)) (h2 : (L.bead j).card=2) :
+theorem Zao.Zbp (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) (j : Fin (c-1)) (h2 : (L.bead j).card=2) :
     L.bead j={L.vertex G (Zgx j),L.vertex G (ZkB j)}:=by
   have hs : ({L.vertex G (Zgx j),L.vertex G (ZkB j)}:Finset V)⊆L.bead j:=by
     intro x hx
@@ -9938,7 +9938,7 @@ theorem Zao.Zbp (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall 
   change j.val=j.val+1 at hh
   omega
 set_option maxHeartbeats 2000000 in
-theorem Zao.Zbi (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) (j : Fin (c-1)) (h2 : (L.bead j).card=2) :
+theorem Zao.Zbi (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) (j : Fin (c-1)) (h2 : (L.bead j).card=2) :
     G.Adj (L.vertex G (Zgx j)) (L.vertex G (ZkB j)):=by
   have hconn:=(L.bead_max j).2.1.1
   rw [L.Zbp G hG hc hn hsmall j h2] at hconn
@@ -9952,8 +9952,8 @@ def Zas (G : SimpleGraph V) (A : Finset V) (r : V) (a l : ℕ) : Prop :=
   ((Zlx G A r).card:ℝ)=prefH (a:ℝ) (l:ℝ) ∧
   ((ZaY G A r).card:ℝ)=prefS (a:ℝ) (l:ℝ)
 set_option maxHeartbeats 2000000 in
-theorem Zao.ZjD (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) {a : ℕ}
-    (ha : 1≤a) (hcard : (L.flower G ⟨0,hc⟩).card=a)
+theorem Zao.ZjD (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) {a : ℕ}
+    (ha : 1≤ a) (hcard : (L.flower G ⟨0,hc⟩).card=a)
     (e : G.induce (L.flower G ⟨0,hc⟩:Set V) ≃g Zen a)
     (he : e ⟨L.vertex G ⟨0,hc⟩,Zgv G _⟩=none) :
     Zas G ((L.Pfull G hG hc hn hsmall) ⟨0,hc⟩) (L.vertex G ⟨0,hc⟩) a 0:=by
@@ -9966,7 +9966,7 @@ theorem Zao.ZjD (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall 
   rw [hcard,←hrr,←hss,ZeF ha,ZeB ha]
   simp [prefH,prefS,Zeo,Zez,X]
 set_option maxHeartbeats 2000000 in
-theorem Zao.Zju (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) {a : ℕ} (j : Fin (c-1))
+theorem Zao.Zju (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) {a : ℕ} (j : Fin (c-1))
     (h2 : (L.bead j).card=2)
     (hs : Zas G ((L.Pfull G hG hc hn hsmall) (Zgx j)) (L.vertex G (Zgx j)) a j.val) :
     Zas G ((L.Pno G hG hc hn hsmall) (ZkB j)) (L.vertex G (ZkB j)) a (j.val+1):=by
@@ -9981,12 +9981,12 @@ theorem Zao.Zju (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall 
   · rw [Nat.cast_add,Nat.cast_one,hrec.1]; exact hstep.1
   · rw [Nat.cast_add,Nat.cast_one,hrec.2]; exact hstep.2
 set_option maxHeartbeats 2000000 in
-theorem Zao.Zid (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) {a : ℕ} (i : Fin c)
-    (ha : 1≤a) (hcard : (L.flower G ⟨0,hc⟩).card=a)
+theorem Zao.Zid (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) {a : ℕ} (i : Fin c)
+    (ha : 1≤ a) (hcard : (L.flower G ⟨0,hc⟩).card=a)
     (e : G.induce (L.flower G ⟨0,hc⟩:Set V) ≃g Zen a)
     (he : e ⟨L.vertex G ⟨0,hc⟩,Zgv G _⟩=none)
     (hedge : ∀ j : Fin (c-1), j.val < i.val → (L.bead j).card=2)
-    (hflower : ∀ j : Fin c, 0<j.val → j.val ≤ i.val → L.flower G j={L.vertex G j}) :
+    (hflower : ∀ j : Fin c, 0< j.val → j.val ≤ i.val → L.flower G j={L.vertex G j}) :
     Zas G ((L.Pfull G hG hc hn hsmall) i) (L.vertex G i) a i.val:=by
   have hrec (n : ℕ) : ∀ k : Fin c, k.val=n → k.val ≤ i.val → Zas G ((L.Pfull G hG hc hn hsmall) k) (L.vertex G k) a k.val:=by
     induction n with
@@ -10019,7 +10019,7 @@ variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
 set_option maxHeartbeats 2000000 in
 theorem Split.ZjB {A B : Finset V} {r : V} (h : Split G A B r)
     (hA : (G.induce (A:Set V)).Connected) (hB : (G.induce (B:Set V)).Connected)
-    (hB2 : 2≤B.card) {a l : ℕ} (ha : 2≤a) (hl : 1≤l) (hsize : A.card=a+l)
+    (hB2 : 2≤ B.card) {a l : ℕ} (ha : 2≤ a) (hl : 1≤ l) (hsize : A.card=a+l)
     (hcut : ((ZcR G A).erase r).card=l)
     (hgain : prefS (a:ℝ) (l:ℝ)+((Zlx G B r).card:ℝ)*prefH (a:ℝ) (l:ℝ) <
       ((ZaY G A r).card:ℝ)+((Zlx G B r).card:ℝ)*((Zlx G A r).card:ℝ)) :
@@ -10061,21 +10061,21 @@ open scoped Classical
 noncomputable section
 variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
 set_option maxHeartbeats 2000000 in
-theorem Zab.Zif {B : Finset V} {u v : V} {hu : u∈B} {hv : v∈B} {hpos : 0<B.card}
-    (h : Zab G B u v hu hv hpos) (h3 : 3≤B.card) :
+theorem Zab.Zif {B : Finset V} {u v : V} {hu : u∈B} {hv : v∈B} {hpos : 0< B.card}
+    (h : Zab G B u v hu hv hpos) (h3 : 3≤ B.card) :
     let t : ℝ:=((B.card-2:ℕ):ℝ)
     let q : ℝ:=(Zge G B v u).card
     let p : ℝ:=(Zlx G B v).card-q
     (Zlx G B u).card=(Zlx G B v).card ∧
     (ZaY G B u).card+1=(Zlx G B u).card ∧
-    p+q-2=X t+2*t ∧ t≤q-1:=by
+    p+q-2=X t+2*t ∧ t≤ q-1:=by
   obtain ⟨e,he,hanti⟩:=h
   let k:=B.card
   let uB : ↥(B:Set V):=⟨u,hu⟩
   let vB : ↥(B:Set V):=⟨v,hv⟩
   have hu0 : e uB=⟨0,hpos⟩:=he
   have hv0 : 0<(e vB).val:=by change 0<(e ⟨v,hv⟩).val; omega
-  have hk2 : 2≤k:=by dsimp [k]; omega
+  have hk2 : 2≤ k:=by dsimp [k]; omega
   have hrU:=Zld hk2 (e uB)
   have hrV:=Zld hk2 (e vB)
   rw [ZfZ e,ZfG] at hrU hrV
@@ -10098,7 +10098,7 @@ theorem Zab.Zif {B : Finset V} {u v : V} {hu : u∈B} {hv : v∈B} {hpos : 0<B.c
     unfold X
     nlinarith
   · have hq : B.card-2≤(B.card-1)^2/4:=by
-      apply (Nat.le_div_iff_mul_le (by decide : 0<4)).mpr
+      apply (Nat.le_div_iff_mul_le (by decide : 0< 4)).mpr
       have h1 : B.card-1=B.card-2+1:=by omega
       rw [h1]
       nlinarith [sq_nonneg ((B.card-2:ℤ)-1)]
@@ -10113,11 +10113,11 @@ open scoped Classical
 noncomputable section
 variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
 variable {c : ℕ} (L : Zao G c)
-variable (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V)
-variable (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2)
+variable (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V)
+variable (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2)
 set_option maxHeartbeats 2500000 in
-theorem Zao.Zbg (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) (j : Fin (c-1)) {a : ℕ}
-    (ha : 2≤a) (hB3 : 3≤(L.bead j).card)
+theorem Zao.Zbg (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) (j : Fin (c-1)) {a : ℕ}
+    (ha : 2≤ a) (hB3 : 3≤(L.bead j).card)
     (hs : Zas G ((L.Pfull G hG hc hn hsmall) (Zgx j)) (L.vertex G (Zgx j)) a j.val)
     (hanti : Zab G (L.bead j) (L.vertex G (Zgx j)) (L.vertex G (ZkB j))
        (L.Zbo G j) (L.Zbs G j) (by omega))
@@ -10142,7 +10142,7 @@ theorem Zao.Zbg (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall 
   have hsp:=L.Zmv G hG hc hn hsmall j
   have hnum:=hanti.Zif G hB3
   change (Zlx G D u).card=(Zlx G D v).card ∧
-    (ZaY G D u).card+1=(Zlx G D u).card ∧ p+q-2=X (t:ℝ)+2*(t:ℝ) ∧ (t:ℝ)≤q-1 at hnum
+    (ZaY G D u).card+1=(Zlx G D u).card ∧ p+q-2=X (t:ℝ)+2*(t:ℝ) ∧ (t:ℝ)≤ q-1 at hnum
   have hstep:=hsp.Zbt G (L.Zbs G j) hne hnum.1 hnum.2.1
   change ((Zlx G ((L.Pno G hG hc hn hsmall) i) v).card:ℝ)=p+q*((Zlx G ((L.Pfull G hG hc hn hsmall) (Zgx j)) u).card:ℝ) ∧
       ((ZaY G ((L.Pno G hG hc hn hsmall) i) v).card:ℝ)=((ZaY G ((L.Pfull G hG hc hn hsmall) (Zgx j)) u).card:ℝ)+(q-1)+p*((Zlx G ((L.Pfull G hG hc hn hsmall) (Zgx j)) u).card:ℝ) at hstep
@@ -10150,7 +10150,7 @@ theorem Zao.Zbg (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall 
   have hh : ((Zlx G ((L.Pno G hG hc hn hsmall) i) v).card:ℝ)=beadH (a:ℝ) (j.val:ℝ) p q:=hstep.1
   have hsa : ((ZaY G ((L.Pno G hG hc hn hsmall) i) v).card:ℝ)=beadS (a:ℝ) (j.val:ℝ) p q:=hstep.2
   have gain:=Zbr a (j.val:ℝ) (t:ℝ) p q R ha (by positivity)
-    (by exact_mod_cast (show 1≤t by dsimp [t,D]; omega)) (by dsimp [R,i,v]; exact_mod_cast hR3) (by dsimp [R,i,v]; exact_mod_cast hRa) hnum.2.2.1 hnum.2.2.2
+    (by exact_mod_cast (show 1≤ t by dsimp [t,D]; omega)) (by dsimp [R,i,v]; exact_mod_cast hR3) (by dsimp [R,i,v]; exact_mod_cast hRa) hnum.2.2.1 hnum.2.2.2
   have gain' : prefS ((a+t:ℕ):ℝ) ((j.val+1:ℕ):ℝ)+R*prefH ((a+t:ℕ):ℝ) ((j.val+1:ℕ):ℝ) <
       ((ZaY G ((L.Pno G hG hc hn hsmall) i) v).card:ℝ)+R*((Zlx G ((L.Pno G hG hc hn hsmall) i) v).card:ℝ):=by
     rw [hh,hsa]
@@ -10158,7 +10158,7 @@ theorem Zao.Zbg (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall 
   have hsize:=hsp.Zmb G
   change ((L.Pfull G hG hc hn hsmall) (Zgx j)).card+D.card=((L.Pno G hG hc hn hsmall) i).card+1 at hsize
   rw [hs.1] at hsize
-  have hsz : ((L.Pno G hG hc hn hsmall) i).card=(a+t)+(j.val+1):=by have hDb : 3≤D.card:=hB3; dsimp [t]; omega
+  have hsz : ((L.Pno G hG hc hn hsmall) i).card=(a+t)+(j.val+1):=by have hDb : 3≤ D.card:=hB3; dsimp [t]; omega
   have hcut : ((ZcR G ((L.Pno G hG hc hn hsmall) i)).erase v).card=j.val+1:=L.Zjy G hG hc hn hsmall i
   exact (L.Zmy G hG hc hn hsmall i).ZjB G
     (L.Zjx G hG hc hn hsmall i) (L.ZmP G hG hc hn hsmall i) hR2
@@ -10171,11 +10171,11 @@ open scoped Classical
 noncomputable section
 variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
 variable {c : ℕ} (L : Zao G c)
-variable (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V)
-variable (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2)
+variable (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V)
+variable (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2)
 set_option maxHeartbeats 2500000 in
-theorem Zao.Zbh (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) (i : Fin c) {a b : ℕ}
-    (ha : 2≤a) (hi : 1 ≤ i.val) (hb : 2≤b)
+theorem Zao.Zbh (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) (i : Fin c) {a b : ℕ}
+    (ha : 2≤ a) (hi : 1 ≤ i.val) (hb : 2≤ b)
     (hcard : (L.flower G i).card=b)
     (e : G.induce (L.flower G i:Set V)≃g Zen b)
     (he : e ⟨L.vertex G i,Zgv G _⟩=none)
@@ -10283,10 +10283,10 @@ open scoped Classical
 noncomputable section
 variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
 variable {c : ℕ} (L : Zao G c)
-variable (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V)
-variable (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2)
+variable (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V)
+variable (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2)
 set_option maxHeartbeats 1500000 in
-theorem Zao.ZmQ (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) {i j : Fin c} (hij : i.val ≤ j.val) :
+theorem Zao.ZmQ (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) {i j : Fin c} (hij : i.val ≤ j.val) :
     L.flower G j⊆(L.Sfull G hG hc hn hsmall) i ∧
       (Zlx G (L.flower G j) (L.vertex G j)).card≤(Zlx G ((L.Sfull G hG hc hn hsmall) i) (L.vertex G i)).card ∧
       (i≠j → (Zlx G (L.flower G j) (L.vertex G j)).card<(Zlx G ((L.Sfull G hG hc hn hsmall) i) (L.vertex G i)).card):=by
@@ -10301,7 +10301,7 @@ theorem Zao.ZmQ (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall 
   have hw:=hs.ZlO G (L.ZmP G hG hc hn hsmall i) (hsub (Zgv G _)) hsub hv
   exact ⟨hsub,hw.1,fun hne=>hw.2 (fun he=>hne (L.ZnG G he))⟩
 set_option maxHeartbeats 1500000 in
-theorem Zao.ZmS (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) {i j : Fin c} (hij : i.val < j.val) :
+theorem Zao.ZmS (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) {i j : Fin c} (hij : i.val < j.val) :
     L.flower G j⊆(L.Sno G hG hc hn hsmall) i ∧
       (Zlx G (L.flower G j) (L.vertex G j)).card<(Zlx G ((L.Sno G hG hc hn hsmall) i) (L.vertex G i)).card:=by
   have hsub : L.flower G j⊆(L.Sno G hG hc hn hsmall) i:=by
@@ -10323,10 +10323,10 @@ open scoped Classical
 noncomputable section
 variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
 variable {c : ℕ} (L : Zao G c)
-variable (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V)
-variable (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2)
+variable (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V)
+variable (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2)
 set_option maxHeartbeats 2500000 in
-theorem Zao.Zie (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) (hc2 : 2≤c)
+theorem Zao.Zie (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) (hc2 : 2≤ c)
     (hmin : ∀ K : SimpleGraph V, K.Connected → (ZcR K Finset.univ).card=(ZcR G Finset.univ).card →
       (Zcj G Finset.univ).card≤(Zcj K Finset.univ).card)
     (hanti : ∀ j : Fin (c-1), ∀ hB3 : 3≤(L.bead j).card,
@@ -10342,18 +10342,18 @@ theorem Zao.Zie (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall 
   let s : Fin c:=⟨c-1,by omega⟩
   let a:=(L.flower G ⟨0,hc⟩).card
   let b:=(L.flower G s).card
-  have ha2 : 2≤a:=ha
-  have hab' : a≤b:=hab
-  have hb2 : 2≤b:=ha2.trans hab'
+  have ha2 : 2≤ a:=ha
+  have hab' : a≤ b:=hab
+  have hb2 : 2≤ b:=ha2.trans hab'
   obtain ⟨eb,heb⟩:=hflower s hb2
   have hr:=ZfZ eb ⟨L.vertex G s,Zgv G _⟩
   rw [heb,ZfG] at hr
   have hr' : ((Zlx G (L.flower G s) (L.vertex G s)).card:ℝ)=Zeo (b:ℝ):=by
     rw [←hr,ZeF (by omega)]; rfl
-  have har : (2:ℝ)≤a:=by exact_mod_cast ha2
-  have habr : (a:ℝ)≤b:=by exact_mod_cast hab'
-  have hHa : (a:ℝ)≤Zeo (a:ℝ):=by unfold Zeo X; nlinarith [mul_nonneg (show 0≤(a:ℝ)-1 by linarith) (show 0≤(a:ℝ)-2 by linarith)]
-  have hHab : Zeo (a:ℝ)≤Zeo (b:ℝ):=by unfold Zeo X; nlinarith [mul_nonneg (sub_nonneg.mpr habr) (show 0≤(a:ℝ)+b-1 by linarith)]
+  have har : (2:ℝ)≤ a:=by exact_mod_cast ha2
+  have habr : (a:ℝ)≤ b:=by exact_mod_cast hab'
+  have hHa : (a:ℝ)≤ Zeo (a:ℝ):=by unfold Zeo X; nlinarith [mul_nonneg (show 0≤(a:ℝ)-1 by linarith) (show 0≤(a:ℝ)-2 by linarith)]
+  have hHab : Zeo (a:ℝ)≤ Zeo (b:ℝ):=by unfold Zeo X; nlinarith [mul_nonneg (sub_nonneg.mpr habr) (show 0≤(a:ℝ)+b-1 by linarith)]
   have hR2 : a≤(Zlx G (L.flower G s) (L.vertex G s)).card:=by
     exact_mod_cast (show (a:ℝ)≤((Zlx G (L.flower G s) (L.vertex G s)).card:ℝ) from hr'.symm ▸ hHa.trans hHab)
   have hstep (j : Fin (c-1)) (hs : Zas G ((L.Pfull G hG hc hn hsmall) (Zgx j)) (L.vertex G (Zgx j)) a j.val) :
@@ -10386,7 +10386,7 @@ theorem Zao.Zie (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall 
       by_contra hne
       have h2 : 2≤(L.flower G i).card:=by omega
       obtain ⟨e,he⟩:=hflower i h2
-      have hi1 : 1 ≤ i.val:=by change 1≤j.val+1; omega
+      have hi1 : 1 ≤ i.val:=by change 1≤ j.val+1; omega
       have hpn' : Zas G ((L.Pno G hG hc hn hsmall) i) (L.vertex G i) a i.val:=hpn
       obtain ⟨K,hK,hkc,hlt⟩:=L.Zbh G hG hc hn hsmall i ha2 hi1 h2 rfl e he hpn' hNR3 hNRa hNcard
       exact (not_lt_of_ge (hmin K hK hkc)) hlt
@@ -10395,7 +10395,7 @@ theorem Zao.Zie (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall 
     rw [L.Zap G hG hc hn hsmall i hsingle]
     exact hpn
   obtain ⟨e,he⟩:=hflower ⟨0,hc⟩ ha
-  have hzero:=L.ZjD G hG hc hn hsmall (by omega : 1≤a) rfl e he
+  have hzero:=L.ZjD G hG hc hn hsmall (by omega : 1≤ a) rfl e he
   have hrec (n : ℕ) : ∀ j : Fin (c-1), j.val=n →
       Zas G ((L.Pfull G hG hc hn hsmall) (Zgx j)) (L.vertex G (Zgx j)) a j.val:=by
     induction n with
@@ -10430,10 +10430,10 @@ open scoped Classical
 noncomputable section
 variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
 variable {c : ℕ} (L : Zao G c)
-variable (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V)
-variable (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2)
+variable (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V)
+variable (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2)
 set_option maxHeartbeats 2500000 in
-theorem Zao.Zic (hG : G.Connected) (hc : 0<c) (hn : 2≤Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) (hc2 : 2≤c)
+theorem Zao.Zic (hG : G.Connected) (hc : 0< c) (hn : 2≤ Fintype.card V) (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) (hc2 : 2≤ c)
     (hedge : ∀ j : Fin (c-1), (L.bead j).card=2)
     (hflower : ∀ i : Fin c, 0 < i.val → i.val < c-1 → L.flower G i={L.vertex G i})
     {a b : ℕ}
@@ -10633,7 +10633,7 @@ def Zak : Prop :=
       (Zcj G Finset.univ).card≤(Zcj K Finset.univ).card
 set_option maxHeartbeats 2500000 in
 theorem Zhz (hG : G.Connected) (hmin : Zak G)
-    {B : Finset V} (hB : Zal G Finset.univ B) (h3 : 3≤B.card)
+    {B : Finset V} (hB : Zal G Finset.univ B) (h3 : 3≤ B.card)
     {u v : V} (hne : u≠v) (hc : B∩ZcR G Finset.univ={u,v}) :
     ∀ hu : u∈B, ∀ hv : v∈B, Zab G B u v hu hv (by omega):=by
   have hU : (G.induce ((Finset.univ:Finset V):Set V)).Connected:=by
@@ -10644,7 +10644,7 @@ theorem Zhz (hG : G.Connected) (hmin : Zak G)
   exact hanti (Nat.le_antisymm hN (hmin K hK (congrArg Finset.card hcut)))
 set_option maxHeartbeats 2500000 in
 theorem ZhF (hG : G.Connected) (hmin : Zak G)
-    (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) :
+    (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) :
     ∀ B, Zal G Finset.univ B → ∀ u∈B, ∀ v∈B,
       u∈ZcR G Finset.univ → v∈ZcR G Finset.univ →
       (Zlx G B u).card=(Zlx G B v).card:=by
@@ -10652,7 +10652,7 @@ theorem ZhF (hG : G.Connected) (hmin : Zak G)
   by_cases he : u=v
   · rw [he]
   · have hpair:=ZcZ G (hsmall B hB) hu hv huc hvc he
-    by_cases h3 : 3≤B.card
+    by_cases h3 : 3≤ B.card
     · have h:=Zhz G hG hmin hB h3 he hpair hu hv
       exact (h.Zif G h3).1
     · have h2 : B.card=2:=by have hh:=hB.2.2.1; omega
@@ -10663,9 +10663,9 @@ theorem ZhF (hG : G.Connected) (hmin : Zak G)
       have hadj:=(Ziv he).mp hconn
       rw [hb,Zix G hadj,Finset.pair_comm,Zix G hadj.symm]
 set_option maxHeartbeats 2500000 in
-theorem Zao.Zdf (hc2 : 2≤c) (L : Zao G c)
+theorem Zao.Zdf (hc2 : 2≤ c) (L : Zao G c)
     (hG : G.Connected)
-    (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) :
+    (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) :
     2≤(L.flower G ⟨0,by omega⟩).card ∧ 2≤(L.flower G ⟨c-1,by omega⟩).card:=by
   let z : Fin c:=⟨0,by omega⟩
   let z' : Fin c:=⟨1,by omega⟩
@@ -10684,10 +10684,10 @@ theorem Zao.Zdf (hc2 : 2≤c) (L : Zao G c)
           have hh:=i.isLt
           exact congrArg (fun j=>L.order j) (Fin.ext (by dsimp [s,s'] at hi ⊢; omega)))
 set_option maxHeartbeats 2500000 in
-theorem ZhD (hG : G.Connected) (hn : 2≤Fintype.card V)
+theorem ZhD (hG : G.Connected) (hn : 2≤ Fintype.card V)
     (hmin : Zak G)
-    (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2)
-    {c : ℕ} (hc : (ZcR G Finset.univ).card=c) (hc2 : 2≤c) :
+    (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2)
+    {c : ℕ} (hc : (ZcR G Finset.univ).card=c) (hc2 : 2≤ c) :
     ∃ L : Zao G c, (L.flower G ⟨0,by omega⟩).card≤(L.flower G ⟨c-1,by omega⟩).card:=by
   have hcn:=Finset.card_pos.mp (show 0 < (ZcR G Finset.univ).card by omega)
   have hsym:=ZhF G hG hmin hsmall
@@ -10721,11 +10721,11 @@ theorem Zao.Zbj (L : Zao G c) (hG : G.Connected) (hmin : Zak G) :
     omega
   exact Zhz G hG hmin (L.bead_max j) h3 hne (L.Zbl G j) _ _
 set_option maxHeartbeats 2500000 in
-theorem ZhA (hG : G.Connected) (hn : 2≤Fintype.card V)
+theorem ZhA (hG : G.Connected) (hn : 2≤ Fintype.card V)
     (hmin : Zak G)
-    (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2)
-    {c : ℕ} (hc : (ZcR G Finset.univ).card=c) (hc3 : 3≤c) :
-    ∃ a b : ℕ,2≤a∧a≤b∧Nonempty (ZbT a c b (by omega) ≃g G):=by
+    (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2)
+    {c : ℕ} (hc : (ZcR G Finset.univ).card=c) (hc3 : 3≤ c) :
+    ∃ a b : ℕ,2≤ a∧a≤ b∧Nonempty (ZbT a c b (by omega) ≃g G):=by
   obtain ⟨L,hab⟩:=ZhD G hG hn hmin hsmall hc (by omega)
   have hends:=L.Zdf G (by omega) hG hsmall
   have hf (i : Fin c) (hi : 2≤(L.flower G i).card) :
@@ -10748,8 +10748,8 @@ noncomputable section
 variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
 set_option maxHeartbeats 2500000 in
 theorem ZdF (m : ℕ) (hm : 2 ≤ m) :
-    ∃ a b : ℕ,2≤a∧a≤b∧a+b=m+2∧ZbV 1 a b=ZdE m:=by
-  by_cases h4 : m≤4
+    ∃ a b : ℕ,2≤ a∧a≤ b∧a+b=m+2∧ZbV 1 a b=ZdE m:=by
+  by_cases h4 : m≤ 4
   · interval_cases m
     · exact ⟨2,2,by decide,by decide,by decide,by norm_num [ZbV,ZdE,T,X,delta]⟩
     · exact ⟨2,3,by decide,by decide,by decide,by norm_num [ZbV,ZdE,T,X,delta]⟩
@@ -10765,8 +10765,8 @@ theorem ZdF (m : ℕ) (hm : 2 ≤ m) :
     ring
 set_option maxHeartbeats 2500000 in
 theorem ZhB (hG : G.Connected) (hmin : Zak G)
-    (hn : 3≤Fintype.card V) (hc : (ZcR G Finset.univ).card=1) :
-    ∃ a b : ℕ,2≤a∧a≤b∧Nonempty (G ≃g ZbT a 1 b (by decide)):=by
+    (hn : 3≤ Fintype.card V) (hc : (ZcR G Finset.univ).card=1) :
+    ∃ a b : ℕ,2≤ a∧a≤ b∧Nonempty (G ≃g ZbT a 1 b (by decide)):=by
   obtain ⟨r,hcut⟩:=Finset.card_eq_one.mp hc
   have hr : r∈ZcR G Finset.univ:=by rw [hcut]; simp
   have hU : (G.induce ((Finset.univ:Finset V):Set V)).Connected:=by
@@ -10777,7 +10777,7 @@ theorem ZhB (hG : G.Connected) (hmin : Zak G)
   have hpos:=F.ZiE G r
   have hsum:=F.ZiF G r
   rw [Finset.card_univ] at hsum
-  have hm : 2≤F.parts.sum:=by omega
+  have hm : 2≤ F.parts.sum:=by omega
   have hopt:=ZdW F.parts hlen hpos
   have hw:=F.ZnM G r 1 (by norm_num)
   have hN:=ZbN G Finset.univ r
@@ -10824,7 +10824,7 @@ theorem Zdr (k : ℕ) :
     have hk : 0≤(k:ℝ):=by positivity
     nlinarith [sq_nonneg (k:ℝ)]
 set_option maxHeartbeats 2000000 in
-theorem ZdZ (R : ℝ) (m : ℕ) (hR : 3≤R) (hm : 3 ≤ m) :
+theorem ZdZ (R : ℝ) (m : ℕ) (hR : 3≤ R) (hm : 3 ≤ m) :
     Zdy R m≤(m:ℝ)+R*2^m ∧
       (Zdy R m=(m:ℝ)+R*2^m → m=3∧R=3):=by
   by_cases h3 : m=3
@@ -10839,34 +10839,34 @@ theorem ZdZ (R : ℝ) (m : ℕ) (hR : 3≤R) (hm : 3 ≤ m) :
     have hep : m-3+3=m:=by omega
     dsimp at hp
     rw [hep] at hp
-    have hprod:=mul_nonneg (show 0≤R-3 by linarith) (show 0≤(2:ℝ)^m-1-T (m:ℝ) by linarith [hp.1])
+    have hprod:=mul_nonneg (show 0≤ R-3 by linarith) (show 0≤(2:ℝ)^m-1-T (m:ℝ) by linarith [hp.1])
     unfold Zdy
     rw [if_neg (by omega : m≠2)]
     exact ⟨by nlinarith,fun he=>by exfalso; nlinarith⟩
 set_option maxHeartbeats 2000000 in
 theorem ZdQ (R : ℝ) (l : List ℕ)
-    (hR : 3≤R) (hl : l≠[]) (hp : ∀ x∈l,1≤x) :
-    Zdy R l.sum≤ZdI R l ∧
+    (hR : 3≤ R) (hl : l≠[]) (hp : ∀ x∈l,1≤ x) :
+    Zdy R l.sum≤ ZdI R l ∧
     (Zdy R l.sum=ZdI R l →
       (l=[l.sum] ∧ l.sum≠2) ∨ l=[1,1] ∨ (l.sum=3 ∧ (∀ x∈l,x=1) ∧ R=3)):=by
-  by_cases hbig : ∃ x∈l,2≤x
+  by_cases hbig : ∃ x∈l,2≤ x
   · have h:=ZdT R l (by linarith) hp hbig
-    have hm : 2≤l.sum:=by
+    have hm : 2≤ l.sum:=by
       obtain ⟨x,hx,hx2⟩:=hbig
       exact hx2.trans (List.le_sum_of_mem hx)
-    have hg : Zdy R l.sum≤ZdI R [l.sum]:=by
+    have hg : Zdy R l.sum≤ ZdI R [l.sum]:=by
       rw [Zeg]
       unfold Zdy
       split <;> linarith
     refine ⟨hg.trans h.1,fun he=>?_⟩
-    have hlen : l.length<2:=by
+    have hlen : l.length< 2:=by
       by_contra! hh
       have hs:=h.2 hh
       linarith
     cases l with
     | nil => exact (hl rfl).elim
     | cons x t =>
-      have ht : t=[]:=List.length_eq_zero_iff.mp (by change t.length+1<2 at hlen; omega)
+      have ht : t=[]:=List.length_eq_zero_iff.mp (by change t.length+1< 2 at hlen; omega)
       subst t
       left
       simp only [List.sum_cons,List.sum_nil,Nat.add_zero,true_and]
@@ -10881,10 +10881,10 @@ theorem ZdQ (R : ℝ) (l : List ℕ)
     have h:=ZdK R l ho
     have hVal:=h.1
     rw [←h.2] at hVal
-    have hpos : 0<l.sum:=by
+    have hpos : 0< l.sum:=by
       rw [h.2]
       exact List.length_pos_iff.mpr hl
-    by_cases hm : 3≤l.sum
+    by_cases hm : 3≤ l.sum
     · have hs:=ZdZ R l.sum hR hm
       rw [←hVal] at hs
       exact ⟨hs.1,fun he=>Or.inr (Or.inr ⟨(hs.2 he).1,ho,(hs.2 he).2⟩)⟩
@@ -10959,7 +10959,7 @@ theorem Zgu (hG : G.Connected) (r : V)
   change (ZaY G A r).card+(ZaY G B r).card+(Zlx G A r).card*(Zlx G B r).card≤
     (ZaY (Zen A.card) Finset.univ none).card+(ZaY G B r).card+(Zlx (Zen A.card) Finset.univ none).card*(Zlx G B r).card at hcomp
   change 3≤(Zlx G B r).card at hR4
-  change 2≤A.card at hF2
+  change 2≤ A.card at hF2
   have hcomp' :
     ((ZaY G A r).card:ℝ)+R*((Zlx G A r).card:ℝ)≤
     ((ZaY (Zen A.card) Finset.univ none).card:ℝ)+R*((Zlx (Zen A.card) Finset.univ none).card:ℝ):=by
@@ -10972,7 +10972,7 @@ theorem Zgu (hG : G.Connected) (r : V)
   have hw:=Zdz (A.card-1) R
   rw [he] at hw
   rw [←hw] at hcomp'
-  have hR : 3≤R:=by dsimp [R]; exact_mod_cast hR4
+  have hR : 3≤ R:=by dsimp [R]; exact_mod_cast hR4
   have hlow:=F.ZnM G r R (by linarith)
   have hg:=ZdQ R F.parts hR (F.ZiD G r) (F.ZiE G r)
   rw [F.ZiF G r] at hg
@@ -10981,8 +10981,8 @@ theorem Zgu (hG : G.Connected) (r : V)
   rw [ZdJ] at heW
   have hroot:=F.Zln G r
   have havoid:=F.ZaX G r
-  have hRp : 0<R:=by linarith
-  have hprod : 0≤R*(((Zlx G A r).card:ℝ)-(F.parts.map (fun m : ℕ=>1+T (m:ℝ))).prod):=mul_nonneg hRp.le (sub_nonneg.mpr hroot)
+  have hRp : 0< R:=by linarith
+  have hprod : 0≤ R*(((Zlx G A r).card:ℝ)-(F.parts.map (fun m : ℕ=>1+T (m:ℝ))).prod):=mul_nonneg hRp.le (sub_nonneg.mpr hroot)
   have hrootEq : ((Zlx G A r).card:ℝ)=(F.parts.map (fun m : ℕ=>1+T (m:ℝ))).prod:=by
     by_contra hn
     have hm:=mul_pos hRp (show 0<((Zlx G A r).card:ℝ)-(F.parts.map (fun m : ℕ=>1+T (m:ℝ))).prod by exact sub_pos.mpr (lt_of_le_of_ne hroot (fun he=>hn he.symm)))
@@ -11059,11 +11059,11 @@ theorem ZhE (hG : G.Connected) (hmin : Zak G)
     rw [hval27] at hweight
     linarith
 set_option maxHeartbeats 2500000 in
-theorem ZhC (hG : G.Connected) (hn : 2≤Fintype.card V)
+theorem ZhC (hG : G.Connected) (hn : 2≤ Fintype.card V)
     (hmin : Zak G)
-    (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2)
+    (hsmall : ∀ B, Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2)
     (hc : (ZcR G Finset.univ).card=2) :
-    ∃ a b : ℕ,2≤a∧a≤b∧Nonempty (ZbT a 2 b (by decide) ≃g G):=by
+    ∃ a b : ℕ,2≤ a∧a≤ b∧Nonempty (ZbT a 2 b (by decide) ≃g G):=by
   obtain ⟨L,hab⟩:=ZhD G hG hn hmin hsmall hc (by decide)
   have hends:=L.Zdf G (by decide) hG hsmall
   let z : Fin 2:=0
@@ -11101,12 +11101,12 @@ theorem Zdm {n : ℕ} (G : SimpleGraph (Fin n)) (hG : G.Connected) :
   exact ⟨K,hK,hkc,hmin,hmin G hG hkc.symm⟩
 set_option maxHeartbeats 2500000 in
 theorem ZhH {n c : ℕ} (G : SimpleGraph (Fin n)) (hG : G.Connected)
-    (hmin : Zak G) (hc1 : 1≤c) (hcn : c≤n-2) (hc : (ZcR G Finset.univ).card=c)
-    (hsmall : ∀ B,Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2) :
-    ∃ a b : ℕ,2≤a∧a≤b∧a+b+c-2=n∧Nonempty (G ≃g ZbT a c b (by omega)):=by
-  have hn3 : 3≤Fintype.card (Fin n):=by rw [Fintype.card_fin]; omega
-  have hn2 : 2≤Fintype.card (Fin n):=by omega
-  have hex : ∃ a b : ℕ,2≤a∧a≤b∧Nonempty (G ≃g ZbT a c b (by omega)):=by
+    (hmin : Zak G) (hc1 : 1≤ c) (hcn : c≤ n-2) (hc : (ZcR G Finset.univ).card=c)
+    (hsmall : ∀ B,Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2) :
+    ∃ a b : ℕ,2≤ a∧a≤ b∧a+b+c-2=n∧Nonempty (G ≃g ZbT a c b (by omega)):=by
+  have hn3 : 3≤ Fintype.card (Fin n):=by rw [Fintype.card_fin]; omega
+  have hn2 : 2≤ Fintype.card (Fin n):=by omega
+  have hex : ∃ a b : ℕ,2≤ a∧a≤ b∧Nonempty (G ≃g ZbT a c b (by omega)):=by
     by_cases h1 : c=1
     · have hc':=hc.trans h1
       subst h1
@@ -11124,14 +11124,14 @@ theorem ZhH {n c : ℕ} (G : SimpleGraph (Fin n)) (hG : G.Connected)
   exact ⟨a,b,ha,hab,he.symm,⟨e⟩⟩
 def Zad (n : ℕ) : Prop :=
   ∀ (K : SimpleGraph (Fin n)), K.Connected → 1≤(ZcR K Finset.univ).card →
-    (ZcR K Finset.univ).card≤n-2 →
-    ∃ a b : ℕ,2≤a∧a≤b∧a+b=(ZhR K Finset.univ).card+2∧
+    (ZcR K Finset.univ).card≤ n-2 →
+    ∃ a b : ℕ,2≤ a∧a≤ b∧a+b=(ZhR K Finset.univ).card+2∧
       ZbV ((ZcR K Finset.univ).card:ℝ) a b≤((Zcj K Finset.univ).card:ℝ)
 set_option maxHeartbeats 2500000 in
 theorem ZnK {n : ℕ} (G : SimpleGraph (Fin n))
     (hG : G.Connected) (hmin : Zak G) (hc : 1≤(ZcR G Finset.univ).card)
     (ih : ∀ d < n,Zad d) :
-    ∀ B,Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤2:=by
+    ∀ B,Zal G Finset.univ B → (B∩ZcR G Finset.univ).card≤ 2:=by
   intro B hB
   by_contra! h3
   obtain ⟨a,b,ha,hb,hab,hlt⟩:=ZhJ G hG hB (by omega)
@@ -11153,7 +11153,7 @@ theorem ZeH (n : ℕ) : Zad n:=by
     intro G hG hc1 hcn
     obtain ⟨K,hK,hkc,hmin,hNK⟩:=Zdm G hG
     have hcK : 1≤(ZcR K Finset.univ).card:=by omega
-    have hcnK : (ZcR K Finset.univ).card≤n-2:=by omega
+    have hcnK : (ZcR K Finset.univ).card≤ n-2:=by omega
     have hsmall:=ZnK K hK hmin hcK ih
     let c:=(ZcR K Finset.univ).card
     obtain ⟨a,b,ha,hab,hsize,⟨e⟩⟩:=ZhH K hK hmin hcK hcnK rfl hsmall
@@ -11169,8 +11169,8 @@ theorem ZeH (n : ℕ) : Zad n:=by
     rw [←hc',hNr]
     exact hNK'
 theorem ZhG {n c : ℕ} (G : SimpleGraph (Fin n)) (hG : G.Connected)
-    (hmin : Zak G) (hc1 : 1≤c) (hcn : c≤n-2) (hc : (ZcR G Finset.univ).card=c) :
-    ∃ a b : ℕ,2≤a∧a≤b∧a+b+c-2=n∧Nonempty (G ≃g ZbT a c b (by omega)):=by
+    (hmin : Zak G) (hc1 : 1≤ c) (hcn : c≤ n-2) (hc : (ZcR G Finset.univ).card=c) :
+    ∃ a b : ℕ,2≤ a∧a≤ b∧a+b+c-2=n∧Nonempty (G ≃g ZbT a c b (by omega)):=by
   exact ZhH G hG hmin hc1 hcn hc
     (ZnK G hG hmin (by omega) (fun d _=>ZeH d))
 end
@@ -11188,12 +11188,12 @@ theorem cutVertices_eq {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V
   ext v
   simp only [Finset.mem_filter,Finset.mem_univ,true_and]
   rw [Finset.coe_erase,Finset.coe_univ,Set.compl_eq_univ_diff]
-theorem chain_eq (a c b : ℕ) (hc : 0<c) : chain a c b hc=CutGraph.ZbT a c b hc:=rfl
+theorem chain_eq (a c b : ℕ) (hc : 0< c) : chain a c b hc=CutGraph.ZbT a c b hc:=rfl
 open CutGraph CutArithmetic
 set_option maxHeartbeats 1000000 in
-theorem chainMin_lower (n c : ℕ) (hc : 1≤c) (hcn : c≤n-2)
+theorem chainMin_lower (n c : ℕ) (hc : 1≤ c) (hcn : c≤ n-2)
     (G : SimpleGraph (Fin n)) (hG : G.Connected) (hcut : cutVertices G=c) :
-    chainMin n c hc≤connectedSets G:=by
+    chainMin n c hc≤ connectedSets G:=by
   have hc':=(cutVertices_eq G).symm.trans hcut
   obtain ⟨a,b,ha,hab,hsize,hN⟩:=ZeH n G hG (by omega) (by omega)
   have htotal:=ZcY G
@@ -11202,10 +11202,10 @@ theorem chainMin_lower (n c : ℕ) (hc : 1≤c) (hcn : c≤n-2)
   have hsum : a+b=n-c+2:=by omega
   have hNs : ((connectedSets (chain a c b hc)):ℝ)=ZbV (c:ℝ) (a:ℝ) (b:ℝ):=by
     rw [connectedSets_eq,chain_eq,ZbZ a c b hc (by omega) (by omega)]
-  have hN' : connectedSets (chain a c b hc)≤connectedSets G:=by
+  have hN' : connectedSets (chain a c b hc)≤ connectedSets G:=by
     rw [connectedSets_eq G]
     exact_mod_cast hNs.trans_le hN
-  exact (Nat.sInf_le (show connectedSets (chain a c b hc)∈{N | ∃ a b : ℕ, 2≤a ∧ a≤b ∧ a+b=n-c+2 ∧ N=connectedSets (chain a c b hc)} from
+  exact (Nat.sInf_le (show connectedSets (chain a c b hc)∈{N | ∃ a b : ℕ, 2≤ a ∧ a≤ b ∧ a+b=n-c+2 ∧ N=connectedSets (chain a c b hc)} from
     ⟨a,b,ha,hab,hsum,rfl⟩)).trans hN'
 set_option maxHeartbeats 1000000 in
 theorem verified_main : ∀ (n c : ℕ) (hc : 1 ≤ c), 3 ≤ n → c ≤ n - 2 → ∀ G : SimpleGraph (Fin n), G.Connected →
