@@ -134,8 +134,8 @@ def HasPlusCrossing (F : Finset TriFace) (arc1 arc2 : Set LatPt)
       (p j.castSucc, p j.succ) ∈ domainEdges F ∨
       (p j.succ, p j.castSucc) ∈ domainEdges F)
 
-/-- Crossing probability `P_{Ω_δ, β}(arc1 ↔⁺ arc2)` under the free-boundary Ising model. -/
 open scoped Classical in
+/-- Crossing probability `P_{Ω_δ, β}(arc1 ↔⁺ arc2)` under the free-boundary Ising model. -/
 noncomputable def crossingProb (F : Finset TriFace) (β : ℝ) (arc1 arc2 : Set LatPt) : ℝ :=
   (∑ σ : {v // v ∈ domainVerts F} → Bool,
     if HasPlusCrossing F arc1 arc2 σ then isingWeight F β σ else 0) /
@@ -157,9 +157,10 @@ def equilatTriClosed : Set ℂ :=
     0 ≤ a ∧ 0 ≤ b ∧ 0 ≤ c ∧ a + b + c = 1 ∧
     z = (a : ℂ) * triVert 0 + (b : ℂ) * triVert 1 + (c : ℂ) * triVert 2}
 
-/-- `(Ω; x₁, b, x₂, x₃)` is a Jordan domain with counterclockwise boundary parametrization `γ`,
-four marked boundary points in counterclockwise order, and conformal map `Φ` onto `Δ` sending
-`x_k ↦ w_k` and `b` into the open side `(w₁, w₂)`. -/
+/-- `(Ω; x₁, b, x₂, x₃)` is a Jordan domain with boundary parametrization `γ`, four marked
+boundary points in counterclockwise order, and conformal map `Φ` onto `Δ` sending `x_k ↦ w_k`
+and `b` into the open side `(w₁, w₂)`. (Note: `γ` is forced counterclockwise by the uniform
+convergence of the counterclockwise discrete boundaries `polyCurve` to `γ`.) -/
 def IsJordanQuad (Ω : Set ℂ) (γ : ℝ → ℂ) (x1 b x2 x3 : ℂ) (Φ : ℂ → ℂ) : Prop :=
   IsOpen Ω ∧
   IsCompact (closure Ω) ∧
