@@ -547,6 +547,66 @@ over each run, at most 100 PRs a request, so with more than about 40,000 PRs upd
 label run counts) it never gets to the reads, and the log shows the bound without `(N of M PRs read)`. More runs do not
 help then: reset the store as above, for a new sweep and a small first catch-up.
 
+**The reset, command by command.** Run it as the owner of the `merger_handoff` tables (the login that applied 039 and
+040), on a direct or session connection, not a transaction pooler. A login with grants
+only (`docs/durable-publisher.md`, the ledger's `OMA_WRITER_PG_URL`) cannot: 040 fails with it and changes nothing.
+
+1. Set `.github/pr-ingest` to `off` on main, start a run (`gh workflow run pr-ingest.yml --ref main`) and wait until a
+   run that printed `.github/pr-ingest is off` is green. No pr-ingest run may be in flight.
+2. Get 040 from main, back the schema up, and see that the backup reads to its end:
+
+   ```sh
+   gh api "repos/lefttosolve2/open-math-agents/contents/supabase/pending-review/040_pr_ledger_holds.sql?ref=main" \
+     -H 'Accept: application/vnd.github.raw' > 040_pr_ledger_holds.sql
+   pg_dump "$OWNER_URL" -Fc -n merger_handoff -f merger_handoff.dump
+   pg_restore -f /dev/null merger_handoff.dump && echo readable
+   ```
+
+   The schema also holds the publisher's live tables: never restore the whole dump over it, only `pr_ingest_*` tables.
+3. Save this as `check.sql` and run `psql "$OWNER_URL" -X -f check.sql`. Go on only with `owner_ok` = `t`, `revision` = 10,
+   `rewind_hold` = `f`, and the ledger's login listed with `t` for all six tables:
+
+   ```sql
+   -- read only: run before and after the reset
+   SELECT current_user AS login,
+          (SELECT bool_and(pg_has_role(current_user, c.relowner, 'USAGE')) FROM pg_class c
+           WHERE c.relnamespace = 'merger_handoff'::regnamespace AND c.relname LIKE 'pr\_ingest\_%' AND c.relkind = 'r')
+          AND (SELECT bool_and(pg_has_role(current_user, p.proowner, 'USAGE')) FROM pg_proc p
+           WHERE p.pronamespace = 'merger_handoff'::regnamespace AND p.proname LIKE 'pr\_ingest\_%') AS owner_ok,
+          l.revision, l.rewind_hold, l.from_sweep, l.caught_up_sweep, l.caught_up_through, l.coverage_from,
+          s.sweep, s.complete_sweep, s.scan_started, s.through_at
+   FROM merger_handoff.pr_ingest_ledger l, merger_handoff.pr_ingest_state s;
+   SELECT (SELECT count(*) FROM merger_handoff.pr_ingest_pr) AS prs,
+          (SELECT count(*) FROM merger_handoff.pr_ingest_path) AS paths,
+          (SELECT count(*) FROM merger_handoff.pr_ingest_file) AS files,
+          (SELECT count(*) FROM merger_handoff.pr_ingest_gone) AS gone,
+          (SELECT count(*) FROM merger_handoff.pr_ingest_gone WHERE released_at IS NOT NULL) AS released,
+          (SELECT count(*) FROM merger_handoff.pr_ingest_path_040_backup) AS filings_backup;
+   SELECT r.rolname, t.relname, has_table_privilege(r.oid, t.oid, 'SELECT') AS sel,
+          has_table_privilege(r.oid, t.oid, 'INSERT') AS ins, has_table_privilege(r.oid, t.oid, 'UPDATE') AS upd
+   FROM pg_roles r, pg_class t
+   WHERE r.rolcanlogin AND NOT r.rolsuper AND t.relnamespace = 'merger_handoff'::regnamespace AND t.relkind = 'r'
+     AND t.relname IN ('pr_ingest_ledger', 'pr_ingest_gone', 'pr_ingest_state', 'pr_ingest_pr', 'pr_ingest_path', 'pr_ingest_file')
+     AND has_table_privilege(r.oid, t.oid, 'SELECT')
+   ORDER BY 1, 2;
+   ```
+4. The reset:
+
+   ```sh
+   # one transaction: 040's own BEGIN only warns inside it, its COMMIT ends it; an error leaves the store as it was
+   { echo "SET statement_timeout = 0; SET lock_timeout = '60s'; BEGIN;"
+     echo "LOCK TABLE merger_handoff.pr_ingest_state IN ACCESS EXCLUSIVE MODE;"
+     echo "UPDATE merger_handoff.pr_ingest_ledger SET revision = 3 WHERE singleton AND NOT rewind_hold;"
+     cat 040_pr_ledger_holds.sql
+   } | psql "$OWNER_URL" -X -v ON_ERROR_STOP=1
+   ```
+
+   It ends with `COMMIT`. The warning `there is already a transaction in progress` is expected.
+5. Run `check.sql` again: `revision` = 10, `from_sweep` = `sweep` + 1, `caught_up_sweep` = 0, `through_at` empty, `gone` = 0,
+   and `prs`, `paths`, `files` and the logins as before.
+6. Set `.github/pr-ingest` back to `shadow` and start a run. `/api/ledger-status` reads known after a full sweep and its
+   catch-up.
+
 **Incident: a D1 restore (r18b).** Restoring the receiver's D1 database (time travel or an import) is an operator
 incident, never routine: **before** the restore switch `.github/pr-ingest` to `off` (or keep it on `shadow` only if
 no pr-ingest.yml run can start until the end of this procedure) and wait until no run is in flight, and switch the
