@@ -1,207 +1,148 @@
 import OMAStatements.S_mo_245014
-
-namespace OMA.S_mo_245014_Proof
+import Mathlib
 
 open OMA.S_mo_245014
 
-private lemma intPow_eq_zero {x : Int} {m : Nat} (h : intPow x m = 0) : x = 0 := by
+namespace SeriesProof
+
+lemma xd (f : Series) (i : ℕ) : xMul (dOp f) i = (i : ℤ) * f i := by
+  cases i <;> simp [xMul, dOp]
+
+lemma hc (l : ℤ) (f : Series) (i : ℕ) :
+    hOp l f i = (l - 2 * i) * f i := by
+  simp only [hOp, pSub, pScale, xd]
+  ring
+
+lemma fc (l : ℤ) (f : Series) (i : ℕ) :
+    fOp l f (i+1) = (l - i) * f i := by
+  change l * f i - xMul (dOp f) i = _
+  rw [xd]
+  ring
+
+lemma fz (l : ℤ) (f : Series) : fOp l f 0 = 0 := by
+  simp [fOp, pSub, pScale, xMul]
+
+lemma leib (n : ℕ) (f : Series) (hn : 1 ≤ n) :
+    dOp (xPowMul n f) =
+      pAdd (pScale (n : ℤ) (xPowMul (n - 1) f)) (xPowMul n (dOp f)) := by
+  obtain _ | m := n
+  · omega
+  funext i
+  by_cases h : i < m
+  · simp [dOp, xPowMul, pAdd, pScale, h, show i < m+1 by omega]
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le (le_of_not_gt h)
+  cases j with
+  | zero => simp [dOp, xPowMul, pAdd, pScale]
+  | succ j =>
+    have h₁ : m + 1 ≤ m + (j+1) := by omega
+    have h₂ : m + (j+1) - (m+1) = j := by omega
+    simp [dOp, xPowMul, pAdd, pScale, Nat.not_lt.mpr h₁, h₂] <;> ring
+
+lemma shifts (m n : ℕ) (f : Series) :
+    xPowMul m (xPowMul n f) = xPowMul n (xPowMul m f) := by
+  funext i
+  simp only [xPowMul, Nat.sub_sub, Nat.add_comm m n]
+  split_ifs <;> first | rfl | omega
+
+lemma shiftSub (n : ℕ) (f g : Series) :
+    xPowMul n (pSub f g) = pSub (xPowMul n f) (xPowMul n g) := by
+  funext i
+  simp only [xPowMul, pSub]
+  split <;> simp
+
+lemma flat (n k : ℕ) (hn : 1 ≤ n) :
+    fermatOp n ((k * n : ℕ) : ℤ) (oneMinusXPow n k) = zeroSeries := by
+  induction k with
+  | zero =>
+    have h : dOp unitSeries = zeroSeries := by
+      funext i
+      simp [dOp, unitSeries, zeroSeries]
+    funext i
+    simp [oneMinusXPow, fermatOp, h, pAdd, pSub, pScale, xPowMul, zeroSeries]
+  | succ k ih =>
+    let f := oneMinusXPow n k
+    let a : ℤ := ↑((k+1)*n : ℕ)
+    have hd : dOp (oneMinusXPow n (k+1)) = pScale (-a) (xPowMul (n-1) f) := by
+      change dOp (pSub f (xPowMul n f)) = _
+      have ds : ∀ g : Series, dOp (pSub f g) = pSub (dOp f) (dOp g) := by
+        intro g
+        funext i
+        simp [dOp, pSub, mul_sub]
+      rw [ds, leib n f hn]
+      funext i
+      have hi := congrFun ih i
+      change dOp f i - xPowMul n (dOp f) i + ↑(k*n : ℕ) * xPowMul (n-1) f i = 0 at hi
+      simp only [pSub, pAdd, pScale, a, Nat.cast_mul, Nat.cast_add, Nat.cast_one] at *
+      linear_combination hi
+    have sc : ∀ g : Series, xPowMul n (pScale (-a) g) = pScale (-a) (xPowMul n g) := by
+      intro g
+      funext i
+      simp only [xPowMul, pScale]
+      split <;> simp
+    unfold fermatOp
+    rw [hd, sc, oneMinusXPow, shiftSub, shifts (n-1) n]
+    funext i
+    simp only [pAdd, pSub, pScale, zeroSeries, a, f]
+    ring
+
+lemma van (x : ℤ) (m : ℕ) (h : intPow x m = 0) : x = 0 := by
   induction m with
   | zero => simp [intPow] at h
   | succ m ih =>
-    simp only [intPow] at h
-    rcases Int.mul_eq_zero.mp h with rfl | h'
-    · rfl
-    · exact ih h'
+    rw [intPow, mul_eq_zero] at h
+    exact h.elim id ih
 
-private lemma dOp_xPowMul (n : Nat) (f : Series) (hn : 1 ≤ n) :
-    dOp (xPowMul n f) = pAdd (pScale (n : Int) (xPowMul (n - 1) f)) (xPowMul n (dOp f)) := by
-  funext k
-  simp only [dOp, xPowMul, pAdd, pScale]
-  by_cases h1 : k + 1 < n
-  · have h2 : k < n - 1 := by omega
-    have h3 : k < n := by omega
-    simp only [h1, h2, h3, ↓reduceIte]
-    ring
-  · by_cases h2 : k < n
-    · have h3 : ¬(k < n - 1) := by omega
-      have h4 : k + 1 - n = 0 := by omega
-      have h5 : k - (n - 1) = 0 := by omega
-      have h6 : k + 1 = n := by omega
-      simp only [h1, h2, h3, h4, h5, ↓reduceIte]
-      rw [h6]
-      ring
-    · have h3 : ¬(k < n - 1) := by omega
-      have h4 : k + 1 - n = k - n + 1 := by omega
-      have h5 : k - (n - 1) = k - n + 1 := by omega
-      simp only [h1, h2, h3, h4, h5, ↓reduceIte]
-      have hcast : ((k - n + 1 : Nat) : Int) + (n : Int) = ((k + 1 : Nat) : Int) := by omega
-      rw [← hcast]
-      ring
+end SeriesProof
 
-private lemma dOp_pSub (f g : Series) : dOp (pSub f g) = pSub (dOp f) (dOp g) := by
-  funext k
-  simp only [dOp, pSub]
-  ring
-
-private lemma xPowMul_pSub (n : Nat) (f g : Series) :
-    xPowMul n (pSub f g) = pSub (xPowMul n f) (xPowMul n g) := by
-  funext k
-  simp only [xPowMul, pSub]
-  split <;> ring
-
-private lemma fermatOp_oneMinusXPow (n k : Nat) (hn : 1 ≤ n) :
-    fermatOp n ((k * n : Nat) : Int) (oneMinusXPow n k) = zeroSeries := by
-  induction k with
-  | zero =>
-    funext m
-    simp only [fermatOp, oneMinusXPow, pAdd, pSub, pScale, dOp, xPowMul, unitSeries, zeroSeries,
-      Nat.cast_zero, zero_mul, add_zero]
-    split <;> simp_all
-  | succ k ih =>
-    funext m
-    have hih := congrFun ih m
-    have hih_shift : ∀ j, fermatOp n ((k * n : Nat) : Int) (oneMinusXPow n k) j = 0 :=
-      fun j => congrFun ih j
-    have hd : dOp (oneMinusXPow n (k + 1)) =
-        pSub (dOp (oneMinusXPow n k))
-          (pAdd (pScale (n : Int) (xPowMul (n - 1) (oneMinusXPow n k)))
-            (xPowMul n (dOp (oneMinusXPow n k)))) := by
-      rw [oneMinusXPow, dOp_pSub, dOp_xPowMul n _ hn]
-    have hfm : ∀ j, dOp (oneMinusXPow n k) j - xPowMul n (dOp (oneMinusXPow n k)) j =
-        -((k * n : Nat) : Int) * xPowMul (n - 1) (oneMinusXPow n k) j := by
-      intro j
-      have hj := hih_shift j
-      simp only [fermatOp, pAdd, pSub, pScale] at hj
-      rw [neg_mul]
-      omega
-    have hd_val : dOp (oneMinusXPow n (k + 1)) m =
-        -(((k + 1) * n : Nat) : Int) * xPowMul (n - 1) (oneMinusXPow n k) m := by
-      have h1 := congrFun hd m
-      simp only [pSub, pAdd, pScale] at h1
-      have h2 := hfm m
-      have hcast : ((k * n : Nat) : Int) + (n : Int) = (((k + 1) * n : Nat) : Int) := by
-        push_cast; ring
-      rw [h1]
-      calc
-        dOp (oneMinusXPow n k) m - ((n : Int) * xPowMul (n - 1) (oneMinusXPow n k) m +
-            xPowMul n (dOp (oneMinusXPow n k)) m)
-            = (dOp (oneMinusXPow n k) m - xPowMul n (dOp (oneMinusXPow n k)) m) -
-              (n : Int) * xPowMul (n - 1) (oneMinusXPow n k) m := by ring
-        _ = -((k * n : Nat) : Int) * xPowMul (n - 1) (oneMinusXPow n k) m -
-              (n : Int) * xPowMul (n - 1) (oneMinusXPow n k) m := by rw [h2]
-        _ = -(((k * n : Nat) : Int) + (n : Int)) * xPowMul (n - 1) (oneMinusXPow n k) m := by ring
-        _ = -(((k + 1) * n : Nat) : Int) * xPowMul (n - 1) (oneMinusXPow n k) m := by rw [hcast]
-    simp only [fermatOp, pAdd, pSub, pScale, zeroSeries]
-    rw [hd_val]
-    have hshift_d : xPowMul n (dOp (oneMinusXPow n (k + 1))) m =
-        -(((k + 1) * n : Nat) : Int) * xPowMul n (xPowMul (n - 1) (oneMinusXPow n k)) m := by
-      simp only [xPowMul]
-      split
-      · ring
-      · have h1 := congrFun hd (m - n)
-        simp only [pSub, pAdd, pScale] at h1
-        have h2 := hfm (m - n)
-        have hcast : ((k * n : Nat) : Int) + (n : Int) = (((k + 1) * n : Nat) : Int) := by
-          push_cast; ring
-        rw [h1]
-        calc
-          dOp (oneMinusXPow n k) (m - n) -
-              ((n : Int) * xPowMul (n - 1) (oneMinusXPow n k) (m - n) +
-                xPowMul n (dOp (oneMinusXPow n k)) (m - n))
-              = (dOp (oneMinusXPow n k) (m - n) - xPowMul n (dOp (oneMinusXPow n k)) (m - n)) -
-                (n : Int) * xPowMul (n - 1) (oneMinusXPow n k) (m - n) := by ring
-          _ = -((k * n : Nat) : Int) * xPowMul (n - 1) (oneMinusXPow n k) (m - n) -
-                (n : Int) * xPowMul (n - 1) (oneMinusXPow n k) (m - n) := by rw [h2]
-          _ = -(((k * n : Nat) : Int) + (n : Int)) *
-                xPowMul (n - 1) (oneMinusXPow n k) (m - n) := by ring
-          _ = -(((k + 1) * n : Nat) : Int) *
-                xPowMul (n - 1) (oneMinusXPow n k) (m - n) := by rw [hcast]
-    have hcomm : xPowMul (n - 1) (xPowMul n (oneMinusXPow n k)) m =
-        xPowMul n (xPowMul (n - 1) (oneMinusXPow n k)) m := by
-      simp only [xPowMul]
-      by_cases h1 : m < n - 1
-      · have h2 : m < n := by omega
-        simp [h1, h2]
-      · by_cases h2 : m < n
-        · have h3 : m - (n - 1) < n := by omega
-          simp [h1, h2, h3]
-        · by_cases h3 : m - (n - 1) < n
-          · have h4 : m - n < n - 1 := by omega
-            simp [h1, h2, h3, h4]
-          · have h4 : ¬(m - n < n - 1) := by omega
-            have h5 : m - (n - 1) - n = m - n - (n - 1) := by omega
-            simp [h1, h2, h3, h4, h5]
-    rw [hshift_d, oneMinusXPow, xPowMul_pSub, pSub, hcomm]
-    ring
-
-end OMA.S_mo_245014_Proof
+open SeriesProof
 
 theorem OMA.solution : type_of% @OMA.S_mo_245014.main := by
-  open OMA.S_mo_245014 OMA.S_mo_245014_Proof in
-  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩⟩
+  refine ⟨⟨?_, leib⟩, ⟨?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, flat⟩⟩
   · intro f
-    funext k
-    cases k <;> simp [commOp, pSub, dOp, xMul] <;> ring
-  · exact dOp_xPowMul
-  · intro lam f
-    funext k
-    cases k <;> simp [commOp, pSub, pScale, hOp, eOp, dOp, xMul] <;> ring
-  · intro lam f
-    funext k
-    cases k with
-    | zero => simp [commOp, pSub, pScale, hOp, fOp, dOp, xMul]
-    | succ k =>
-      cases k <;> simp [commOp, pSub, pScale, hOp, fOp, dOp, xMul] <;> ring
-  · intro lam f
-    funext k
-    cases k with
-    | zero => simp [commOp, pSub, pScale, hOp, eOp, fOp, dOp, xMul]
-    | succ k =>
-      cases k <;> simp [commOp, pSub, pScale, hOp, eOp, fOp, dOp, xMul] <;> ring
-  · intro lam f
-    funext k
-    cases k with
-    | zero => simp [casimirOp, pAdd, pSub, pScale, hOp, eOp, fOp, dOp, xMul]; ring
-    | succ k =>
-      cases k <;> simp [casimirOp, pAdd, pSub, pScale, hOp, eOp, fOp, dOp, xMul] <;> ring
-  · intro lam f hf
+    funext i
+    change (↑(i+1 : ℕ) : ℤ) * f i - xMul (dOp f) i = f i
+    rw [xd, Nat.cast_add, Nat.cast_one]
+    ring
+  · intro l f
+    funext i
+    simp only [commOp, pSub, pScale, eOp, dOp, hc, Nat.cast_add, Nat.cast_one]
+    ring
+  · intro l f
+    funext i
+    cases i <;> simp [commOp, pSub, pScale, hc, fc, fz] <;> ring
+  · intro l f
+    funext i
+    cases i <;> simp [commOp, pSub, eOp, dOp, hc, fc, fz] <;> ring
+  · intro l f
+    funext i
+    cases i <;> simp [casimirOp, pAdd, pScale, eOp, dOp, hc, fc, fz] <;> ring
+  · intro l f hf
     refine ⟨?_, ?_, ?_⟩
-    · intro k hk
-      simp only [eOp, dOp, hf (k + 1) (by omega), mul_zero]
-    · intro k hk
-      cases k with
+    · intro i hi
+      simp [eOp, dOp, hf (i+1) (by omega)]
+    · intro i hi
+      simp [hc, hf i hi]
+    · intro i hi
+      cases i with
       | zero => omega
-      | succ k =>
-        simp only [hOp, pSub, pScale, xMul, dOp, hf (k + 1) hk, mul_zero, sub_zero]
-    · intro k hk
-      cases k with
-      | zero => omega
-      | succ k =>
-        cases k with
-        | zero =>
-          have hlam : lam = 0 := by omega
-          subst hlam
-          simp [fOp, pSub, pScale, xMul, dOp]
-        | succ k =>
-          simp only [fOp, pSub, pScale, xMul, dOp]
-          by_cases hkl : lam < k + 1
-          · rw [hf (k + 1) hkl]; ring
-          · have heq : lam = k + 1 := by omega
-            subst heq
-            push_cast
-            ring
+      | succ i =>
+        rw [fc]
+        by_cases h : l = i
+        · simp [h]
+        · simp [hf i (by omega)]
   · intro n x y z hn hx hy hz
-    have hn0 : (n : Int) ≠ 0 := by omega
-    have hx0 : intPow x (n - 1) = 0 := (Int.mul_eq_zero.mp hx).resolve_left hn0
-    have hy0 : intPow y (n - 1) = 0 := (Int.mul_eq_zero.mp hy).resolve_left hn0
-    have hz0 : intPow z (n - 1) = 0 := (Int.mul_eq_zero.mp (by omega)).resolve_left hn0
-    exact ⟨intPow_eq_zero hx0, intPow_eq_zero hy0, intPow_eq_zero hz0⟩
+    have hn' : (n : ℤ) ≠ 0 := by omega
+    rw [neg_eq_zero] at hz
+    exact ⟨van x _ ((mul_eq_zero.mp hx).resolve_left hn'),
+      van y _ ((mul_eq_zero.mp hy).resolve_left hn'),
+      van z _ ((mul_eq_zero.mp hz).resolve_left hn')⟩
   · intro n x y z hn
     cases n with
     | zero => omega
-    | succ n =>
-      simp only [Nat.add_sub_cancel, intPow]
+    | succ m =>
+      simp only [Nat.succ_sub_one, intPow]
       ring
   · intro n x y z
-    exact ⟨by ring, by ring, by ring⟩
-  · exact fermatOp_oneMinusXPow
+    constructor
+    · ring
+    constructor <;> ring
