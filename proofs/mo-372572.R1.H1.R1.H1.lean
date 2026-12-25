@@ -19,7 +19,6 @@ private lemma nat_count_eq_countP : ∀ k, Nat.count Nat.Prime k = countP k
   | 0 => by simp [Nat.count_zero, countP]
   | k + 1 => by
     rw [Nat.count_succ, countP, nat_count_eq_countP k]
-    by_cases h : k.Prime <;> simp [h]
 
 private lemma countP_eq_of_not_prime (a : ℕ) :
     ∀ d, (∀ j < d, ¬ (a + j).Prime) → countP (a + d) = countP a
@@ -64,13 +63,14 @@ private lemma p_eq_primes63 (i : ℕ) (hi : i < 63) : p i = primes63.getD i 0 :=
   have hc : Nat.count Nat.Prime (primes63.getD i 0) = i := by
     rw [nat_count_eq_countP, countP_primes i hi]
   unfold p
-  rw [← hc]
-  exact Nat.nth_count hpq
+  have hnth := Nat.nth_count hpq
+  rw [hc] at hnth
+  exact hnth
 
 private lemma p_ge_307 (i : ℕ) (hi : 62 ≤ i) : 307 ≤ p i := by
   have h62 : p 62 = 307 := p_eq_primes63 62 (by omega)
   have hmono : Nat.nth Nat.Prime 62 ≤ Nat.nth Nat.Prime i :=
-    (Nat.nth_strictMono Nat.infinite_setOf_prime).monotone hi
+    (Nat.nth_strictMono Nat.infinite_setOfPred_prime).monotone hi
   change p 62 ≤ p i at hmono
   omega
 
@@ -95,7 +95,8 @@ private lemma f1_eq_f1c (n : ℕ) (hn : n ≤ 300) : f1 n = f1c n := by
       by_contra hge
       have h307 := p_ge_307 (i + 1) (by omega)
       omega
-    rw [p_eq_primes63 i (by omega), p_eq_primes63 (i + 1) (by omega)] at hle hne
+    rw [p_eq_primes63 (i + 1) (by omega)] at hle hne
+    rw [p_eq_primes63 i (by omega)] at hne
     exact ⟨hi61, hle, hne⟩
   · rintro ⟨hi61, hle, hne⟩
     have hin : i < n := lt_of_lt_of_le (lt_next_prime i hi61) hle
@@ -113,7 +114,8 @@ private lemma f2_eq_f2c (n : ℕ) (hn : n ≤ 300) : f2 n = f2c n := by
       by_contra hge
       have h307 := p_ge_307 (i + 1) (by omega)
       omega
-    rw [p_eq_primes63 i (by omega), p_eq_primes63 (i + 1) (by omega)] at hle heq
+    rw [p_eq_primes63 (i + 1) (by omega)] at hle heq
+    rw [p_eq_primes63 i (by omega)] at heq
     exact ⟨hi61, hle, heq⟩
   · rintro ⟨hi61, hle, heq⟩
     have hin : i < n := lt_of_lt_of_le (lt_next_prime i hi61) hle
