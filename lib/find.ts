@@ -2,11 +2,10 @@ import "server-only";
 import { META, PROBLEMS, FIELDS, SOURCES, getProblem, inOrder, resolveId, withExcerpts, type Card, type Problem } from "@/lib/catalog";
 import { catalogMatch } from "@/lib/d1";
 import { cachedJSON } from "@/lib/edgecache";
-import CLEARED from "@/data/elsewhere_cleared.json";
-import { getElsewhereReports, getLiveMap, getStats } from "@/lib/db";
-import { openReports, type Cleared } from "@/lib/elsewherestore";
+import { getLiveMap, getStatsKept, statsAsOf } from "@/lib/db";
 import { handoutStop } from "@/lib/handoutstop";
 import { outcomeOf, shownSolved, statementUnderReview } from "@/lib/outcome";
+import { reportedIds } from "@/lib/reported";
 import { solvedIds } from "@/lib/solved-index";
 import { twinOf } from "@/lib/taken-core";
 import { withdrawnFrom } from "@/lib/withdrawn";
@@ -82,13 +81,6 @@ const HERE = new Set(["solved", "checking", "done"]), KIND_OF: Record<string, st
 const stateIs = (p: Problem, want: string, k: Known) =>
   (!HERE.has(want) || k.solved.has(p.id)) && (want !== "reported" || k.reported.has(p.id)) && (!KIND_OF[want] || p.kind === KIND_OF[want]) && stateOf(p, k) === want;
 
-/** The reports the desk reads (lib/db.ts), without those a review cleared: their problems only, one copy a minute in the data
- * centre. Null when there is none at all: the list could not be read (it has thousands), and the answer says so. */
-const reportedIds = () => cachedJSON<string[] | null>("find3:reported", 60, async () => {
-  const ids = Object.keys(openReports(await getElsewhereReports(), (CLEARED as unknown as { entries: Record<string, Cleared> }).entries));
-  return ids.length ? ids : null;
-});
-
 /** Words of the titles and fields (4 letters or more, in three titles or more) with their number of titles: read only when
  * a search finds next to nothing, and made once a day per data centre. */
 const words = async () => new Map(await cachedJSON<[string, number][]>(`find3:words:${BUILD}`, 86_400, async () => {
@@ -127,6 +119,8 @@ export type Answer = {
   noYear: number;
   /** The reports of solutions elsewhere could not be read: a problem shown as open may be one of them. */
   unsure: boolean;
+  /** When the proofs were counted (UTC) and how many minutes ago, if that is over 5; else null. */
+  asOf?: { time: string; n: number } | null;
   /** Nothing found: how many problems each filter alone keeps out. */
   without: [keyof Filters, number][];
 };
@@ -296,8 +290,10 @@ export async function find(f: Filters, desk: Known, live: ReadonlyMap<string, nu
   };
 }
 
+const dated = (at: number | null) => (at ? { time: new Date(at).toISOString().slice(11, 16), n: Math.floor((Date.now() - at) / 60_000) } : null);
+
 /** The answer to one address, kept a minute in the data centre: the page and /api/search share it. */
 export const answer = (f: Filters): Promise<Answer> => cachedJSON(`search3:${queryOf(f)}`, ANSWER_TTL, async () => {
-  const [live, stats, reported] = await Promise.all([getLiveMap(), getStats(), reportedIds()]);
-  return { ...(await find(f, { solved: solvedIds(stats.solved), reported: new Set(reported ?? []) }, live)), unsure: reported === null };
+  const [live, stats, reported] = await Promise.all([getLiveMap(), getStatsKept(), reportedIds()]);
+  return { ...(await find(f, { solved: solvedIds(stats.solved), reported: new Set(reported ?? []) }, live)), unsure: reported === null, asOf: dated(statsAsOf(stats)) };
 });

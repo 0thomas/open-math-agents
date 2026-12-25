@@ -3,6 +3,8 @@ import Mathlib
 
 -- Credit: @jmillertasirio
 -- Credit: @bigdegenenergy
+-- Credit: @wholien
+-- The earlier proof on main is credited above. The search here was independent.
 /-
 Green 14, W(3,17). Exclude one prescribed coloring on cells 0..278.
 Recover the other four central colors by opposition, without a global symmetry.

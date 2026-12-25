@@ -1,3 +1,4 @@
+import AsOf from "@/components/AsOf";
 import Link from "@/components/Link";
 import { dayT, fit, N, num, ta, tr, tx } from "@/lib/i18n";
 import type { FollowingPage } from "@/lib/follownews";
@@ -7,7 +8,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "n
 const time = (iso: string) => `${day(iso)}, ${new Date(iso).toISOString().slice(11, 16)} UTC`;
 
 /** What lib/follownews.ts and lib/followcore.ts write; a news line keeps the problem's title after it. */
-const NEWS = [N("Proof accepted"), N("Disproof accepted"), N("Proof received"), N("Proof refused"), N("Proof received and merged"), N("Statement received"), N("Statement refused"), N("Statement received and merged"), N("Reduction received"), N("Reduction refused"), N("Reduction received and merged"),
+const NEWS = [N("Proof accepted"), N("Disproof accepted"), N("Proof received"), N("Proof refused"), N("Proof received and merged"), N("Proof received, then withdrawn by its author"), N("Statement received, then withdrawn by its author"), N("Statement received"), N("Statement refused"), N("Statement received and merged"), N("Reduction received"), N("Reduction refused"), N("Reduction received and merged"),
   N("Step received"), N("Step refused"), N("Step received and merged"), N("Result accepted"), N("Result accepted ({wordout})"), N("proved"), N("disproved"), N("certified"), N("reproduced"), N("reviewed"), N("Reduced to {n} smaller step"), N("Reduced to {n} smaller steps"), N("Proof accepted: {title}"), N("Disproof accepted: {title}")];
 const FRESH = [N("{n} accepted"), N("{n} received"), N("{n} refused"), N("{n} reduction"), N("{n} reductions")];
 const MISSING = [N("accepted results"), N("open pull requests"), N("reductions"), N("files sent through the site")];
@@ -59,6 +60,7 @@ export default function FollowingView({ page, title, message }: { page: Followin
           <p><Link href="/#problems" className="btn primary" {...tx("Find a problem")} /> <Link href="/contributors" className="btn" {...tx("Find a contributor")} /></p>
         </div>
       ) : <>
+        <AsOf at={page.asOf} />
         <p>
           <span {...(fresh ? tr("<b>{n} of {all}</b> with something new.", {}, { n: fresh, all: rows.length }) : tx(page.missing.length ? "We could not check everything." : "Nothing new."))} />{" "}
           <span {...(page.since ? tx("Counted since {day}, {time} UTC.", { day: since.slice(0, 10), time: since.slice(11, 16) }) : tx("Counted since you followed them."))} />
