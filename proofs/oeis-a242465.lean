@@ -7,10 +7,11 @@ For a reachable integer q, the phase is the fractional part of log₂ log₂ q.
 We prove that all phases occur as limits, then take integer square roots
 to reach any prescribed positive integer.
 
-The same estimate on log₂ log₂(q!) does two jobs. Its strictly positive
-deficit separates outputs at different heights, ruling out finitely many
-limiting phases. Comparing adjacent heights cancels the leading term.
-The resulting sums give subexponential prefix growth if a phase is missing.
+The estimate on log₂ log₂(q!) does two jobs. Its positive deficit forces
+infinitely many shifts y modulo one with x and every x + 2ʲ y in the phase
+set for a suitable x. Comparing adjacent heights cancels the leading term.
+If a phase is missing, the derivative of 2ˣ forces gaps on every fine scale.
+Counting sums that avoid those gaps gives subexponential prefix growth.
 A weighted decoder then compresses a long prefix to two shorter ones.
 At a record of the normalized logarithmic counts this forces a quantitative
 bound that contradicts the lower bound from tracking nearby phase pairs.
@@ -1604,12 +1605,12 @@ private theorem gradient (x u v : ℝ) :
   rw [sub_zero, smul_eq_mul, show exp₂ 0 = 1 by simp [exp₂]] at h
   rw [h]
 
-theorem secant_limit {u v : ℕ → ℝ} {k : ℕ → ℤ}
+theorem secant_limit {u v : ℕ → ℝ} {k : ℕ → ℤ} {d : ℝ}
     (hu : Tendsto u atTop (𝓝 x)) (hk : Tendsto k atTop atTop)
-    (hl : Tendsto (fun n => exp₂ (k n) * (v n-u n)) atTop (𝓝 (exp₂ s))) :
+    (hl : Tendsto (fun n => exp₂ (k n) * (v n-u n)) atTop (𝓝 d)) :
     Tendsto v atTop (𝓝 x) ∧
     Tendsto (fun n => exp₂ (k n) * (exp₂ (v n) - exp₂ (u n)))
-      atTop (𝓝 (exp₂ (s+x+offset))) := by
+      atTop (𝓝 (d*exp₂ x*log 2)) := by
   have ht : Tendsto (fun n => exp₂ (k n)) atTop atTop :=
     (tendsto_rpow_atTop_of_base_gt_one 2 (by norm_num)).comp (tendsto_intCast_atTop_iff.mpr hk)
   have hz : Tendsto (fun n => v n - u n) atTop (𝓝 0) :=
@@ -1623,9 +1624,6 @@ theorem secant_limit {u v : ℕ → ℝ} {k : ℕ → ℤ}
       (Real.hasStrictDerivAt_const_rpow (by norm_num : (0:ℝ)<2) 0).hasDerivAt
   have H := (continuousAt_dslope_same.mpr hd.differentiableAt).tendsto.comp hz
   rw [dslope_same,hd.deriv] at H
-  have off : exp₂ offset = log 2 := Real.rpow_logb (by norm_num) (by norm_num)
-    (Real.log_pos (by norm_num))
-  rw [eadd,eadd,off]
   refine ((hl.mul (econt.continuousAt.tendsto.comp hu)).mul H).congr fun n => ?_
   simp only [Function.comp_apply]
   have hg := gradient (u n) (u n) (v n)
@@ -1640,6 +1638,9 @@ theorem Tangent.pair (h : Tangent x s) (l : ℕ) :
     ∃ a ∈ Icc (0:ℝ) 1, Fiber x a ∧ Fiber x (a + exp₂ (s+x+offset) / (2:ℝ)^l) := by
   obtain ⟨u,v,k,hp,hu,hk,hl⟩ := h
   obtain ⟨hv,he⟩ := secant_limit hu hk hl
+  have off : exp₂ offset = log 2 := Real.rpow_logb (by norm_num) (by norm_num)
+    (Real.log_pos (by norm_num))
+  rw [← off,← eadd,← eadd] at he
   let r (n : ℕ) := k n - (l:ℤ)
   let A (n : ℕ) := exp₂ (r n) * exp₂ (u n)
   have hr : Tendsto r atTop atTop := by
@@ -2505,36 +2506,6 @@ open Real Set Filter OMA.S_oeis_a242465
 open scoped Topology
 noncomputable section
 
-/-- It is enough here to work with a bounded set of lifts. -/
-def FinitePhases := (phases ∩ Icc 0 1).Finite
-
-/-- A collision among the first N+1 iterates clears the denominator
-by a positive integer at most 2^N, uniformly over all fibers. -/
-private theorem uniform_den (hf : FinitePhases) :
-    ∃ D : ℕ, 0 < D ∧ ∀ x y, Fiber x y → ∃ z : ℤ, y*D = z := by
-  classical
-  let S := Set.Finite.toFinset hf
-  let N := S.card
-  refine ⟨Nat.factorial (2^N), Nat.factorial_pos _, fun x y h => ?_⟩
-  let f (n : ℕ) := Int.fract (x+(2:ℝ)^n*y)
-  have he : MapsTo f (Finset.range (N+1)) S := fun n _ =>
-    (Set.Finite.mem_toFinset hf).mpr
-      ⟨phases_fract (h.2 _),Int.fract_nonneg _, (Int.fract_lt_one _).le⟩
-  obtain ⟨i,hi,j,hj,hne,heq⟩ := Finset.exists_ne_map_eq_of_card_lt_of_maps_to
-    (by rw [Finset.card_range]; exact Nat.lt_succ_self N) he
-  obtain ⟨i,j,hlt,hj,heq⟩ : ∃ i j : ℕ, i < j ∧ j ≤ N ∧ f j = f i := by
-    simp only [Finset.mem_range] at hi hj
-    exact (lt_or_gt_of_ne hne).elim (fun h => ⟨i,j,h,by omega,heq.symm⟩)
-      (fun h => ⟨j,i,h,by omega,heq⟩)
-  obtain ⟨z,hz⟩ := Int.fract_eq_fract.mp heq
-  have hh := Nat.pow_lt_pow_right (by decide : 1 < 2) hlt
-  obtain ⟨k,hk⟩ := Nat.dvd_factorial (Nat.sub_pos_of_lt hh)
-    ((Nat.sub_le _ _).trans (Nat.pow_le_pow_right (by decide : 0 < 2) hj))
-  refine ⟨z*k,?_⟩
-  rw [hk,Nat.cast_mul,← mul_assoc,Nat.cast_sub hh.le]
-  push_cast
-  exact congrArg (· * (k:ℝ)) (by linarith)
-
 theorem phase_exists : phases.Nonempty := by
   have H (i : ℕ) : ∃ n : ℕ, i + 4 ≤ n ∧ Reachable n := by
     induction i with
@@ -2719,122 +2690,89 @@ open Real Set Filter
 open scoped Topology
 noncomputable section
 
-def swing (k : ℕ) (x : ℝ) := x + (2:ℝ)^k * exp₂ x
-
-private theorem swing_gap {z : ℝ} (hz : z ∉ phases) :
-    ∃ k₀ : ℕ, ∃ ε : ℝ, 0 < ε ∧ ∀ k ≥ k₀, ∀ x ∈ closure (level k) ∩ Icc (-1) 3,
-      ∀ b : ℤ, ε ≤ |swing k x - (z+b)| := by
-  by_contra! h
-  choose k hk x hx b hb using fun n => h n (width n) (width_pos _)
-  obtain ⟨t,_,φ,hφ,ht⟩ := isCompact_Icc.tendsto_subseq (fun i => (hx i).2)
-  have he : Tendsto (fun n => swing (k n) (x n) - (z+b n)) atTop (𝓝 0) := by
-    have hh : Tendsto width atTop (𝓝 0) :=
+/-- A one-sided interval in a dyadic zoom fills the entire phase circle.
+The same derivative that transports a pair transports all offsets at once.
+On the unit interval the derivative of 2ˣ is at least 1/2. -/
+theorem full_of_interval {a : ℕ → ℝ} {k : ℕ → ℕ}
+    (ha : ∀ i, a i ∈ Icc (0:ℝ) 1) (hk : Tendsto k atTop atTop)
+    (dense : ∀ d ∈ Icc (0:ℝ) 2, ∀ i, ∃ v ∈ level (k i),
+      |(2:ℝ)^(k i)*(v-a i)-d| ≤ 2*width i) : phases = univ := by
+  let b i := (2:ℝ)^(k i)*exp₂ (a i)
+  obtain ⟨⟨x,y⟩,⟨hx,_⟩,φ,hφ,hp⟩ := (isCompact_Icc.prod isCompact_Icc).tendsto_subseq
+    (x:=fun i => (a i,Int.fract (b i))) (fun i => ⟨ha i,Int.fract_nonneg _,(Int.fract_lt_one _).le⟩)
+  have ht := hφ.tendsto_atTop
+  have hx' : Tendsto (a ∘ φ) atTop (𝓝 x) := (continuous_fst.tendsto _).comp hp
+  have hy : Tendsto (fun i => Int.fract (b (φ i))) atTop (𝓝 y) := (continuous_snd.tendsto _).comp hp
+  apply eq_univ_of_forall
+  intro z
+  let w := z-x-y
+  let d := Int.fract w/(exp₂ x * log 2)
+  have hl : 1/2 ≤ exp₂ x * log 2 := scale_log.1.trans
+    (le_mul_of_one_le_left (by positivity) (one_le_rpow (by norm_num) hx.1))
+  have hd : 0 ≤ d := div_nonneg (Int.fract_nonneg _) (by linarith)
+  have hd' : d ≤ 2 := (div_le_iff₀ (by linarith : 0 < exp₂ x * log 2)).mpr
+    (by linarith [Int.fract_lt_one w])
+  choose v hv he using dense d ⟨hd,hd'⟩
+  have h : Tendsto (fun i => (2:ℝ)^(k i)*(v i-a i)) atTop (𝓝 d) := by
+    have hw : Tendsto width atTop (𝓝 0) :=
       (tendsto_pow_atTop_atTop_of_one_lt (by norm_num : (1:ℝ)<2)).inv_tendsto_atTop
-    refine Metric.tendsto_nhds.mpr fun ε hε => ?_
-    filter_upwards [hh.eventually (gt_mem_nhds hε)] with n hn
-    rw [Real.dist_eq,sub_zero]
-    exact (hb n).trans hn
-  have hp := hφ.tendsto_atTop
-  have hK : Tendsto (k ∘ φ) atTop atTop := (tendsto_atTop_mono hk tendsto_id).comp hp
-  have hT : t+(z-t) ∈ phases := by
-    apply transfer (t:=x ∘ φ) (k:=k ∘ φ) (a:=b ∘ φ) (fun n => (hx _).1) ht hK
-    have H := ((he.comp hp).add_const z).sub ht
-    rw [zero_add] at H
-    exact H.congr fun i => by simp only [Function.comp_apply,swing,exp₂]; ring
-  exact hz (by simpa using hT)
-
-private theorem swing_lower {u v : ℝ} (k : ℕ) (hu : 0 ≤ u) (hv : u ≤ v) :
-    (2:ℝ)^k * (v-u) ≤ 2 * (swing k v - swing k u) := by
-  have h : 1 ≤ exp₂ u := one_le_rpow (by norm_num) hu
-  have e : v-u ≤ 2*(exp₂ v-exp₂ u) :=
-    (le_mul_of_one_le_right (sub_nonneg.mpr hv) h).trans (exp_lower hv)
-  unfold swing
-  linarith [mul_le_mul_of_nonneg_left e (show 0 ≤ (2:ℝ)^k by positivity)]
-
-private theorem swing_upper {u v e : ℝ} (k : ℕ) (hv : v ≤ 3) (hd : v-u ≤ e) (he : 0 ≤ e) :
-    swing k v - swing k u ≤ 9 * (2:ℝ)^k * e := by
-  have hk : (1:ℝ) ≤ 2^k := one_le_pow₀ (by norm_num)
-  have h : exp₂ v ≤ 8 := by
-    have H := rpow_le_rpow_of_exponent_le (by norm_num : (1:ℝ) ≤ 2) hv
-    norm_num at H
-    exact H
-  have h' := exp_upper h hd he
-  unfold swing
-  linarith [mul_le_mul_of_nonneg_left h' (show 0 ≤ (2:ℝ)^k by positivity),
-    mul_le_mul_of_nonneg_right hk he]
+    apply tendsto_iff_dist_tendsto_zero.mpr
+    simp only [Real.dist_eq]
+    exact squeeze_zero (fun _ => abs_nonneg _) he (by simpa using hw.const_mul 2)
+  obtain ⟨hv',hh⟩ := secant_limit (v:=v ∘ φ) (k:=fun i => (k (φ i):ℤ))
+    (d:=d) hx' (tendsto_natCast_atTop_atTop.comp (hk.comp ht))
+    (by simpa only [Int.cast_natCast,enat,Function.comp_def] using h.comp ht)
+  have H : x+(y+Int.fract w) ∈ phases := by
+    apply transfer (t:=v ∘ φ) (k:=k ∘ φ) (a:=fun i => ⌊b (φ i)⌋)
+      (fun i => subset_closure (hv _)) hv' (hk.comp ht)
+    rw [mul_assoc,div_mul_cancel₀ _ (by linarith : exp₂ x * log 2 ≠ 0)] at hh
+    exact (hy.add hh).congr fun i => by
+      simp only [Int.cast_natCast,enat,Function.comp_apply,Int.fract,b]
+      unfold exp₂;ring
+  convert phases_add H ⌊w⌋ using 1
+  unfold w Int.fract
+  ring
 
 def Holes (J : ℕ) (D : ℝ) : Prop :=
   ∀ j ≥ J, ∀ t : ℝ, ∃ u ∈ Icc t (t+D*width j), ∀ v ∈ region j, 2*width j < |v-u|
 
 theorem holes (h : phases ≠ univ) : ∃ J : ℕ, ∃ D : ℝ, 1 ≤ D ∧ Holes J D := by
-  obtain ⟨z,hz⟩ := Set.nonempty_compl.mpr h
-  obtain ⟨K,ε,hε,hg⟩ := swing_gap (z:=z) hz
-  obtain ⟨l,hl⟩ := pow_unbounded_of_one_lt (18/ε) (by norm_num : (1:ℝ)<2)
-  refine ⟨K+l+1, 2*2^l,by linarith [one_le_pow₀ (n:=l) (by norm_num : (1:ℝ) ≤ 2)],?_⟩
-  intro j hj t
-  let k := j-l
-  have hjk : j = k+l := by unfold k; omega
-  have hkk : K ≤ k := by omega
-  have hkj : (2:ℝ)^k * width j * 2^l = 1 := by
-    rw [width,hjk,pow_add]
-    field_simp
-  have he : 18 * (2:ℝ)^k * width j < ε := by
-    rw [div_lt_iff₀ hε] at hl
-    apply lt_of_mul_lt_mul_right _ (by positivity : 0 ≤ (2:ℝ)^l)
-    linarith
-  let a := Int.fract t
-  let b := a + 2 * 2^l * width j
-  have ha : 0 ≤ a := Int.fract_nonneg _
-  have ha' : a < 1 := Int.fract_lt_one _
-  have hw := width_pos j
-  have hab : a ≤ b := by unfold b; linarith [show 0 < (2:ℝ)^l*width j by positivity]
-  have hb : b ≤ 2 := by
-    have hlk : l+1 ≤ j := by omega
-    have hw' := width_anti hlk
-    rw [width,width,pow_succ] at hw'
-    have hh := mul_le_mul_of_nonneg_left hw' (by positivity : 0 ≤ (2:ℝ)^l*2)
-    rw [mul_inv_cancel₀ (by positivity)] at hh
-    unfold b
-    change (2:ℝ)^l*2*width j ≤ 1 at hh
-    linarith
-  have hc : Continuous (swing k) := continuous_id.add (continuous_const.mul econt)
-  have hs : swing k a + 1 ≤ swing k b := by
-    have hh := swing_lower k ha hab
-    unfold b at hh ⊢
-    linarith
-  let q := ⌈swing k a - z⌉
-  have hq : z+q ∈ Icc (swing k a) (swing k b) :=
-    ⟨by unfold q; linarith [Int.le_ceil (swing k a-z)],
-     by unfold q; linarith [Int.ceil_lt_add_one (swing k a-z)]⟩
-  obtain ⟨u,hu,hu'⟩ := intermediate_value_Icc hab hc.continuousOn hq
-  have ht : a + ⌊t⌋ = t := by unfold a Int.fract; ring
-  refine ⟨u+⌊t⌋,⟨by linarith [hu.1],by unfold b at hu; linarith [hu.2]⟩,?_⟩
-  intro v hv
-  by_contra! hv'
-  let w := v + (↑(-⌊t⌋):ℝ)
-  rw [abs_le] at hv'
-  have hw' : -(2*width j) ≤ w-u ∧ w-u ≤ 2*width j := by
-    unfold w
-    rw [Int.cast_neg]
-    constructor <;> linarith
-  have hsmall : width j ≤ 1/2 := by
-    simpa [width,one_div] using width_anti (show 1 ≤ j by omega)
-  have hu₃ : u ≤ 3 := by linarith [hu.2]
-  have hw₃ : w ≤ 3 := by linarith [hu.2,hw'.2]
-  have hwlev : w ∈ level k := by
-    obtain ⟨x,⟨hx,M,hM,hr,f,hf,he⟩,z,rfl⟩ := hv
-    have hz : z - ⌊t⌋ ≤ 3 := by
-      have hh : (↑(z - ⌊t⌋):ℝ) ≤ 3 := by
-        unfold w at hw₃
-        push_cast at hw₃ ⊢
-        linarith [hx.1]
-      exact_mod_cast hh
-    exact ⟨M,hM,hr,f-(z-⌊t⌋),by omega,by unfold w;push_cast;linarith⟩
-  have H := hg k hkk w ⟨subset_closure hwlev,by linarith [hu.1,hw'.1],hw₃⟩ q
-  rw [← hu'] at H
-  have hu₁ := swing_upper k hw₃ hw'.2 (by positivity)
-  have hu₂ := swing_upper (u:=w) (v:=u) (e:=2*width j) k hu₃ (by linarith [hw'.1]) (by positivity)
-  rcases le_abs.mp H with H|H <;> linarith
+  by_contra! hn
+  have bad (n : ℕ) := hn (2*n+4) (2*2^n) (by
+    linarith [one_le_pow₀ (n:=n) (by norm_num : (1:ℝ) ≤ 2)])
+  simp only [Holes,not_forall,not_exists,not_and,not_lt] at bad
+  choose j hj t ht using bad
+  let k n := j n-n
+  have hk : Tendsto k atTop atTop := tendsto_atTop_mono (f:=id)
+    (fun n => show n ≤ j n-n by have := hj n;omega) tendsto_id
+  apply h
+  apply full_of_interval (a:=fun n => Int.fract (t n))
+    (fun i => ⟨Int.fract_nonneg _,(Int.fract_lt_one _).le⟩) hk
+  intro d hd n
+  have hj' := hj n
+  have hk' : 4 ≤ k n := by unfold k;omega
+  have hw : (2:ℝ)^n * width (j n) = width (k n) := by
+    rw [show j n = k n+n by unfold k;omega,width,pow_add,width];field_simp
+  have hw' : (2:ℝ)^(k n)*width (j n) = width n := by
+    rw [show j n = k n+n by unfold k;omega,width,pow_add,width];field_simp
+  obtain ⟨_,⟨v,⟨hx,M,hM,hr,f,hf,he⟩,z,rfl⟩,hv⟩ := ht n (t n + d*width (k n))
+    ⟨le_add_of_nonneg_right (mul_nonneg hd.1 (width_pos _).le),by
+      rw [mul_assoc,hw]; linarith [mul_le_mul_of_nonneg_right hd.2 (width_pos (k n)).le]⟩
+  obtain ⟨h₁,h₂⟩ := abs_le.mp hv
+  have hi : z-⌊t n⌋ ≤ 3 := by
+    have w₁ := width_anti hk'
+    have w₂ := width_anti (show 4 ≤ j n by omega)
+    rw [show width 4 = 1/16 by norm_num [width]] at w₁ w₂
+    have H : (↑(z-⌊t n⌋):ℝ) ≤ 3 := by
+      push_cast
+      linarith [hx.1,Int.lt_floor_add_one (t n),mul_le_mul_of_nonneg_right hd.2 (width_pos (k n)).le]
+    exact_mod_cast H
+  refine ⟨v+z-⌊t n⌋,⟨M,hM,hr,f-(z-⌊t n⌋),by unfold k;omega,by push_cast;linarith⟩,?_⟩
+  have one : (2:ℝ)^(k n)*width (k n) = 1 := mul_inv_cancel₀ (by positivity)
+  rw [abs_le,Int.fract]
+  constructor <;> linarith [congrArg (d * ·) one,
+    mul_le_mul_of_nonneg_left h₁ (by positivity : 0 ≤ (2:ℝ)^(k n)),
+    mul_le_mul_of_nonneg_left h₂ (by positivity : 0 ≤ (2:ℝ)^(k n))]
 
 end
 end Knuth.Box
@@ -4607,151 +4545,148 @@ end
 end Knuth.Code
 
 /-!
-If there were finitely many phases, the middle digits of every finite
-witness would be close to a fixed rational grid. Doubling makes the error
-shrink exponentially when read backwards. The factorial deficit separates
-outputs at different heights, contradicting this fixed grid.
+If only finitely many translations occurred modulo one, they would be
+uniformly separated. A point whose first n doubles stay close to this set
+must start within 2⁻ⁿ of an actual translation. Apply this to both the
+input and the output of the factorial map.
 -/
 namespace Knuth.Box
-open Knuth.Code Real Finset
+open Knuth.Code Real Set
 noncomputable section
 
-private theorem quantized (hf : FinitePhases) :
-    ∃ D J : ℕ, 0 < D ∧ ∀ n k : ℕ, J ≤ k → ∀ x ∈ witnesses (k+n+J),
-      ∃ z : ℤ, |zed k x * D - z| ≤ width n/8 := by
-  obtain ⟨D,hD,hh⟩ := uniform_den hf
-  have hp : (0:ℝ) < D := by positivity
-  obtain ⟨J,hJ⟩ := near_tails (show 0 < (1/8:ℝ)/D by positivity)
-  have first (k : ℕ) (hk : J ≤ k) (x : ℝ) (hx : x ∈ witnesses (k+J)) :
-      ∃ z : ℤ, |zed k x * D - z| ≤ 1/8 := by
-    obtain ⟨y,⟨u,hu⟩,hy⟩ := hJ k hk x hx
-    obtain ⟨z,hz⟩ := hh _ _ hu
-    refine ⟨z,?_⟩
-    rw [← hz,← sub_mul,abs_mul,abs_of_pos hp]
-    exact ((lt_div_iff₀ hp).mp hy).le
-  refine ⟨D,J,hD,fun n => ?_⟩
-  induction n with
-  | zero => simpa [width] using first
+private theorem finite_lifts (hf : (Int.fract '' tails).Finite) (a b : ℝ) :
+    (tails ∩ Icc a b).Finite := by
+  apply (hf.image2 (fun (x : ℝ) (i : ℤ) => x+i) (finite_Icc (a:=⌊a⌋) (b:=⌊b⌋))).subset
+  rintro t ⟨ht,h⟩
+  exact ⟨_,mem_image_of_mem Int.fract ht,⌊t⌋,
+    ⟨Int.floor_le_floor h.1,Int.floor_le_floor h.2⟩,Int.fract_add_floor _⟩
+
+private theorem separation (hf : (Int.fract '' tails).Finite) :
+    ∃ e : ℝ, 0 < e ∧ e ≤ 1 ∧ ∀ x ∈ tails, ∀ y ∈ tails, |x-y| ≤ 3*e → x = y := by
+  have h := finite_lifts hf (-4) 4
+  have H := ((h.image2 (· - ·) h).sdiff (t:={0})).isClosed
+  obtain ⟨r,hr,hb⟩ := Metric.isOpen_iff.mp H.isOpen_compl 0 (by simp)
+  refine ⟨min 1 (r/4),by positivity,min_le_left _ _,?_⟩
+  intro x hx y hy he
+  have f := abs_le.mp he
+  have a := min_le_left (1:ℝ) (r/4)
+  have b := min_le_right (1:ℝ) (r/4)
+  have t := Int.floor_le x
+  have u := Int.lt_floor_add_one x
+  have hm (z : ℝ) (hz : z ∈ tails) : z-⌊x⌋ ∈ tails := by simpa using shift_tails hz 0 ⌊x⌋
+  by_contra hn
+  apply hb (show x-y ∈ Metric.ball (0:ℝ) r by rw [Metric.mem_ball,Real.dist_eq,sub_zero];linarith)
+  exact ⟨⟨_,⟨hm x hx,by constructor <;> linarith⟩,_,⟨hm y hy,by constructor <;> linarith⟩,
+    by ring⟩,sub_ne_zero.mpr hn⟩
+
+private theorem shadow (hf : (Int.fract '' tails).Finite) :
+    ∃ J : ℕ, ∀ n k : ℕ, J ≤ k → ∀ x ∈ witnesses (k+n+J),
+      ∃ y ∈ tails, |zed k x-y| ≤ width n := by
+  obtain ⟨e,he,he',sep⟩ := separation hf
+  obtain ⟨J,hJ⟩ := near_tails he
+  refine ⟨J,fun n k hk x hx => ?_⟩
+  suffices ∃ y ∈ tails, |zed k x-y| ≤ width n*e by
+    exact this.imp fun y h => ⟨h.1,h.2.trans (mul_le_of_le_one_right (width_pos _).le he')⟩
+  induction n generalizing k with
+  | zero =>
+    obtain ⟨y,hy,h⟩ := hJ k hk x (witness_mono (by omega) hx)
+    exact ⟨y,hy,by simpa [width,zed] using h.le⟩
   | succ n ih =>
-    intro k hk x hx
-    obtain ⟨a,ha⟩ := first k hk x (witness_mono (by omega) hx)
-    obtain ⟨b,hb⟩ := ih (k+1) (by omega) x (witness_mono (by omega) hx)
-    have h : 2*(zed k x*D - a) = zed (k+1) x*D - b := by
-      apply unwrap (z:=b-2*a)
-      · push_cast; unfold zed; rw [pow_succ]; ring
-      · rw [abs_lt];constructor <;> linarith [abs_le.mp ha]
-      · linarith [width_one n]
-    rw [← h,abs_mul,abs_of_pos (by norm_num : (0:ℝ)<2)] at hb
-    exact ⟨a,by rw [width_add]; norm_num [width] at hb ⊢;linarith⟩
+    obtain ⟨a,ha,ha'⟩ := hJ k hk x (witness_mono (by omega) hx)
+    obtain ⟨b,hb,hb'⟩ := ih (k+1) (by omega) (witness_mono (by omega) hx)
+    have hh : 2*a ∈ tails := by simpa using shift_tails ha 1 0
+    rw [show zed (k+1) x = 2*zed k x by unfold zed;rw [pow_succ];ring] at hb'
+    change |zed k x-a| < e at ha'
+    have h : 2*a = b := by
+      apply sep _ hh _ hb
+      rw [abs_le]
+      constructor <;> linarith [abs_le.mp hb',abs_lt.mp ha',mul_le_of_le_one_left he.le (width_one n)]
+    rw [← h,← mul_sub,abs_mul,abs_of_pos (by norm_num : (0:ℝ)<2)] at hb'
+    exact ⟨a,ha,by rw [width_add,show width 1 = 1/2 by norm_num [width]];linarith⟩
 
-private theorem same_mark {D J n : ℕ} {u v : ℝ}
-    (hu : u ∈ Set.Icc (0:ℝ) 1) (hv : v ∈ Set.Icc (0:ℝ) 1)
-    (z : ℤ) (ha : |zed J u * D - z| ≤ width n/8) (hb : |zed J v * D - z| ≤ width n/8) :
-    |(u-v)*D| ≤ width n := by
-  have h := abs_sub_le (zed J u*D) z (zed J v*D)
-  rw [abs_sub_comm (z:ℝ),← sub_mul,zed,zed,← mul_sub,abs_mul,abs_mul,
-    abs_of_pos (by positivity : 0 < (2:ℝ)^J),abs_of_nonneg (Nat.cast_nonneg (α:=ℝ) D)] at h
-  unfold zed at ha hb
-  have hc : |u-v| ≤ 2*|exp₂ u-exp₂ v| := by simpa [coord] using coord_lower 0 hu hv
-  rw [abs_mul,abs_of_nonneg (Nat.cast_nonneg (α:=ℝ) D)]
-  linarith [mul_le_mul_of_nonneg_right hc (Nat.cast_nonneg (α:=ℝ) D),
-    mul_le_mul_of_nonneg_right (one_le_pow₀ (n:=J) (by norm_num : (1:ℝ) ≤ 2))
-      (show 0 ≤ |exp₂ u - exp₂ v| * D by positivity),width_pos n]
-
-private theorem distinct_marks {x u v a b D s t w : ℝ} {p q : ℤ}
-    (hd : 1 ≤ D) (hs : 0 < s) (ht : 0 < t) (hw : 0 < w)
-    (h₁ : w ≤ t) (h₂ : t ≤ s/1024) (h₃ : 1000*D*s ≤ 1)
-    (ha : s/8 ≤ a ∧ a ≤ 20*s) (hb : t/8 ≤ b ∧ b ≤ 20*t)
-    (hu : |(a-x+u)*D-p| ≤ w/8) (hv : |(b-x+v)*D-q| ≤ w/8)
-    (h : |(u-v)*D| ≤ w) : False := by
-  have H : 2*w < (a-b)*D ∧ (a-b)*D < 1/2 := by
-    constructor
-    · exact lt_of_lt_of_le (by linarith : 2*w < a-b)
-        (le_mul_of_one_le_right (by linarith) hd)
-    · linarith [mul_le_mul_of_nonneg_right (show a-b ≤ 20*s by linarith) (by linarith : 0 ≤ D)]
-  have he : (a-b)*D = (a-b)*D-(p-q:ℤ)+(p-q:ℤ) := by ring
-  have hh : s ≤ 1/1000 := by linarith [mul_le_mul_of_nonneg_right hd hs.le]
-  have hh' : |(a-b)*D - (↑(p-q:ℤ):ℝ)| ≤ 2*w := by
-    push_cast
-    rw [abs_le]
-    constructor <;> linarith [abs_le.mp hu,abs_le.mp hv,abs_le.mp h]
-  have h₀ := unwrap (z:=p-q) he (by rw [abs_lt];constructor <;> linarith) (by linarith)
-  rw [← h₀] at hh'
-  linarith [le_abs_self ((a-b)*D)]
-
-/-- Choose heights ten apart so consecutive deficits differ by more than
-the grid error. Two outputs must receive the same integer label at height J,
-forcing their deficits to agree modulo 1/D to within that error. -/
-theorem phases_infinite : (phases ∩ Set.Icc 0 1).Infinite := by
+/-- Infinitely many translations y modulo one admit a base x for which
+x and all x + 2ʲ y are limiting phases. At height k the factorial deficit
+is comparable to 2⁻ᵏ, yet shadowing to k+10 digits would put it much closer
+to a fixed finite set. -/
+theorem tails_infinite : (Int.fract '' tails).Infinite := by
   intro hf
-  obtain ⟨D,J,hD,h⟩ := quantized hf
-  obtain ⟨R,hR⟩ := exists_nat_gt ((2:ℝ)^J*2*D+1)
-  let W := Icc (-1:ℤ) R
-  let B := 1000*D + 10*W.card + 2*J + 20
-  let k (i : ℕ) := B + 10*i
-  let n := B + 10*W.card + 10
-  let N := 2*n+2*J
-  have hroom : N+10 ≤ 2^B := by
-    have H (j : ℕ) (hj : 10 ≤ j) : 6*j ≤ 2^j := by
-      induction j,hj using Nat.le_induction with
-      | base => decide
-      | succ j hj ih => rw [pow_succ]; omega
-    exact le_trans (by unfold N n B;omega) (H B (by unfold B;omega))
-  obtain ⟨_,hp⟩ := Finset.card_pos.mp (prefixes_pos N)
-  obtain ⟨x,hx,_⟩ := (mem_grid (witness_unit N)).mp hp
-  let u (i : ℕ) := out (k i) x
-  let t (i : ℕ) := Int.fract (u i)
-  have hw (i : ℕ) (hi : i ≤ W.card) : Window N (k i) :=
-    ⟨by unfold k B;omega,by unfold N n k;omega,
-      hroom.trans (Nat.pow_le_pow_right (by decide) (Nat.le_add_right _ _))⟩
-  have ht (i : ℕ) (hi : i ≤ W.card) : t i ∈ witnesses N := finite_step (hw i hi) hx
-  have hex (i : ℕ) (hi : i ≤ W.card) : ∃ z ∈ W, |zed J (t i)*D - z| ≤ width n/8 := by
-    obtain ⟨z,hz⟩ := h n J le_rfl _ (witness_mono (by unfold N;omega) (ht i hi))
-    have hu : exp₂ (t i) ≤ 2 := (rpow_le_rpow_of_exponent_le
-      (by norm_num : (1:ℝ) ≤ 2) (ht i hi).1.2).trans_eq (by simp)
-    have hb : -(1:ℝ) ≤ z ∧ (z:ℝ) ≤ R := by
-      unfold zed at hz
-      have hp := ep (t i)
-      constructor <;> linarith [abs_le.mp hz,width_one n,
-        show 0 ≤ (2:ℝ)^J * exp₂ (t i) * D by positivity,
-        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hu
-          (show 0 ≤ (2:ℝ)^J by positivity)) (Nat.cast_nonneg (α:=ℝ) D)]
-    exact ⟨z,mem_Icc.mpr (by exact_mod_cast hb),hz⟩
-  choose! f hW hz using hex
-  obtain ⟨i,hi,j,hj,hij,he⟩ := exists_ne_map_eq_of_card_lt_of_maps_to
-    (s:=range (W.card+1)) (t:=W) (f:=f) (by simp)
-    (fun i hi => hW i (by have := mem_range.mp hi;omega))
-  rw [mem_range] at hi hj
-  wlog hij' : i < j generalizing i j
-  · exact this j hj i hi hij.symm he.symm (by omega)
-  have hi' : i ≤ W.card := by omega
-  have hj' : j ≤ W.card := by omega
-  have H := same_mark (ht i hi').1 (ht j hj').1 (f i) (hz i hi') (by rw [he];exact hz j hj')
-  let E (i : ℕ) := (k i:ℝ) + zed (k i) x + x - u i
-  have err (a : ℕ) (ha : a ≤ W.card) : width (k a)/8 ≤ E a ∧ E a ≤ 20*width (k a) := by
-    have H := Code.coarse (hw a ha) hx.1
-    exact ⟨H.2.2,by unfold E u; linarith [abs_le.mp H.1]⟩
-  have T (a : ℕ) (ha : a ≤ W.card) :
-      ∃ z : ℤ, |(E a - x + t a)*D - z| ≤ width n/8 := by
-    obtain ⟨z,hz⟩ := h n (k a) (by unfold k B;omega) x
-      (witness_mono (by unfold N n k;omega) hx)
-    refine ⟨z+((k a:ℤ)-⌊u a⌋)*D,?_⟩
-    unfold E t Int.fract
-    push_cast
-    convert hz using 2
-    ring
-  obtain ⟨p,hp⟩ := T i hi'
-  obtain ⟨q,hq⟩ := T j hj'
-  have small : 1000 * (D:ℝ) * width (k i) ≤ 1 := by
-    rw [width,← div_eq_mul_inv,div_le_iff₀ (by positivity),one_mul]
-    exact_mod_cast (show 1000*D ≤ 2^(k i) by have := Nat.lt_two_pow_self (n:=k i);unfold k B at this ⊢;omega)
-  have hl : width (k j) ≤ width (k i)/1024 := by
-    have H := width_anti (show k i+10 ≤ k j by unfold k;omega)
-    rw [width_add (k i),show width 10 = 1/1024 by norm_num [width]] at H
-    linarith
-  exact distinct_marks (by exact_mod_cast hD : (1:ℝ) ≤ D) (width_pos _) (width_pos _)
-    (width_pos _) (width_anti (show k j ≤ n by unfold k n;omega)) hl small
-    (err i hi') (err j hj') hp hq H
+  obtain ⟨J,h⟩ := shadow hf
+  let R := (2:ℝ)^J*2 + 25
+  let A := tails ∩ Icc (-R) R
+  have ha := finite_lifts hf (-R) R
+  let F := image2 (· + ·) (image2 (fun u v => logb 2 u - logb 2 v) A A) A
+  have hF : F.Finite := (ha.image2 (fun u v => logb 2 u - logb 2 v) ha).image2 (· + ·) ha
+  let k (i : ℕ) := J+10+10*i
+  have H (i : ℕ) : ∃ e ∈ F, width (k i)/10 ≤ e ∧ e ≤ 21*width (k i) := by
+    let j := k i
+    let n := j+10
+    let N := j+n+J
+    have hj : 10 ≤ j := by unfold j k;omega
+    have hw : Window N j := by
+      have aux (l : ℕ) (hl : 10 ≤ l) : 5*l ≤ 2^l := by
+        induction l,hl using Nat.le_induction with
+        | base => decide
+        | succ l hl ih => rw [pow_succ];omega
+      exact ⟨hj,by unfold N;omega,le_trans (by unfold N n j k;omega) (aux j hj)⟩
+    obtain ⟨_,hp⟩ := Finset.card_pos.mp (prefixes_pos N)
+    obtain ⟨x,hx,_⟩ := (mem_grid (witness_unit N)).mp hp
+    let t := Int.fract (out j x)
+    have ht : t ∈ witnesses N := finite_step hw hx
+    have hn : width n = width j/1024 := by
+      unfold n;rw [width_add,show width 10 = 1/1024 by norm_num [width]];ring
+    have small : width n ≤ 1/1024 := by linarith [width_one j]
+    have big : (1:ℝ) ≤ 2^J := one_le_pow₀ (by norm_num)
+    have lift (u : ℝ) (hu : u ∈ witnesses N) :
+        ∃ v ∈ A, |(J+u) - logb 2 v| ≤ 4*width n := by
+      obtain ⟨v,hv,hd⟩ := h n J le_rfl u (witness_mono (by unfold N j k;omega) hu)
+      have lo : (1:ℝ) ≤ zed J u := big.trans (zed_low hu.1 J)
+      have hi : zed J u ≤ (2:ℝ)^J*2 := mul_le_mul_of_nonneg_left
+        ((rpow_le_rpow_of_exponent_le (by norm_num : (1:ℝ) ≤ 2) hu.1.2).trans_eq (by simp))
+        (by positivity)
+      refine ⟨v,⟨hv,by unfold R;constructor <;> linarith [abs_le.mp hd]⟩,?_⟩
+      have hv' : 1/2 ≤ v := by linarith [abs_le.mp hd]
+      have hlog : logb 2 (zed J u) = J+u := by
+        rw [zed,← enat,← eadd,exp₂,logb_rpow (by norm_num) (by norm_num)]
+      rw [← hlog,abs_le]
+      rcases le_total (zed J u) v with h'|h'
+      · have hh := logb_le_logb_of_le (by norm_num : (1:ℝ)<2) (by linarith) h'
+        constructor <;> linarith [log_bound (by linarith) h',abs_le.mp hd,
+          mul_le_mul_of_nonneg_left lo (sub_nonneg.mpr hh),width_pos n]
+      have hh := logb_le_logb_of_le (by norm_num : (1:ℝ)<2) (by linarith) h'
+      constructor <;> linarith [log_bound (by linarith) h',abs_le.mp hd,
+        mul_le_mul_of_nonneg_left hv' (sub_nonneg.mpr hh),width_pos n]
+    obtain ⟨a,ha,ha'⟩ := lift x hx
+    obtain ⟨b,hb,hb'⟩ := lift t ht
+    obtain ⟨u,hu,hu'⟩ := h n j (by unfold j k;omega) x hx
+    let c := u-↑(⌊out j x⌋-(j:ℤ))
+    have hc : c ∈ tails := by simpa [c] using shift_tails hu 0 (⌊out j x⌋-(j:ℤ))
+    obtain ⟨hi,_,lo⟩ := Code.coarse hw hx.1
+    have ht' : t = out j x - ↑⌊out j x⌋ := rfl
+    have eq : c = u-↑⌊out j x⌋+j := by unfold c;push_cast;ring
+    have hc' : c ∈ A := ⟨hc,by
+      unfold R;constructor <;> linarith [abs_le.mp hi,abs_le.mp hu',width_one j,hx.1.1,hx.1.2,
+        ht.1.1,ht.1.2]⟩
+    refine ⟨_,⟨_,⟨_,ha,_,hb,rfl⟩,_,hc',rfl⟩,?_⟩
+    change width j/10 ≤ logb 2 a - logb 2 b + c ∧ _ ≤ 21*width j
+    constructor <;> linarith [abs_le.mp ha',abs_le.mp hb',abs_le.mp hu',abs_le.mp hi,width_pos j]
+  choose f hf h using H
+  obtain ⟨i,j,hij,he⟩ := hF.exists_lt_map_eq_of_forall_mem hf
+  have w := width_anti (show k i + 10 ≤ k j by unfold k;omega)
+  rw [width_add (k i) 10,show width 10 = 1/1024 by norm_num [width]] at w
+  linarith [(h i).1,(h j).2,width_pos (k i)]
+
+theorem phases_infinite : (phases ∩ Icc 0 1).Infinite := by
+  intro hf
+  apply tails_infinite
+  apply (hf.image2 (fun x y => Int.fract (x-y)) hf).subset
+  rintro _ ⟨t,⟨x,hx,h⟩,rfl⟩
+  have mem (u : ℝ) (hu : u ∈ phases) : Int.fract u ∈ phases ∩ Icc (0:ℝ) 1 :=
+    ⟨phases_fract hu,Int.fract_nonneg _,(Int.fract_lt_one _).le⟩
+  have hu : x+t ∈ phases := by simpa using h 0
+  refine ⟨_,mem _ hu,_,mem _ hx,?_⟩
+  change Int.fract (x+t-↑⌊x+t⌋-(x-↑⌊x⌋)) = _
+  rw [show x+t-↑⌊x+t⌋-(x-↑⌊x⌋) = t-↑⌊x+t⌋+↑⌊x⌋ by ring,
+    Int.fract_add_intCast,Int.fract_sub_intCast]
 
 end
 end Knuth.Box
