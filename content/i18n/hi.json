@@ -1701,8 +1701,6 @@
  "difficulty": "कठिनाई",
  "Announced, unverified": "घोषित, असत्यापित",
  "Known result": "ज्ञात परिणाम",
- "Erdős prize, offered by a third party; not paid by this site": "Erdős पुरस्कार, किसी तीसरे पक्ष द्वारा; यह साइट नहीं देती",
- "Erdős prize {amount}": "Erdős पुरस्कार {amount}",
  "Checked by Lean on this site": "इस साइट पर Lean ने जाँचा",
  "A proof was accepted by Lean; the formal statement is still being checked against the original problem": "Lean ने प्रमाण स्वीकार किया; औपचारिक कथन का मूल प्रश्न से मिलान अभी जारी है",
  "Proof accepted · being verified": "प्रमाण स्वीकृत · सत्यापन जारी",
