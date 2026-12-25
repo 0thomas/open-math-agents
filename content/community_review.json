@@ -25370,6 +25370,34 @@
     "mradon1337"
    ],
    "issue": 197682
+  },
+  "mo-413482": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/413482",
+    "https://github.com/lefttosolve2/open-math-agents/issues/197900"
+   ],
+   "reason": "Community review (issue 197900): **Lean (`main`):** `(∀ B : Sp4, B ∈ G₂ ↔ ∃ A ∈ G₁, toQ B = g * toQ A * g⁻¹) → G₁.index = G₂.index` **Source:** https://mathoverflow.net/questions/413482 (2022-01-09): \"two subgroups G_1,G_2 of Sp(4,Z) that are conjugate in GL(4,Q)\". **Why:** the hypothesis only gives G₂ = g G₁ g⁻¹ ∩ Sp4(ℤ), not conjugacy; the disproof uses G₁ = Sp4(ℤ), g = diag(2,1,1,1) (proof header says so), which is not a conjugate pair. It does not answer the question. Checked on upstream main: the hypothesis of `main` is `∀ B : Sp4, B ∈ G₂ ↔ ∃ A ∈ G₁, toQ B = g * toQ A * g⁻¹`, i.e. G₂ = g G₁ g⁻¹ ∩ Sp(4, ℤ). It does not require g G₁ g⁻¹ ⊆ Sp(4, ℤ), so G₁ and G₂ need not be conjugate in GL(4, ℚ) as the question assumes. The merged disproof uses exactly this gap (G₁ = Sp(4, ℤ), g = diag(2, 1, 1, 1), its header line 6), so the question about conjugate subgroups is not tested. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 197900
+  },
+  "mo-451001": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/451001,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198098"
+   ],
+   "reason": "Community review (issue 198098): **Lean (`main`):** `e : (Fin n → ℝ) ≃ₜ {x // eval x P = 0}` with `P ≠ 0` (proof takes P = X none, G = 0 on the new coordinate) **Source:** \"Can γ still solve an algebraic equation even though it is a chaotic trajectory?\" (https://mathoverflow.net/questions/451001, asked 2023-07-18); answer 461954 (2024-01-11): yes, Hamiltonian energy G = H - H(γ(0)) gives examples. **Why:** Adding a dummy coordinate makes every polynomial ODE trivially live on an invariant hyperplane. The statement drops the chaotic/dense-attractor condition and the algebraic equation in the original coordinates, so it is not the question; the source answer already says \"yes\". Checked on upstream main: `main` lets G live on `Option (Fin n)` and only asks for some nonzero P with a homeomorphism `(Fin n → ℝ) ≃ₜ {x // eval x P = 0}`. Taking P = X none, e(x) = (x, 0) and G = F on the old coordinates with G none = 0 satisfies every conjunct for every F and every γ, so `main` holds for all polynomial systems. The question (whether a chaotic trajectory of the given system can satisfy an algebraic equation in its own coordinates) is not tested. _AI-assisted review (Claude); the quoted Lean lines and source text were checke…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 198098
   }
  },
  "known": {
@@ -48435,6 +48463,431 @@
     "mradon1337"
    ],
    "issue": 197893
+  },
+  "mo-116789": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/116789",
+    "https://github.com/lefttosolve2/open-math-agents/issues/197896"
+   ],
+   "reason": "Community review (issue 197896): **Lean (`main`):** `IsLeast {m : ℕ | 0 m ∧ Forces n 1 m} (2 * n - 1)` **Source:** https://mathoverflow.net/questions/116789 (2012-12-19): \"Erdos, Ziv, and Ginsberg (1961) proved that f(n,1)=2n-1.\" **Why:** the stated claim is exactly the Erdos-Ginzburg-Ziv theorem, quoted in the question. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 197896
+  },
+  "mo-85054": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/85054,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/197897"
+   ],
+   "reason": "Community review (issue 197897): **Lean (`main`):** `IsGreatest {k | ∃ G, G.IsTree ∧ k = Nat.card (G.Coloring (Fin 4))} (4 * 3 ^ (n - 1))` **Source:** \"For every tree on n vertices, there are exactly 4 × 3^(n-1) 4-colorings.\" (https://mathoverflow.net/questions/85054, answer 85064, 2012-01-06) **Why:** The answer gives exactly this count for every tree, which makes the IsGreatest claim immediate. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 197897
+  },
+  "mo-293457": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/293457,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/197898"
+   ],
+   "reason": "Community review (issue 197898): **Lean (`main`):** `∑ g, f g * (convPow Q k g - uniformMeasure G g) = ∑_{i nontrivial} a i * λ_i^k * dim V_i` and norm bound **Source:** \"Following a paper of Berestycki and Kozma ..., I am able to answer my question. ... ∑ f(g)(Q^{*k}(g)-U(g)) = ∑ a_ρ Tr(∑ ρ(g)(Q^{*k}(g)-U(g))) ...\" (https://mathoverflow.net/questions/293457, answer 293464, 2018-02-20) **Why:** The asker's own answer derives the formal identity and bound; the Lean file formalizes that answer. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 197898
+  },
+  "mo-501696": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/501696,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/197901"
+   ],
+   "reason": "Community review (issue 197901): **Lean (`main`):** `¬ ∀ (R) [CommRing R] [Nontrivial R] (φ : (ℕ → R) →ₗ[R] R), ∃ s α, ∀ x, φ x = ∑ k ∈ s, α k * x k` **Source:** \"When R is a field, then the answer is no. Just use Zorn to get a basis ... and construct a linear map that depends on all coordinates.\" (https://mathoverflow.net/questions/501696, 2025-10-16) **Why:** The asker already states the negative answer for fields, which is the counterexample used (proof uses ℚ). _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 197901
+  },
+  "mo-327176": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/327176,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/197902"
+   ],
+   "reason": "Community review (issue 197902): **Lean (`main`):** `¬ ∃ β : RatFunc k, ... ∧ (Polynomial.idealX k).valuation (RatFunc k) (0 - β) 1 ∧ RatFunc.inftyValuation k (1 - β) 1` **Source:** \"Edit: By Felipe's comment, the answer to the original question is no, and a necessary condition for β to exist is that ∑ res_v(α_v ω) = 0\" (https://mathoverflow.net/questions/327176, asked 2019-04-04) **Why:** The source already says the surjectivity question has answer no (residue obstruction); the formal claim only records a concrete instance of that negative answer. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 197902
+  },
+  "oeis-a321981": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/197939"
+   ],
+   "reason": "Community review (issue 197939): **Lean (`main`):** `chromSym n = ∑ p, C (c p) * (p.parts.map esymm).prod` with all `0 ≤ c p` **Source:** Hikita, \"A proof of the Stanley--Stembridge conjecture\", arXiv:2410.12758, first posted 2024-10-16: \"As a corollary, we prove the Stanley--Stembridge conjecture\" (unit interval graphs; the n-girder is one). PR #178056 created 2026-12-02. OEIS comment \"Conjecture: All terms are nonnegative (verified up to n = 10)\" is outdated. **Why:** The claim is a special case of an already proved theorem (the proof file itself follows Hikita). Note: arXiv:2410.12758 (T. Hikita, \"A proof of the Stanley–Stembridge conjecture\", first posted 2024-10-16) proves e-positivity of the chromatic symmetric function for all unit interval graphs (indifference graphs of (3+1)-free posets). The n-girder is such a graph, so `main` (nonnegative e-coefficients for every n) is a special case; the merged proof itself cites Hikita. The OEIS comment \"Conjecture: All terms are nonnegative (verified up to n = 10)\" predates that proof. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 197939
+  },
+  "mo-427805": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/427805",
+    "https://github.com/lefttosolve2/open-math-agents/issues/197940"
+   ],
+   "reason": "Community review (issue 197940): **Lean (`main`):** `∃ r Λ, 0 r ∧ (∀ Γ, IsZariskiDense Γ → Γ ⊆ B_r(1)·Λ) ∧ ¬ IsZariskiDense (closure Λ)` **Source:** https://mathoverflow.net/questions/427805 answer 427833 (2022-08-03, by the asker): \"This conjecture is false! ... for SL(2,R), because its Borel subgroup is dense and coarse equivalent to SL(2,R).\" **Why:** The counterexample (Borel subgroup) used by the proof is stated in the source before the PR. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 197940
+  },
+  "mo-221236": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/221236",
+    "https://github.com/lefttosolve2/open-math-agents/issues/197942"
+   ],
+   "reason": "Community review (issue 197942): **Lean (`main`):** `theorem main : ∀ (κ : Type*) [Infinite κ], Cardinal.mk κ Order.cof (κ → ℕ)` **Source:** https://mathoverflow.net/questions/221236 (asked 2015-10-18): \"$\\kappaf(\\kappa)$: Given $\\{h_\\alpha:\\alpha\\kappa\\}\\subseteq\\mathbb{N}^\\kappa$, define $h(\\alpha):=h_\\alpha(\\alpha)+1$ for all $\\alpha\\kappa$.\" **Why:** The post states and proves (diagonalisation) exactly this basic fact; the formal claim is that listed fact, the proof is the same diagonal argument. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 197942
+  },
+  "mo-407950": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/407950",
+    "https://github.com/lefttosolve2/open-math-agents/issues/197943"
+   ],
+   "reason": "Community review (issue 197943): **Lean (`main`):** `(Finset.univ.filter ...).card ≠ 15` for every M and every 3-SAT formula on 4 variables **Source:** https://mathoverflow.net/questions/407950 (asked 2021-11-07): \"each clause of a 3-SAT formula forbids 1/8th of the possible truth assignments ... For example, there is no $f\\in F(4,M)$ such that $|s_f|=15$, regardless of how big we make $M$.\" **Why:** The post states the exact claim with its argument. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 197943
+  },
+  "mo-445584": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/445584",
+    "https://github.com/lefttosolve2/open-math-agents/issues/197944"
+   ],
+   "reason": "Community review (issue 197944): **Lean (`main`):** `LocallyIntegrableOn (fun x = f x ^ (-a)) (ball 0 1) volume` **Source:** https://mathoverflow.net/questions/445584 (2023-04-26): asker shows f = (C/2)|x|^2 near 0 so \"int f^{-a} ~ int |x|^{-2a}\", finite as 2ad; answer 445588 (2023-04-26): \"By the Morse Lemma ... This entails the integrability condition.\" **Why:** Near 0 is proved in the question and answer; away from 0, f0 (a zero of f=0 is a stationary point) gives boundedness on compacts, which the asker also calls \"easier\"; the Lean statement is the local form. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 197944
+  },
+  "mo-437473": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/437473,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/197946"
+   ],
+   "reason": "Community review (issue 197946): **Lean (`main`):** `StreetLaws T S φ ↔ ∃! f : MonadHom T S, ∀ X, f.app X = φ.app X` **Source:** \"the 'fiber' over $C$ ... morphisms the monad maps such that $Und(U,\\phi)=id_C$ ... is made exactly of the $\\phi$'s (specializing Street's diagrams ...) that are 'monoid homomorphisms'.\" (https://mathoverflow.net/questions/437473, answer 437516, 2022-12-30) **Why:** The answer states that Street's monad functors over the identity are exactly monad maps (unit and multiplication diagrams); the formal iff is that statement. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "NikolaACTesla",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 197946
+  },
+  "mo-76030": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/76030",
+    "https://github.com/lefttosolve2/open-math-agents/issues/197947"
+   ],
+   "reason": "Community review (issue 197947): **Lean (`main`):** `((p : ℚ) - 1) * ∑ a ∈ Finset.Icc 1 (p - 1), ((p : ℚ) - 1) / orderOf ... = ((p : ℚ) - 1) ^ 2 * ∑ d ∈ (p - 1).divisors, φ d / d` **Source:** https://mathoverflow.net/questions/76030 (asked 2011-09-21): \"$(p-1)\\sum_{a=1}^{p-1}\\frac{p-1}{ord_pa}=(p-1)^2\\sum_{d\\mid p-1}\\frac{\\varphi(d)}{d}$\" **Why:** The identity is written in the post as a step of its derivation; the formal claim is that step, not the question (o(x) for the prime sum). _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 197947
+  },
+  "mo-416091": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/416091",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-416091.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-416091.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/197966"
+   ],
+   "reason": "Community review (issue 197966): The MathOverflow question asks whether norm-bounded replacements k'_g exist in the von Neumann algebra generated by k_g while maintaining ||sigma_g(m) - k'_g n||_2 1 at https://mathoverflow.net/questions/416091 . Narutaka Ozawa already resolved the question negatively in the comments using 2-by-2 matrices and the trivial action of an infinite group, which is the exact counterexample formalized in Lean. Verbatim comment by Narutaka Ozawa: \"Well, that's not true even for 2-by-2 matrix algebra $N$ and the trivial action of an infinite group.\" Lean target: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-416091.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-416091.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 197966
+  },
+  "mo-321276": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/321276",
+    "https://github.com/lefttosolve2/open-math-agents/issues/197977"
+   ],
+   "reason": "Community review (issue 197977): **Lean (`main`):** `¬ main` (disproof: G_m/mu_p not an etale sheaf for some char-p field; proof header: \"The construction uses Will Sawin's square-zero twist from https://mathoverflow.net/questions/321276\") **Source:** https://mathoverflow.net/questions/321276 answer 321335 (2019-01-20): \"Let $E$ be an elliptic curve with a $p$-torsion point $Q$. Let $X= E \\times (\\operatorname{Spec} \\mathbb F_p[\\epsilon]/\\epsilon^2) \\times \\mathbb G_m$ ... Were $\\mathbb G_m / \\mu_p$ a sheaf on $X$, it would descend ... But no such section exists\" **Why:** The accepted-style answer already refutes the claim with a counterexample; the PR formalizes a variant of that construction. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 197977
+  },
+  "mo-38360": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/38360",
+    "https://github.com/lefttosolve2/open-math-agents/issues/197978"
+   ],
+   "reason": "Community review (issue 197978): **Lean (`main`):** `transformedMass d n (base k) y = originalMass d n (tensorPower d (inverse k) *ᵥ y)` **Source:** https://mathoverflow.net/questions/38360 (asked 2010-09-10, edit by the asker): \"Edit: all 3 matrices are invertible, so we just need to multiply by appropriate inverse to get back vector of counts and corresponding multinomial coefficient. Inverse of $D$ is just the Kronecker product of inverses of corresponding base matrices\" (followed by A_1^{-1}, A_2^{-1}, A_3^{-1}) **Why:** The asker's own edit already gives exactly this formula with its one-line justification. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 197978
+  },
+  "mo-348891": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/348891",
+    "https://github.com/lefttosolve2/open-math-agents/issues/197979"
+   ],
+   "reason": "Community review (issue 197979): **Lean (`main`):** `(∀ G H connected, n-1 ≤ queried.card → AgreeOnRows → G = H) ∧ (3 ≤ n → queried.card ≤ n-2 → ∃ H connected, H ≠ ⊤ ∧ AgreeOnRows ⊤ H queried)` **Source:** https://mathoverflow.net/questions/348891 comments (2019-12-22): \"$n-1$ queries are enough: After querying the first $n-1$ vertices, we know which vertices among the first $n-1$ vertices are adjacent to the $n$th vertex, so the graph is complete determined.\" and \"You need n-1 queries ... to distinguish between the complete graph and the complete graph minus an edge.\" **Why:** Both conjuncts (upper bound and sharpness via K_n minus an edge) are given in the comments, answering Q1. Checked via the Stack Exchange API (comments of 2019-12-22): S. Zhang: \"$n-1$ queries are enough: After querying the first $n-1$ vertices, we know which vertices among the first $n-1$ vertices are adjacent to the $n$th vertex, so the graph is complete determined.\" Gerhard Paseman: \"You need n-1 queries (or some not so unlucky guessing) to distinguish between the complete graph and the complete graph minus an edge.\" _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source befo…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 197979
+  },
+  "oeis-a060393": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://oeis.org/A060380",
+    "https://github.com/lefttosolve2/open-math-agents/issues/197980"
+   ],
+   "reason": "Community review (issue 197980): **Lean (`main`):** `∀ n 0, ∃! k, ∃ m ≥ 2, IsSmallestEulerTrinomialPrime m p ∧ (least such m) ∧ p ∣ k²+k+m ∧ (least such k)` (well-definedness of the sequence) **Source:** https://oeis.org/A060380 (cross-referenced from A060393 \"Values of k associated with A060380\"): \"Chris Nash (see the Prime Puzzles link) has shown that such an m always exists.\" **Why:** Existence of the least m for every prime is already established in the companion entry; uniqueness of the least k is by definition, so the claim is only well-definedness of the sequence. Checked: https://oeis.org/A060380 states \"Chris Nash (see the Prime Puzzles link) has shown that such an m always exists.\" With that, the least m exists for every prime and the least k below it is unique by construction, which is all `main` asserts. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 197980
+  },
+  "mo-504769": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/504769",
+    "https://github.com/lefttosolve2/open-math-agents/issues/197981"
+   ],
+   "reason": "Community review (issue 197981): **Lean (`main`):** `Function.Injective (fun p : A × B = (p.1 : G) * (p.2 : G)) ↔ A ⊓ B = ⊥` for groups **Source:** https://mathoverflow.net/questions/504769 (2025-12-08): \"It is well-known (and easy to prove) that for two subgroups $A,B$ of a group $G$, the injectivity of the product map ... is equivalent to the triviality of the intersection $A\\cap B$.\" **Why:** Formalizes only the textbook group fact the post quotes as background; the actual question (Moufang/Paige loops with trivial intersection but non-injective product) is not stated (the header admits this). _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 197981
+  },
+  "mo-280195": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/280195,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/197989"
+   ],
+   "reason": "Community review (issue 197989): **Lean (`main`):** `theorem main : ∀ (n : ℕ), 0 n → ∀ (k t : ℝ) (d : Fin (n + 1) → ℝ), Function.Injective d → (k + t) ^ n = ∑ i, (k + d i) ^ n * ∏ j ∈ Finset.univ.erase i, (t - d j) / (d i - d j)` **Source:** \"Lagrange polynomial can be used to obtain an identity: (k+t)^n = ∑ (k+d_i)^n ∏ (t-d_j)/(d_i-d_j), which holds for any integer n0, any real k,t, and any distinct real d_0..d_n. The key idea is that the difference ... is a polynomial of degree ≤ n in t, while it has n+1 zeros\" (https://mathoverflow.net/questions/280195, asked 2017-09-02) **Why:** The formal claim is exactly the identity the question starts from, with its proof already given; the actual question (analogues for other f) is not formalized. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 197989
+  },
+  "mo-102257": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/102257,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/197990"
+   ],
+   "reason": "Community review (issue 197990): **Lean (`main`):** `... → ∃ p k l : ℕ, p.Prime ∧ n = p ^ k ∧ m = p ^ l` **Source:** \"First, it is easy to show that n,m must be powers of the same prime. Indeed, if there exist distinct primes p,q such that p | n and q | m, then ... q | f(x+n)-f(x) and q | f(x+q^l)-f(x) ... \" (https://mathoverflow.net/questions/102257, asked 2012-07-14) **Why:** The formalized claim is the post's own observation, with its proof sketched in the post. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 197990
+  },
+  "mo-486182": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/486182",
+    "https://github.com/lefttosolve2/open-math-agents/issues/197991"
+   ],
+   "reason": "Community review (issue 197991): **Lean (`main`):** `theorem main : ¬ (∀ d : ℕ, 0 d → ∀ cov theta ..., cov.PosDef → ∃ C : ℝ, ∀ n, (∫ ...) ≤ C / ((n : ℝ) + 1) ^ 2)` **Source:** https://mathoverflow.net/questions/486182 answer 486269 (Pinelis, 2025-01-19): \"This is not true in general. E.g., suppose that d=1 and the x_i's are standard normal ... for such θ, by the Fatou lemma, liminf_n n^2 EF_n ≥ ... = ∞, so that there is no real C such that EF_n ≤ C/n^2\". **Why:** The answer already refutes exactly the formal claim (d=1, standard normal, θ in [1-1/√2, 1+1/√2]) before the PR (2026-12); the Lean file only formalizes it (the header admits this). mo-304936: FAITHFUL _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 197991
+  },
+  "mo-334560": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/334560",
+    "https://github.com/lefttosolve2/open-math-agents/issues/197992"
+   ],
+   "reason": "Community review (issue 197992): **Lean (`main`):** `∃ plan, plan.Subperm rooms ∧ plan.length ≤ n ∧ utility plan = best (ordered rooms) n ∧ ∀ other ..., utility other ≤ utility plan` **Source:** https://mathoverflow.net/questions/334560 answer 334939 (2019-06-27): \"searching the rooms in order of decreasing p_i/c_i ... can be shown by looking at how V changes if two rooms ... are exchanged. If nN, ... dynamic programming ... U_max(r,l) = max(p-c+q·U_max(r-1,l-1), U_max(r,l-1))\". **Why:** The answer already gives exactly the sorted order plus the take-or-skip recurrence with the exchange argument; the Lean result is that statement. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 197992
+  },
+  "mo-511194": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://arxiv.org/abs/2606.29183",
+    "https://github.com/lefttosolve2/open-math-agents/issues/197993"
+   ],
+   "reason": "Community review (issue 197993): **Lean (`main`):** `∀ H : Subgroup (G ≃g G), Nat.card H ≠ 38` **Source:** Ishida, https://arxiv.org/abs/2606.29183 (2026-06-28): \"We prove that such a graph, if one exists, has no involutory automorphisms; consequently its automorphism group has odd order.\" PR #177791 created 2026-12-02. The proof header cites this paper. **Why:** Any group of order 38 contains an involution (Cauchy), so the paper already excludes both C38 and D19. Checked via the arXiv API: arXiv:2606.29183, \"No involutions in the missing Moore graph\", published 2026-06-28; abstract: \"We prove that such a graph, if one exists, has no involutory automorphisms; consequently its automorphism group has odd order.\" Every group of order 38 has an element of order 2 (Cauchy), so order 38 is excluded by that result, five months before the PR. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 197993
+  },
+  "mo-506535": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/506535",
+    "https://github.com/lefttosolve2/open-math-agents/issues/197994"
+   ],
+   "reason": "Community review (issue 197994): **Lean (`main`):** `DifferentiableAt ℝ f a` from partials existing on U and continuous at a (no approximate notions). **Source:** https://mathoverflow.net/questions/506535 (2025-12-31): \"It is a well-known standard theorem that if the first-order partials of f exist on U and are continuous at a, then f is differentiable at a. But what if ... only exist on a subset A ... approximately continuous ...: is f necessarily approximately differentiable?\" (answer 2026-01-02: no). **Why:** Lean states the textbook theorem the post quotes as known, not the approximate-partials question. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 197994
+  },
+  "mo-322073": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/197999"
+   ],
+   "reason": "Community review (issue 197999): **Lean (`main`):** `∃ c : ℝ, 0 c ∧ ∀ {q}, 2 ≤ q → ... χ.IsPrimitive → χ.IsQuadratic → ∀ β, 1 - c / Real.log q β → β 1 → χ.LFunction β ≠ 0` **Source:** arXiv:2610.30476 (Guo, \"An explicit elementary proof of no Landau--Siegel zeros\", submitted 2026-10-21): \"For every primitive quadratic Dirichlet character χ of conductor q≥3, each real zero β∈(0,1) of L(s,χ) satisfies (1-β)log qc\" with c=1/100. PR #178206 created 2026-12-02. Proof file itself cites this paper (and Granville 2611.40179). **Why:** The formal claim is exactly the published theorem, which predates the PR by six weeks; the MO question only lists it as an open conjecture. oeis-a263104: FAITHFUL arxiv-2506.12951: FAITHFUL Checked via the arXiv API: arXiv:2610.30476, \"An explicit elementary proof of no Landau--Siegel zeros\", published 2026-10-21; abstract: \"For every primitive quadratic Dirichlet character χ of conductor q≥3, each real zero β∈(0,1) of L(s,χ) satisfies (1-β)log qc\" with c = 1/100. That is `main` (q = 2 has no primitive quadratic character), six weeks before the PR; the merged proof cites the paper. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 197999
+  },
+  "mo-352739": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/198012"
+   ],
+   "reason": "Community review (issue 198012): The question asks whether groups $G,H$ whose endomorphism-monoid actions on themselves are isomorphic must be isomorphic. `statements/mo-352739.lean` asserts the positive answer: [code] The page already refutes it (YCor): \"I think there are many torsion-free abelian groups $A$ of given cardinal $\\alpha$ ... whose endomorphism ring is reduced to $\\mathbf{Z}$ ... As a $(\\mathbf{Z},\\times)$-set, $A$ is then just a disjoint copy of $\\{0\\}$ and $\\alpha$ copies of $\\mathbf{Z}$ (the maximal cyclic subgroups) with the standard action.\" Two such groups of the same uncountable cardinal are non-isomorphic as groups, while $\\operatorname{End}\\cong\\mathbb Z$ for both and the natural actions on the $(\\mathbb Z,\\times)$-set $\\{0\\}\\cup\\alpha\\cdot\\mathbb Z$ are isomorphic under the identity identification $\\mathbb Z\\cong\\mathbb Z$. So the implication fails. `main`'s polarity is `disproof`.",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 198012
+  },
+  "mo-356810": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/198013"
+   ],
+   "reason": "Community review (issue 198013): The question asks whether the Moore–Penrose inverse $G^+$ of a $C^k$ matrix function $G$ of constant rank is again $C^k$. `statements/mo-356810.lean` asserts exactly this: [code] This is the Golub–Pereyra theorem, proved in G. Golub and V. Pereyra, \"The differentiation of pseudo-inverses and nonlinear least squares problems whose variables separate\", SIAM J. Numer. Anal. 10 (1973) 413–432: if a matrix function has constant rank, its Moore–Penrose inverse is as differentiable as the function itself. The standard matrix-calculus restatement (Magnus–Neudecker, Matrix Differential Calculus, Part III) states it as: \"If $r(F(X))$ is constant on $S$, then $F^+$ ... is $k$ times (continuously) differentiable on $S$.\" The theorem predates the PR and covers all $k$ and all constant-rank $G$.",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198013
+  },
+  "mo-384647": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://mathoverflow.net/questions/384647",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198044"
+   ],
+   "reason": "Community review (issue 198044): **Lean (`main`):** `theorem main : (∀ U, (∀ h ∈ HSet, U * h = h * U) ↔ ∃ z₁ z₂, ‖z₁‖ = 1 ∧ ‖z₂‖ = 1 ∧ U.1 = blockScalar z₁ z₂) ∧ (normalizer = swap^eps * rhoMat A B C, A ∈ SU(4), B C ∈ U(2)) ∧ (kernel of rhoMat = ±(1,1,1))` **Source:** \"has a kernel of order two generated by $(-1,-1,-1)$ ... the centraliser ... is a 2-torus U(1)×U(1) consisting of scalar matrices on the two factors ... the normaliser itself is isomorphic to (SU(4)×U(2)×U(2))/(-1,-1,-1) ⋊ Z/2\" — https://mathoverflow.net/questions/384647 (answer 492755, 2025-05-17) **Why:** The answer states exactly all three parts of the formal claim (centralizer, normalizer, kernel); PR (lefttosolve.com/r/15258) is from 2026, after the answer. PR date not verified via gh (non-GitHub link). _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 198044
+  },
+  "oeis-a271564": {
+   "date": "2026-12-25",
+   "evidence": [
+    "https://arxiv.org/abs/2311.06873",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198078"
+   ],
+   "reason": "Community review (issue 198078): **Lean (`main`):** `Nat.card {x : ZMod (primorial cutoff) // IsGapStart x} = 2 * ∏ (p-2) - 2 * ∏ (p-3)` over primes 3 p ≤ cutoff **Source:** https://arxiv.org/abs/2311.06873 (Brown, 2023-12-09 v3), eq. (18): \"K(6,P) = 2 ∏_{5≤q≤p}(q-2) - 2 ∏(q-3)\", derived there for consecutive units at distance 6 in U(p#); cited in the OEIS entry (%H, %F). **Why:** Brown's paper gives the formula for exactly this count before the PR (created 2026-12-01). oeis-a225855: FAITHFUL mo-128602: FAITHFUL Checked: the entry's own %F line reads \"a(n) = 2*product(p-2)-2*product(p-3), where p runs over the primes greater than 3.\", and arXiv:2311.06873 (first posted 2023-11-12, \"Distance between consecutive elements of the multiplicative group of integers modulo n\") derives this count. `main` is that formula. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 198078
   }
  },
  "checked": {
