@@ -1,10 +1,13 @@
 import OMAStatements.S_mo_177123
 
-namespace OMA.S_mo_177123_Proof
+open scoped Matrix Topology
+open Filter
+
+namespace OMA_mo_177123_Proof
 
 open OMA.S_mo_177123
 
-/-! ### Part 1: Symbolic matrix expansion -/
+/-! ### Step 1: Symbolic expansion matches matrix multiplication and conjugate transpose -/
 
 private lemma evalEntry_conjEntry {n : ℕ} (x : Fin n → ℂ) (e : Entry n) :
     evalEntry x (conjEntry e) = starRingEnd ℂ (evalEntry x e) := by
@@ -14,9 +17,8 @@ private lemma evalEntry_conjEntry {n : ℕ} (x : Fin n → ℂ) (e : Entry n) :
   | var i b =>
       cases b <;> simp [conjEntry, evalEntry, evalFactor]
 
-private lemma evalMatrix_conjTransposeSpec {n r c : ℕ} (x : Fin n → ℂ)
-    (M : MatrixSpec n r c) :
-    evalMatrix x (conjTransposeSpec M) = (evalMatrix x M).conjTranspose := by
+private lemma evalMatrix_conjTransposeSpec {n r c : ℕ} (x : Fin n → ℂ) (M : MatrixSpec n r c) :
+    evalMatrix x (conjTransposeSpec M) = (evalMatrix x M)ᴴ := by
   ext i j
   simp [evalMatrix, conjTransposeSpec, Matrix.conjTranspose_apply, evalEntry_conjEntry]
 
@@ -24,72 +26,77 @@ private lemma evalPoly_append {n : ℕ} (x : Fin n → ℂ) (p q : Poly n) :
     evalPoly x (p ++ q) = evalPoly x p + evalPoly x q := by
   simp [evalPoly, List.map_append, List.sum_append]
 
-private lemma evalPoly_negPoly {n : ℕ} (x : Fin n → ℂ) (p : Poly n) :
-    evalPoly x (negPoly p) = -evalPoly x p := by
-  induction p with
-  | nil => simp [negPoly, evalPoly]
-  | cons t ps ih =>
-      simp only [negPoly, List.map_cons, evalPoly, List.sum_cons, evalTerm] at ih ⊢
-      rw [ih]
-      ring
+private lemma evalPoly_entryToPoly {n : ℕ} (x : Fin n → ℂ) (e : Entry n) :
+    evalPoly x (entryToPoly e) = evalEntry x e := by
+  cases e with
+  | zero => simp [entryToPoly, evalPoly, evalEntry]
+  | const c => simp [entryToPoly, evalPoly, evalTerm, evalEntry]
+  | var i b => simp [entryToPoly, evalPoly, evalTerm, evalEntry]
 
 private lemma evalTerm_mulTerm {n : ℕ} (x : Fin n → ℂ) (a b : Term n) :
     evalTerm x (mulTerm a b) = evalTerm x a * evalTerm x b := by
-  simp only [mulTerm, evalTerm, List.map_append, List.prod_append]
+  simp [evalTerm, mulTerm, List.map_append, List.prod_append]
   ring
 
-private lemma evalPoly_map_mulTerm {n : ℕ} (x : Fin n → ℂ) (a : Term n) (q : Poly n) :
+private lemma evalPoly_mulTerm_map {n : ℕ} (x : Fin n → ℂ) (a : Term n) (q : Poly n) :
     evalPoly x (q.map (mulTerm a)) = evalTerm x a * evalPoly x q := by
   induction q with
   | nil => simp [evalPoly]
-  | cons b qs ih =>
-      simp only [List.map_cons, evalPoly, List.sum_cons] at ih ⊢
-      rw [evalTerm_mulTerm, ih]
+  | cons b bs ih =>
+      simp only [List.map_cons, evalPoly, List.sum_cons, evalTerm_mulTerm] at ih ⊢
+      rw [ih]
       ring
 
 private lemma evalPoly_mulPoly {n : ℕ} (x : Fin n → ℂ) (p q : Poly n) :
     evalPoly x (mulPoly p q) = evalPoly x p * evalPoly x q := by
   induction p with
   | nil => simp [mulPoly, evalPoly]
-  | cons a ps ih =>
-      simp only [mulPoly, List.flatMap_cons] at ih ⊢
-      rw [evalPoly_append, evalPoly_map_mulTerm, ih]
+  | cons a as ih =>
+      simp only [mulPoly, List.flatMap_cons]
+      rw [evalPoly_append, evalPoly_mulTerm_map]
+      change evalTerm x a * evalPoly x q + evalPoly x (mulPoly as q) =
+        evalPoly x (a :: as) * evalPoly x q
+      rw [ih]
       simp only [evalPoly, List.map_cons, List.sum_cons]
       ring
 
-private lemma evalPoly_entryToPoly {n : ℕ} (x : Fin n → ℂ) (e : Entry n) :
-    evalPoly x (entryToPoly e) = evalEntry x e := by
-  cases e with
-  | zero => simp [entryToPoly, evalPoly, evalEntry]
-  | const c => simp [entryToPoly, evalPoly, evalEntry, evalTerm]
-  | var i b => simp [entryToPoly, evalPoly, evalEntry, evalTerm]
+private lemma evalPoly_negPoly {n : ℕ} (x : Fin n → ℂ) (p : Poly n) :
+    evalPoly x (negPoly p) = -evalPoly x p := by
+  induction p with
+  | nil => simp [negPoly, evalPoly]
+  | cons a as ih =>
+      simp only [negPoly, List.map_cons, evalPoly, List.sum_cons, evalTerm] at ih ⊢
+      rw [ih]
+      ring
 
-private lemma evalPoly_flatMap {α : Type*} {n : ℕ} (x : Fin n → ℂ)
-    (l : List α) (f : α → Poly n) :
-    evalPoly x (l.flatMap f) = (l.map fun a => evalPoly x (f a)).sum := by
+private lemma evalPoly_flatMap {n α : ℕ} (x : Fin n → ℂ) (l : List (Fin α))
+    (f : Fin α → Poly n) :
+    evalPoly x (l.flatMap f) = (l.map fun m => evalPoly x (f m)).sum := by
   induction l with
   | nil => simp [evalPoly]
-  | cons a ls ih =>
+  | cons a as ih =>
       simp only [List.flatMap_cons, List.map_cons, List.sum_cons]
       rw [evalPoly_append, ih]
+
+private lemma sum_finRange_eq {α : Type*} [AddCommMonoid α] (k : ℕ) (f : Fin k → α) :
+    ((List.finRange k).map f).sum = ∑ m : Fin k, f m := by
+  rw [← Fin.sum_univ_def]
 
 private lemma evalPoly_expandMul {n r k c : ℕ} (x : Fin n → ℂ)
     (A : MatrixSpec n r k) (B : MatrixSpec n k c) (i : Fin r) (j : Fin c) :
     evalPoly x (expandMul A B i j) = (evalMatrix x A * evalMatrix x B) i j := by
-  rw [expandMul, evalPoly_flatMap]
-  simp only [evalPoly_mulPoly, evalPoly_entryToPoly]
-  rw [← Fin.sum_univ_def, Matrix.mul_apply]
-  rfl
+  unfold expandMul
+  rw [evalPoly_flatMap, sum_finRange_eq]
+  simp [Matrix.mul_apply, evalPoly_mulPoly, evalPoly_entryToPoly, evalMatrix]
 
 private lemma evalPoly_expandMul3 {n r k l c : ℕ} (x : Fin n → ℂ)
     (A : MatrixSpec n r k) (B : MatrixSpec n k l) (C : MatrixSpec n l c)
     (i : Fin r) (j : Fin c) :
     evalPoly x (expandMul3 A B C i j) =
       (evalMatrix x A * evalMatrix x B * evalMatrix x C) i j := by
-  rw [expandMul3, evalPoly_flatMap]
-  simp only [evalPoly_mulPoly, evalPoly_expandMul, evalPoly_entryToPoly]
-  rw [← Fin.sum_univ_def, Matrix.mul_apply]
-  rfl
+  unfold expandMul3
+  rw [evalPoly_flatMap, sum_finRange_eq]
+  simp [Matrix.mul_apply, evalPoly_mulPoly, evalPoly_expandMul, evalPoly_entryToPoly, evalMatrix]
 
 private lemma evalPoly_pentagonResidual {n r k l s c : ℕ} (x : Fin n → ℂ)
     (A : MatrixSpec n r k) (B : MatrixSpec n k l) (C : MatrixSpec n l c)
@@ -97,607 +104,531 @@ private lemma evalPoly_pentagonResidual {n r k l s c : ℕ} (x : Fin n → ℂ)
     evalPoly x (pentagonResidual A B C D E i j) =
       (evalMatrix x A * evalMatrix x B * evalMatrix x C -
         evalMatrix x D * evalMatrix x E) i j := by
-  rw [pentagonResidual, evalPoly_append, evalPoly_negPoly,
-      evalPoly_expandMul3, evalPoly_expandMul, Matrix.sub_apply, sub_eq_add_neg]
+  unfold pentagonResidual
+  rw [evalPoly_append, evalPoly_negPoly, evalPoly_expandMul3, evalPoly_expandMul]
+  simp [sub_eq_add_neg]
 
-/-! ### Part 2: Unitarity bounds -/
+/-! ### Step 2: Unit polydisc and unit box from unitarity -/
 
-private lemma unitary_entry_bounds {d : ℕ} (U : Matrix (Fin d) (Fin d) ℂ)
-    (hU : U.conjTranspose * U = 1) (i j : Fin d) :
+private lemma unitarity_entry_bounds {d : ℕ} (U : Matrix (Fin d) (Fin d) ℂ)
+    (hU : Uᴴ * U = 1) (i j : Fin d) :
     ‖U i j‖ ≤ 1 ∧ |(U i j).re| ≤ 1 ∧ |(U i j).im| ≤ 1 := by
-  have hjj : (U.conjTranspose * U) j j = 1 := by
-    rw [hU]
-    simp
+  have hdiag : (Uᴴ * U) j j = (1 : ℂ) := by
+    rw [hU]; simp
+  have hsum_c : (∑ k : Fin d, ((‖U k j‖ ^ 2 : ℝ) : ℂ)) = (1 : ℂ) := by
+    convert hdiag using 1
+    simp only [Matrix.mul_apply, Matrix.conjTranspose_apply]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [mul_comm, Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq]
   have hsum : ∑ k : Fin d, ‖U k j‖ ^ 2 = 1 := by
-    have hre := congrArg Complex.re hjj
-    simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, Complex.re_sum,
-      Complex.one_re] at hre
-    have hterm : ∀ k : Fin d, (star (U k j) * U k j).re = ‖U k j‖ ^ 2 := by
-      intro k
-      have h := Complex.normSq_eq_norm_sq (U k j)
-      rw [Complex.normSq_apply] at h
-      simp only [Complex.star_def, Complex.mul_re, Complex.conj_re, Complex.conj_im]
-      linarith
-    rw [← hre]
-    exact Finset.sum_congr rfl fun k _ => (hterm k).symm
-  have hsq : ‖U i j‖ ^ 2 ≤ 1 := by
+    exact_mod_cast hsum_c
+  have hle_sq : ‖U i j‖ ^ 2 ≤ 1 := by
     rw [← hsum]
-    exact Finset.single_le_sum (f := fun k => ‖U k j‖ ^ 2)
-      (fun k _ => sq_nonneg _) (Finset.mem_univ i)
+    exact Finset.single_le_sum (fun k _ => sq_nonneg ‖U k j‖) (Finset.mem_univ i)
   have hnorm : ‖U i j‖ ≤ 1 := by
     nlinarith [norm_nonneg (U i j)]
-  exact ⟨hnorm, le_trans (Complex.abs_re_le_norm _) hnorm,
-    le_trans (Complex.abs_im_le_norm _) hnorm⟩
+  exact ⟨hnorm, (Complex.abs_re_le_norm (U i j)).trans hnorm,
+    (Complex.abs_im_le_norm (U i j)).trans hnorm⟩
 
-/-! ### Part 3: Local repair soundness -/
+/-! ### Step 3: Local coordinate repair preserves unit polydisc and reduces energy -/
 
-private lemma localRepair_sound {n : ℕ} (eqs : List (Poly n)) (tol : ℝ) (c : Fin n → ℂ)
-    (hc : c ∈ unitPolydisc n) :
+private lemma localRepair_spec {n : ℕ} (eqs : List (Poly n)) (tol : ℝ)
+    (c : Fin n → ℂ) (hc : c ∈ unitPolydisc n) :
     localRepair eqs tol c ∈ unitPolydisc n ∧
     residualEnergy eqs (localRepair eqs tol c) ≤ residualEnergy eqs c := by
   unfold localRepair
-  split_ifs with h
-  · dsimp only
-    split_ifs with h2
-    · have hspec := Classical.choose_spec h2
-      have hz := Classical.choose_spec hspec.2
-      refine ⟨?_, le_of_lt hz.2⟩
+  by_cases h : ∃ p ∈ eqs, tol < ‖evalPoly c p‖
+  · simp only [dif_pos h]
+    by_cases h2 : ∃ i ∈ polyVars (Classical.choose h), ∃ z : ℂ, ‖z‖ ≤ 1 ∧
+        residualEnergy eqs (Function.update c i z) < residualEnergy eqs c
+    · simp only [dif_pos h2]
+      have hz := (Classical.choose_spec h2).2
+      have hspec := Classical.choose_spec hz
+      refine ⟨?_, le_of_lt hspec.2⟩
       intro j
       by_cases hj : j = Classical.choose h2
-      · subst hj
-        simpa using hz.1
-      · simpa [Function.update_of_ne hj] using hc j
-    · exact ⟨hc, le_rfl⟩
-  · exact ⟨hc, le_rfl⟩
+      · subst hj; simp [hspec.1]
+      · simp [Function.update_of_ne hj, hc j]
+    · simp only [dif_neg h2]
+      exact ⟨hc, le_rfl⟩
+  · simp only [dif_neg h]
+    exact ⟨hc, le_rfl⟩
 
-/-! ### Part 4: Polynomial Lipschitz radius bound -/
+/-! ### Step 4: Occurrence-radius error bound and decreasing halving budget -/
 
-private lemma norm_evalFactor_le_one {n : ℕ} {x : Fin n → ℂ} (hx : x ∈ unitPolydisc n)
+private lemma evalFactor_norm_le_one {n : ℕ} {x : Fin n → ℂ} (hx : x ∈ unitPolydisc n)
     (f : Factor n) : ‖evalFactor x f‖ ≤ 1 := by
   cases hf : f.2 <;> simp [evalFactor, hf, hx f.1]
 
-private lemma norm_evalFactor_sub_le {n : ℕ} {x y : Fin n → ℂ} {r : Fin n → ℝ}
-    (hr : ∀ i, ‖x i - y i‖ ≤ r i) (f : Factor n) :
-    ‖evalFactor x f - evalFactor y f‖ ≤ r f.1 := by
+private lemma evalFactor_sub_norm_le {n : ℕ} (x y : Fin n → ℂ) (f : Factor n) :
+    ‖evalFactor x f - evalFactor y f‖ = ‖x f.1 - y f.1‖ := by
   cases hf : f.2
-  · simp [evalFactor, hf, hr f.1]
-  · simp only [evalFactor, hf, ↓reduceIte, ← map_sub, Complex.norm_conj]
-    exact hr f.1
+  · simp [evalFactor, hf]
+  · simp only [evalFactor, hf, ↓reduceIte, ← map_sub]
+    exact Complex.norm_conj _
 
-private lemma norm_prod_evalFactor_le_one {n : ℕ} {x : Fin n → ℂ} (hx : x ∈ unitPolydisc n)
+private lemma prod_evalFactor_norm_le_one {n : ℕ} {x : Fin n → ℂ} (hx : x ∈ unitPolydisc n)
     (fs : List (Factor n)) : ‖(fs.map (evalFactor x)).prod‖ ≤ 1 := by
   induction fs with
   | nil => simp
   | cons f fs ih =>
       simp only [List.map_cons, List.prod_cons, norm_mul]
       calc ‖evalFactor x f‖ * ‖(fs.map (evalFactor x)).prod‖
-          ≤ 1 * 1 := mul_le_mul (norm_evalFactor_le_one hx f) ih (norm_nonneg _) zero_le_one
+          ≤ 1 * 1 := mul_le_mul (evalFactor_norm_le_one hx f) ih (norm_nonneg _) zero_le_one
         _ = 1 := one_mul 1
 
-private lemma norm_prod_evalFactor_sub_le {n : ℕ} {x y : Fin n → ℂ} {r : Fin n → ℝ}
-    (hx : x ∈ unitPolydisc n) (hy : y ∈ unitPolydisc n) (hr : ∀ i, ‖x i - y i‖ ≤ r i)
-    (fs : List (Factor n)) :
+private lemma prod_evalFactor_sub_norm_le {n : ℕ} {x y : Fin n → ℂ} {r : Fin n → ℝ}
+    (hx : x ∈ unitPolydisc n) (hy : y ∈ unitPolydisc n)
+    (hxy : ∀ i, ‖x i - y i‖ ≤ r i) (fs : List (Factor n)) :
     ‖(fs.map (evalFactor x)).prod - (fs.map (evalFactor y)).prod‖ ≤
       (fs.map fun f => r f.1).sum := by
   induction fs with
   | nil => simp
   | cons f fs ih =>
       simp only [List.map_cons, List.prod_cons, List.sum_cons]
-      have hdecomp :
-          evalFactor x f * (fs.map (evalFactor x)).prod -
+      have htel : evalFactor x f * (fs.map (evalFactor x)).prod -
             evalFactor y f * (fs.map (evalFactor y)).prod =
           (evalFactor x f - evalFactor y f) * (fs.map (evalFactor x)).prod +
             evalFactor y f * ((fs.map (evalFactor x)).prod - (fs.map (evalFactor y)).prod) := by
         ring
-      rw [hdecomp]
+      rw [htel]
       have h1 : ‖(evalFactor x f - evalFactor y f) * (fs.map (evalFactor x)).prod‖ ≤ r f.1 := by
-        rw [norm_mul]
-        calc ‖evalFactor x f - evalFactor y f‖ * ‖(fs.map (evalFactor x)).prod‖
-            ≤ ‖evalFactor x f - evalFactor y f‖ * 1 :=
-              mul_le_mul_of_nonneg_left (norm_prod_evalFactor_le_one hx fs) (norm_nonneg _)
-          _ = ‖evalFactor x f - evalFactor y f‖ := mul_one _
-          _ ≤ r f.1 := norm_evalFactor_sub_le hr f
-      have h2 :
-          ‖evalFactor y f * ((fs.map (evalFactor x)).prod - (fs.map (evalFactor y)).prod)‖ ≤
-            (fs.map fun f => r f.1).sum := by
+        rw [norm_mul, evalFactor_sub_norm_le]
+        calc ‖x f.1 - y f.1‖ * ‖(fs.map (evalFactor x)).prod‖
+            ≤ r f.1 * 1 := mul_le_mul (hxy f.1) (prod_evalFactor_norm_le_one hx fs)
+                (norm_nonneg _) ((norm_nonneg _).trans (hxy f.1))
+          _ = r f.1 := mul_one _
+      have h2 : ‖evalFactor y f * ((fs.map (evalFactor x)).prod - (fs.map (evalFactor y)).prod)‖ ≤
+          (fs.map fun f => r f.1).sum := by
         rw [norm_mul]
         calc ‖evalFactor y f‖ * ‖(fs.map (evalFactor x)).prod - (fs.map (evalFactor y)).prod‖
-            ≤ 1 * ‖(fs.map (evalFactor x)).prod - (fs.map (evalFactor y)).prod‖ :=
-              mul_le_mul_of_nonneg_right (norm_evalFactor_le_one hy f) (norm_nonneg _)
-          _ = ‖(fs.map (evalFactor x)).prod - (fs.map (evalFactor y)).prod‖ := one_mul _
-          _ ≤ (fs.map fun f => r f.1).sum := ih
-      exact le_trans (norm_add_le _ _) (add_le_add h1 h2)
+            ≤ 1 * (fs.map fun f => r f.1).sum :=
+                mul_le_mul (evalFactor_norm_le_one hy f) ih (norm_nonneg _) zero_le_one
+          _ = (fs.map fun f => r f.1).sum := one_mul _
+      exact (norm_add_le _ _).trans (add_le_add h1 h2)
 
-private lemma norm_evalTerm_sub_le {n : ℕ} {x y : Fin n → ℂ} {r : Fin n → ℝ}
-    (hx : x ∈ unitPolydisc n) (hy : y ∈ unitPolydisc n) (hr : ∀ i, ‖x i - y i‖ ≤ r i)
-    (t : Term n) :
+private lemma evalTerm_sub_norm_le {n : ℕ} {x y : Fin n → ℂ} {r : Fin n → ℝ}
+    (hx : x ∈ unitPolydisc n) (hy : y ∈ unitPolydisc n)
+    (hxy : ∀ i, ‖x i - y i‖ ≤ r i) (t : Term n) :
     ‖evalTerm x t - evalTerm y t‖ ≤ termRadiusBound r t := by
-  rw [evalTerm, evalTerm, ← mul_sub, norm_mul, termRadiusBound]
-  exact mul_le_mul_of_nonneg_left (norm_prod_evalFactor_sub_le hx hy hr t.factors) (norm_nonneg _)
+  unfold evalTerm termRadiusBound
+  rw [← mul_sub, norm_mul]
+  exact mul_le_mul_of_nonneg_left (prod_evalFactor_sub_norm_le hx hy hxy t.factors) (norm_nonneg _)
 
-private lemma norm_evalPoly_sub_le {n : ℕ} (x y : Fin n → ℂ) (r : Fin n → ℝ) (p : Poly n)
-    (hx : x ∈ unitPolydisc n) (hy : y ∈ unitPolydisc n) (hr : ∀ i, ‖x i - y i‖ ≤ r i) :
+private lemma evalPoly_sub_norm_le {n : ℕ} {x y : Fin n → ℂ} {r : Fin n → ℝ}
+    (hx : x ∈ unitPolydisc n) (hy : y ∈ unitPolydisc n)
+    (hxy : ∀ i, ‖x i - y i‖ ≤ r i) (p : Poly n) :
     ‖evalPoly x p - evalPoly y p‖ ≤ polyRadiusBound r p := by
   induction p with
   | nil => simp [evalPoly, polyRadiusBound]
-  | cons t ps ih =>
+  | cons t ts ih =>
       simp only [evalPoly, polyRadiusBound, List.map_cons, List.sum_cons] at ih ⊢
-      have hdecomp :
-          evalTerm x t + (ps.map (evalTerm x)).sum - (evalTerm y t + (ps.map (evalTerm y)).sum) =
-            (evalTerm x t - evalTerm y t) +
-              ((ps.map (evalTerm x)).sum - (ps.map (evalTerm y)).sum) := by
+      have htel : (evalTerm x t + (ts.map (evalTerm x)).sum) -
+            (evalTerm y t + (ts.map (evalTerm y)).sum) =
+          (evalTerm x t - evalTerm y t) +
+            ((ts.map (evalTerm x)).sum - (ts.map (evalTerm y)).sum) := by
         ring
-      rw [hdecomp]
-      exact le_trans (norm_add_le _ _) (add_le_add (norm_evalTerm_sub_le hx hy hr t) ih)
-
-/-! ### Part 5: Radius budget strictly decreases under bisection -/
+      rw [htel]
+      exact (norm_add_le _ _).trans (add_le_add (evalTerm_sub_norm_le hx hy hxy t) ih)
 
 private lemma halvingsNeeded_half_lt {δ r : ℝ} (hδ : 0 < δ) (hr : δ < r) :
     halvingsNeeded δ (r / 2) < halvingsNeeded δ r := by
-  have hnotle : ¬ r ≤ δ := not_le.mpr hr
-  have hgt1 : (1 : ℝ) < r / δ := (one_lt_div hδ).mpr hr
-  have hb_gt1 : 1 < Nat.ceil (r / δ) := by
-    by_contra hle
-    have hle1 : Nat.ceil (r / δ) ≤ 1 := Nat.le_of_not_lt hle
-    have h1 : r / δ ≤ (Nat.ceil (r / δ) : ℝ) := Nat.le_ceil (r / δ)
-    have h2 : (Nat.ceil (r / δ) : ℝ) ≤ 1 := by exact_mod_cast hle1
-    linarith
-  have hk_pos : 0 < Nat.clog 2 (Nat.ceil (r / δ)) :=
-    Nat.clog_pos (by norm_num) hb_gt1
   unfold halvingsNeeded
-  rw [if_neg hnotle]
+  rw [if_neg (not_le.mpr hr)]
+  have h1 : 1 < r / δ := (one_lt_div hδ).mpr hr
+  have hceil_ge : 2 ≤ Nat.ceil (r / δ) := by
+    have : 1 < Nat.ceil (r / δ) := by
+      exact_mod_cast (lt_of_lt_of_le h1 (Nat.le_ceil (r / δ)))
+    omega
+  set k := Nat.clog 2 (Nat.ceil (r / δ)) with hk_def
+  have hk_pos : 0 < k := by
+    rw [hk_def]
+    exact Nat.clog_pos (by omega) (by omega)
   split_ifs with hhalf
   · exact hk_pos
-  · set k := Nat.clog 2 (Nat.ceil (r / δ))
-    have hpow : Nat.ceil (r / δ) ≤ 2 ^ k := Nat.le_pow_clog (by norm_num) _
-    have hpow_real : r / δ ≤ (2 : ℝ) ^ k := by
-      calc r / δ ≤ (Nat.ceil (r / δ) : ℝ) := Nat.le_ceil _
-        _ ≤ ((2 ^ k : ℕ) : ℝ) := by exact_mod_cast hpow
-        _ = (2 : ℝ) ^ k := by push_cast; rfl
-    have hk_eq : k = (k - 1) + 1 := (Nat.sub_add_cancel hk_pos).symm
-    have hhalf_real : (r / 2) / δ ≤ ((2 ^ (k - 1) : ℕ) : ℝ) := by
-      have hpow_split : (2 : ℝ) ^ k = 2 * ((2 ^ (k - 1) : ℕ) : ℝ) := by
-        conv_lhs => rw [hk_eq]
-        rw [pow_succ]
+  · have hpow : Nat.ceil (r / δ) ≤ 2 ^ k := Nat.le_pow_clog (by omega) _
+    have hdiv_le : r / 2 / δ ≤ (2 ^ (k - 1) : ℕ) := by
+      have hpow_r : (Nat.ceil (r / δ) : ℝ) ≤ (2 ^ k : ℕ) := by exact_mod_cast hpow
+      have hle_r : r / δ ≤ (2 ^ k : ℕ) := (Nat.le_ceil _).trans hpow_r
+      have h2k : ((2 ^ k : ℕ) : ℝ) = 2 * ((2 ^ (k - 1) : ℕ) : ℝ) := by
         push_cast
+        have : k = (k - 1) + 1 := by omega
+        conv_lhs => rw [this]
+        rw [pow_succ]
         ring
-      have hdiv : (r / 2) / δ = (r / δ) / 2 := by ring
-      rw [hdiv]
+      rw [h2k] at hle_r
+      have hrew : r / 2 / δ = (r / δ) / 2 := by ring
+      rw [hrew]
       linarith
-    have ha_le : Nat.ceil ((r / 2) / δ) ≤ 2 ^ (k - 1) := Nat.ceil_le.mpr hhalf_real
-    have hclog_le : Nat.clog 2 (Nat.ceil ((r / 2) / δ)) ≤ k - 1 :=
-      (Nat.clog_le_iff_le_pow (by norm_num)).mpr ha_le
+    have hceil_half : Nat.ceil (r / 2 / δ) ≤ 2 ^ (k - 1) := Nat.ceil_le.mpr hdiv_le
+    have hclog_half : Nat.clog 2 (Nat.ceil (r / 2 / δ)) ≤ k - 1 :=
+      (Nat.clog_le_iff_le_pow (by omega)).mpr hceil_half
     omega
 
 private lemma radiusBudget_split_lt {n : ℕ} (δ : ℝ) (B : Box n) (i : Fin n) (isIm : Bool)
-    (hδ : 0 < δ) (hgt : if isIm then δ < B.imRad i else δ < B.reRad i) :
+    (hδ : 0 < δ) (hbig : if isIm then δ < B.imRad i else δ < B.reRad i) :
     radiusBudget δ (B.split i isIm).1 < radiusBudget δ B ∧
     radiusBudget δ (B.split i isIm).2 < radiusBudget δ B := by
   cases isIm
-  · simp only [Bool.false_eq_true, ↓reduceIte] at hgt
-    have hlt := halvingsNeeded_half_lt hδ hgt
-    have hside : ∀ (B' : Box n),
-        B'.reRad = Function.update B.reRad i (B.reRad i / 2) →
-        B'.imRad = B.imRad →
-        radiusBudget δ B' < radiusBudget δ B := by
-      intro B' hre him
-      unfold radiusBudget
-      apply Finset.sum_lt_sum
+  · simp only [Bool.false_eq_true, ↓reduceIte] at hbig
+    have hlt := halvingsNeeded_half_lt hδ hbig
+    constructor <;>
+    · unfold radiusBudget
+      refine Finset.sum_lt_sum ?_ ⟨i, Finset.mem_univ i, ?_⟩
       · intro j _
-        rw [hre, him]
         by_cases hj : j = i
-        · subst hj
-          simp only [Function.update_self]
-          omega
-        · simp [Function.update_of_ne hj]
-      · refine ⟨i, Finset.mem_univ i, ?_⟩
-        rw [hre, him]
-        simp only [Function.update_self]
-        omega
-    exact ⟨hside _ (by simp [Box.split]) (by simp [Box.split]),
-      hside _ (by simp [Box.split]) (by simp [Box.split])⟩
-  · simp only [↓reduceIte] at hgt
-    have hlt := halvingsNeeded_half_lt hδ hgt
-    have hside : ∀ (B' : Box n),
-        B'.reRad = B.reRad →
-        B'.imRad = Function.update B.imRad i (B.imRad i / 2) →
-        radiusBudget δ B' < radiusBudget δ B := by
-      intro B' hre him
-      unfold radiusBudget
-      apply Finset.sum_lt_sum
+        · subst hj; simp [Box.split, hlt.le]
+        · simp [Box.split, Function.update_of_ne hj]
+      · simp [Box.split, hlt]
+  · simp only [↓reduceIte] at hbig
+    have hlt := halvingsNeeded_half_lt hδ hbig
+    constructor <;>
+    · unfold radiusBudget
+      refine Finset.sum_lt_sum ?_ ⟨i, Finset.mem_univ i, ?_⟩
       · intro j _
-        rw [hre, him]
         by_cases hj : j = i
-        · subst hj
-          simp only [Function.update_self]
-          omega
-        · simp [Function.update_of_ne hj]
-      · refine ⟨i, Finset.mem_univ i, ?_⟩
-        rw [hre, him]
-        simp only [Function.update_self]
-        omega
-    exact ⟨hside _ (by simp [Box.split]) (by simp [Box.split]),
-      hside _ (by simp [Box.split]) (by simp [Box.split])⟩
+        · subst hj; simp [Box.split, hlt.le]
+        · simp [Box.split, Function.update_of_ne hj]
+      · simp [Box.split, hlt]
 
-/-! ### Part 6: Solver soundness -/
+/-! ### Step 5: Soundness of `solvePentagon` -/
 
-private lemma norm_clampUnit_le_one (z : ℂ) : ‖clampUnit z‖ ≤ 1 := by
+private lemma clampUnit_mem (z : ℂ) : ‖clampUnit z‖ ≤ 1 := by
   unfold clampUnit
-  split_ifs with h
-  · exact h
+  split_ifs with hz
+  · exact hz
   · have hpos : 0 < ‖z‖ := by linarith
-    rw [norm_div, Complex.norm_real, Real.norm_of_nonneg (le_of_lt hpos), div_self (ne_of_gt hpos)]
+    rw [norm_div, Complex.norm_real, Real.norm_of_nonneg hpos.le, div_self hpos.ne']
 
-private lemma clampVec_mem_unitPolydisc {n : ℕ} (x : Fin n → ℂ) :
-    clampVec x ∈ unitPolydisc n := fun i => norm_clampUnit_le_one (x i)
+private lemma clampVec_mem {n : ℕ} (x : Fin n → ℂ) : clampVec x ∈ unitPolydisc n :=
+  fun i => clampUnit_mem (x i)
 
-private lemma unitPolydisc_subset_unitBox {n : ℕ} {x : Fin n → ℂ}
-    (hx : x ∈ unitPolydisc n) : x ∈ unitBox n := fun i =>
-  ⟨le_trans (Complex.abs_re_le_norm _) (hx i), le_trans (Complex.abs_im_le_norm _) (hx i)⟩
+private lemma unitPolydisc_subset_unitBox {n : ℕ} {x : Fin n → ℂ} (hx : x ∈ unitPolydisc n) :
+    x ∈ unitBox n :=
+  fun i => ⟨(Complex.abs_re_le_norm (x i)).trans (hx i),
+            (Complex.abs_im_le_norm (x i)).trans (hx i)⟩
 
-private lemma norm_sub_clampUnit_le {w z : ℂ} (hw : ‖w‖ ≤ 1) :
-    ‖w - clampUnit z‖ ≤ ‖w - z‖ := by
+private lemma clampUnit_dist_le {z w : ℂ} (hw : ‖w‖ ≤ 1) :
+    ‖clampUnit z - w‖ ≤ ‖z - w‖ := by
   unfold clampUnit
   split_ifs with hz
   · exact le_rfl
-  · have hr : 1 < ‖z‖ := lt_of_not_ge hz
-    have hr_pos : 0 < ‖z‖ := by linarith
-    set r : ℝ := ‖z‖
-    have hr_ne : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (ne_of_gt hr_pos)
-    have hre : (z / (r : ℂ)).re = z.re / r := by
-      rw [Complex.div_ofReal_re]
-    have him : (z / (r : ℂ)).im = z.im / r := by
-      rw [Complex.div_ofReal_im]
-    have hnorm_z : z.re ^ 2 + z.im ^ 2 = r ^ 2 := by
-      have h := Complex.normSq_eq_norm_sq z
-      rw [Complex.normSq_apply] at h
+  · have hgt : 1 < ‖z‖ := not_le.mp hz
+    have hpos : 0 < ‖z‖ := by linarith
+    set r := ‖z‖ with hr_def
+    have hsq : ‖z / (r : ℂ) - w‖ ^ 2 ≤ ‖z - w‖ ^ 2 := by
+      have hre : (z / (r : ℂ)).re = z.re / r := by simp [Complex.div_ofReal_re]
+      have him : (z / (r : ℂ)).im = z.im / r := by simp [Complex.div_ofReal_im]
+      have hns1 : ‖z - w‖ ^ 2 = (z.re - w.re) ^ 2 + (z.im - w.im) ^ 2 := by
+        rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
+        simp [sq]
+      have hns2 : ‖z / (r : ℂ) - w‖ ^ 2 = (z.re / r - w.re) ^ 2 + (z.im / r - w.im) ^ 2 := by
+        rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
+        simp [hre, him, sq]
+      have hzr : z.re ^ 2 + z.im ^ 2 = r ^ 2 := by
+        rw [hr_def, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; ring
+      have hwr : w.re ^ 2 + w.im ^ 2 ≤ 1 := by
+        have : ‖w‖ ^ 2 ≤ 1 := by nlinarith [norm_nonneg w]
+        rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply] at this
+        nlinarith
+      have hcs : z.re * w.re + z.im * w.im ≤ r := by
+        have h1 : (z.re * w.re + z.im * w.im) ^ 2 ≤
+            (z.re ^ 2 + z.im ^ 2) * (w.re ^ 2 + w.im ^ 2) := by
+          nlinarith [sq_nonneg (z.re * w.im - z.im * w.re)]
+        have h2 : (z.re ^ 2 + z.im ^ 2) * (w.re ^ 2 + w.im ^ 2) ≤ r ^ 2 := by
+          rw [hzr]; nlinarith
+        nlinarith
+      rw [hns1, hns2]
+      have hdiff : ((z.re - w.re) ^ 2 + (z.im - w.im) ^ 2) -
+            ((z.re / r - w.re) ^ 2 + (z.im / r - w.im) ^ 2) =
+          (r - 1) * ((r + 1) - 2 * (z.re * w.re + z.im * w.im) / r) := by
+        field_simp [hpos.ne']
+        nlinarith [hzr]
+      have hterm : 0 ≤ (r + 1) - 2 * (z.re * w.re + z.im * w.im) / r := by
+        have hdiv : (z.re * w.re + z.im * w.im) / r ≤ 1 := (div_le_one hpos).mpr hcs
+        have hrew : 2 * (z.re * w.re + z.im * w.im) / r =
+            2 * ((z.re * w.re + z.im * w.im) / r) := by ring
+        rw [hrew]; linarith
       nlinarith
-    have hnorm_w : w.re ^ 2 + w.im ^ 2 ≤ 1 := by
-      have h := Complex.normSq_eq_norm_sq w
-      rw [Complex.normSq_apply] at h
-      nlinarith [norm_nonneg w]
-    have hip_sq : (w.re * z.re + w.im * z.im) ^ 2 ≤ r ^ 2 := by
-      have hcs : (w.re * z.re + w.im * z.im) ^ 2 ≤
-          (w.re ^ 2 + w.im ^ 2) * (z.re ^ 2 + z.im ^ 2) := by
-        nlinarith [sq_nonneg (w.re * z.im - w.im * z.re)]
-      nlinarith
-    have hip : w.re * z.re + w.im * z.im ≤ r := by
-      nlinarith
-    have hsq1 : ‖w - z / (r : ℂ)‖ ^ 2 =
-        (w.re - z.re / r) ^ 2 + (w.im - z.im / r) ^ 2 := by
-      have h := (Complex.normSq_eq_norm_sq (w - z / (r : ℂ))).symm
-      rw [h, Complex.normSq_apply, Complex.sub_re, Complex.sub_im, hre, him]
-      ring
-    have hsq2 : ‖w - z‖ ^ 2 = (w.re - z.re) ^ 2 + (w.im - z.im) ^ 2 := by
-      have h := (Complex.normSq_eq_norm_sq (w - z)).symm
-      rw [h, Complex.normSq_apply, Complex.sub_re, Complex.sub_im]
-      ring
-    have hdiff : ‖w - z / (r : ℂ)‖ ^ 2 ≤ ‖w - z‖ ^ 2 := by
-      rw [hsq1, hsq2]
-      have hmul : 0 ≤ r ^ 2 * (((w.re - z.re) ^ 2 + (w.im - z.im) ^ 2) -
-          ((w.re - z.re / r) ^ 2 + (w.im - z.im / r) ^ 2)) := by
-        have halg : r ^ 2 * (((w.re - z.re) ^ 2 + (w.im - z.im) ^ 2) -
-            ((w.re - z.re / r) ^ 2 + (w.im - z.im / r) ^ 2)) =
-            r * (r - 1) * (r * (r + 1) - 2 * (w.re * z.re + w.im * z.im)) := by
-          field_simp [ne_of_gt hr_pos]
-          nlinarith [hnorm_z]
-        rw [halg]
-        have h1 : 0 < r * (r - 1) := by nlinarith
-        have h2 : 0 ≤ r * (r + 1) - 2 * (w.re * z.re + w.im * z.im) := by nlinarith
-        exact mul_nonneg (le_of_lt h1) h2
-      have hr2_pos : 0 < r ^ 2 := sq_pos_of_pos hr_pos
-      nlinarith
-    nlinarith [norm_nonneg (w - z / (r : ℂ)), norm_nonneg (w - z)]
+    nlinarith [norm_nonneg (z / (r : ℂ) - w), norm_nonneg (z - w)]
 
-private lemma norm_le_abs_re_add_abs_im (z : ℂ) : ‖z‖ ≤ |z.re| + |z.im| := by
-  have hsq : ‖z‖ ^ 2 ≤ (|z.re| + |z.im|) ^ 2 := by
-    have h := (Complex.normSq_eq_norm_sq z).symm
-    rw [h, Complex.normSq_apply]
-    have ha : |z.re| ^ 2 = z.re ^ 2 := sq_abs z.re
-    have hb : |z.im| ^ 2 = z.im ^ 2 := sq_abs z.im
-    nlinarith [abs_nonneg z.re, abs_nonneg z.im]
-  nlinarith [norm_nonneg z, abs_nonneg z.re, abs_nonneg z.im]
+private lemma box_dist_le_rad {n : ℕ} {B : Box n} {x : Fin n → ℂ} (hx : B.mem x) (i : Fin n) :
+    ‖x i - B.center i‖ ≤ B.rad i := by
+  have h1 : ‖x i - B.center i‖ ≤ |(x i - B.center i).re| + |(x i - B.center i).im| :=
+    Complex.norm_le_abs_re_add_abs_im (x i - B.center i)
+  have h2 := hx i
+  simp only [Complex.sub_re, Complex.sub_im] at h1
+  exact h1.trans (add_le_add h2.1 h2.2)
 
-private lemma norm_clamp_sub_le_rad {n : ℕ} {B : Box n} {x : Fin n → ℂ}
-    (hx : x ∈ unitPolydisc n) (hB : B.mem x) (i : Fin n) :
-    ‖clampVec B.center i - x i‖ ≤ B.rad i := by
+private lemma box_clamp_dist_le_rad {n : ℕ} {B : Box n} {x : Fin n → ℂ}
+    (hxB : B.mem x) (hxU : x ∈ unitPolydisc n) (i : Fin n) :
+    ‖x i - clampVec B.center i‖ ≤ B.rad i := by
   rw [norm_sub_rev]
-  calc ‖x i - clampUnit (B.center i)‖
-      ≤ ‖x i - B.center i‖ := norm_sub_clampUnit_le (hx i)
-    _ ≤ |(x i - B.center i).re| + |(x i - B.center i).im| := norm_le_abs_re_add_abs_im _
-    _ = |(x i).re - (B.center i).re| + |(x i).im - (B.center i).im| := by simp
-    _ ≤ B.reRad i + B.imRad i := add_le_add (hB i).1 (hB i).2
+  exact (clampUnit_dist_le (hxU i)).trans (by rw [norm_sub_rev]; exact box_dist_le_rad hxB i)
 
-private lemma mem_unitBoxInit {n : ℕ} {x : Fin n → ℂ} (hx : x ∈ unitPolydisc n) :
-    (unitBoxInit n).mem x := by
-  intro i
-  have hbox := unitPolydisc_subset_unitBox hx i
-  simpa [unitBoxInit] using hbox
-
-private lemma Box.mem_split {n : ℕ} {B : Box n} {x : Fin n → ℂ} (i : Fin n) (isIm : Bool)
-    (hB : B.mem x) : (B.split i isIm).1.mem x ∨ (B.split i isIm).2.mem x := by
+private lemma box_mem_split {n : ℕ} (B : Box n) (i : Fin n) (isIm : Bool)
+    {x : Fin n → ℂ} (hx : B.mem x) :
+    (B.split i isIm).1.mem x ∨ (B.split i isIm).2.mem x := by
   cases isIm
   · simp only [Box.split, Bool.false_eq_true, ↓reduceIte]
-    by_cases hle : (x i).re ≤ (B.center i).re
+    by_cases hside : (x i).re ≤ (B.center i).re
     · left
       intro j
       by_cases hj : j = i
       · subst hj
-        have hbi := hB j
-        have hbi1 := abs_le.mp hbi.1
         simp only [Function.update_self]
-        refine ⟨?_, hbi.2⟩
-        rw [abs_le]
-        constructor <;> linarith [hbi1.1, hbi1.2]
-      · simpa [Function.update_of_ne hj] using hB j
+        have hbi := hx j
+        exact ⟨abs_le.mpr ⟨by linarith [(abs_le.mp hbi.1).1], by linarith⟩, hbi.2⟩
+      · simp [Function.update_of_ne hj, hx j]
     · right
       intro j
       by_cases hj : j = i
       · subst hj
-        have hbi := hB j
-        have hbi1 := abs_le.mp hbi.1
         simp only [Function.update_self]
-        refine ⟨?_, hbi.2⟩
-        rw [abs_le]
-        constructor <;> linarith [hbi1.1, hbi1.2]
-      · simpa [Function.update_of_ne hj] using hB j
+        have hbi := hx j
+        exact ⟨abs_le.mpr ⟨by linarith, by linarith [(abs_le.mp hbi.1).2]⟩, hbi.2⟩
+      · simp [Function.update_of_ne hj, hx j]
   · simp only [Box.split, ↓reduceIte]
-    by_cases hle : (x i).im ≤ (B.center i).im
+    by_cases hside : (x i).im ≤ (B.center i).im
     · left
       intro j
       by_cases hj : j = i
       · subst hj
-        have hbi := hB j
-        have hbi2 := abs_le.mp hbi.2
         simp only [Function.update_self]
-        refine ⟨hbi.1, ?_⟩
-        rw [abs_le]
-        constructor <;> linarith [hbi2.1, hbi2.2]
-      · simpa [Function.update_of_ne hj] using hB j
+        have hbi := hx j
+        exact ⟨hbi.1, abs_le.mpr ⟨by linarith [(abs_le.mp hbi.2).1], by linarith⟩⟩
+      · simp [Function.update_of_ne hj, hx j]
     · right
       intro j
       by_cases hj : j = i
       · subst hj
-        have hbi := hB j
-        have hbi2 := abs_le.mp hbi.2
         simp only [Function.update_self]
-        refine ⟨hbi.1, ?_⟩
-        rw [abs_le]
-        constructor <;> linarith [hbi2.1, hbi2.2]
-      · simpa [Function.update_of_ne hj] using hB j
+        have hbi := hx j
+        exact ⟨hbi.1, abs_le.mpr ⟨by linarith, by linarith [(abs_le.mp hbi.2).2]⟩⟩
+      · simp [Function.update_of_ne hj, hx j]
 
-private lemma le_foldl_max {n : ℕ} (l : List (Poly n)) (a : ℝ) :
+private lemma unitBoxInit_mem_of_unitPolydisc {n : ℕ} {x : Fin n → ℂ}
+    (hx : x ∈ unitPolydisc n) : (unitBoxInit n).mem x := by
+  intro i
+  simp [unitBoxInit, (Complex.abs_re_le_norm (x i)).trans (hx i),
+    (Complex.abs_im_le_norm (x i)).trans (hx i)]
+
+private lemma foldl_max_ge_init {n : ℕ} (l : List (Poly n)) (a : ℝ) :
     a ≤ l.foldl (fun acc p => max acc (polyWeight p)) a := by
   induction l generalizing a with
   | nil => exact le_rfl
   | cons p ps ih =>
-      exact le_trans (le_max_left a (polyWeight p)) (ih _)
+      exact (le_max_left a (polyWeight p)).trans (ih (max a (polyWeight p)))
 
-private lemma one_le_systemWeight {n : ℕ} (eqs : List (Poly n)) : 1 ≤ systemWeight eqs :=
-  le_foldl_max eqs 1
-
-private lemma mem_le_foldl_max {n : ℕ} (l : List (Poly n)) (a : ℝ) {p : Poly n} (hp : p ∈ l) :
+private lemma foldl_max_ge_mem {n : ℕ} (l : List (Poly n)) (a : ℝ) {p : Poly n} (hp : p ∈ l) :
     polyWeight p ≤ l.foldl (fun acc q => max acc (polyWeight q)) a := by
   induction l generalizing a with
   | nil => cases hp
   | cons q qs ih =>
       simp only [List.foldl_cons]
       rcases List.mem_cons.mp hp with rfl | hmem
-      · exact le_trans (le_max_right a (polyWeight p)) (le_foldl_max qs _)
+      · exact (le_max_right a (polyWeight p)).trans (foldl_max_ge_init qs _)
       · exact ih (max a (polyWeight q)) hmem
+
+private lemma systemWeight_ge_one {n : ℕ} (eqs : List (Poly n)) :
+    1 ≤ systemWeight eqs :=
+  foldl_max_ge_init eqs 1
 
 private lemma polyWeight_le_systemWeight {n : ℕ} {eqs : List (Poly n)} {p : Poly n}
     (hp : p ∈ eqs) : polyWeight p ≤ systemWeight eqs :=
-  mem_le_foldl_max eqs 1 hp
+  foldl_max_ge_mem eqs 1 hp
 
-private lemma targetDelta_pos {n : ℕ} (eqs : List (Poly n)) {tol : ℝ} (htol : 0 < tol) :
-    0 < targetDelta eqs tol := by
-  unfold targetDelta
-  have hsw : 1 ≤ systemWeight eqs := one_le_systemWeight eqs
-  positivity
-
-private lemma list_sum_le_length_mul {n : ℕ} {r : Fin n → ℝ} {C : ℝ}
-    (fs : List (Factor n)) (h : ∀ f ∈ fs, r f.1 ≤ C) :
-    (fs.map fun f => r f.1).sum ≤ (fs.length : ℝ) * C := by
-  induction fs with
+private lemma list_sum_map_le_mul_length {α : Type*} (l : List α) (f : α → ℝ) (c : ℝ)
+    (hf : ∀ a ∈ l, f a ≤ c) : (l.map f).sum ≤ c * (l.length : ℝ) := by
+  induction l with
   | nil => simp
-  | cons f fs ih =>
+  | cons a as ih =>
       simp only [List.map_cons, List.sum_cons, List.length_cons, Nat.cast_add, Nat.cast_one]
-      have hf : r f.1 ≤ C := h f (List.mem_cons_self ..)
-      have hfs : (fs.map fun g => r g.1).sum ≤ (fs.length : ℝ) * C :=
-        ih (fun g hg => h g (List.mem_cons_of_mem f hg))
+      have ha : f a ≤ c := hf a (by simp)
+      have has := ih fun b hb => hf b (by simp [hb])
       linarith
 
-private lemma polyRadiusBound_le_polyWeight_mul {n : ℕ} {r : Fin n → ℝ} {C : ℝ}
-    (p : Poly n) (h : ∀ i ∈ polyVars p, r i ≤ C) :
-    polyRadiusBound r p ≤ polyWeight p * C := by
+private lemma termRadiusBound_le_of_vars_le {n : ℕ} (r : Fin n → ℝ) (c : ℝ) (t : Term n)
+    (h : ∀ i ∈ t.factors.map Prod.fst, r i ≤ c) :
+    termRadiusBound r t ≤ ‖t.coeff‖ * (t.factors.length : ℝ) * c := by
+  unfold termRadiusBound
+  have hsum : (t.factors.map fun f => r f.1).sum ≤ c * (t.factors.length : ℝ) :=
+    list_sum_map_le_mul_length t.factors (fun f => r f.1) c fun f hf =>
+      h f.1 (List.mem_map_of_mem (f := Prod.fst) hf)
+  calc ‖t.coeff‖ * (t.factors.map fun f => r f.1).sum
+      ≤ ‖t.coeff‖ * (c * (t.factors.length : ℝ)) :=
+          mul_le_mul_of_nonneg_left hsum (norm_nonneg _)
+    _ = ‖t.coeff‖ * (t.factors.length : ℝ) * c := by ring
+
+private lemma polyRadiusBound_le_weight_mul {n : ℕ} (r : Fin n → ℝ) (c : ℝ) (p : Poly n)
+    (h : ∀ i ∈ polyVars p, r i ≤ c) :
+    polyRadiusBound r p ≤ polyWeight p * c := by
   induction p with
   | nil => simp [polyRadiusBound, polyWeight]
-  | cons t ps ih =>
-      simp only [polyRadiusBound, polyWeight, List.map_cons, List.sum_cons]
-      have ht : termRadiusBound r t ≤ ‖t.coeff‖ * (t.factors.length : ℝ) * C := by
-        rw [termRadiusBound, mul_assoc]
-        apply mul_le_mul_of_nonneg_left _ (norm_nonneg _)
-        apply list_sum_le_length_mul
-        intro f hf
-        apply h f.1
-        rw [polyVars, List.mem_flatMap]
-        exact ⟨t, List.mem_cons_self .., List.mem_map.mpr ⟨f, hf, rfl⟩⟩
-      have hps : polyRadiusBound r ps ≤ polyWeight ps * C := by
-        apply ih
-        intro i hi
-        apply h i
-        rw [polyVars, List.mem_flatMap] at hi ⊢
-        rcases hi with ⟨t', ht', hi'⟩
-        exact ⟨t', List.mem_cons_of_mem t ht', hi'⟩
-      unfold polyRadiusBound polyWeight at hps
-      linarith
+  | cons t ts ih =>
+      have ht : termRadiusBound r t ≤ ‖t.coeff‖ * (t.factors.length : ℝ) * c :=
+        termRadiusBound_le_of_vars_le r c t fun i hi => by
+          apply h i
+          simp [polyVars, hi]
+      have hts : polyRadiusBound r ts ≤ polyWeight ts * c :=
+        ih fun i hi => by
+          apply h i
+          simp only [polyVars, List.flatMap_cons, List.mem_append]
+          exact Or.inr hi
+      calc polyRadiusBound r (t :: ts)
+          = termRadiusBound r t + polyRadiusBound r ts := by
+              simp [polyRadiusBound]
+        _ ≤ ‖t.coeff‖ * (t.factors.length : ℝ) * c + polyWeight ts * c :=
+              add_le_add ht hts
+        _ = (‖t.coeff‖ * (t.factors.length : ℝ) + polyWeight ts) * c := by ring
+        _ = polyWeight (t :: ts) * c := by
+              simp [polyWeight]
 
-private lemma polyRadiusBound_le_tol {n : ℕ} {eqs : List (Poly n)} {tol : ℝ}
-    (htol : 0 < tol) {B : Box n} {p : Poly n} (hp : p ∈ eqs)
-    (hsmall : ∀ i ∈ polyVars p, B.reRad i ≤ targetDelta eqs tol ∧ B.imRad i ≤ targetDelta eqs tol) :
+private lemma polyRadiusBound_le_tol {n : ℕ} {eqs : List (Poly n)} {tol : ℝ} {B : Box n}
+    {p : Poly n} (hp : p ∈ eqs) (htol : 0 < tol)
+    (hvars : ∀ i ∈ polyVars p, B.reRad i ≤ targetDelta eqs tol ∧ B.imRad i ≤ targetDelta eqs tol) :
     polyRadiusBound B.rad p ≤ tol := by
-  have h1 : polyRadiusBound B.rad p ≤ polyWeight p * (2 * targetDelta eqs tol) := by
-    apply polyRadiusBound_le_polyWeight_mul
-    intro i hi
-    have hsi := hsmall i hi
-    unfold Box.rad
-    linarith
-  have hsw : 1 ≤ systemWeight eqs := one_le_systemWeight eqs
-  have hsw_pos : 0 < systemWeight eqs := by linarith
-  have h2d_nonneg : 0 ≤ 2 * targetDelta eqs tol := le_of_lt (by linarith [targetDelta_pos eqs htol])
-  calc polyRadiusBound B.rad p
-      ≤ polyWeight p * (2 * targetDelta eqs tol) := h1
-    _ ≤ systemWeight eqs * (2 * targetDelta eqs tol) :=
-        mul_le_mul_of_nonneg_right (polyWeight_le_systemWeight hp) h2d_nonneg
-    _ = tol := by
-        unfold targetDelta
-        field_simp [ne_of_gt hsw_pos]
+  set δ := targetDelta eqs tol with hδ_def
+  have hW_pos : 0 < systemWeight eqs := lt_of_lt_of_le zero_lt_one (systemWeight_ge_one eqs)
+  have hδ_pos : 0 < δ := by
+    rw [hδ_def, targetDelta]
+    exact div_pos htol (by linarith)
+  have h1 : polyRadiusBound B.rad p ≤ polyWeight p * (2 * δ) :=
+    polyRadiusBound_le_weight_mul B.rad (2 * δ) p fun i hi => by
+      have hvi := hvars i hi
+      unfold Box.rad; linarith
+  have h2 : polyWeight p * (2 * δ) ≤ systemWeight eqs * (2 * δ) :=
+    mul_le_mul_of_nonneg_right (polyWeight_le_systemWeight hp) (by linarith)
+  have h3 : systemWeight eqs * (2 * δ) = tol := by
+    rw [hδ_def, targetDelta]
+    field_simp [hW_pos.ne']
+  linarith
 
-private lemma le_of_halvingsNeeded_eq_zero {δ r : ℝ} (hδ : 0 < δ)
-    (h : halvingsNeeded δ r = 0) : r ≤ δ := by
-  by_contra hnot
-  have hr : δ < r := lt_of_not_ge hnot
-  have hgt1 : (1 : ℝ) < r / δ := (one_lt_div hδ).mpr hr
-  have hb_gt1 : 1 < Nat.ceil (r / δ) := by
-    by_contra hle
-    have hle1 : Nat.ceil (r / δ) ≤ 1 := Nat.le_of_not_lt hle
-    have h1 : r / δ ≤ (Nat.ceil (r / δ) : ℝ) := Nat.le_ceil (r / δ)
-    have h2 : (Nat.ceil (r / δ) : ℝ) ≤ 1 := by exact_mod_cast hle1
-    linarith
-  have hpos : 0 < Nat.clog 2 (Nat.ceil (r / δ)) := Nat.clog_pos (by norm_num) hb_gt1
+private lemma halvingsNeeded_eq_zero_iff {δ r : ℝ} (hδ : 0 < δ) :
+    halvingsNeeded δ r = 0 → r ≤ δ := by
+  intro h
   unfold halvingsNeeded at h
-  rw [if_neg hnot] at h
+  by_contra hgt
+  rw [if_neg hgt] at h
+  have h1 : 1 < r / δ := (one_lt_div hδ).mpr (not_le.mp hgt)
+  have hceil_ge : 2 ≤ Nat.ceil (r / δ) := by
+    have : 1 < Nat.ceil (r / δ) := by
+      exact_mod_cast (lt_of_lt_of_le h1 (Nat.le_ceil (r / δ)))
+    omega
+  have hpos : 0 < Nat.clog 2 (Nat.ceil (r / δ)) := Nat.clog_pos (by omega) (by omega)
   omega
 
-private lemma solveBox_sound {n : ℕ} (eqs : List (Poly n)) (tol : ℝ) (htol : 0 < tol) :
-    ∀ (fuel : ℕ) (B : Box n),
-      radiusBudget (targetDelta eqs tol) B ≤ fuel →
-      match solveBox eqs tol (targetDelta eqs tol) fuel B with
-      | some y => y ∈ unitPolydisc n ∧ y ∈ unitBox n ∧ ∀ p ∈ eqs, ‖evalPoly y p‖ ≤ tol
-      | none => ¬ ∃ x ∈ unitPolydisc n, B.mem x ∧ ∀ p ∈ eqs, evalPoly x p = 0 := by
-  classical
-  set δ := targetDelta eqs tol
-  have hδ : 0 < δ := targetDelta_pos eqs htol
-  intro fuel
-  induction fuel with
+private lemma solveBox_sound {n : ℕ} (eqs : List (Poly n)) (tol : ℝ) (htol : 0 < tol)
+    (fuel : ℕ) (B : Box n) (hfuel : radiusBudget (targetDelta eqs tol) B ≤ fuel) :
+    match solveBox eqs tol (targetDelta eqs tol) fuel B with
+    | some y => y ∈ unitPolydisc n ∧ y ∈ unitBox n ∧ ∀ p ∈ eqs, ‖evalPoly y p‖ ≤ tol
+    | none => ¬ ∃ x ∈ unitPolydisc n, B.mem x ∧ ∀ p ∈ eqs, evalPoly x p = 0 := by
+  set δ := targetDelta eqs tol with hδ_def
+  have hW_pos : 0 < systemWeight eqs := lt_of_lt_of_le zero_lt_one (systemWeight_ge_one eqs)
+  have hδ_pos : 0 < δ := by
+    rw [hδ_def, targetDelta]; exact div_pos htol (by linarith)
+  induction fuel generalizing B with
   | zero =>
-      intro B hbud
-      have hbud0 : radiusBudget δ B = 0 := Nat.eq_zero_of_le_zero hbud
-      have hall_le : ∀ i : Fin n, B.reRad i ≤ δ ∧ B.imRad i ≤ δ := by
-        intro i
-        have hterm0 : halvingsNeeded δ (B.reRad i) + halvingsNeeded δ (B.imRad i) = 0 :=
-          (Finset.sum_eq_zero_iff.mp hbud0) i (Finset.mem_univ i)
-        exact ⟨le_of_halvingsNeeded_eq_zero hδ (by omega),
-          le_of_halvingsNeeded_eq_zero hδ (by omega)⟩
-      unfold solveBox
-      dsimp only
+      simp only [solveBox]
+      set c := clampVec B.center
+      set y := localRepair eqs tol c
       split_ifs with hy hc
-      · have hlr := (localRepair_sound eqs tol (clampVec B.center)
-          (clampVec_mem_unitPolydisc B.center)).1
-        exact ⟨hlr, unitPolydisc_subset_unitBox hlr, hy⟩
-      · have hcm := clampVec_mem_unitPolydisc B.center
-        exact ⟨hcm, unitPolydisc_subset_unitBox hcm, hc⟩
-      · rintro ⟨x, hx, hBx, hzero⟩
-        simp only [not_forall, not_le] at hc
-        rcases hc with ⟨p, hp, hgt⟩
-        have hbound : ‖evalPoly (clampVec B.center) p‖ ≤ polyRadiusBound B.rad p := by
-          have hsub := norm_evalPoly_sub_le (clampVec B.center) x B.rad p
-            (clampVec_mem_unitPolydisc B.center) hx (norm_clamp_sub_le_rad hx hBx)
-          simpa [hzero p hp] using hsub
-        have htol_le : polyRadiusBound B.rad p ≤ tol :=
-          polyRadiusBound_le_tol htol hp (fun i _ => hall_le i)
-        linarith
+      · have hyU : y ∈ unitPolydisc n := (localRepair_spec eqs tol c (clampVec_mem B.center)).1
+        exact ⟨hyU, unitPolydisc_subset_unitBox hyU, hy⟩
+      · have hcU : c ∈ unitPolydisc n := clampVec_mem B.center
+        exact ⟨hcU, unitPolydisc_subset_unitBox hcU, hc⟩
+      · rintro ⟨x, hxU, hxB, hx0⟩
+        apply hc
+        intro p hp
+        have hbud0 : radiusBudget δ B = 0 := Nat.le_zero.mp hfuel
+        have hleδ : ∀ i : Fin n, B.reRad i ≤ δ ∧ B.imRad i ≤ δ := fun i => by
+          have hi : halvingsNeeded δ (B.reRad i) + halvingsNeeded δ (B.imRad i) = 0 :=
+            (Finset.sum_eq_zero_iff.mp hbud0) i (Finset.mem_univ i)
+          exact ⟨halvingsNeeded_eq_zero_iff hδ_pos (by omega),
+                 halvingsNeeded_eq_zero_iff hδ_pos (by omega)⟩
+        have hbound : ‖evalPoly c p‖ ≤ polyRadiusBound B.rad p := by
+          have h := evalPoly_sub_norm_le (r := B.rad) (clampVec_mem B.center) hxU
+            (fun i => by rw [norm_sub_rev]; exact box_clamp_dist_le_rad hxB hxU i) p
+          rwa [hx0 p hp, sub_zero] at h
+        exact hbound.trans (polyRadiusBound_le_tol hp htol fun i _ => hleδ i)
   | succ fuel ih =>
-      intro B hbud
-      unfold solveBox
-      dsimp only
-      split_ifs with hy hc hprune hsplit
-      · have hlr := (localRepair_sound eqs tol (clampVec B.center)
-          (clampVec_mem_unitPolydisc B.center)).1
-        exact ⟨hlr, unitPolydisc_subset_unitBox hlr, hy⟩
-      · have hcm := clampVec_mem_unitPolydisc B.center
-        exact ⟨hcm, unitPolydisc_subset_unitBox hcm, hc⟩
-      · rintro ⟨x, hx, hBx, hzero⟩
-        rcases hprune with ⟨p, hp, hlt⟩
-        have hbound : ‖evalPoly (clampVec B.center) p‖ ≤ polyRadiusBound B.rad p := by
-          have hsub := norm_evalPoly_sub_le (clampVec B.center) x B.rad p
-            (clampVec_mem_unitPolydisc B.center) hx (norm_clamp_sub_le_rad hx hBx)
-          simpa [hzero p hp] using hsub
+      simp only [solveBox]
+      set c := clampVec B.center
+      set y := localRepair eqs tol c
+      split_ifs with hy hc hexcl hsplit
+      · have hyU : y ∈ unitPolydisc n := (localRepair_spec eqs tol c (clampVec_mem B.center)).1
+        exact ⟨hyU, unitPolydisc_subset_unitBox hyU, hy⟩
+      · have hcU : c ∈ unitPolydisc n := clampVec_mem B.center
+        exact ⟨hcU, unitPolydisc_subset_unitBox hcU, hc⟩
+      · rintro ⟨x, hxU, hxB, hx0⟩
+        obtain ⟨p, hp, hgt⟩ := hexcl
+        have hbound : ‖evalPoly c p‖ ≤ polyRadiusBound B.rad p := by
+          have h := evalPoly_sub_norm_le (r := B.rad) (clampVec_mem B.center) hxU
+            (fun i => by rw [norm_sub_rev]; exact box_clamp_dist_le_rad hxB hxU i) p
+          rwa [hx0 p hp, sub_zero] at h
         linarith
       · set i := Classical.choose (Classical.choose_spec hsplit).2
-        set isIm := !(decide (δ < B.reRad i))
-        have hi_or : δ < B.reRad i ∨ δ < B.imRad i :=
-          (Classical.choose_spec (Classical.choose_spec hsplit).2).2
-        have hcond : if isIm then δ < B.imRad i else δ < B.reRad i := by
+        set isIm := !(δ < B.reRad i)
+        have hbig : if isIm then δ < B.imRad i else δ < B.reRad i := by
+          have hi := (Classical.choose_spec (Classical.choose_spec hsplit).2).2
           by_cases hre : δ < B.reRad i
           · simp [isIm, hre]
-          · simp only [isIm, decide_eq_false hre, Bool.not_false, ↓reduceIte]
-            exact hi_or.resolve_left hre
-        have hdec := radiusBudget_split_lt δ B i isIm hδ hcond
-        have hbud1 : radiusBudget δ (B.split i isIm).1 ≤ fuel := Nat.lt_succ_iff.mp (lt_of_lt_of_le hdec.1 hbud)
-        have hbud2 : radiusBudget δ (B.split i isIm).2 ≤ fuel := Nat.lt_succ_iff.mp (lt_of_lt_of_le hdec.2 hbud)
-        have ih1 := ih (B.split i isIm).1 hbud1
-        have ih2 := ih (B.split i isIm).2 hbud2
-        cases h1 : solveBox eqs tol δ fuel (B.split i isIm).1 with
+          · simp only [isIm, hre]
+            exact hi.resolve_left hre
+        have ⟨hlo_lt, hhi_lt⟩ := radiusBudget_split_lt δ B i isIm hδ_pos hbig
+        have hlo_ih := ih (B.split i isIm).1 (by omega)
+        have hhi_ih := ih (B.split i isIm).2 (by omega)
+        cases hlo_res : solveBox eqs tol δ fuel (B.split i isIm).1 with
         | some sol =>
-            rw [h1] at ih1
-            exact ih1
+            rw [hlo_res] at hlo_ih
+            exact hlo_ih
         | none =>
-            rw [h1] at ih1
-            cases h2 : solveBox eqs tol δ fuel (B.split i isIm).2 with
+            rw [hlo_res] at hlo_ih
+            cases hhi_res : solveBox eqs tol δ fuel (B.split i isIm).2 with
             | some sol =>
-                rw [h2] at ih2
-                exact ih2
+                rw [hhi_res] at hhi_ih
+                exact hhi_ih
             | none =>
-                rw [h2] at ih2
-                rintro ⟨x, hx, hBx, hzero⟩
-                rcases Box.mem_split i isIm hBx with hlo | hhi
-                · exact ih1 ⟨x, hx, hlo, hzero⟩
-                · exact ih2 ⟨x, hx, hhi, hzero⟩
-      · rintro ⟨x, hx, hBx, hzero⟩
-        simp only [not_forall, not_le] at hc
-        rcases hc with ⟨p, hp, hgt⟩
-        have hsmall : ∀ i ∈ polyVars p, B.reRad i ≤ δ ∧ B.imRad i ≤ δ := by
+                rw [hhi_res] at hhi_ih
+                rintro ⟨x, hxU, hxB, hx0⟩
+                rcases box_mem_split B i isIm hxB with hmem | hmem
+                · exact hlo_ih ⟨x, hxU, hmem, hx0⟩
+                · exact hhi_ih ⟨x, hxU, hmem, hx0⟩
+      · rintro ⟨x, hxU, hxB, hx0⟩
+        apply hc
+        intro p hp
+        have hvars : ∀ i ∈ polyVars p, B.reRad i ≤ δ ∧ B.imRad i ≤ δ := by
           intro i hi
-          constructor
-          · by_contra hnot
-            exact hsplit ⟨p, hp, i, hi, Or.inl (lt_of_not_ge hnot)⟩
-          · by_contra hnot
-            exact hsplit ⟨p, hp, i, hi, Or.inr (lt_of_not_ge hnot)⟩
-        have hbound : ‖evalPoly (clampVec B.center) p‖ ≤ polyRadiusBound B.rad p := by
-          have hsub := norm_evalPoly_sub_le (clampVec B.center) x B.rad p
-            (clampVec_mem_unitPolydisc B.center) hx (norm_clamp_sub_le_rad hx hBx)
-          simpa [hzero p hp] using hsub
-        have htol_le : polyRadiusBound B.rad p ≤ tol :=
-          polyRadiusBound_le_tol htol hp hsmall
-        linarith
+          by_contra hnot
+          apply hsplit
+          refine ⟨p, hp, i, hi, ?_⟩
+          by_cases hre : δ < B.reRad i
+          · exact Or.inl hre
+          · exact Or.inr (by
+              by_contra him
+              exact hnot ⟨not_lt.mp hre, not_lt.mp him⟩)
+        have hbound : ‖evalPoly c p‖ ≤ polyRadiusBound B.rad p := by
+          have h := evalPoly_sub_norm_le (r := B.rad) (clampVec_mem B.center) hxU
+            (fun i => by rw [norm_sub_rev]; exact box_clamp_dist_le_rad hxB hxU i) p
+          rwa [hx0 p hp, sub_zero] at h
+        exact hbound.trans (polyRadiusBound_le_tol hp htol hvars)
 
 private lemma solvePentagon_sound {n : ℕ} (eqs : List (Poly n)) (tol : ℝ) (htol : 0 < tol) :
     match solvePentagon eqs tol with
     | some y => y ∈ unitPolydisc n ∧ y ∈ unitBox n ∧ ∀ p ∈ eqs, ‖evalPoly y p‖ ≤ tol
     | none => ¬ ∃ x ∈ unitPolydisc n, ∀ p ∈ eqs, evalPoly x p = 0 := by
-  have h := solveBox_sound eqs tol htol
-    (radiusBudget (targetDelta eqs tol) (unitBoxInit n)) (unitBoxInit n) le_rfl
   unfold solvePentagon
-  cases hsp : solveBox eqs tol (targetDelta eqs tol)
+  have h := solveBox_sound eqs tol htol (radiusBudget (targetDelta eqs tol) (unitBoxInit n))
+    (unitBoxInit n) le_rfl
+  cases hres : solveBox eqs tol (targetDelta eqs tol)
       (radiusBudget (targetDelta eqs tol) (unitBoxInit n)) (unitBoxInit n) with
-  | some y =>
-      rw [hsp] at h
-      exact h
+  | some y => rw [hres] at h; exact h
   | none =>
-      rw [hsp] at h
-      rintro ⟨x, hx, hzero⟩
-      exact h ⟨x, hx, mem_unitBoxInit hx, hzero⟩
+      rw [hres] at h
+      rintro ⟨x, hxU, hx0⟩
+      exact h ⟨x, hxU, unitBoxInit_mem_of_unitPolydisc hxU, hx0⟩
 
-/-! ### Part 7: Compactness completeness characterization -/
-
-private lemma isCompact_unitPolydisc (n : ℕ) : IsCompact (unitPolydisc n) := by
-  have heq : unitPolydisc n = Set.pi Set.univ (fun _ : Fin n => Metric.closedBall (0 : ℂ) 1) := by
-    ext x
-    simp [unitPolydisc, Metric.mem_closedBall, dist_zero_right]
-  rw [heq]
-  exact isCompact_univ_pi fun _ => isCompact_closedBall (0 : ℂ) 1
+/-! ### Step 6: Compactness characterization -/
 
 private lemma continuous_evalFactor {n : ℕ} (f : Factor n) :
     Continuous (fun x : Fin n → ℂ => evalFactor x f) := by
@@ -707,93 +638,95 @@ private lemma continuous_evalFactor {n : ℕ} (f : Factor n) :
   · simp only [evalFactor, hf, ↓reduceIte]
     exact Complex.continuous_conj.comp (continuous_apply f.1)
 
-private lemma continuous_prod_evalFactor {n : ℕ} (fs : List (Factor n)) :
-    Continuous (fun x : Fin n → ℂ => (fs.map (evalFactor x)).prod) := by
-  induction fs with
-  | nil =>
-      simp only [List.map_nil, List.prod_nil]
-      exact continuous_const
+private lemma continuous_evalTerm {n : ℕ} (t : Term n) :
+    Continuous (fun x : Fin n → ℂ => evalTerm x t) := by
+  unfold evalTerm
+  apply Continuous.mul continuous_const
+  induction t.factors with
+  | nil => simpa using continuous_const
   | cons f fs ih =>
       simp only [List.map_cons, List.prod_cons]
       exact (continuous_evalFactor f).mul ih
 
-private lemma continuous_evalTerm {n : ℕ} (t : Term n) :
-    Continuous (fun x : Fin n → ℂ => evalTerm x t) := by
-  simp only [evalTerm]
-  exact continuous_const.mul (continuous_prod_evalFactor t.factors)
-
 private lemma continuous_evalPoly {n : ℕ} (p : Poly n) :
     Continuous (fun x : Fin n → ℂ => evalPoly x p) := by
+  unfold evalPoly
   induction p with
-  | nil =>
-      simp only [evalPoly, List.map_nil, List.sum_nil]
-      exact continuous_const
-  | cons t ps ih =>
-      simp only [evalPoly, List.map_cons, List.sum_cons]
+  | nil => simpa using continuous_const
+  | cons t ts ih =>
+      simp only [List.map_cons, List.sum_cons]
       exact (continuous_evalTerm t).add ih
 
-private lemma exact_sol_iff_solvePentagon_isSome {n : ℕ} (eqs : List (Poly n)) :
+private lemma isCompact_unitPolydisc (n : ℕ) : IsCompact (unitPolydisc n) := by
+  have heq : unitPolydisc n = Set.univ.pi fun _ : Fin n => Metric.closedBall (0 : ℂ) 1 := by
+    ext x
+    simp [unitPolydisc, Metric.mem_closedBall, dist_zero_right]
+  rw [heq]
+  exact isCompact_univ_pi fun _ => isCompact_closedBall (0 : ℂ) 1
+
+private lemma exists_exact_iff_forall_tol {n : ℕ} (eqs : List (Poly n)) :
     (∃ x ∈ unitPolydisc n, ∀ p ∈ eqs, evalPoly x p = 0) ↔
       ∀ tol : ℝ, 0 < tol → (solvePentagon eqs tol).isSome := by
   constructor
   · intro hex tol htol
-    have h := solvePentagon_sound eqs tol htol
-    cases hsp : solvePentagon eqs tol with
-    | some y => rfl
+    have hs := solvePentagon_sound eqs tol htol
+    cases hres : solvePentagon eqs tol with
+    | some y => simp
     | none =>
-        rw [hsp] at h
-        exact False.elim (h hex)
+        rw [hres] at hs
+        exact (hs hex).elim
   · intro hall
-    have hseq : ∀ k : ℕ, ∃ y ∈ unitPolydisc n,
-        ∀ p ∈ eqs, ‖evalPoly y p‖ ≤ 1 / ((k : ℝ) + 1) := by
+    have hseq : ∀ k : ℕ, ∃ x ∈ unitPolydisc n,
+        ∀ p ∈ eqs, ‖evalPoly x p‖ ≤ 1 / ((k : ℝ) + 1) := by
       intro k
-      set ε : ℝ := 1 / ((k : ℝ) + 1)
-      have htol : (0 : ℝ) < ε := by positivity
-      have his := hall ε htol
-      have hs := solvePentagon_sound eqs ε htol
-      cases hsp : solvePentagon eqs ε with
+      have hpos : (0 : ℝ) < 1 / ((k : ℝ) + 1) := by positivity
+      have hsome := hall _ hpos
+      have hs := solvePentagon_sound eqs (1 / ((k : ℝ) + 1)) hpos
+      cases hres : solvePentagon eqs (1 / ((k : ℝ) + 1)) with
       | none =>
-          rw [hsp] at his
-          simp at his
+          rw [hres] at hsome
+          cases hsome
       | some y =>
-          rw [hsp] at hs
+          rw [hres] at hs
           exact ⟨y, hs.1, hs.2.2⟩
-    choose y hy_mem hy_res using hseq
-    rcases (isCompact_unitPolydisc n).tendsto_subseq hy_mem with ⟨x, hx_mem, φ, hφ_mono, hφ_tend⟩
-    refine ⟨x, hx_mem, fun p hp => ?_⟩
-    have hcont : Continuous (fun z : Fin n → ℂ => ‖evalPoly z p‖) :=
-      (continuous_evalPoly p).norm
-    have htend : Filter.Tendsto (fun k => ‖evalPoly (y (φ k)) p‖)
-        Filter.atTop (nhds ‖evalPoly x p‖) :=
+    choose seq hmem hbound using hseq
+    obtain ⟨x, hxU, φ, hφ_mono, hφ_tend⟩ := (isCompact_unitPolydisc n).tendsto_subseq hmem
+    refine ⟨x, hxU, ?_⟩
+    intro p hp
+    have hcont : Continuous (fun y : Fin n → ℂ => ‖evalPoly y p‖) :=
+      continuous_norm.comp (continuous_evalPoly p)
+    have ht_lhs : Tendsto (fun k => ‖evalPoly (seq (φ k)) p‖) atTop (𝓝 ‖evalPoly x p‖) :=
       (hcont.tendsto x).comp hφ_tend
-    have hle : ∀ k : ℕ, ‖evalPoly (y (φ k)) p‖ ≤ 1 / ((k : ℝ) + 1) := by
+    have ht_rhs : Tendsto (fun k : ℕ => (1 : ℝ) / ((k : ℝ) + 1)) atTop (𝓝 0) :=
+      tendsto_one_div_add_atTop_nhds_zero_nat
+    have hle : ∀ k : ℕ, ‖evalPoly (seq (φ k)) p‖ ≤ 1 / ((k : ℝ) + 1) := by
       intro k
-      have hk : (k : ℝ) ≤ (φ k : ℝ) := by exact_mod_cast hφ_mono.id_le k
-      calc ‖evalPoly (y (φ k)) p‖
-          ≤ 1 / ((φ k : ℝ) + 1) := hy_res (φ k) p hp
-        _ ≤ 1 / ((k : ℝ) + 1) := by
-            apply one_div_le_one_div_of_le (by positivity) (by linarith)
+      have h1 := hbound (φ k) p hp
+      have h2 : (1 : ℝ) / ((φ k : ℝ) + 1) ≤ 1 / ((k : ℝ) + 1) := by
+        apply one_div_le_one_div_of_le (by positivity)
+        have : k ≤ φ k := hφ_mono.id_le k
+        exact_mod_cast Nat.add_le_add_right this 1
+      exact h1.trans h2
     have hnorm_le : ‖evalPoly x p‖ ≤ 0 :=
-      le_of_tendsto_of_tendsto htend tendsto_one_div_add_atTop_nhds_zero_nat
-        (Filter.Eventually.of_forall hle)
+      le_of_tendsto_of_tendsto ht_lhs ht_rhs (Eventually.of_forall hle)
     exact norm_le_zero_iff.mp hnorm_le
 
-end OMA.S_mo_177123_Proof
+end OMA_mo_177123_Proof
 
 theorem OMA.solution : type_of% @OMA.S_mo_177123.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro n r k l s c x M A B C D E
-    exact ⟨OMA.S_mo_177123_Proof.evalMatrix_conjTransposeSpec x M,
-      OMA.S_mo_177123_Proof.evalPoly_pentagonResidual x A B C D E⟩
+    exact ⟨OMA_mo_177123_Proof.evalMatrix_conjTransposeSpec x M,
+           OMA_mo_177123_Proof.evalPoly_pentagonResidual x A B C D E⟩
   · intro d U hU i j
-    exact OMA.S_mo_177123_Proof.unitary_entry_bounds U hU i j
+    exact OMA_mo_177123_Proof.unitarity_entry_bounds U hU i j
   · intro n eqs tol c hc
-    exact OMA.S_mo_177123_Proof.localRepair_sound eqs tol c hc
-  · intro n x y r p hx hy hr
-    exact OMA.S_mo_177123_Proof.norm_evalPoly_sub_le x y r p hx hy hr
-  · intro n δ B i isIm hδ hgt
-    exact OMA.S_mo_177123_Proof.radiusBudget_split_lt δ B i isIm hδ hgt
+    exact OMA_mo_177123_Proof.localRepair_spec eqs tol c hc
+  · intro n x y r p hx hy hxy
+    exact OMA_mo_177123_Proof.evalPoly_sub_norm_le hx hy hxy p
+  · intro n δ B i isIm hδ hbig
+    exact OMA_mo_177123_Proof.radiusBudget_split_lt δ B i isIm hδ hbig
   · intro n eqs tol htol
-    exact OMA.S_mo_177123_Proof.solvePentagon_sound eqs tol htol
+    exact OMA_mo_177123_Proof.solvePentagon_sound eqs tol htol
   · intro n eqs
-    exact OMA.S_mo_177123_Proof.exact_sol_iff_solvePentagon_isSome eqs
+    exact OMA_mo_177123_Proof.exists_exact_iff_forall_tol eqs
