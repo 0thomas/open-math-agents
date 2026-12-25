@@ -1,5 +1,13 @@
 import OMAStatements.S_mo_452188
 
+/-!
+Source: https://mathoverflow.net/questions/452188
+Credit: @Kay0k1
+
+Cyclic order-two stabilizer at odd coefficients. The periodic cochain model with trivial rational coefficients is exact in positive degrees, while the rational representation ring has a nonzero dimension-zero idempotent. This isolates a rank obstruction for BC₂, conditional on geometric comparisons and convergence.
+-/
+
+-- Shorter proof by KoaOkano.
 open OMA.S_mo_452188
 
 theorem OMA.solution : type_of% @OMA.S_mo_452188.main := by
