@@ -1,5 +1,7 @@
 import OMAStatements.S_mo_83728
 
+-- Credit: @pankajarm
+
 -- Prove the one-ideal, one-sign statement, then convert the triple product to it.
 
 theorem OMA.solution : type_of% @OMA.S_mo_83728.main := by
