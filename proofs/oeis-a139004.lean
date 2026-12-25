@@ -1214,66 +1214,42 @@ theorem refine_scale (margin : Margin E d) (inv : Invariant E)
       simpa only [Trace.shift, Nat.mul_comm (t/block k), Nat.div_add_mod] using hh
   exact H _ (depth_mono (Nat.le_succ _)) le_rfl
 
-/-- Only the number of labels is constrained. The map need only be
-correct on states that can occur. -/
-def Coding {α β : Type} (S : Set α) (view : α → β) (n : ℕ) :=
-  ∃ g : α → Fin (2^n), ∀ x ∈ S, ∀ y ∈ S, g x = g y → view x = view y
+/-- An observation needs at most n distinct labels on the admissible inputs. -/
+def Fits {α β : Type} (S : Set α) (f : α → β) (n : ℕ) :=
+  ∃ s : Finset β, s.card ≤ n ∧ ∀ x ∈ S, f x ∈ s
 
-theorem coding_of_cover {α β : Type} {S : Set α} {view : α → β} {n : ℕ}
-    (s : Finset β) (hc : s.card ≤ 2^n) (hm : ∀ x ∈ S, view x ∈ s) :
-    Coding S view n := by
+section
+variable {α β γ : Type} {S : Set α} {f : α → β} {g : α → γ} {n m : ℕ}
+
+theorem Fits.pair (hf : Fits S f n) (hg : Fits S g m) :
+    Fits S (fun x => (f x,g x)) (n*m) := by
+  obtain ⟨s,hs,h⟩ := hf
+  obtain ⟨t,ht,h'⟩ := hg
+  exact ⟨s ×ˢ t,by rw [card_product]; exact Nat.mul_le_mul hs ht,
+    fun x hx => mem_product.mpr ⟨h x hx,h' x hx⟩⟩
+
+theorem Fits.vec {v : α → Fin m → β} (s : Finset β) (hs : s.card ≤ n)
+    (h : ∀ x ∈ S, ∀ j, v x j ∈ s) : Fits S v (n^m) :=
+  ⟨Fintype.piFinset (fun _ : Fin m => s),by rw [Fintype.card_piFinset_const]; exact Nat.pow_le_pow_left hs _,
+    fun x hx => Fintype.mem_piFinset.mpr (h x hx)⟩
+
+end
+
+theorem Fits.residue {α : Type} (S : Set α) (f : α → ℤ) (b : ℕ) (hb : 0 < b) :
+    Fits S (fun x => f x % b) b :=
+  ⟨Ico 0 (b:ℤ),by simp,fun x _ => mem_Ico.mpr
+    ⟨Int.emod_nonneg _ (by positivity),Int.emod_lt_of_pos _ (by positivity)⟩⟩
+
+theorem Fits.decode {α β γ : Type} [Inhabited γ] [DecidableEq γ]
+    {S : Set α} {f : α → β} {g : α → γ} {n : ℕ} (h : Fits S f n)
+    (dec : ∀ x ∈ S, ∀ y ∈ S, f x = f y → g x = g y) : Fits S g n := by
+  obtain ⟨s,hs,H⟩ := h
   classical
-  obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le
-    (show Fintype.card ↥s ≤ Fintype.card (Fin (2^n)) by simpa using hc)
-  let g := fun x => if h : x ∈ S then e ⟨view x,hm x h⟩ else ⟨0,by positivity⟩
-  refine ⟨g, fun x hx y hy he => ?_⟩
-  simp only [g, dif_pos hx, dif_pos hy] at he
-  exact congrArg Subtype.val (e.injective he)
-
-theorem initial_code (cov : Covers E (depth l + size l) (W l)) (hw : light W l) :
-    Coding E (cell (depth l)) (size l) := by
-  apply coding_of_cover ((W l).image (cell (depth l))) (card_image_le.trans hw)
-  intro x hx
-  obtain ⟨y,hy,he⟩ := cov x hx
-  exact mem_image.mpr ⟨y,hy,(cell_mono he (Nat.le_add_right _ _)).symm⟩
-
-def Encodes (P : Set Point) (E : Set ℝ) (c : ℝ) (W : Dictionaries)
-    (l K T m n : ℕ) : Prop :=
-  ∃ g : Trace → Fin (2^n), ∀ w v, Path P E c W l K T w → Path P E c W l K T v →
-    g w = g v → Agree w v T m
-
-theorem start_code (h : Coding E (cell (depth l)) (size l)) :
-    Encodes P E c W l K T (depth l) (size l*T) := by
-  obtain ⟨g,hg⟩ := h
-  let e : (Fin T → Fin (2^size l)) ≃ Fin (2^(size l*T)) :=
-    Fintype.equivOfCardEq (by rw [Fintype.card_fun, Fintype.card_fin,
-      Fintype.card_fin, Fintype.card_fin, pow_mul])
-  refine ⟨fun w => e (fun t => g (w.inc t)), fun w v hw hv he t ht => ?_⟩
-  exact hg _ (hw.incs _ ht) _ (hv.incs _ ht) (congrFun (e.injective he) ⟨t,ht⟩)
-
-theorem add_code {n : ℕ} (margin : Margin E d) (inv : Invariant E)
-    (cov : Covers E (depth k + size k) (W k)) (hl : Large d k) (hk : l ≤ k) (hk' : k < K)
-    (div : block k ∣ T) (hstate : Coding P (label (precision k)) (size k))
-    (hc : Encodes P E c W l K T (depth k) n) :
-    Encodes P E c W l K T (depth (k+1)) (n + (size k + size k) * (T/block k)) := by
-  obtain ⟨g,hg⟩ := hc
-  obtain ⟨s,hs⟩ := hstate
-  let ends := fun (w : Trace) (a : Fin (T/block k)) =>
-    (s (w.state (a.val*block k)),s (w.state (a.val*block k+block k)))
-  let e : Fin (2^n) × (Fin (T/block k) → Fin (2^size k) × Fin (2^size k)) ≃
-      Fin (2^(n + (size k + size k) * (T/block k))) :=
-    Fintype.equivOfCardEq (by
-      rw [Fintype.card_prod, Fintype.card_fun, Fintype.card_prod]
-      simp only [Fintype.card_fin, pow_add, pow_mul])
-  refine ⟨fun w => e (g w, ends w), fun w v hw hv he => ?_⟩
-  obtain ⟨a,b⟩ := Prod.mk.inj (e.injective he)
-  apply refine_scale margin inv hw hv cov hl hk hk' div (hg _ _ hw hv a)
-  intro j hj
-  have h := block_bounds hj
-  obtain ⟨h₁,h₂⟩ := Prod.mk.inj (congrFun b ⟨j,hj⟩)
-  exact ⟨hs _ (hw.states (j*block k) (by omega)) _ (hv.states _ (by omega)) h₁,
-    hs _ (hw.states _ h) _ (hv.states _ h) h₂⟩
-
+  let read (u : β) := if H : ∃ x ∈ S, f x = u then g H.choose else default
+  refine ⟨s.image read,card_image_le.trans hs,fun x hx => mem_image.mpr ⟨_,H x hx,?_⟩⟩
+  have he : ∃ y ∈ S, f y = f x := ⟨x,hx,rfl⟩
+  simp only [read,dif_pos he]
+  exact dec _ he.choose_spec.1 x hx he.choose_spec.2
 
 private theorem accounting {n C : ℕ} (h : n * size k + 4*T ≤ C * size k) :
     (n + (size k + size k)*(T/block k))*size (k+1) + 4*T ≤ C * size (k+1) := by
@@ -1284,55 +1260,63 @@ private theorem accounting {n C : ℕ} (h : n * size k + 4*T ≤ C * size k) :
     _ ≤ 2*(C*size k) := by omega
     _ = _ := by ring
 
-/-- After charging the endpoints on every scale, the cost per time
-is bounded by a constant depending only on the first scale l. -/
-theorem compress (margin : Margin E d) (inv : Invariant E)
-    (hl : Large d l) (hlK : l ≤ K)
-    (base : Coding E (cell (depth l)) (size l))
-    (cov : ∀ k, l ≤ k → k < K → Covers E (depth k + size k) (W k))
-    (states : ∀ k, l ≤ k → k < K → Coding P (label (precision k)) (size k)) :
-    ∃ n ≤ (size l + 4)*block K, Encodes P E c W l K (block K) (depth K) n := by
-  let T := block K
-  let C := (size l+4)*T
-  have H (k : ℕ) (hlo : l ≤ k) (hhi : k ≤ K) :
-      ∃ n, n * size k + 4*T ≤ C * size k ∧ Encodes P E c W l K T (depth k) n := by
-    induction k, hlo using Nat.le_induction with
-    | base =>
-      refine ⟨_, ?_, start_code base⟩
-      unfold C
-      have hh := Nat.le_mul_of_pos_right T (size_pos l)
-      nlinarith
-    | succ k hk ih =>
-      obtain ⟨n,hn,hc⟩ := ih (by omega)
-      have hd : block k ∣ T := by
-        exact pow_dvd_pow_of_dvd (Nat.pow_dvd_pow 2 (show k ≤ K by omega)) 2
-      exact ⟨_, accounting hn, add_code margin inv (cov k hk hhi) (hl.mono hk)
-        hk hhi hd (states k hk hhi) hc⟩
-  obtain ⟨n,hn,hc⟩ := H K hlK le_rfl
-  exact ⟨n,Nat.le_of_mul_le_mul_right (by change n * size K ≤ C * size K; omega)
-    (size_pos K),hc⟩
-
-/-- The finite contradiction at one fixed horizon. -/
+/-- Each refinement appends a vector of endpoint pairs to the previous
+observations. Count only the possible outputs of the resulting decoder. -/
 theorem finite_contradiction (margin : Margin E d) (inv : Invariant E)
     (start : P.Nonempty) (av : Available P E c)
     (hl : Large d l) (hlK : l < K)
     (hw : ∀ k, l ≤ k → k < K → light W k)
     (cov : ∀ k, l ≤ k → k < K → Covers E (depth k + size k) (W k))
-    (states : ∀ k, l ≤ k → k < K → Coding P (label (precision k)) (size k))
+    (states : ∀ k, l ≤ k → k < K → Fits P (label (precision k)) (2^size k))
     (sep : Separated E (2 * 2^(size l + 5)) (depth K)) :
     False := by
-  obtain ⟨n,hn,hc⟩ := compress (c:=c) margin inv hl hlK.le
-    (initial_code (cov l le_rfl hlK) (hw l le_rfl hlK)) cov states
-  obtain ⟨g,hg⟩ := hc
-  obtain ⟨f,hf,inj⟩ := branching start inv av hl hw (by positivity) sep (block K)
-  have hc := Fintype.card_le_of_injective (fun a => g (f a))
-    (fun a b he => inj _ _ (hg _ _ (hf a) (hf b) he))
-  rw [Fintype.card_fin,Fintype.card_fin, ← pow_mul] at hc
-  have hpos := block_pos K
-  have hlt : n < (size l + 5)*block K := by
-    simp only [add_mul] at hn ⊢
-    omega
-  exact (Nat.not_lt_of_ge hc) (Nat.pow_lt_pow_right (by decide) hlt)
+  let T := block K
+  let C := (size l+4)*T
+  let S := {w | Path P E c W l K T w}
+  let view (k : ℕ) (w : Trace) (j : Fin T) := cell (depth k) (w.inc j)
+  have agree (k : ℕ) (w v : Trace) (h : view k w = view k v) : Agree w v T (depth k) :=
+    fun t ht => congrFun h ⟨t,ht⟩
+  have H (k : ℕ) (hlo : l ≤ k) (hhi : k ≤ K) :
+      ∃ n, n * size k + 4*T ≤ C * size k ∧ Fits S (view k) (2^n) := by
+    induction k, hlo using Nat.le_induction with
+    | base =>
+      refine ⟨size l*T, ?_, ?_⟩
+      · unfold C
+        nlinarith [Nat.le_mul_of_pos_right T (size_pos l)]
+      rw [pow_mul]
+      apply Fits.vec ((W l).image (cell (depth l))) (card_image_le.trans (hw l le_rfl hlK))
+      intro w h j
+      obtain ⟨y,hy,he⟩ := cov l le_rfl hlK _ (h.incs _ j.isLt)
+      exact mem_image.mpr ⟨y,hy,(cell_mono he (Nat.le_add_right _ _)).symm⟩
+    | succ k hk ih =>
+      obtain ⟨n,hn,hc⟩ := ih (by omega)
+      obtain ⟨s,hs,hs'⟩ := states k hk hhi
+      let z (w : Trace) (t : ℕ) := label (precision k) (w.state t)
+      let ends (w : Trace) (j : Fin (T/block k)) :=
+        (z w (j.val*block k),z w (j.val*block k+block k))
+      have he : Fits S ends ((2^size k * 2^size k)^(T/block k)) := by
+        apply Fits.vec (s ×ˢ s) (by rw [card_product]; exact Nat.mul_le_mul hs hs)
+        intro w h j
+        have hj := block_bounds j.isLt
+        exact mem_product.mpr ⟨hs' _ (h.states (j.val*block k) (by omega)),hs' _ (h.states _ hj)⟩
+      refine ⟨_, accounting hn, ?_⟩
+      rw [pow_add,pow_mul,pow_add]
+      apply (hc.pair he).decode
+      intro w hw v hv eq
+      obtain ⟨a,b⟩ := Prod.mk.inj eq
+      have hd : block k ∣ T := pow_dvd_pow_of_dvd (Nat.pow_dvd_pow 2 (show k ≤ K by omega)) 2
+      have hh := refine_scale margin inv hw hv (cov k hk hhi) (hl.mono hk) hk hhi hd
+        (agree _ _ _ a) (fun j hj => Prod.mk.inj (congrFun b ⟨j,hj⟩))
+      exact funext fun j => hh j j.isLt
+  obtain ⟨n,hn,s,hs,hc⟩ := H K hlK.le le_rfl
+  obtain ⟨f,hf,inj⟩ := branching start inv av hl hw (by positivity) sep T
+  have hcard := Fintype.card_le_of_injective (fun a => (⟨_,hc _ (hf a)⟩ : ↥s))
+    (fun a b he => inj _ _ (agree _ _ _ (congrArg Subtype.val he)))
+  rw [Fintype.card_fin,Fintype.card_coe,← pow_mul] at hcard
+  have hn' := Nat.le_of_mul_le_mul_right (show n * size K ≤ C * size K by omega) (size_pos K)
+  have hpos : 0 < T := block_pos K
+  exact (Nat.not_lt_of_ge (hcard.trans hs)) (Nat.pow_lt_pow_right (by decide)
+    (by unfold C at hn'; simp only [add_mul] at hn' ⊢; omega))
 
 end
 end Knuth
@@ -1494,9 +1478,7 @@ theorem no_sparse_walk (start : P.Nonempty) (av : Available P E c)
   refine finite_contradiction (W:=W) margin inv ⟨p,hp⟩ av hl (show l < K by unfold K; omega)
     (fun k hk _ => (hl₂ k (by unfold l at hk; omega)).1)
     (fun k hk _ => (hl₂ k (by unfold l at hk; omega)).2) ?_ (hm _ he)
-  intro k hk _
-  obtain ⟨s,hs,hcov⟩ := hl₃ k (by unfold l at hk; omega)
-  exact coding_of_cover s hs hcov
+  exact fun k hk _ => hl₃ k (by unfold l at hk; omega)
 
 end
 end Knuth
@@ -2211,33 +2193,13 @@ theorem mod_cell {x y : ℝ} {i : ℕ} (h : |x-y| ≤ 9 * width i)
     (he : cell i x % 16 = cell i y % 16) : cell i x = cell i y :=
   cell_decode h he (by norm_num)
 
-private theorem key_count {α β : Type} [Inhabited β] [DecidableEq β] (S : Set α)
-    (view : α → β) (keys : Finset (ℤ × ℤ × ℤ × ℤ))
-    (key : α → ℤ × ℤ × ℤ × ℤ → Prop)
-    (existsKey : ∀ x ∈ S, ∃ i ∈ keys, key x i)
-    (unique : ∀ x ∈ S, ∀ y ∈ S, ∀ i, key x i → key y i → view x = view y) :
-    ∃ s : Finset β, s.card ≤ keys.card ∧ ∀ x ∈ S, view x ∈ s := by
-  classical
-  let f := fun i => if h : ∃ x ∈ S, key x i then view h.choose else default
-  refine ⟨keys.image f, Finset.card_image_le,fun x hx => ?_⟩
-  obtain ⟨i,hi,he⟩ := existsKey x hx
-  refine Finset.mem_image.mpr ⟨i,hi,?_⟩
-  have h : ∃ x ∈ S, key x i := ⟨x,hx,he⟩
-  simp only [f,dif_pos h]
-  exact unique _ h.choose_spec.1 x hx i h.choose_spec.2 he
-
-private def keys (s : Finset ℤ) := s ×ˢ s ×ˢ s ×ˢ (Finset.Ico (0:ℤ) 16)
-
 private theorem budget {m : ℕ} {s : Finset ℤ} (hm : 100^16 ≤ m)
-    (hs : (Nat.log 2 s.card)^32 ≤ m) {n : ℕ} (hn : n ≤ (keys s).card) :
+    (hs : (Nat.log 2 s.card)^32 ≤ m) {n : ℕ} (hn : n ≤ s.card * (s.card * (s.card * 16))) :
     (Nat.log 2 n)^16 ≤ m := by
   let a := Nat.log 2 s.card
   have hpow : s.card ≤ 2^(a+1) := (Nat.lt_pow_succ_log_self (by decide : 1 < 2) s.card).le
   have h : n ≤ 2^(3*a+7) := by
     refine hn.trans ?_
-    unfold keys
-    rw [Finset.card_product, Finset.card_product, Finset.card_product,
-      show (Finset.Ico (0:ℤ) 16).card = 16 by decide]
     calc
       _ ≤ 2^(a+1) * (2^(a+1) * (2^(a+1) * 16)) := by gcongr
       _ = _ := by ring
@@ -2250,22 +2212,38 @@ private theorem budget {m : ℕ} {s : Finset ℤ} (hm : 100^16 ≤ m)
   exact hs
 
 
-private theorem residues (a : ℤ) : a % 16 ∈ Finset.Ico (0:ℤ) 16 :=
-  Finset.mem_Ico.mpr ⟨Int.emod_nonneg _ (by decide),Int.emod_lt_of_pos _ (by decide)⟩
-
-private def stateKey (m : ℕ) (p : Point) (k : ℤ × ℤ × ℤ × ℤ) :=
-  ∃ u v : ℝ, v-u = exp₂ (p.2+p.1+offset) ∧
-    (cell m p.1,cell m u,cell m v,cell m p.2 % 16) = k
-
-theorem states_sparse (pb : PrefixBound) : Sparse states label := by
+/-- A phase and a difference of two phases can be reported with three
+phase cells and one residue. The difference has error at most two widths. -/
+private theorem sparse_gap {α β : Type} [Inhabited β] [DecidableEq β]
+    {S : Set α} {view : ℕ → α → β} (pb : PrefixBound) (base gap z : α → ℝ)
+    (realize : ∀ p ∈ S, base p ∈ phases ∩ Icc 0 6 ∧
+      ∃ u ∈ phases ∩ Icc 0 6, ∃ v ∈ phases ∩ Icc 0 6, v-u = gap p)
+    (read : ∀ m, ∀ p ∈ S, ∀ q ∈ S, cell m (base p) = cell m (base q) →
+      |gap p-gap q| ≤ 2*width m → cell m (z p) % 16 = cell m (z q) % 16 →
+      view m p = view m q) : Sparse S view := by
   obtain ⟨N,hN⟩ := pb
   refine ⟨max N (100^16),fun m hm => ?_⟩
   obtain ⟨s,hs,hc⟩ := hN m (by omega)
-  suffices hh : ∃ t : Finset (ℤ × ℤ), t.card ≤ (keys s).card ∧
-      ∀ p ∈ states, label m p ∈ t by
-    obtain ⟨t,ht,hu⟩ := hh
-    exact ⟨t,budget (by omega) hs ht,hu⟩
-  apply key_count states (label m) (keys s) (stateKey m)
+  choose! u hu v hv he using fun p hp => (realize p hp).2
+  have fit (f : α → ℝ) (h : ∀ p ∈ S, f p ∈ phases ∩ Icc 0 6) :
+      Fits S (fun p => cell m (f p)) s.card := ⟨s,le_rfl,fun p hp => hc _ (h p hp)⟩
+  have code := (fit base (fun p hp => (realize p hp).1)).pair ((fit u hu).pair
+    ((fit v hv).pair (Fits.residue S (fun p => cell m (z p)) 16 (by decide))))
+  suffices H : Fits S (view m) (s.card * (s.card * (s.card * 16))) by
+    obtain ⟨t,ht,h⟩ := H
+    exact ⟨t,budget (by omega) hs ht,h⟩
+  apply code.decode
+  intro p hp q hq h
+  simp only [Prod.mk.injEq] at h
+  obtain ⟨a,b,c,d⟩ := h
+  apply read m p hp q hq a _ d
+  rw [← he p hp,← he q hq,abs_le]
+  have h₁ := abs_le.mp (close_of_cell b)
+  have h₂ := abs_le.mp (close_of_cell c)
+  constructor <;> linarith
+
+theorem states_sparse (pb : PrefixBound) : Sparse states label := by
+  apply sparse_gap pb Prod.fst (fun p => exp₂ (p.2+p.1+offset)) Prod.snd
   · rintro ⟨x,r⟩ ⟨hx,hr,h⟩
     change x ∈ Ico (0:ℝ) 1 at hx
     change r ∈ Ico (0:ℝ) 1 at hr
@@ -2275,66 +2253,32 @@ theorem states_sparse (pb : PrefixBound) : Sparse states label := by
     have hu := h₁.2 0
     have hv := h₂.2 0
     simp only [pow_zero, one_mul] at hu hv
-    let u := x+a
-    let v := x+(a+exp₂ (r+x+offset))
     have h₃ := scale_range hx hr
-    have tx := hc x ⟨h.base,hx.1,by linarith [hx.2]⟩
-    have tu := hc u ⟨hu, by unfold u; linarith [hx.1,ha.1], by unfold u; linarith [hx.2,ha.2]⟩
-    have tv := hc v ⟨hv,by unfold v; linarith [hx.1,ha.1],by unfold v; linarith [hx.2,ha.2]⟩
-    refine ⟨(cell m x,cell m u,cell m v,cell m r % 16), Finset.mem_product.mpr
-      ⟨tx, Finset.mem_product.mpr ⟨tu,Finset.mem_product.mpr ⟨tv,residues _⟩⟩⟩,
-      u,v,?_,rfl⟩
-    dsimp [v,u]
+    refine ⟨⟨h.base,hx.1,by simpa using hx.2.le.trans (by norm_num : (1:ℝ) ≤ 6)⟩,
+      x+a,⟨hu,by linarith [hx.1,ha.1],by linarith [hx.2,ha.2]⟩,
+      _,⟨hv,by linarith [hx.1,ha.1],by linarith [hx.2,ha.2]⟩,?_⟩
+    dsimp
     ring
-  · intro p hp q hq k h₁ h₂
-    obtain ⟨u,v,he,rfl⟩ := h₁
-    obtain ⟨u',v',he',hh⟩ := h₂
-    simp only [Prod.mk.injEq] at hh
-    obtain ⟨e₁,e₂,e₃,e₄⟩ := hh
-    refine Prod.ext e₁.symm (mod_cell ?_ e₄.symm)
-    have h := close_of_cell e₁
-    have hu := close_of_cell e₂
-    have hv := close_of_cell e₃
-    rw [abs_le] at h hu hv
-    have hgap : |exp₂ (p.2+p.1+offset) - exp₂ (q.2+q.1+offset)| ≤ 2*width m := by
-      rw [← he, ← he',abs_le]
-      constructor <;> linarith
+  · intro m p hp q hq e₁ hgap e₄
+    refine Prod.ext e₁ (mod_cell ?_ e₄)
+    have h := abs_le.mp (close_of_cell e₁)
     have hr := inverse_gap (a:=p.2+p.1+offset) (scale_range hq.1 hq.2.1).1
     have hl := inverse_gap (a:=q.2+q.1+offset) (scale_range hp.1 hp.2.1).1
     rw [abs_sub_comm] at hl
     rw [abs_le]
     constructor <;> linarith
 
-private def incKey (m : ℕ) (w : ℝ) (k : ℤ × ℤ × ℤ × ℤ) :=
-  ∃ x : ℝ, (cell m x,cell m (x+w),cell m x,cell m w % 16) = k
-
 theorem increments_sparse (pb : PrefixBound) : Sparse increments cell := by
-  obtain ⟨N,hN⟩ := pb
-  refine ⟨max N (100^16),fun m hm => ?_⟩
-  obtain ⟨s,hs,hc⟩ := hN m (by omega)
-  suffices hh : ∃ t : Finset ℤ, t.card ≤ (keys s).card ∧
-      ∀ w ∈ increments, cell m w ∈ t by
-    obtain ⟨t,ht,hu⟩ := hh
-    exact ⟨t,budget (by omega) hs ht,hu⟩
-  apply key_count increments (cell m) (keys s) (incKey m)
+  choose! y hy hf using fun w (hw : w ∈ increments) => limits_fiber hw.2
+  apply sparse_gap pb y id id
   · intro w hw
-    obtain ⟨x,hx,hb,hf⟩ := limits_fiber hw.2
+    obtain ⟨hb,hf⟩ := hf w hw
     have hh := hf 0
     rw [pow_zero,one_mul] at hh
-    have tx := hc x ⟨hb,hx.1,by linarith [hx.2]⟩
-    have ty := hc (x+w) ⟨hh,add_nonneg hx.1 hw.1.1,by linarith [hx.2,hw.1.2]⟩
-    exact ⟨_,Finset.mem_product.mpr
-      ⟨tx, Finset.mem_product.mpr ⟨ty,Finset.mem_product.mpr ⟨tx,residues _⟩⟩⟩,x,rfl⟩
-  · intro w _ w' _ k h₁ h₂
-    obtain ⟨x,rfl⟩ := h₁
-    obtain ⟨y,hh⟩ := h₂
-    simp only [Prod.mk.injEq] at hh
-    obtain ⟨e₁,e₂,_,e₃⟩ := hh
-    apply mod_cell _ e₃.symm
-    have h := close_of_cell e₁
-    have h' := close_of_cell e₂
-    rw [abs_le] at h h' ⊢
-    constructor <;> linarith [width_pos m]
+    have hx : y w ∈ phases ∩ Icc 0 6 := ⟨hb,(hy w hw).1,by linarith [(hy w hw).2]⟩
+    exact ⟨hx,y w,hx,y w+w,⟨hh,add_nonneg (hy w hw).1 hw.1.1,
+      by linarith [(hy w hw).2,hw.1.2]⟩,by simp⟩
+  exact fun m _ _ _ _ _ h e => mod_cell (by simp only [id_eq] at h; linarith [width_pos m]) e
 
 theorem phase_contradiction (inf : (phases ∩ Icc 0 1).Infinite)
     (pb : PrefixBound) (nr : NoRay) : False :=
@@ -3166,18 +3110,15 @@ private theorem decode (hf : Expanding f) {x y : ℝ} {n : ℕ}
 
 theorem grid_pullback (hs : UnitSet S) (hf : Expanding f) (n : ℕ) (W : Finset ℤ)
     (hc : ∀ x ∈ S, cell n (f x) ∈ W) : (grid S n).card ≤ W.card * 4 := by
-  have h (k : ℤ) (hk : k ∈ grid S n) := (mem_grid hs).mp hk
-  choose! x hx he using h
-  let keys := W ×ˢ Ico (0:ℤ) 4
-  have hcard : keys.card = W.card * 4 := by rw [card_product]; rfl
-  rw [← hcard]
-  apply card_le_card_of_injOn (fun k => (cell n (f (x k)),k%4))
-  · exact fun k hk => mem_product.mpr ⟨hc _ (hx k hk),mem_Ico.mpr
-      ⟨Int.emod_nonneg _ (by decide),Int.emod_lt_of_pos _ (by decide)⟩⟩
-  intro k hk l hl H
-  obtain ⟨h₁,h₂⟩ := Prod.mk.inj H
-  rw [← he k hk,← he l hl] at h₂ ⊢
-  exact decode hf (hs (hx k hk)) (hs (hx l hl)) h₁ h₂
+  have h : Fits S (fun x => cell n (f x)) W.card := ⟨W,le_rfl,hc⟩
+  have H : Fits S (cell n) (W.card*4) :=
+    (h.pair (Fits.residue S (cell n) 4 (by decide))).decode
+      (fun x hx y hy e => decode hf (hs hx) (hs hy) (Prod.mk.inj e).1 (Prod.mk.inj e).2)
+  obtain ⟨s,hs',hh⟩ := H
+  refine (card_le_card ?_).trans hs'
+  intro k hk
+  obtain ⟨x,hx,rfl⟩ := (mem_grid hs).mp hk
+  exact hh x hx
 
 theorem blocks (hs : UnitSet S) (hf : Expanding f) (b : Book)
     (k : ℕ) (h : ∀ x ∈ S, ∀ i < k, cell b.1 (tail (b.2.1 + b.1*i) (f x)) ∈ b.2.2) : ∃ W : Finset ℤ,
@@ -4571,11 +4512,12 @@ def mass (δ η : ℝ) (D : ℕ) (X : Finset ℝ) (f : ℝ → ℝ)
     (b : Test) (l m : ℕ) (x : ℝ) :=
   ∏ i ∈ Ico l m, toll δ η D (share X f i x) (b i x)
 
-structure Reads (S : Finset ℝ) (f : ℝ → ℝ) (b : Test) (l m : ℕ) : Prop where
-  start : ∀ x ∈ S, ∀ y ∈ S, cell l (f x) = cell l (f y)
-  step : ∀ i, l ≤ i → i < m → ∀ x ∈ S, ∀ y ∈ S, cell i (f x) = cell i (f y) →
-    ¬ b i x → ¬ b i y → cell (i+1) (f x) = cell (i+1) (f y)
-  stop : ∀ x ∈ S, ∀ y ∈ S, cell m (f x) = cell m (f y) → x = y
+/-- For inputs with a common label, each shared prefix either determines
+the input or predicts another bit when both tests succeed. -/
+def Reads (f : ℝ → ℝ) (b : Test) (l m : ℕ) (x y : ℝ) :=
+  cell l (f x) = cell l (f y) ∧
+  ∀ i ≥ l, cell i (f x) = cell i (f y) → x = y ∨
+    (i < m ∧ (¬b i x → ¬b i y → cell (i+1) (f x) = cell (i+1) (f y)))
 
 variable {X S : Finset ℝ} {x : ℝ} {f : ℝ → ℝ} {l m D : ℕ} {b : Test} {δ η : ℝ}
 
@@ -4605,10 +4547,14 @@ theorem mass_pos (h : Tariff δ η D) (hx : x ∈ X) (f : ℝ → ℝ) (b : Test
 
 /-- All inputs giving the same side information have total mass at most one. -/
 theorem kraft (h : Tariff δ η D) (hS : S ⊆ X) (hl : l ≤ m)
-    (hr : Reads S f b l m) : ∑ x ∈ S, mass δ η D X f b l m x ≤ 1 := by
+    (hr : ∀ x ∈ S, ∀ y ∈ S, Reads f b l m x y) : ∑ x ∈ S, mass δ η D X f b l m x ≤ 1 := by
   induction hl using Nat.decreasingInduction generalizing S with
   | self =>
-    have H : S.card ≤ 1 := card_le_one.mpr (fun x hx y hy => hr.stop x hx y hy (hr.start x hx y hy))
+    have H : S.card ≤ 1 := by
+      apply card_le_one.mpr
+      intro x hx y hy
+      obtain ⟨a,r⟩ := hr x hx y hy
+      exact (r _ le_rfl a).resolve_right (fun h => (lt_irrefl _) h.1)
     simpa [mass] using (show (S.card:ℝ) ≤ 1 by exact_mod_cast H)
   | of_succ i hi ih =>
     by_cases hn : S.Nonempty
@@ -4629,24 +4575,26 @@ theorem kraft (h : Tariff δ η D) (hS : S ⊆ X) (hl : l ≤ m)
       intro x hx
       obtain ⟨hx,hu⟩ := mem_filter.mp hx
       obtain ⟨y,hy,he⟩ := mem_image.mp hu
-      exact mem_filter.mpr ⟨hx,(cell_mono he.symm (Nat.le_succ i)).trans (hr.start y hy z hz)⟩
+      exact mem_filter.mpr ⟨hx,(cell_mono he.symm (Nat.le_succ i)).trans (hr y hy z hz).1⟩
     have uniq (u : ℤ) (_ : u ∈ T) (v : ℤ) (_ : v ∈ T) (hu : ¬B u) (hv : ¬B v) :
         u = v := by
       unfold B at hu hv
       push Not at hu hv
       obtain ⟨x,hx,rfl,hx'⟩ := hu
       obtain ⟨y,hy,rfl,hy'⟩ := hv
-      exact hr.step i le_rfl hi x hx y hy (hr.start _ hx _ hy) hx' hy'
+      obtain ⟨a,r⟩ := hr x hx y hy
+      rcases r i le_rfl a with rfl|⟨_,step⟩
+      · rfl
+      exact step hx' hy'
     rw [← sum_fiberwise_of_maps_to (g:=g) (t:=T) (fun x hx => mem_image_of_mem g hx)]
     refine (sum_le_sum ?_).trans (h.total T w B wp ws uniq)
     intro u hu
     let V := S.filter fun x => g x = u
     have hv : V ⊆ S := filter_subset _ _
     have hv' := hv.trans hS
-    have hR : Reads V f b (i+1) m := by
-      refine ⟨fun x hx y hy => (mem_filter.mp hx).2.trans (mem_filter.mp hy).2.symm,
-        fun j hj hj' x hx y hy => hr.step j (by omega) hj' x (hv hx) y (hv hy),
-        fun x hx y hy => hr.stop x (hv hx) y (hv hy)⟩
+    have hR : ∀ x ∈ V, ∀ y ∈ V, Reads f b (i+1) m x y := fun x hx y hy =>
+      ⟨(mem_filter.mp hx).2.trans (mem_filter.mp hy).2.symm,
+        fun j hj => (hr x (hv hx) y (hv hy)).2 j (by omega)⟩
     have pos : 0 ≤ toll δ η D (w u) (B u) := by
       have := wp u hu
       unfold toll
@@ -4656,7 +4604,7 @@ theorem kraft (h : Tariff δ η D) (hS : S ⊆ X) (hl : l ≤ m)
       have eq : share X f i x = w u := by
         have hg : cell (i+1) (f x) = u := (mem_filter.mp hx).2
         unfold share w pop
-        rw [hg,hr.start _ (hv hx) _ hz]
+        rw [hg,(hr _ (hv hx) _ hz).1]
       unfold mass
       rw [prod_eq_prod_Ico_succ_bot hi, eq]
       apply mul_le_mul_of_nonneg_right _ (mass_pos h (hv' hx) _ _ _ _).le
@@ -4743,23 +4691,26 @@ private theorem log_total (X : Finset ℝ) (q : ℝ → ℝ) (hx : X.Nonempty)
   rw [show log a = log C - log X.card from log_div hc.ne' hx'.ne']
   linarith
 
-theorem compression {α : Type} [DecidableEq α] (h : Tariff δ η D)
+theorem compression {α : Type} [DecidableEq α] {N : ℕ} (h : Tariff δ η D)
     (hx : X.Nonempty) (hl : l ≤ m) (hw : 0 < w)
     (herr : ∀ x ∈ X, ∀ i ∈ Ico l m, (((range w).filter fun k => b k i x).card:ℝ) ≤ E)
     (hE : 0 ≤ E) (he : E*D ≤ w*δ) (he' : m*E*η ≤ w*δ*log X.card)
-    (hc : 0 < C) (g : ℕ → ℝ → α)
-    (bound : ∀ k ∈ range w, ((X.image (g k)).card:ℝ) ≤ C)
-    (dec : ∀ k ∈ range w, ∀ u ∈ X.image (g k),
-      Reads (X.filter fun x => g k x = u) f (b k) l m) :
-    (1-3*δ)*log X.card ≤ log C := by
+    (hc : 0 < N) (g : ℕ → ℝ → α)
+    (bound : ∀ k ∈ range w, Fits (↑X : Set ℝ) (g k) N)
+    (dec : ∀ k ∈ range w, ∀ x ∈ X, ∀ y ∈ X, g k x = g k y → Reads f (b k) l m x y) :
+    (1-3*δ)*log X.card ≤ log N := by
   let Q (k : ℕ) := mass δ η D X f (b k) l m
-  have H (k : ℕ) (hk : k ∈ range w) : ∑ x ∈ X, Q k x ≤ C := by
-    rw [← sum_fiberwise_of_maps_to (g:=g k) (t:=X.image (g k))
-      (fun x hx => mem_image_of_mem _ hx)]
-    apply le_trans (sum_le_sum (fun u hu => kraft h (filter_subset _ _) hl (dec k hk u hu)))
-    simpa using bound k hk
+  have H (k : ℕ) (hk : k ∈ range w) : ∑ x ∈ X, Q k x ≤ N := by
+    obtain ⟨s,hs,hg⟩ := bound k hk
+    rw [← sum_fiberwise_of_maps_to (g:=g k) (t:=s) hg]
+    refine (sum_le_sum (fun u (_ : u ∈ s) => kraft h (filter_subset _ _) hl
+      (f:=f) (b:=b k) (S:=X.filter fun x => g k x = u) ?_)).trans (by simpa using hs)
+    intro x hx y hy
+    obtain ⟨hx,a⟩ := mem_filter.mp hx
+    obtain ⟨hy,b⟩ := mem_filter.mp hy
+    exact dec k hk x hx y hy (a.trans b.symm)
   have U := sum_le_sum (fun k hk =>
-    log_total X (Q k) hx (fun x hv => mass_pos h hv _ _ _ _) (H k hk) hc)
+    log_total X (Q k) hx (fun x hv => mass_pos h hv _ _ _ _) (H k hk) (by exact_mod_cast hc))
   have L := sum_le_sum (s:=X) (fun x hx => log_cost (f:=f) h hx hl (herr x hx) hE he he')
   rw [sum_comm,sum_const,card_range,nsmul_eq_mul] at U
   rw [sum_const,nsmul_eq_mul] at L
@@ -5299,60 +5250,31 @@ def overhead (H : ℕ) := 16 * (16 * (2^H + 100))
 
 theorem key_count (hw : Window m k) (hn : n ≤ m) (hl : l ≤ m)
     (hx : ∀ t ∈ X, t ∈ witnesses m) :
-    (X.image (key a H m n l k)).card ≤ prefixes n * (prefixes l * overhead H) := by
-  let R := Ico (0:ℤ) 16
-  let U := Ico (0:ℤ) (2^H+100)
-  let W := Box.grid (witnesses n) n ×ˢ Box.grid (witnesses l) l ×ˢ R ×ˢ R ×ˢ U
-  have hu : U.card = 2^H+100 := by
-    unfold U
-    rw [Int.card_Ico,sub_zero]
-    conv_rhs => rw [← Int.toNat_natCast (2^H+100)]
-    push_cast
-    rfl
-  have hc : W.card = prefixes n * (prefixes l * overhead H) := by
-    simp only [W,card_product,hu,show R.card = 16 by rfl]
-    rfl
-  rw [← hc]
-  apply card_le_card
-  intro v hv
-  obtain ⟨x,hx',rfl⟩ := mem_image.mp hv
-  have hr (z : ℤ) : z%16 ∈ R := mem_Ico.mpr
-    ⟨Int.emod_nonneg _ (by decide),Int.emod_lt_of_pos _ (by decide)⟩
-  exact mem_product.mpr ⟨entry (witness_unit _) (witness_mono hn (finite_step hw (hx x hx'))) _,
-    mem_product.mpr ⟨entry (witness_unit _) (witness_mono hl (hx _ hx')) _,
-    mem_product.mpr ⟨hr _,mem_product.mpr ⟨hr _,mem_Ico.mpr
-      ⟨Int.emod_nonneg _ (by positivity),Int.emod_lt_of_pos _ (by positivity)⟩⟩⟩⟩⟩
+    Fits (↑X : Set ℝ) (key a H m n l k) (prefixes n * (prefixes l * overhead H)) := by
+  let residue := Fits.residue (↑X : Set ℝ)
+  have h₁ : Fits (↑X : Set ℝ) (fun x => cell n (Int.fract (out k x))) (prefixes n) :=
+    ⟨_,le_rfl,fun x h => entry (witness_unit _) (witness_mono hn (finite_step hw (hx x h))) _⟩
+  have h₂ : Fits (↑X : Set ℝ) (cell l) (prefixes l) :=
+    ⟨_,le_rfl,fun x h => entry (witness_unit _) (witness_mono hl (hx _ h)) _⟩
+  exact h₁.pair (h₂.pair ((residue (fun x => cell l (coord a x)) 16 (by decide)).pair
+    ((residue (cell m) 16 (by decide)).pair (residue (fun x => ⌊out k x⌋) (2^H+100) (by positivity)))))
 
 theorem key_reads (g : Guard a H) (hw : Window m k) (hl : H+w ≤ l)
     (hk : k ≤ n) (hn : m ≤ k+n) (hm : 2*k ≤ m)
     (hX : ∀ t ∈ X, t ∈ witnesses m)
-    (hu : ∀ x ∈ X, ∀ y ∈ X, cell m x = cell m y → x = y) (u : Key) :
-    Reads (X.filter fun x => key a H m n l k x = u) (coord a)
-      (error X (coord a) m w H k) l m := by
+    (hu : ∀ x ∈ X, ∀ y ∈ X, cell m x = cell m y → x = y) :
+    ∀ x ∈ X, ∀ y ∈ X, key a H m n l k x = key a H m n l k y →
+      Reads (coord a) (error X (coord a) m w H k) l m x y := by
+  intro x hx y hy hh
+  simp only [key,Prod.mk.injEq] at hh
+  obtain ⟨ho,hl',hr,hs,ht⟩ := hh
   constructor
-  · intro x hx y hy
-    obtain ⟨hx,h₁⟩ := mem_filter.mp hx
-    obtain ⟨hy,h₂⟩ := mem_filter.mp hy
-    have hh := h₁.trans h₂.symm
-    simp only [key,Prod.mk.injEq] at hh
-    apply mod_cell _ hh.2.2.1
-    linarith [coord_upper a (hX x hx).1 (hX y hy).1, close_of_cell hh.2.1,width_pos l]
-  · intro i hi _ x hx y hy hp gx gy
-    obtain ⟨hx,h₁⟩ := mem_filter.mp hx
-    obtain ⟨hy,h₂⟩ := mem_filter.mp hy
-    have hh := h₁.trans h₂.symm
-    simp only [key,Prod.mk.injEq] at hh
-    by_cases h : i+H ≤ k
-    · exact child g hw hx hy hX hk hh.1 (by omega) (by omega) h hm hp gx gy
-    have he := last_cell hw (hX x hx) (hX y hy) hn hh.1 (by omega) hp hh.2.2.2.2 hh.2.2.2.1
-    rw [hu x hx y hy he]
-  exact fun x hx y hy hp => by
-    obtain ⟨hx,h₁⟩ := mem_filter.mp hx
-    obtain ⟨hy,h₂⟩ := mem_filter.mp hy
-    have hh := h₁.trans h₂.symm
-    simp only [key,Prod.mk.injEq] at hh
-    exact hu x hx y hy (last_cell hw (hX x hx) (hX y hy) hn hh.1 (by omega) hp
-      hh.2.2.2.2 hh.2.2.2.1)
+  · apply mod_cell _ hr
+    linarith [coord_upper a (hX x hx).1 (hX y hy).1, close_of_cell hl',width_pos l]
+  intro i hi hp
+  by_cases h : i+H ≤ k
+  · exact Or.inr ⟨by have := hw.large; omega,child g hw hx hy hX hk ho (by omega) (by omega) h hm hp⟩
+  exact Or.inl (hu x hx y hy (last_cell hw (hX x hx) (hX y hy) hn ho (by omega) hp ht hs))
 
 end
 end Knuth.Code
@@ -5432,7 +5354,7 @@ theorem shrink (g : Guard a H) (hH : 10 ≤ H) (hw : H ≤ w) (hm : 12*w ≤ m)
   obtain ⟨X,hc,hX,hu⟩ := representatives m
   have hx : X.Nonempty := card_pos.mp (by rw [hc]; exact prefixes_pos _)
   let n := m-m/3
-  let C := (prefixes n:ℝ) * (prefixes (2*w) * (overhead H:ℝ))
+  let C := prefixes n * (prefixes (2*w) * overhead H)
   have p := prefixes_pos n
   have q := prefixes_pos (2*w)
   have t : 0 < overhead H := by unfold overhead; positivity
@@ -5446,12 +5368,11 @@ theorem shrink (g : Guard a H) (hH : 10 ≤ H) (hw : H ≤ w) (hm : 12*w ≤ m)
       (b:=fun j => error X (coord a) m w H (m/3+j)) (f:=coord a)
       h hx (by omega) (by omega) _ _ he _ hC (fun j => key a H m n (2*w) (m/3+j))
     · intro j hj
-      unfold C
-      exact_mod_cast key_count (a:=a) (H:=H) (window j hj) hn (show 2*w ≤ m by omega) hX
-    · intro j hj u _
+      exact key_count (a:=a) (H:=H) (window j hj) hn (show 2*w ≤ m by omega) hX
+    · intro j hj
       have hj' := mem_range.mp hj
       exact key_reads g (window j hj) (by omega) (by unfold n;omega) (by unfold n;omega)
-        (by omega) hX hu u
+        (by omega) hX hu
     · intro x _ i hi
       have := (mem_Ico.mp hi).1
       exact error_count (by omega) (by omega) hb hl hc _ _ (by omega)
@@ -5460,6 +5381,7 @@ theorem shrink (g : Guard a H) (hH : 10 ≤ H) (hw : H ≤ w) (hm : 12*w ≤ m)
     · rw [hc]; exact he'
   rw [hc] at h₁
   unfold C at h₁
+  push_cast at h₁
   rw [log_mul (by positivity) (by positivity),log_mul (by positivity) (by positivity),
     ← add_assoc] at h₁
   exact h₁
