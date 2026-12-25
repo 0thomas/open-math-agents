@@ -1,5 +1,18 @@
 import OMAStatements.S_mo_463174
 
+/-!
+Source: https://mathoverflow.net/questions/463174
+Credit: @Kay0k1
+
+First two columns for a coinduced coefficient module in the proposed
+second-stage group cohomology. With translation on the G argument and
+arbitrary additive coefficients, invariants are exactly constant functions
+and every inhomogeneous 1-cocycle has an explicit primitive. A commuting
+action on a second coordinate is allowed via arbitrary function coefficients.
+No identification of Morava coefficients or spectral sequence convergence.
+-/
+
+-- Shorter proof by KoaOkano.
 theorem OMA.solution : type_of% @OMA.S_mo_463174.main := by
   intro G _ _ A _
   constructor
