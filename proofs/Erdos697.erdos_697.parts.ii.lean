@@ -4932,9 +4932,24 @@ theorem erdos_697_parts_ii_of_bounds
 
 end Erdos697Main
 
-theorem OMA.solution : type_of% @Erdos697.erdos_697.parts.ii :=
-  @Erdos697Main.erdos_697_parts_ii_of_bounds
+-- The upstream `Erdos697.δ` chooses from `Erdos697.density_exists`, which is left as `sorry`
+-- upstream in formal-conjectures. We proved `Erdos697Main.my_density_exists` above without
+-- `sorry`; by proof irrelevance, `Erdos697Main.my_density` is definitionally equal to
+-- `_root_.Erdos697.δ`. We check definitional equality against `_root_.Erdos697.erdos_697.parts.ii`
+-- below (and `oma_guard` checks exact kernel equality against `_root_.Erdos697.erdos_697.parts.ii`).
+namespace OMA.Erdos697
+
+theorem erdos_697.parts.ii {α : ℝ} (hα : 1 / Real.log 2 < α) :
+    Filter.Tendsto (Erdos697Main.my_density · α) Filter.atTop (nhds 1) :=
+  Erdos697Main.erdos_697_parts_ii_of_bounds
     Erdos697LChi.sum_log_div_prime_le
     Erdos697LChi.sum_inv_prime_lower
     Erdos697LChi.sum_re_char_div_prime_le
     Erdos697Sieve.sum_inv_prime_ap_le
+    hα
+
+end OMA.Erdos697
+
+theorem OMA.solution : type_of% @Erdos697.erdos_697.parts.ii := by
+  change type_of% @_root_.Erdos697.erdos_697.parts.ii
+  exact @OMA.Erdos697.erdos_697.parts.ii
