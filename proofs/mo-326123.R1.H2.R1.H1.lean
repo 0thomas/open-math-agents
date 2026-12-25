@@ -1,3 +1,4 @@
+-- Credit: @bigdegenenergy
 import OMAReductions.R_mo_326123_R1_H2_R1
 import Mathlib
 
