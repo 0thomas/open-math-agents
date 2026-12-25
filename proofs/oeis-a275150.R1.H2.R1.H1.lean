@@ -605,11 +605,12 @@ private def w2 (n : ℕ) : ℕ × ℕ × ℕ × ℕ :=
 
 private def excList : List ℕ := [0, 15, 79, 120, 218]
 
+private abbrev Valid (n : ℕ) (t : ℕ × ℕ × ℕ × ℕ) : Prop :=
+  (t.2.2.2 = 1 ∨ t.2.2.2 = 5) ∧ (t.2.2.1 = 0 → t.2.2.2 = 1) ∧
+    t.1 ^ 3 + 2 * t.2.1 ^ 2 + t.2.2.2 * t.2.2.1 ^ 2 = n
+
 private abbrev Check2 (n : ℕ) : Prop :=
-  n ∈ excList ∨
-    (w1 n ≠ w2 n ∧
-      OMA.S_oeis_a275150.P n (w1 n).1 (w1 n).2.1 (w1 n).2.2.1 (w1 n).2.2.2 ∧
-      OMA.S_oeis_a275150.P n (w2 n).1 (w2 n).2.1 (w2 n).2.2.1 (w2 n).2.2.2)
+  n ∈ excList ∨ (w1 n ≠ w2 n ∧ Valid n (w1 n) ∧ Valid n (w2 n))
 
 private lemma check_0 : ∀ k < 50, Check2 k := by decide +kernel
 private lemma check_1 : ∀ k < 50, Check2 (50 + k) := by decide +kernel
@@ -642,6 +643,8 @@ private lemma rep_finite (n : ℕ) :
     Finset.range (n + 1) ×ˢ (Finset.range (n + 1) ×ˢ (Finset.range (n + 1) ×ˢ Finset.range 6))
   refine B.finite_toSet.subset ?_
   intro ⟨x, y, z, k⟩ ⟨hk, _, heq⟩
+  change k = 1 ∨ k = 5 at hk
+  change x ^ 3 + 2 * y ^ 2 + k * z ^ 2 = n at heq
   have hx : x ≤ n := (Nat.le_self_pow (by decide : 3 ≠ 0) x).trans (by omega)
   have hy : y ≤ n := (Nat.le_self_pow (by decide : 2 ≠ 0) y).trans (by omega)
   have hz : z ≤ n := by
@@ -664,6 +667,7 @@ theorem OMA.solution : OMA.R_oeis_a275150_R1_H2_R1.H1 := by
       · exact hv1
       · exact hv2
     have hge : 2 ≤ OMA.S_oeis_a275150.a n := by
-      rw [OMA.S_oeis_a275150.a, ← Set.ncard_pair hne]
-      exact Set.ncard_le_ncard hsub (rep_finite n)
+      calc
+        2 = ({w1 n, w2 n} : Set (ℕ × ℕ × ℕ × ℕ)).ncard := (Set.ncard_pair hne).symm
+        _ ≤ OMA.S_oeis_a275150.a n := Set.ncard_le_ncard hsub (rep_finite n)
     omega
