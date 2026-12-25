@@ -379,7 +379,9 @@ theorem OMA.solution : OMA.R_oeis_a388408_R1_H1_R1.H1 := by
   rcases check_le_300 k hk with h2 | h
   · exact hne2 h2
   · dsimp only at h
-    obtain ⟨d, isPlus⟩ := divWit k
+    rcases hval : divWit k with ⟨d, isPlus⟩
+    rw [hval] at h
+    dsimp only at h
     rcases h with ⟨hd1, hd50, hlt_or, hmod⟩
     have hdlt : d < 128 * 3 ^ k - 1 := by
       rcases hlt_or with hk16 | hlt
