@@ -32,18 +32,6 @@ namespace OMA.R_Mathoverflow75792_complexity_two_pow_R3
 
 open Mathoverflow75792
 
-/-- Universal logarithmic-overhead Mersenne upper bound: every `2^m - 1` (`m ≥ 1`) is
-reachable using at most `2 * m + 2 * Nat.log 2 m` ones. -/
-def H1 : Prop :=
-  ∀ m : ℕ, 1 ≤ m → ∃ b : ℕ, Reachable (2 ^ m - 1) b ∧ b ≤ 2 * m + 2 * Nat.log 2 m
-
-/-- Single-sequence asymptotic Mersenne lower bound: for every linear tolerance `1 / C`,
-some exponent `m ≥ C` satisfies `(2 * C - 1) * m ≤ C * b` for every representation
-`Reachable (2^m - 1) b`. -/
-def H2 : Prop :=
-  ∀ C : ℕ, 0 < C → ∃ m : ℕ, C ≤ m ∧
-    ∀ b : ℕ, Reachable (2 ^ m - 1) b → (2 * C - 1) * m ≤ C * b
-
 set_option maxHeartbeats 1000000 in
 /-- Unconditional global Selfridge-Guy and 3-adic cofactor bounds eliminate all `1 ≤ n ≤ 29`. -/
 theorem complexity_two_pow_le_29 :
@@ -755,6 +743,18 @@ theorem log_sq_le (m : ℕ) (hm : 16 ≤ m) : (Nat.log 2 m) ^ 2 ≤ m := by
   have h4 : 4 ≤ Nat.log 2 m := by
     exact (Nat.le_log_iff_pow_le (by decide : 1 < 2) (by omega)).mpr (by simpa using hm)
   exact (sq_le_two_pow (Nat.log 2 m) h4).trans (Nat.pow_log_le_self 2 (by omega))
+
+/-- Universal logarithmic-overhead Mersenne upper bound: every `2^m - 1` (`m ≥ 1`) is
+reachable using at most `2 * m + 2 * Nat.log 2 m` ones. -/
+def H1 : Prop :=
+  ∀ m : ℕ, 1 ≤ m → ∃ b : ℕ, Reachable (2 ^ m - 1) b ∧ b ≤ 2 * m + 2 * Nat.log 2 m
+
+/-- Single-sequence asymptotic Mersenne lower bound: for every linear tolerance `1 / C`,
+some exponent `m ≥ C` satisfies `(2 * C - 1) * m ≤ C * b` for every representation
+`Reachable (2^m - 1) b`. -/
+def H2 : Prop :=
+  ∀ C : ℕ, 0 < C → ∃ m : ℕ, C ≤ m ∧
+    ∀ b : ℕ, Reachable (2 ^ m - 1) b → (2 * C - 1) * m ≤ C * b
 
 theorem main : H1 → H2 → type_of% @Mathoverflow75792.complexity_two_pow := by
   intro h1 h2 n hn
