@@ -1,5 +1,9 @@
 import OMAReductions.R_oeis_a020665_R1_H1_R1
 
+-- Credit: @pankajarm
+-- https://oeis.org/A020665, statement by @bear20252026.
+-- Reuse digit_succ from the parent reduction by @Value-DD (#126231).
+-- Shorter proof by KoaOkano.
 open OMA.R_oeis_a020665_R1
 
 theorem OMA.solution : OMA.R_oeis_a020665_R1_H1_R1.H1 := by
