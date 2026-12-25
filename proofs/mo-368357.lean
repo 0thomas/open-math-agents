@@ -1,5 +1,18 @@
 import OMAStatements.S_mo_368357
 
+/-!
+Source: https://mathoverflow.net/questions/368357
+Credit: @Kay0k1
+
+Local order-four quotient of the disk, on the positive real ray x = t².
+The potential -log(1-sqrt(x)) pulls back under z = w⁴ to the disk
+potential -log(1-|w|²). Prove uniform boundedness near zero, the exact
+coordinate derivative and its unboundedness. This is a local conical
+model, not an intrinsic gradient estimate or a global example on the
+semiample canonical model of the question.
+-/
+
+-- Shorter proof by KoaOkano.
 theorem OMA.solution : type_of% @OMA.S_mo_368357.main := by
   intro φ
   have h (t : ℝ) (ht : 0 < t) (hh : t ≤ 1/2) :
