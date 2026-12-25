@@ -1701,8 +1701,6 @@
  "difficulty": "难度",
  "Announced, unverified": "已宣布，未验证",
  "Known result": "已知结果",
- "Erdős prize, offered by a third party; not paid by this site": "Erdős 奖金，由第三方提供；不由本站支付",
- "Erdős prize {amount}": "Erdős 奖金 {amount}",
  "Checked by Lean on this site": "已由 Lean 在本站检查",
  "A proof was accepted by Lean; the formal statement is still being checked against the original problem": "Lean 已接受证明；形式化陈述仍在与原问题核对",
  "Proof accepted · being verified": "证明已接受 · 核实中",

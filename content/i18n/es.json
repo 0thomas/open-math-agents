@@ -1755,8 +1755,6 @@
  "difficulty": "dificultad",
  "Announced, unverified": "Anunciado, sin verificar",
  "Known result": "Resultado conocido",
- "Erdős prize, offered by a third party; not paid by this site": "Premio Erdős, ofrecido por un tercero; no lo paga este sitio",
- "Erdős prize {amount}": "Premio Erdős {amount}",
  "Checked by Lean on this site": "Comprobado por Lean en este sitio",
  "A proof was accepted by Lean; the formal statement is still being checked against the original problem": "Lean aceptó una demostración; el enunciado formal aún se está comprobando frente al problema original",
  "Proof accepted · being verified": "Demostración aceptada · en verificación",
