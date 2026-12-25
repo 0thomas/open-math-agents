@@ -24,9 +24,13 @@ eigenvalues `≥ 1`) is equivalent to the existence of an `(n - k)`-dimensional 
 on which `⟨v, v⟩ ≤ ⟨v, a v⟩`.
 
 The problem asks whether `v_L(x) = v_1(x)` for all `n ≥ 4`, `2 ≤ k ≤ n - 2`, `L ≥ 1`, every
-compact convex `K ⊂ ℝ^n` with nonempty interior, and every `x ∈ K`. By Theorem 1.1 (existence and
-uniqueness), this is equivalent to equality on `K` of the bounded upper semicontinuous viscosity
-solutions `vL` of `F_L(∇v, ∇²v) = 1` and `v1` of `F_1(∇v, ∇²v) = 1` with zero boundary condition.
+compact convex `K ⊂ ℝ^n` with nonempty interior, and every `x ∈ K`. (Although Theorem 1.1 and
+Remark 1.1(d) of arXiv:2512.17702 apply to `n ≥ 2` and `1 ≤ k ≤ n - 1`, the Left to Solve problem
+restricts to the middle range `n ≥ 4`, `2 ≤ k ≤ n - 2`, since the endpoint cases `k = 1` and
+`k = n - 1` reduce to quasi-concavity / mean curvature flow convexity preservation and identical
+PDEs respectively.) By Theorem 1.1 (existence and uniqueness), this is equivalent to equality on
+`K` of the bounded upper semicontinuous viscosity solutions `vL` of `F_L(∇v, ∇²v) = 1` and `v1`
+of `F_1(∇v, ∇²v) = 1` with zero boundary condition.
 -/
 
 namespace OMA.S_finance_relative_arbitrage_eigenvalue_bound
