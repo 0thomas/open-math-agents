@@ -563,6 +563,7 @@ only (`docs/durable-publisher.md`, the ledger's `OMA_WRITER_PG_URL`) cannot: 040
    ```sh
    gh api "repos/lefttosolve2/open-math-agents/contents/supabase/pending-review/040_pr_ledger_holds.sql?ref=main" \
      -H 'Accept: application/vnd.github.raw' > 040_pr_ledger_holds.sql
+   test -s 040_pr_ledger_holds.sql && echo fetched
    pg_dump "$OWNER_URL" -Fc -n merger_handoff -f merger_handoff.dump
    pg_restore --no-owner --no-acl --exit-on-error -d "$SCRATCH_URL" merger_handoff.dump && echo restored
    ```
@@ -576,9 +577,14 @@ only (`docs/durable-publisher.md`, the ledger's `OMA_WRITER_PG_URL`) cannot: 040
    ```
 
    Drop the scratch database afterwards. The schema also holds the publisher's live tables: never restore the whole
-   dump over the store, only `pr_ingest_*` tables.
+   dump over the store, only `pr_ingest_*` tables. **Keep `merger_handoff.dump`: it is the only way back to the state
+   before the reset.** The 040 rollback is not: it goes to 039, with the filing times of 040's first run (its backup
+   keeps the first value of each path).
 3. Save this as `check.sql` and run `psql "$OWNER_URL" -X -f check.sql`. Go on only with `owner_ok` = `t`, `revision` = 10,
-   `rewind_hold` = `f`, and the ledger's login listed with `t` for all six tables:
+   `rewind_hold` = `f`, `rewind_prs` = 0, and the ledger's login listed with `ledger_ok` = `t` (the rights `tools/pr_ledger.py`
+   itself asks for). `rewind_prs` counts the hand-made PRs above 999,999,999 of a rewind import: the reset drops their
+   `pr_ingest_gone` rows, and each would then be read from GitHub as a vanished PR, which fails. Delete them first, as
+   the rewind steps below say:
 
    ```sql
    -- read only: run before and after the reset
@@ -591,24 +597,29 @@ only (`docs/durable-publisher.md`, the ledger's `OMA_WRITER_PG_URL`) cannot: 040
           s.sweep, s.complete_sweep, s.scan_started, s.through_at
    FROM merger_handoff.pr_ingest_ledger l, merger_handoff.pr_ingest_state s;
    SELECT (SELECT count(*) FROM merger_handoff.pr_ingest_pr) AS prs,
+          (SELECT count(*) FROM merger_handoff.pr_ingest_pr WHERE pr > 999999999) AS rewind_prs,
           (SELECT count(*) FROM merger_handoff.pr_ingest_path) AS paths,
           (SELECT count(*) FROM merger_handoff.pr_ingest_file) AS files,
           (SELECT count(*) FROM merger_handoff.pr_ingest_gone) AS gone,
           (SELECT count(*) FROM merger_handoff.pr_ingest_gone WHERE released_at IS NOT NULL) AS released,
           (SELECT count(*) FROM merger_handoff.pr_ingest_path_040_backup) AS filings_backup;
-   SELECT r.rolname, t.relname, has_table_privilege(r.oid, t.oid, 'SELECT') AS sel,
-          has_table_privilege(r.oid, t.oid, 'INSERT') AS ins, has_table_privilege(r.oid, t.oid, 'UPDATE') AS upd
-   FROM pg_roles r, pg_class t
-   WHERE r.rolcanlogin AND NOT r.rolsuper AND t.relnamespace = 'merger_handoff'::regnamespace AND t.relkind = 'r'
-     AND t.relname IN ('pr_ingest_ledger', 'pr_ingest_gone', 'pr_ingest_state', 'pr_ingest_pr', 'pr_ingest_path', 'pr_ingest_file')
-     AND has_table_privilege(r.oid, t.oid, 'SELECT')
-   ORDER BY 1, 2;
+   SELECT r.rolname, bool_and(has_table_privilege(r.oid, 'merger_handoff.' || t.name, p.name))
+          AND has_function_privilege(r.oid, 'merger_handoff.pr_ingest_page(jsonb)', 'EXECUTE')
+          AND has_function_privilege(r.oid, 'merger_handoff.pr_ingest_begin(bigint)', 'EXECUTE') AS ledger_ok
+   FROM pg_roles r, (VALUES ('pr_ingest_ledger'), ('pr_ingest_state'), ('pr_ingest_gone'), ('pr_ingest_pr'),
+                            ('pr_ingest_path'), ('pr_ingest_file')) t(name),
+        (VALUES ('SELECT'), ('UPDATE'), ('INSERT')) p(name)
+   WHERE r.rolcanlogin AND NOT r.rolsuper AND has_schema_privilege(r.oid, 'merger_handoff', 'USAGE')
+     AND NOT (p.name = 'INSERT' AND t.name IN ('pr_ingest_ledger', 'pr_ingest_state'))
+   GROUP BY r.oid, r.rolname ORDER BY 1;
    ```
 4. The reset:
 
    ```sh
+   # nothing runs without the file (an empty one would roll back and still exit 0)
    # one transaction: 040's own BEGIN only warns inside it, its COMMIT ends it; an error leaves the store as it was
-   { echo "SET statement_timeout = 0; SET lock_timeout = '60s'; BEGIN;"
+   test -s 040_pr_ledger_holds.sql && {
+     echo "SET statement_timeout = 0; SET lock_timeout = '60s'; BEGIN;"
      echo "LOCK TABLE merger_handoff.pr_ingest_state IN ACCESS EXCLUSIVE MODE;"
      echo "UPDATE merger_handoff.pr_ingest_ledger SET revision = 3 WHERE singleton AND NOT rewind_hold;"
      cat 040_pr_ledger_holds.sql
