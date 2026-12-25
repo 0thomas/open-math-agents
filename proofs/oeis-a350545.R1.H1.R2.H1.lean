@@ -1,3 +1,4 @@
+-- Credit: @jacobtop-tcg
 import OMAReductions.R_oeis_a350545_R1_H1_R2
 import Mathlib
 
