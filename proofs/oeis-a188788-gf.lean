@@ -1,1038 +1,528 @@
 import OMAStatements.S_oeis_a188788_gf
+import Mathlib
 
-open PowerSeries
-
-namespace OMA.S_oeis_a188788_gf_Proof
+namespace OMA.OEISA188788GF
 
 open OMA.S_oeis_a188788_gf
 
-private abbrev Vec4 := ℤ × ℤ × ℤ × ℤ
+open OMA.S_oeis_a188788_gf
 
-private def stepVec (d : Fin 8) : Vec4 :=
-  match d.1 with
-  | 0 => (1, 0, 0, 0)
-  | 1 => (-1, 0, 0, 0)
-  | 2 => (0, 1, 0, 0)
-  | 3 => (0, -1, 0, 0)
-  | 4 => (0, 0, 1, 0)
-  | 5 => (0, 0, -1, 0)
-  | 6 => (0, 0, 0, 1)
-  | _ => (0, 0, 0, -1)
+open PowerSeries
 
-private def vadd (u v : Vec4) : Vec4 :=
-  (u.1 + v.1, u.2.1 + v.2.1, u.2.2.1 + v.2.2.1, u.2.2.2 + v.2.2.2)
+def stp (c i : ℕ) : ℤ := if (c % 8) / 2 = i then (if c % 2 = 0 then 1 else -1) else 0
 
-private def coordVec (v : Vec4) (c : Fin 4) : ℤ :=
-  match c.1 with
-  | 0 => v.1
-  | 1 => v.2.1
-  | 2 => v.2.2.1
-  | _ => v.2.2.2
+def q (m : ℕ) : ℕ → ℕ → ℕ
+  | 0, _ => 8
+  | t + 1, i =>
+    if ((m / 8 ^ t) % 8) / 2 = i then (if (m / 8 ^ t) % 2 = 0 then q m t i + 1 else q m t i - 1)
+    else q m t i
 
-private def vecOfFn (f : Fin 4 → ℤ) : Vec4 :=
-  (f 0, f 1, f 2, f 3)
+def pk (m t : ℕ) : ℕ := q m t 0 + 16 * q m t 1 + 256 * q m t 2 + 4096 * q m t 3
+def sawb (m : ℕ) : Bool := decide ([pk m 0, pk m 1, pk m 2, pk m 3, pk m 4].Nodup)
+def lo (m i : ℕ) : ℕ := min (q m 0 i) (min (q m 1 i) (min (q m 2 i) (min (q m 3 i) (q m 4 i))))
+def hi (m i : ℕ) : ℕ := max (q m 0 i) (max (q m 1 i) (max (q m 2 i) (max (q m 3 i) (q m 4 i))))
+def spn (m i : ℕ) : ℕ := hi m i - lo m i
+def F (n m : ℕ) : ℕ :=
+  if sawb m then (n - spn m 0) * (n - spn m 1) * (n - spn m 2) * (n - spn m 3) else 0
+def sumPow (f : ℕ → ℕ) : ℕ → ℕ → ℕ
+  | 0, l => f l
+  | k + 1, l => sumPow f k l + sumPow f k (l + 2 ^ k)
 
-private lemma coordVec_0 (v : Vec4) : coordVec v 0 = v.1 := rfl
-private lemma coordVec_1 (v : Vec4) : coordVec v 1 = v.2.1 := rfl
-private lemma coordVec_2 (v : Vec4) : coordVec v 2 = v.2.2.1 := rfl
-private lemma coordVec_3 (v : Vec4) : coordVec v 3 = v.2.2.2 := rfl
+theorem A1 : sumPow (F 1) 12 0 = 0 := by decide +kernel
+theorem A2 : sumPow (F 2) 12 0 = 1536 := by decide +kernel
+theorem A3 : sumPow (F 3) 12 0 = 39408 := by decide +kernel
+theorem A4 : sumPow (F 4) 12 0 = 217728 := by decide +kernel
+theorem A5 : sumPow (F 5) 12 0 = 702904 := by decide +kernel
+theorem A6 : sumPow (F 6) 12 0 = 1726080 := by decide +kernel
+theorem A7 : sumPow (F 7) 12 0 = 3583320 := by decide +kernel
+theorem A8 : sumPow (F 8) 12 0 = 6635392 := by decide +kernel
 
-private lemma coordVec_vecOfFn (f : Fin 4 → ℤ) (c : Fin 4) :
-    coordVec (vecOfFn f) c = f c := by
-  fin_cases c <;> rfl
+theorem q_bound (m i : ℕ) : ∀ t, 8 ≤ q m t i + t ∧ q m t i ≤ 8 + t := by
+  intro t
+  induction t with
+  | zero => simp [q]
+  | succ t ih => rw [q]; split_ifs <;> omega
 
-private lemma vec4_ext {u v : Vec4} (h : ∀ c : Fin 4, coordVec u c = coordVec v c) : u = v := by
-  have h0 : u.1 = v.1 := by simpa only [coordVec_0] using h 0
-  have h1 : u.2.1 = v.2.1 := by simpa only [coordVec_1] using h 1
-  have h2 : u.2.2.1 = v.2.2.1 := by simpa only [coordVec_2] using h 2
-  have h3 : u.2.2.2 = v.2.2.2 := by simpa only [coordVec_3] using h 3
-  rcases u with ⟨u0, u1, u2, u3⟩
-  rcases v with ⟨v0, v1, v2, v3⟩
-  simp only [Prod.mk.injEq]
+theorem q_step (m i t : ℕ) (ht : t ≤ 7) :
+    ((q m (t + 1) i : ℕ) : ℤ) = (q m t i : ℕ) + stp (m / 8 ^ t) i := by
+  have hb := q_bound m i t
+  rw [q]; unfold stp
+  split_ifs <;> omega
+
+theorem q_chain (m i : ℕ) :
+    ((q m 1 i : ℕ) : ℤ) = 8 + stp m i ∧ ((q m 2 i : ℕ) : ℤ) = (q m 1 i : ℕ) + stp (m / 8) i ∧
+    ((q m 3 i : ℕ) : ℤ) = (q m 2 i : ℕ) + stp (m / 64) i ∧
+    ((q m 4 i : ℕ) : ℤ) = (q m 3 i : ℕ) + stp (m / 512) i := by
+  have h0 := q_step m i 0 (by norm_num)
+  have h1 := q_step m i 1 (by norm_num)
+  have h2 := q_step m i 2 (by norm_num)
+  have h3 := q_step m i 3 (by norm_num)
+  have e : q m 0 i = 8 := rfl
+  rw [e] at h0
+  norm_num at h0 h1 h2 h3
   exact ⟨h0, h1, h2, h3⟩
 
-private lemma coordVec_vadd (u v : Vec4) (c : Fin 4) :
-    coordVec (vadd u v) c = coordVec u c + coordVec v c := by
-  fin_cases c <;> rfl
+theorem stp_cases (c : ℕ) :
+    (c % 8 = 0 ∧ stp c 0 = 1 ∧ stp c 1 = 0 ∧ stp c 2 = 0 ∧ stp c 3 = 0) ∨
+    (c % 8 = 1 ∧ stp c 0 = -1 ∧ stp c 1 = 0 ∧ stp c 2 = 0 ∧ stp c 3 = 0) ∨
+    (c % 8 = 2 ∧ stp c 0 = 0 ∧ stp c 1 = 1 ∧ stp c 2 = 0 ∧ stp c 3 = 0) ∨
+    (c % 8 = 3 ∧ stp c 0 = 0 ∧ stp c 1 = -1 ∧ stp c 2 = 0 ∧ stp c 3 = 0) ∨
+    (c % 8 = 4 ∧ stp c 0 = 0 ∧ stp c 1 = 0 ∧ stp c 2 = 1 ∧ stp c 3 = 0) ∨
+    (c % 8 = 5 ∧ stp c 0 = 0 ∧ stp c 1 = 0 ∧ stp c 2 = -1 ∧ stp c 3 = 0) ∨
+    (c % 8 = 6 ∧ stp c 0 = 0 ∧ stp c 1 = 0 ∧ stp c 2 = 0 ∧ stp c 3 = 1) ∨
+    (c % 8 = 7 ∧ stp c 0 = 0 ∧ stp c 1 = 0 ∧ stp c 2 = 0 ∧ stp c 3 = -1) := by
+  have h8 : c % 8 = 0 ∨ c % 8 = 1 ∨ c % 8 = 2 ∨ c % 8 = 3 ∨ c % 8 = 4 ∨ c % 8 = 5 ∨ c % 8 = 6 ∨
+      c % 8 = 7 := by omega
+  rcases h8 with h | h | h | h | h | h | h | h <;>
+    (have e : c % 2 = (c % 8) % 2 := by omega
+     rw [h] at e
+     simp [stp, h, e])
 
-private lemma stepVec_norm (d : Fin 8) :
-    ∑ c : Fin 4, (coordVec (stepVec d) c).natAbs = 1 := by
-  fin_cases d <;> decide
+theorem stp_inj (c c' : ℕ) (h0 : stp c 0 = stp c' 0) (h1 : stp c 1 = stp c' 1)
+    (h2 : stp c 2 = stp c' 2) (h3 : stp c 3 = stp c' 3) : c % 8 = c' % 8 := by
+  rcases stp_cases c with h | h | h | h | h | h | h | h <;>
+    rcases stp_cases c' with h' | h' | h' | h' | h' | h' | h' | h' <;> omega
 
-private lemma stepVec_injective : Function.Injective stepVec := by
-  decide
+theorem stp_mod (c i : ℕ) : stp (c % 8) i = stp c i := by
+  have e : c % 8 % 2 = c % 2 := by omega
+  simp only [stp, Nat.mod_mod, e]
 
-private lemma gridAdj_iff_exists_step {n : ℕ} (u v : Fin 4 → Fin n) :
-    GridAdj u v ↔ ∃ d : Fin 8, ∀ c : Fin 4, (v c : ℤ) = (u c : ℤ) + coordVec (stepVec d) c := by
-  constructor
-  · intro h
-    unfold GridAdj at h
-    rw [Fin.sum_univ_four] at h
-    set a0 : ℤ := (u 0 : ℤ) - (v 0 : ℤ)
-    set a1 : ℤ := (u 1 : ℤ) - (v 1 : ℤ)
-    set a2 : ℤ := (u 2 : ℤ) - (v 2 : ℤ)
-    set a3 : ℤ := (u 3 : ℤ) - (v 3 : ℤ)
-    have hnat :
-        (a0.natAbs = 1 ∧ a1.natAbs = 0 ∧ a2.natAbs = 0 ∧ a3.natAbs = 0) ∨
-        (a0.natAbs = 0 ∧ a1.natAbs = 1 ∧ a2.natAbs = 0 ∧ a3.natAbs = 0) ∨
-        (a0.natAbs = 0 ∧ a1.natAbs = 0 ∧ a2.natAbs = 1 ∧ a3.natAbs = 0) ∨
-        (a0.natAbs = 0 ∧ a1.natAbs = 0 ∧ a2.natAbs = 0 ∧ a3.natAbs = 1) := by
-      generalize a0.natAbs = k0, a1.natAbs = k1, a2.natAbs = k2, a3.natAbs = k3 at h ⊢
-      omega
-    have hcases :
-        (a0.natAbs = 1 ∧ a1 = 0 ∧ a2 = 0 ∧ a3 = 0) ∨
-        (a0 = 0 ∧ a1.natAbs = 1 ∧ a2 = 0 ∧ a3 = 0) ∨
-        (a0 = 0 ∧ a1 = 0 ∧ a2.natAbs = 1 ∧ a3 = 0) ∨
-        (a0 = 0 ∧ a1 = 0 ∧ a2 = 0 ∧ a3.natAbs = 1) := by
-      rcases hnat with ⟨ha, hb, hc, hd⟩ | ⟨ha, hb, hc, hd⟩ | ⟨ha, hb, hc, hd⟩ | ⟨ha, hb, hc, hd⟩
-      · exact Or.inl ⟨ha, Int.natAbs_eq_zero.mp hb, Int.natAbs_eq_zero.mp hc, Int.natAbs_eq_zero.mp hd⟩
-      · exact Or.inr (Or.inl ⟨Int.natAbs_eq_zero.mp ha, hb, Int.natAbs_eq_zero.mp hc, Int.natAbs_eq_zero.mp hd⟩)
-      · exact Or.inr (Or.inr (Or.inl ⟨Int.natAbs_eq_zero.mp ha, Int.natAbs_eq_zero.mp hb, hc, Int.natAbs_eq_zero.mp hd⟩))
-      · exact Or.inr (Or.inr (Or.inr ⟨Int.natAbs_eq_zero.mp ha, Int.natAbs_eq_zero.mp hb, Int.natAbs_eq_zero.mp hc, hd⟩))
-    rcases hcases with ⟨ha, hb, hc, hd⟩ | ⟨ha, hb, hc, hd⟩ | ⟨ha, hb, hc, hd⟩ | ⟨ha, hb, hc, hd⟩
-    · rcases Int.natAbs_eq_iff.mp ha with hpos | hneg
-      · refine ⟨1, fun c => ?_⟩
-        match c with
-        | 0 => change (v 0 : ℤ) = (u 0 : ℤ) + (-1); omega
-        | 1 => change (v 1 : ℤ) = (u 1 : ℤ) + 0; omega
-        | 2 => change (v 2 : ℤ) = (u 2 : ℤ) + 0; omega
-        | 3 => change (v 3 : ℤ) = (u 3 : ℤ) + 0; omega
-      · refine ⟨0, fun c => ?_⟩
-        match c with
-        | 0 => change (v 0 : ℤ) = (u 0 : ℤ) + 1; omega
-        | 1 => change (v 1 : ℤ) = (u 1 : ℤ) + 0; omega
-        | 2 => change (v 2 : ℤ) = (u 2 : ℤ) + 0; omega
-        | 3 => change (v 3 : ℤ) = (u 3 : ℤ) + 0; omega
-    · rcases Int.natAbs_eq_iff.mp hb with hpos | hneg
-      · refine ⟨3, fun c => ?_⟩
-        match c with
-        | 0 => change (v 0 : ℤ) = (u 0 : ℤ) + 0; omega
-        | 1 => change (v 1 : ℤ) = (u 1 : ℤ) + (-1); omega
-        | 2 => change (v 2 : ℤ) = (u 2 : ℤ) + 0; omega
-        | 3 => change (v 3 : ℤ) = (u 3 : ℤ) + 0; omega
-      · refine ⟨2, fun c => ?_⟩
-        match c with
-        | 0 => change (v 0 : ℤ) = (u 0 : ℤ) + 0; omega
-        | 1 => change (v 1 : ℤ) = (u 1 : ℤ) + 1; omega
-        | 2 => change (v 2 : ℤ) = (u 2 : ℤ) + 0; omega
-        | 3 => change (v 3 : ℤ) = (u 3 : ℤ) + 0; omega
-    · rcases Int.natAbs_eq_iff.mp hc with hpos | hneg
-      · refine ⟨5, fun c => ?_⟩
-        match c with
-        | 0 => change (v 0 : ℤ) = (u 0 : ℤ) + 0; omega
-        | 1 => change (v 1 : ℤ) = (u 1 : ℤ) + 0; omega
-        | 2 => change (v 2 : ℤ) = (u 2 : ℤ) + (-1); omega
-        | 3 => change (v 3 : ℤ) = (u 3 : ℤ) + 0; omega
-      · refine ⟨4, fun c => ?_⟩
-        match c with
-        | 0 => change (v 0 : ℤ) = (u 0 : ℤ) + 0; omega
-        | 1 => change (v 1 : ℤ) = (u 1 : ℤ) + 0; omega
-        | 2 => change (v 2 : ℤ) = (u 2 : ℤ) + 1; omega
-        | 3 => change (v 3 : ℤ) = (u 3 : ℤ) + 0; omega
-    · rcases Int.natAbs_eq_iff.mp hd with hpos | hneg
-      · refine ⟨7, fun c => ?_⟩
-        match c with
-        | 0 => change (v 0 : ℤ) = (u 0 : ℤ) + 0; omega
-        | 1 => change (v 1 : ℤ) = (u 1 : ℤ) + 0; omega
-        | 2 => change (v 2 : ℤ) = (u 2 : ℤ) + 0; omega
-        | 3 => change (v 3 : ℤ) = (u 3 : ℤ) + (-1); omega
-      · refine ⟨6, fun c => ?_⟩
-        match c with
-        | 0 => change (v 0 : ℤ) = (u 0 : ℤ) + 0; omega
-        | 1 => change (v 1 : ℤ) = (u 1 : ℤ) + 0; omega
-        | 2 => change (v 2 : ℤ) = (u 2 : ℤ) + 0; omega
-        | 3 => change (v 3 : ℤ) = (u 3 : ℤ) + 1; omega
-  · rintro ⟨d, hd⟩
-    unfold GridAdj
-    have hsub : ∀ c : Fin 4, ((u c : ℤ) - (v c : ℤ)).natAbs = (coordVec (stepVec d) c).natAbs := by
-      intro c
-      have hc := hd c
-      have : (u c : ℤ) - (v c : ℤ) = -coordVec (stepVec d) c := by omega
-      rw [this, Int.natAbs_neg]
-    simp_rw [hsub]
-    exact stepVec_norm d
+theorem stp_congr (c c' i : ℕ) (h : c % 8 = c' % 8) : stp c i = stp c' i := by
+  rw [← stp_mod c, ← stp_mod c', h]
 
-private def relPos (d0 d1 d2 d3 : Fin 8) : Fin 5 → Vec4
-  | ⟨0, _⟩ => (0, 0, 0, 0)
-  | ⟨1, _⟩ => stepVec d0
-  | ⟨2, _⟩ => vadd (stepVec d0) (stepVec d1)
-  | ⟨3, _⟩ => vadd (vadd (stepVec d0) (stepVec d1)) (stepVec d2)
-  | ⟨4, _⟩ => vadd (vadd (vadd (stepVec d0) (stepVec d1)) (stepVec d2)) (stepVec d3)
+theorem stp_bd (c i : ℕ) : -1 ≤ stp c i ∧ stp c i ≤ 1 := by
+  unfold stp; split_ifs <;> norm_num
 
-private def validRel (d0 d1 d2 d3 : Fin 8) : Bool :=
-  let p0 : Vec4 := (0, 0, 0, 0)
-  let p1 := stepVec d0
-  let p2 := vadd p1 (stepVec d1)
-  let p3 := vadd p2 (stepVec d2)
-  let p4 := vadd p3 (stepVec d3)
-  decide (p1 ≠ p0 ∧ p2 ≠ p0 ∧ p2 ≠ p1 ∧ p3 ≠ p0 ∧ p3 ≠ p1 ∧ p3 ≠ p2 ∧
-          p4 ≠ p0 ∧ p4 ≠ p1 ∧ p4 ≠ p2 ∧ p4 ≠ p3)
+theorem lohi (m i : ℕ) (t : Fin 5) : lo m i ≤ q m t i ∧ q m t i ≤ hi m i := by
+  have ht := t.isLt
+  have h5 : (t : ℕ) = 0 ∨ (t : ℕ) = 1 ∨ (t : ℕ) = 2 ∨ (t : ℕ) = 3 ∨ (t : ℕ) = 4 := by omega
+  unfold lo hi
+  rcases h5 with h | h | h | h | h <;> rw [h] <;> omega
 
-private lemma validRel_iff_injective (d0 d1 d2 d3 : Fin 8) :
-    validRel d0 d1 d2 d3 = true ↔ Function.Injective (relPos d0 d1 d2 d3) := by
-  unfold validRel
-  rw [decide_eq_true_iff]
-  constructor
-  · intro h i j hij
-    fin_cases i <;> fin_cases j <;> simp [relPos] at hij ⊢
-    all_goals first
-      | exact absurd hij h.1
-      | exact absurd hij.symm h.1
-      | exact absurd hij h.2.1
-      | exact absurd hij.symm h.2.1
-      | exact absurd hij h.2.2.1
-      | exact absurd hij.symm h.2.2.1
-      | exact absurd hij h.2.2.2.1
-      | exact absurd hij.symm h.2.2.2.1
-      | exact absurd hij h.2.2.2.2.1
-      | exact absurd hij.symm h.2.2.2.2.1
-      | exact absurd hij h.2.2.2.2.2.1
-      | exact absurd hij.symm h.2.2.2.2.2.1
-      | exact absurd hij h.2.2.2.2.2.2.1
-      | exact absurd hij.symm h.2.2.2.2.2.2.1
-      | exact absurd hij h.2.2.2.2.2.2.2.1
-      | exact absurd hij.symm h.2.2.2.2.2.2.2.1
-      | exact absurd hij h.2.2.2.2.2.2.2.2.1
-      | exact absurd hij.symm h.2.2.2.2.2.2.2.2.1
-      | exact absurd hij h.2.2.2.2.2.2.2.2.2
-      | exact absurd hij.symm h.2.2.2.2.2.2.2.2.2
-  · intro hinj
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro h; exact absurd (hinj (a₁ := 1) (a₂ := 0) h) (by decide)
-    · intro h; exact absurd (hinj (a₁ := 2) (a₂ := 0) h) (by decide)
-    · intro h; exact absurd (hinj (a₁ := 2) (a₂ := 1) h) (by decide)
-    · intro h; exact absurd (hinj (a₁ := 3) (a₂ := 0) h) (by decide)
-    · intro h; exact absurd (hinj (a₁ := 3) (a₂ := 1) h) (by decide)
-    · intro h; exact absurd (hinj (a₁ := 3) (a₂ := 2) h) (by decide)
-    · intro h; exact absurd (hinj (a₁ := 4) (a₂ := 0) h) (by decide)
-    · intro h; exact absurd (hinj (a₁ := 4) (a₂ := 1) h) (by decide)
-    · intro h; exact absurd (hinj (a₁ := 4) (a₂ := 2) h) (by decide)
-    · intro h; exact absurd (hinj (a₁ := 4) (a₂ := 3) h) (by decide)
+theorem spn_le (m i : ℕ) : spn m i ≤ 4 ∧ lo m i ≤ 8 ∧ 8 ≤ hi m i := by
+  obtain ⟨r1, r2, r3, r4⟩ := q_chain m i
+  have s1 := stp_bd m i
+  have s2 := stp_bd (m / 8) i
+  have s3 := stp_bd (m / 64) i
+  have s4 := stp_bd (m / 512) i
+  have e : q m 0 i = 8 := rfl
+  unfold spn lo hi
+  omega
 
-private def min5 (a b c d e : ℤ) : ℤ := min a (min b (min c (min d e)))
-private def max5 (a b c d e : ℤ) : ℤ := max a (max b (max c (max d e)))
+theorem pk_inj (m : ℕ) (s t : Fin 5) (h : pk m s = pk m t) : ∀ i : Fin 4, q m s i = q m t i := by
+  have b0 := q_bound m 0 s
+  have b1 := q_bound m 1 s
+  have b2 := q_bound m 2 s
+  have b3 := q_bound m 3 s
+  have c0 := q_bound m 0 t
+  have c1 := q_bound m 1 t
+  have c2 := q_bound m 2 t
+  have c3 := q_bound m 3 t
+  have hs := s.isLt
+  have ht := t.isLt
+  unfold pk at h
+  intro i
+  have hi := i.isLt
+  have h4 : (i : ℕ) = 0 ∨ (i : ℕ) = 1 ∨ (i : ℕ) = 2 ∨ (i : ℕ) = 3 := by omega
+  rcases h4 with e | e | e | e <;> rw [e] <;> omega
 
-private def loCoord (d0 d1 d2 d3 : Fin 8) (c : Fin 4) : ℕ :=
-  (-min5 (coordVec (relPos d0 d1 d2 d3 0) c)
-         (coordVec (relPos d0 d1 d2 d3 1) c)
-         (coordVec (relPos d0 d1 d2 d3 2) c)
-         (coordVec (relPos d0 d1 d2 d3 3) c)
-         (coordVec (relPos d0 d1 d2 d3 4) c)).toNat
+theorem saw_iff (m : ℕ) : sawb m = true ↔ Function.Injective (fun t : Fin 5 => pk m t) := by
+  unfold sawb
+  rw [decide_eq_true_iff, ← List.nodup_ofFn]
+  rfl
 
-private def hiCoord (d0 d1 d2 d3 : Fin 8) (c : Fin 4) : ℕ :=
-  (max5 (coordVec (relPos d0 d1 d2 d3 0) c)
-        (coordVec (relPos d0 d1 d2 d3 1) c)
-        (coordVec (relPos d0 d1 d2 d3 2) c)
-        (coordVec (relPos d0 d1 d2 d3 3) c)
-        (coordVec (relPos d0 d1 d2 d3 4) c)).toNat
+theorem sumPow_eq (f : ℕ → ℕ) (k : ℕ) : ∀ l, sumPow f k l = ∑ j ∈ Finset.range (2 ^ k), f (l + j) := by
+  induction k with
+  | zero => intro l; simp [sumPow]
+  | succ k ih =>
+    intro l
+    rw [sumPow, ih, ih, pow_succ, mul_two, Finset.sum_range_add]
+    simp only [add_assoc]
 
-private def spanCoord (d0 d1 d2 d3 : Fin 8) (c : Fin 4) : ℕ :=
-  loCoord d0 d1 d2 d3 c + hiCoord d0 d1 d2 d3 c
 
-private lemma min5_le_zero (b c d e : ℤ) : min5 0 b c d e ≤ 0 := by
-  unfold min5
-  exact min_le_left _ _
-
-private lemma zero_le_max5 (b c d e : ℤ) : 0 ≤ max5 0 b c d e := by
-  unfold max5
-  exact le_max_left _ _
-
-private lemma loCoord_spec (d0 d1 d2 d3 : Fin 8) (c : Fin 4) (x : ℤ) :
-    (∀ k : Fin 5, 0 ≤ x + coordVec (relPos d0 d1 d2 d3 k) c) ↔
-      (loCoord d0 d1 d2 d3 c : ℤ) ≤ x := by
-  have h0 : coordVec (relPos d0 d1 d2 d3 0) c = 0 := by
-    fin_cases c <;> rfl
-  have hmin_nonpos : min5 (coordVec (relPos d0 d1 d2 d3 0) c)
-      (coordVec (relPos d0 d1 d2 d3 1) c)
-      (coordVec (relPos d0 d1 d2 d3 2) c)
-      (coordVec (relPos d0 d1 d2 d3 3) c)
-      (coordVec (relPos d0 d1 d2 d3 4) c) ≤ 0 := by
-    rw [h0]
-    exact min5_le_zero _ _ _ _
-  have hlo : (loCoord d0 d1 d2 d3 c : ℤ) =
-      -min5 (coordVec (relPos d0 d1 d2 d3 0) c)
-            (coordVec (relPos d0 d1 d2 d3 1) c)
-            (coordVec (relPos d0 d1 d2 d3 2) c)
-            (coordVec (relPos d0 d1 d2 d3 3) c)
-            (coordVec (relPos d0 d1 d2 d3 4) c) := by
-    unfold loCoord
-    exact Int.toNat_of_nonneg (by omega)
-  rw [hlo]
-  unfold min5
-  constructor
-  · intro hk
-    have h0' := hk 0
-    have h1' := hk 1
-    have h2' := hk 2
-    have h3' := hk 3
-    have h4' := hk 4
+theorem adj_code {n : ℕ} (u v : Fin 4 → Fin n) (h : GridAdj u v) :
+    ∃ c, c < 8 ∧ ∀ i : Fin 4, (((v i : Fin n) : ℕ) : ℤ) = ((u i : Fin n) : ℕ) + stp c i := by
+  unfold GridAdj at h
+  rw [Fin.sum_univ_four] at h
+  have hz : ∀ x : ℤ, x.natAbs = 0 → x = 0 := fun x hx => by omega
+  have ho : ∀ x : ℤ, x.natAbs = 1 → x = 1 ∨ x = -1 := fun x hx => by omega
+  have hsplit : ∀ a b c d : ℕ, a + b + c + d = 1 →
+      (a = 1 ∧ b = 0 ∧ c = 0 ∧ d = 0) ∨ (a = 0 ∧ b = 1 ∧ c = 0 ∧ d = 0) ∨
+      (a = 0 ∧ b = 0 ∧ c = 1 ∧ d = 0) ∨ (a = 0 ∧ b = 0 ∧ c = 0 ∧ d = 1) := by
+    intro a b c d h
     omega
-  · intro hx k
-    match k with
-    | 0 => omega
-    | 1 => omega
-    | 2 => omega
-    | 3 => omega
-    | 4 => omega
+  rcases hsplit _ _ _ _ h with ⟨p0, p1, p2, p3⟩ | ⟨p0, p1, p2, p3⟩ | ⟨p0, p1, p2, p3⟩ |
+    ⟨p0, p1, p2, p3⟩
+  · have q1 := hz _ p1
+    have q2 := hz _ p2
+    have q3 := hz _ p3
+    rcases ho _ p0 with q0 | q0
+    · refine ⟨1, by norm_num, fun i => ?_⟩
+      fin_cases i <;> simp [stp] <;> omega
+    · refine ⟨0, by norm_num, fun i => ?_⟩
+      fin_cases i <;> simp [stp] <;> omega
+  · have q0 := hz _ p0
+    have q2 := hz _ p2
+    have q3 := hz _ p3
+    rcases ho _ p1 with q1 | q1
+    · refine ⟨3, by norm_num, fun i => ?_⟩
+      fin_cases i <;> simp [stp] <;> omega
+    · refine ⟨2, by norm_num, fun i => ?_⟩
+      fin_cases i <;> simp [stp] <;> omega
+  · have q0 := hz _ p0
+    have q1 := hz _ p1
+    have q3 := hz _ p3
+    rcases ho _ p2 with q2 | q2
+    · refine ⟨5, by norm_num, fun i => ?_⟩
+      fin_cases i <;> simp [stp] <;> omega
+    · refine ⟨4, by norm_num, fun i => ?_⟩
+      fin_cases i <;> simp [stp] <;> omega
+  · have q0 := hz _ p0
+    have q1 := hz _ p1
+    have q2 := hz _ p2
+    rcases ho _ p3 with q3 | q3
+    · refine ⟨7, by norm_num, fun i => ?_⟩
+      fin_cases i <;> simp [stp] <;> omega
+    · refine ⟨6, by norm_num, fun i => ?_⟩
+      fin_cases i <;> simp [stp] <;> omega
 
-private lemma hiCoord_spec (d0 d1 d2 d3 : Fin 8) (c : Fin 4) (n : ℕ) (x : ℤ) :
-    (∀ k : Fin 5, x + coordVec (relPos d0 d1 d2 d3 k) c < (n : ℤ)) ↔
-      x + (hiCoord d0 d1 d2 d3 c : ℤ) < (n : ℤ) := by
-  have h0 : coordVec (relPos d0 d1 d2 d3 0) c = 0 := by
-    fin_cases c <;> rfl
-  have hmax_nonneg : 0 ≤ max5 (coordVec (relPos d0 d1 d2 d3 0) c)
-      (coordVec (relPos d0 d1 d2 d3 1) c)
-      (coordVec (relPos d0 d1 d2 d3 2) c)
-      (coordVec (relPos d0 d1 d2 d3 3) c)
-      (coordVec (relPos d0 d1 d2 d3 4) c) := by
-    rw [h0]
-    exact zero_le_max5 _ _ _ _
-  have hhi : (hiCoord d0 d1 d2 d3 c : ℤ) =
-      max5 (coordVec (relPos d0 d1 d2 d3 0) c)
-           (coordVec (relPos d0 d1 d2 d3 1) c)
-           (coordVec (relPos d0 d1 d2 d3 2) c)
-           (coordVec (relPos d0 d1 d2 d3 3) c)
-           (coordVec (relPos d0 d1 d2 d3 4) c) := by
-    unfold hiCoord
-    exact Int.toNat_of_nonneg hmax_nonneg
-  rw [hhi]
-  unfold max5
-  constructor
-  · intro hk
-    have h0' := hk 0
-    have h1' := hk 1
-    have h2' := hk 2
-    have h3' := hk 3
-    have h4' := hk 4
+theorem exists_code {n : ℕ} (w : Fin 5 → Fin 4 → Fin n)
+    (hadj : ∀ j : Fin 4, GridAdj (w j.castSucc) (w j.succ)) :
+    ∃ m, m < 4096 ∧ ∀ (t : Fin 5) (i : Fin 4),
+      (((w t i : Fin n) : ℕ) : ℤ) = ((w 0 i : Fin n) : ℕ) + (q m t i : ℕ) - 8 := by
+  obtain ⟨c0, hc0, e0⟩ := adj_code _ _ (hadj 0)
+  obtain ⟨c1, hc1, e1⟩ := adj_code _ _ (hadj 1)
+  obtain ⟨c2, hc2, e2⟩ := adj_code _ _ (hadj 2)
+  obtain ⟨c3, hc3, e3⟩ := adj_code _ _ (hadj 3)
+  refine ⟨c0 + 8 * c1 + 64 * c2 + 512 * c3, by omega, ?_⟩
+  intro t i
+  have f0 : (((w 1 i : Fin n) : ℕ) : ℤ) = ((w 0 i : Fin n) : ℕ) + stp c0 i := e0 i
+  have f1 : (((w 2 i : Fin n) : ℕ) : ℤ) = ((w 1 i : Fin n) : ℕ) + stp c1 i := e1 i
+  have f2 : (((w 3 i : Fin n) : ℕ) : ℤ) = ((w 2 i : Fin n) : ℕ) + stp c2 i := e2 i
+  have f3 : (((w 4 i : Fin n) : ℕ) : ℤ) = ((w 3 i : Fin n) : ℕ) + stp c3 i := e3 i
+  obtain ⟨r1, r2, r3, r4⟩ := q_chain (c0 + 8 * c1 + 64 * c2 + 512 * c3) i
+  rw [stp_congr _ c0 i (by omega)] at r1
+  rw [stp_congr _ c1 i (by omega)] at r2
+  rw [stp_congr _ c2 i (by omega)] at r3
+  rw [stp_congr _ c3 i (by omega)] at r4
+  have r0 : q (c0 + 8 * c1 + 64 * c2 + 512 * c3) 0 i = 8 := rfl
+  fin_cases t
+  · show (((w 0 i : Fin n) : ℕ) : ℤ) =
+      ((w 0 i : Fin n) : ℕ) + (q (c0 + 8 * c1 + 64 * c2 + 512 * c3) 0 i : ℕ) - 8
     omega
-  · intro hx k
-    match k with
-    | 0 => omega
-    | 1 => omega
-    | 2 => omega
-    | 3 => omega
-    | 4 => omega
+  · show (((w 1 i : Fin n) : ℕ) : ℤ) =
+      ((w 0 i : Fin n) : ℕ) + (q (c0 + 8 * c1 + 64 * c2 + 512 * c3) 1 i : ℕ) - 8
+    omega
+  · show (((w 2 i : Fin n) : ℕ) : ℤ) =
+      ((w 0 i : Fin n) : ℕ) + (q (c0 + 8 * c1 + 64 * c2 + 512 * c3) 2 i : ℕ) - 8
+    omega
+  · show (((w 3 i : Fin n) : ℕ) : ℤ) =
+      ((w 0 i : Fin n) : ℕ) + (q (c0 + 8 * c1 + 64 * c2 + 512 * c3) 3 i : ℕ) - 8
+    omega
+  · show (((w 4 i : Fin n) : ℕ) : ℤ) =
+      ((w 0 i : Fin n) : ℕ) + (q (c0 + 8 * c1 + 64 * c2 + 512 * c3) 4 i : ℕ) - 8
+    omega
 
-private abbrev WalkSet (n : ℕ) :=
+def wk (n m : ℕ) (s : Fin 4 → Fin n)
+    (h : ∀ i : Fin 4, 8 ≤ ((s i : Fin n) : ℕ) + lo m i ∧ ((s i : Fin n) : ℕ) + hi m i < n + 8) :
+    Fin 5 → Fin 4 → Fin n :=
+  fun t i => ⟨((s i : Fin n) : ℕ) + q m t i - 8, by
+    have h1 := lohi m i t
+    have h2 := h i
+    omega⟩
+
+theorem wk_val (n m : ℕ) (s : Fin 4 → Fin n)
+    (h : ∀ i : Fin 4, 8 ≤ ((s i : Fin n) : ℕ) + lo m i ∧ ((s i : Fin n) : ℕ) + hi m i < n + 8)
+    (t : Fin 5) (i : Fin 4) :
+    ((wk n m s h t i : Fin n) : ℕ) = ((s i : Fin n) : ℕ) + q m t i - 8 := rfl
+
+theorem wk_inj (n m : ℕ) (s : Fin 4 → Fin n)
+    (h : ∀ i : Fin 4, 8 ≤ ((s i : Fin n) : ℕ) + lo m i ∧ ((s i : Fin n) : ℕ) + hi m i < n + 8)
+    (hs : sawb m = true) : Function.Injective (wk n m s h) := by
+  intro t t' e
+  apply (saw_iff m).mp hs
+  show pk m t = pk m t'
+  have hq : ∀ i : Fin 4, q m t i = q m t' i := by
+    intro i
+    have e1 : ((wk n m s h t i : Fin n) : ℕ) = ((wk n m s h t' i : Fin n) : ℕ) := by rw [e]
+    rw [wk_val, wk_val] at e1
+    have h1 := lohi m i t
+    have h1' := lohi m i t'
+    have h2 := h i
+    omega
+  have h0 : q m t 0 = q m t' 0 := hq 0
+  have h1 : q m t 1 = q m t' 1 := hq 1
+  have h2 : q m t 2 = q m t' 2 := hq 2
+  have h3 : q m t 3 = q m t' 3 := hq 3
+  unfold pk
+  rw [h0, h1, h2, h3]
+
+theorem wk_adj (n m : ℕ) (s : Fin 4 → Fin n)
+    (h : ∀ i : Fin 4, 8 ≤ ((s i : Fin n) : ℕ) + lo m i ∧ ((s i : Fin n) : ℕ) + hi m i < n + 8) :
+    ∀ j : Fin 4, GridAdj (wk n m s h j.castSucc) (wk n m s h j.succ) := by
+  intro j
+  have key : ∀ i : Fin 4, (((wk n m s h j.castSucc i : Fin n) : ℕ) : ℤ) -
+      (((wk n m s h j.succ i : Fin n) : ℕ) : ℤ) = -stp (m / 8 ^ (j : ℕ)) i := by
+    intro i
+    have h1 := lohi m i j.castSucc
+    have h1' := lohi m i j.succ
+    have h2 := h i
+    have h3 := q_step m i j (by omega)
+    rw [wk_val, wk_val]
+    rw [Fin.val_succ] at h1' ⊢
+    rw [Fin.val_castSucc] at h1 ⊢
+    omega
+  have k0 : (((wk n m s h j.castSucc 0 : Fin n) : ℕ) : ℤ) -
+      (((wk n m s h j.succ 0 : Fin n) : ℕ) : ℤ) = -stp (m / 8 ^ (j : ℕ)) 0 := key 0
+  have k1 : (((wk n m s h j.castSucc 1 : Fin n) : ℕ) : ℤ) -
+      (((wk n m s h j.succ 1 : Fin n) : ℕ) : ℤ) = -stp (m / 8 ^ (j : ℕ)) 1 := key 1
+  have k2 : (((wk n m s h j.castSucc 2 : Fin n) : ℕ) : ℤ) -
+      (((wk n m s h j.succ 2 : Fin n) : ℕ) : ℤ) = -stp (m / 8 ^ (j : ℕ)) 2 := key 2
+  have k3 : (((wk n m s h j.castSucc 3 : Fin n) : ℕ) : ℤ) -
+      (((wk n m s h j.succ 3 : Fin n) : ℕ) : ℤ) = -stp (m / 8 ^ (j : ℕ)) 3 := key 3
+  unfold GridAdj
+  rw [Fin.sum_univ_four, k0, k1, k2, k3]
+  rcases stp_cases (m / 8 ^ (j : ℕ)) with hh | hh | hh | hh | hh | hh | hh | hh <;>
+    (obtain ⟨_, t0, t1, t2, t3⟩ := hh
+     rw [t0, t1, t2, t3]
+     rfl)
+
+abbrev W (n : ℕ) : Type :=
   {w : Fin 5 → (Fin 4 → Fin n) //
     Function.Injective w ∧ ∀ i : Fin 4, GridAdj (w i.castSucc) (w i.succ)}
 
-private abbrev ValidDS :=
-  {ds : Fin 8 × Fin 8 × Fin 8 × Fin 8 // validRel ds.1 ds.2.1 ds.2.2.1 ds.2.2.2 = true}
+abbrev T (n m : ℕ) : Type :=
+  {s : Fin 4 → Fin n // sawb m = true ∧
+    ∀ i : Fin 4, 8 ≤ ((s i : Fin n) : ℕ) + lo m i ∧ ((s i : Fin n) : ℕ) + hi m i < n + 8}
 
-private lemma sigma_fin_ext {α : Type*} {f : α → Fin 4 → ℕ}
-    {a b : α} {x : ∀ c, Fin (f a c)} {y : ∀ c, Fin (f b c)}
-    (h1 : a = b) (h2 : ∀ c, (x c).1 = (y c).1) :
-    (⟨a, x⟩ : Σ u, ∀ c, Fin (f u c)) = ⟨b, y⟩ := by
-  subst h1
-  congr 1
-  funext c
-  exact Fin.ext (h2 c)
+def g (n : ℕ) (x : Σ m : Fin 4096, T n m) : W n :=
+  ⟨wk n x.1 x.2.1 x.2.2.2, wk_inj n x.1 x.2.1 x.2.2.2 x.2.2.1, wk_adj n x.1 x.2.1 x.2.2.2⟩
 
-private noncomputable def chooseStep {n : ℕ} (w : WalkSet n) (i : Fin 4) : Fin 8 :=
-  Classical.choose ((gridAdj_iff_exists_step _ _).mp (w.2.2 i))
-
-private lemma chooseStep_spec {n : ℕ} (w : WalkSet n) (i : Fin 4) (c : Fin 4) :
-    (w.1 i.succ c : ℤ) = (w.1 i.castSucc c : ℤ) + coordVec (stepVec (chooseStep w i)) c :=
-  Classical.choose_spec ((gridAdj_iff_exists_step _ _).mp (w.2.2 i)) c
-
-private lemma walk_pos {n : ℕ} (w : WalkSet n) (k : Fin 5) (c : Fin 4) :
-    (w.1 k c : ℤ) = (w.1 0 c : ℤ) +
-      coordVec (relPos (chooseStep w 0) (chooseStep w 1) (chooseStep w 2) (chooseStep w 3) k) c := by
-  have hd0 : (w.1 1 c : ℤ) = (w.1 0 c : ℤ) + coordVec (stepVec (chooseStep w 0)) c :=
-    chooseStep_spec w 0 c
-  have hd1 : (w.1 2 c : ℤ) = (w.1 1 c : ℤ) + coordVec (stepVec (chooseStep w 1)) c :=
-    chooseStep_spec w 1 c
-  have hd2 : (w.1 3 c : ℤ) = (w.1 2 c : ℤ) + coordVec (stepVec (chooseStep w 2)) c :=
-    chooseStep_spec w 2 c
-  have hd3 : (w.1 4 c : ℤ) = (w.1 3 c : ℤ) + coordVec (stepVec (chooseStep w 3)) c :=
-    chooseStep_spec w 3 c
-  match k with
-  | 0 =>
-    have hz : coordVec (relPos (chooseStep w 0) (chooseStep w 1) (chooseStep w 2) (chooseStep w 3) 0) c = 0 := by
-      match c with | 0 => rfl | 1 => rfl | 2 => rfl | 3 => rfl
-    rw [hz, add_zero]
-  | 1 => exact hd0
-  | 2 =>
-    change (w.1 2 c : ℤ) = (w.1 0 c : ℤ) +
-      coordVec (vadd (stepVec (chooseStep w 0)) (stepVec (chooseStep w 1))) c
-    rw [coordVec_vadd]; omega
-  | 3 =>
-    change (w.1 3 c : ℤ) = (w.1 0 c : ℤ) +
-      coordVec (vadd (vadd (stepVec (chooseStep w 0)) (stepVec (chooseStep w 1))) (stepVec (chooseStep w 2))) c
-    rw [coordVec_vadd, coordVec_vadd]; omega
-  | 4 =>
-    change (w.1 4 c : ℤ) = (w.1 0 c : ℤ) +
-      coordVec (vadd (vadd (vadd (stepVec (chooseStep w 0)) (stepVec (chooseStep w 1)))
-        (stepVec (chooseStep w 2))) (stepVec (chooseStep w 3))) c
-    rw [coordVec_vadd, coordVec_vadd, coordVec_vadd]; omega
-
-private lemma walk_valid {n : ℕ} (w : WalkSet n) :
-    validRel (chooseStep w 0) (chooseStep w 1) (chooseStep w 2) (chooseStep w 3) = true := by
-  rw [validRel_iff_injective]
-  intro i j hij
-  apply w.2.1
-  funext c
-  apply Fin.ext
-  have hi := walk_pos w i c
-  have hj := walk_pos w j c
-  rw [hij] at hi
-  omega
-
-private lemma walk_start_lt {n : ℕ} (w : WalkSet n) (c : Fin 4) :
-    (w.1 0 c).1 - loCoord (chooseStep w 0) (chooseStep w 1) (chooseStep w 2) (chooseStep w 3) c <
-      n - spanCoord (chooseStep w 0) (chooseStep w 1) (chooseStep w 2) (chooseStep w 3) c := by
-  have hlo : (loCoord (chooseStep w 0) (chooseStep w 1) (chooseStep w 2) (chooseStep w 3) c : ℤ) ≤
-      (w.1 0 c : ℤ) := by
-    rw [← loCoord_spec]
-    intro k
-    rw [← walk_pos w k c]
-    exact Int.natCast_nonneg _
-  have hhi : (w.1 0 c : ℤ) +
-      (hiCoord (chooseStep w 0) (chooseStep w 1) (chooseStep w 2) (chooseStep w 3) c : ℤ) < (n : ℤ) := by
-    rw [← hiCoord_spec]
-    intro k
-    rw [← walk_pos w k c]
-    exact Int.ofNat_lt.mpr (w.1 k c).isLt
-  unfold spanCoord
-  omega
-
-private noncomputable def walkToData (n : ℕ) (w : WalkSet n) :
-    Σ ds : ValidDS, ∀ c : Fin 4, Fin (n - spanCoord ds.1.1 ds.1.2.1 ds.1.2.2.1 ds.1.2.2.2 c) :=
-  ⟨⟨(chooseStep w 0, chooseStep w 1, chooseStep w 2, chooseStep w 3), walk_valid w⟩,
-    fun c => ⟨(w.1 0 c).1 - loCoord (chooseStep w 0) (chooseStep w 1) (chooseStep w 2) (chooseStep w 3) c,
-      walk_start_lt w c⟩⟩
-
-private def dataToWalk (n : ℕ)
-    (p : Σ ds : ValidDS, ∀ c : Fin 4, Fin (n - spanCoord ds.1.1 ds.1.2.1 ds.1.2.2.1 ds.1.2.2.2 c)) :
-    WalkSet n := by
-  rcases p with ⟨⟨⟨d0, d1, d2, d3⟩, hval⟩, x0⟩
-  let w : Fin 5 → Fin 4 → Fin n := fun k c =>
-    ⟨((x0 c).1 + loCoord d0 d1 d2 d3 c + coordVec (relPos d0 d1 d2 d3 k) c).toNat, by
-      have hxlt : (x0 c).1 < n - (loCoord d0 d1 d2 d3 c + hiCoord d0 d1 d2 d3 c) := (x0 c).isLt
-      have hnonneg :
-          0 ≤ ((x0 c).1 + loCoord d0 d1 d2 d3 c : ℤ) + coordVec (relPos d0 d1 d2 d3 k) c :=
-        (loCoord_spec d0 d1 d2 d3 c _).mpr (by omega) k
-      have hlt :
-          ((x0 c).1 + loCoord d0 d1 d2 d3 c : ℤ) + coordVec (relPos d0 d1 d2 d3 k) c < (n : ℤ) :=
-        (hiCoord_spec d0 d1 d2 d3 c n _).mpr (by omega) k
-      omega⟩
-  have hw_coe : ∀ k : Fin 5, ∀ c : Fin 4,
-      (w k c : ℤ) = ((x0 c).1 + loCoord d0 d1 d2 d3 c : ℤ) + coordVec (relPos d0 d1 d2 d3 k) c := by
-    intro k c
-    have hxlt : (x0 c).1 < n - (loCoord d0 d1 d2 d3 c + hiCoord d0 d1 d2 d3 c) := (x0 c).isLt
-    have hnonneg :
-        0 ≤ ((x0 c).1 + loCoord d0 d1 d2 d3 c : ℤ) + coordVec (relPos d0 d1 d2 d3 k) c :=
-      (loCoord_spec d0 d1 d2 d3 c _).mpr (by omega) k
-    change (((((x0 c).1 + loCoord d0 d1 d2 d3 c : ℤ) + coordVec (relPos d0 d1 d2 d3 k) c).toNat : ℕ) : ℤ) = _
-    exact Int.toNat_of_nonneg hnonneg
-  refine ⟨w, ?_, ?_⟩
-  · intro i j hij
-    have hinj := (validRel_iff_injective d0 d1 d2 d3).mp hval
-    apply hinj
-    apply vec4_ext
-    intro c
-    have hc : (w i c : ℤ) = (w j c : ℤ) := congrArg (fun a : Fin n => (a : ℤ)) (congrFun hij c)
-    rw [hw_coe i c, hw_coe j c] at hc
+theorem code_inj (m m' : ℕ) (hm : m < 4096) (hm' : m' < 4096)
+    (hq : ∀ t i : ℕ, t ≤ 4 → i ≤ 3 → q m t i = q m' t i) : m = m' := by
+  have s : ∀ j i : ℕ, j ≤ 3 → i ≤ 3 → stp (m / 8 ^ j) i = stp (m' / 8 ^ j) i := by
+    intro j i hj hi
+    have a1 := q_step m i j (by omega)
+    have a2 := q_step m' i j (by omega)
+    have a3 := hq (j + 1) i (by omega) hi
+    have a4 := hq j i (by omega) hi
     omega
-  · intro i
-    rw [gridAdj_iff_exists_step]
-    fin_cases i
-    · refine ⟨d0, fun c => ?_⟩
-      change (w 1 c : ℤ) = (w 0 c : ℤ) + coordVec (stepVec d0) c
-      rw [hw_coe 1 c, hw_coe 0 c]
-      have hz : coordVec (relPos d0 d1 d2 d3 0) c = 0 := by
-        match c with | 0 => rfl | 1 => rfl | 2 => rfl | 3 => rfl
-      rw [hz, add_zero]
-      rfl
-    · refine ⟨d1, fun c => ?_⟩
-      change (w 2 c : ℤ) = (w 1 c : ℤ) + coordVec (stepVec d1) c
-      rw [hw_coe 2 c, hw_coe 1 c]
-      simp only [relPos, coordVec_vadd]; omega
-    · refine ⟨d2, fun c => ?_⟩
-      change (w 3 c : ℤ) = (w 2 c : ℤ) + coordVec (stepVec d2) c
-      rw [hw_coe 3 c, hw_coe 2 c]
-      simp only [relPos, coordVec_vadd]; omega
-    · refine ⟨d3, fun c => ?_⟩
-      change (w 4 c : ℤ) = (w 3 c : ℤ) + coordVec (stepVec d3) c
-      rw [hw_coe 4 c, hw_coe 3 c]
-      simp only [relPos, coordVec_vadd]; omega
+  have e0 := stp_inj _ _ (s 0 0 (by norm_num) (by norm_num)) (s 0 1 (by norm_num) (by norm_num))
+    (s 0 2 (by norm_num) (by norm_num)) (s 0 3 (by norm_num) (by norm_num))
+  have e1 := stp_inj _ _ (s 1 0 (by norm_num) (by norm_num)) (s 1 1 (by norm_num) (by norm_num))
+    (s 1 2 (by norm_num) (by norm_num)) (s 1 3 (by norm_num) (by norm_num))
+  have e2 := stp_inj _ _ (s 2 0 (by norm_num) (by norm_num)) (s 2 1 (by norm_num) (by norm_num))
+    (s 2 2 (by norm_num) (by norm_num)) (s 2 3 (by norm_num) (by norm_num))
+  have e3 := stp_inj _ _ (s 3 0 (by norm_num) (by norm_num)) (s 3 1 (by norm_num) (by norm_num))
+    (s 3 2 (by norm_num) (by norm_num)) (s 3 3 (by norm_num) (by norm_num))
+  norm_num at e0 e1 e2 e3
+  omega
 
-private lemma dataToWalk_coe (n : ℕ) (d0 d1 d2 d3 : Fin 8) (hval : validRel d0 d1 d2 d3 = true)
-    (x0 : ∀ c : Fin 4, Fin (n - spanCoord d0 d1 d2 d3 c)) (k : Fin 5) (c : Fin 4) :
-    ((dataToWalk n ⟨⟨(d0, d1, d2, d3), hval⟩, x0⟩).1 k c : ℤ) =
-      ((x0 c).1 + loCoord d0 d1 d2 d3 c : ℤ) + coordVec (relPos d0 d1 d2 d3 k) c := by
-  have hxlt : (x0 c).1 < n - (loCoord d0 d1 d2 d3 c + hiCoord d0 d1 d2 d3 c) := (x0 c).isLt
-  have hnonneg :
-      0 ≤ ((x0 c).1 + loCoord d0 d1 d2 d3 c : ℤ) + coordVec (relPos d0 d1 d2 d3 k) c :=
-    (loCoord_spec d0 d1 d2 d3 c _).mpr (by omega) k
-  change (((((x0 c).1 + loCoord d0 d1 d2 d3 c : ℤ) + coordVec (relPos d0 d1 d2 d3 k) c).toNat : ℕ) : ℤ) = _
-  exact Int.toNat_of_nonneg hnonneg
-
-private noncomputable def walkEquiv (n : ℕ) :
-    WalkSet n ≃ Σ ds : ValidDS, ∀ c : Fin 4, Fin (n - spanCoord ds.1.1 ds.1.2.1 ds.1.2.2.1 ds.1.2.2.2 c) where
-  toFun := walkToData n
-  invFun := dataToWalk n
-  left_inv w := by
-    apply Subtype.ext
-    funext k c
-    apply Fin.ext
-    have hcoe := dataToWalk_coe n (chooseStep w 0) (chooseStep w 1) (chooseStep w 2) (chooseStep w 3)
-      (walkToData n w).1.2 (walkToData n w).2 k c
-    have hlo : (loCoord (chooseStep w 0) (chooseStep w 1) (chooseStep w 2) (chooseStep w 3) c : ℤ) ≤ (w.1 0 c : ℤ) := by
-      rw [← loCoord_spec]
-      intro k'
-      rw [← walk_pos w k' c]
-      exact Int.natCast_nonneg _
-    have hk := walk_pos w k c
-    have hsub : ((walkToData n w).2 c).1 = (w.1 0 c).1 -
-        loCoord (chooseStep w 0) (chooseStep w 1) (chooseStep w 2) (chooseStep w 3) c := rfl
-    rw [hsub] at hcoe
-    change ((dataToWalk n (walkToData n w)).1 k c).1 = (w.1 k c).1
-    have hcoe' : ((dataToWalk n (walkToData n w)).1 k c : ℤ) = (w.1 k c : ℤ) := by
-      change ((dataToWalk n ⟨⟨(chooseStep w 0, chooseStep w 1, chooseStep w 2, chooseStep w 3),
-        (walkToData n w).1.2⟩, (walkToData n w).2⟩).1 k c : ℤ) = (w.1 k c : ℤ)
-      rw [hcoe]
-      omega
-    exact Int.ofNat.inj hcoe'
-  right_inv p := by
-    rcases p with ⟨⟨⟨d0, d1, d2, d3⟩, hval⟩, x0⟩
-    let w := dataToWalk n ⟨⟨(d0, d1, d2, d3), hval⟩, x0⟩
-    have hw_coe := dataToWalk_coe n d0 d1 d2 d3 hval x0
-    have hstep_uniq : ∀ (d d' : Fin 8) (u v : Fin 4 → Fin n),
-        (∀ c, (v c : ℤ) = (u c : ℤ) + coordVec (stepVec d) c) →
-        (∀ c, (v c : ℤ) = (u c : ℤ) + coordVec (stepVec d') c) →
-        d = d' := by
-      intro d d' u v h1 h2
-      apply stepVec_injective
-      apply vec4_ext
-      intro c
-      have hc1 := h1 c
-      have hc2 := h2 c
-      omega
-    have e0 : chooseStep w 0 = d0 := hstep_uniq _ _ (w.1 0) (w.1 1) (chooseStep_spec w 0) (fun c => by
-      rw [hw_coe 1 c, hw_coe 0 c]; fin_cases c <;> simp [relPos, coordVec])
-    have e1 : chooseStep w 1 = d1 := hstep_uniq _ _ (w.1 1) (w.1 2) (chooseStep_spec w 1) (fun c => by
-      rw [hw_coe 2 c, hw_coe 1 c]; simp [relPos, coordVec_vadd]; omega)
-    have e2 : chooseStep w 2 = d2 := hstep_uniq _ _ (w.1 2) (w.1 3) (chooseStep_spec w 2) (fun c => by
-      rw [hw_coe 3 c, hw_coe 2 c]; simp [relPos, coordVec_vadd]; omega)
-    have e3 : chooseStep w 3 = d3 := hstep_uniq _ _ (w.1 3) (w.1 4) (chooseStep_spec w 3) (fun c => by
-      rw [hw_coe 4 c, hw_coe 3 c]; simp [relPos, coordVec_vadd]; omega)
-    dsimp only [walkToData]
-    refine sigma_fin_ext
-      (f := fun ds : ValidDS => fun c : Fin 4 => n - spanCoord ds.1.1 ds.1.2.1 ds.1.2.2.1 ds.1.2.2.2 c) ?_ ?_
-    · apply Subtype.ext
-      change (chooseStep w 0, chooseStep w 1, chooseStep w 2, chooseStep w 3) = (d0, d1, d2, d3)
-      simp [e0, e1, e2, e3]
-    · intro c
-      change (w.1 0 c).1 - loCoord (chooseStep w 0) (chooseStep w 1) (chooseStep w 2) (chooseStep w 3) c = (x0 c).1
-      rw [e0, e1, e2, e3]
-      have hc : (w.1 0 c : ℤ) = ((x0 c).1 + loCoord d0 d1 d2 d3 c : ℤ) + coordVec (relPos d0 d1 d2 d3 0) c :=
-        hw_coe 0 c
-      have hz : coordVec (relPos d0 d1 d2 d3 0) c = 0 := by
-        match c with | 0 => rfl | 1 => rfl | 2 => rfl | 3 => rfl
-      rw [hz, add_zero] at hc
-      have hnat : (w.1 0 c).1 = (x0 c).1 + loCoord d0 d1 d2 d3 c := by exact_mod_cast hc
-      rw [hnat, Nat.add_sub_cancel]
-
-private lemma a_eq_sum (n : ℕ) :
-    a n = ∑ ds : Fin 8 × Fin 8 × Fin 8 × Fin 8,
-      if validRel ds.1 ds.2.1 ds.2.2.1 ds.2.2.2 = true then
-        (n - spanCoord ds.1 ds.2.1 ds.2.2.1 ds.2.2.2 0) *
-        (n - spanCoord ds.1 ds.2.1 ds.2.2.1 ds.2.2.2 1) *
-        (n - spanCoord ds.1 ds.2.1 ds.2.2.1 ds.2.2.2 2) *
-        (n - spanCoord ds.1 ds.2.1 ds.2.2.1 ds.2.2.2 3)
-      else 0 := by
-  unfold a
-  change Nat.card (WalkSet n) = _
-  rw [Nat.card_congr (walkEquiv n), Nat.card_eq_fintype_card, Fintype.card_sigma]
-  simp only [Fintype.card_pi, Fintype.card_fin, Fin.prod_univ_four]
-  rw [← Finset.sum_filter]
-  refine Finset.sum_nbij' (fun x : ValidDS => x.1)
-    (fun x : Fin 8 × Fin 8 × Fin 8 × Fin 8 =>
-      if h : validRel x.1 x.2.1 x.2.2.1 x.2.2.2 = true then ⟨x, h⟩ else ⟨(0, 0, 0, 0), by decide⟩)
-    ?_ ?_ ?_ ?_ ?_
-  · intro x _
-    simp [x.2]
-  · intro x _
-    exact Finset.mem_univ _
-  · intro x _
-    simp [x.2]
-  · intro x hx
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
-    simp [hx]
-  · intro x _
-    ring
-
--- Now sort a 4-tuple of natural numbers descending via a 5-comparator network
-private def sort2 (a b : ℕ) : ℕ × ℕ := if a ≥ b then (a, b) else (b, a)
-
-private def sort4 (a b c d : ℕ) : ℕ × ℕ × ℕ × ℕ :=
-  let (a1, b1) := sort2 a b
-  let (c1, d1) := sort2 c d
-  let (a2, c2) := sort2 a1 c1
-  let (b2, d2) := sort2 b1 d1
-  let (b3, c3) := sort2 b2 c2
-  (a2, b3, c3, d2)
-
-private lemma prod_sort2 (n a b : ℕ) :
-    (n - (sort2 a b).1) * (n - (sort2 a b).2) = (n - a) * (n - b) := by
-  unfold sort2
-  split_ifs <;> ring
-
-private lemma prod_sort4 (n a b c d : ℕ) :
-    let s := sort4 a b c d
-    (n - s.1) * (n - s.2.1) * (n - s.2.2.1) * (n - s.2.2.2) =
-      (n - a) * (n - b) * (n - c) * (n - d) := by
-  unfold sort4
-  dsimp only
-  have h5 := prod_sort2 n (sort2 (sort2 a b).2 (sort2 c d).2).1 (sort2 (sort2 a b).1 (sort2 c d).1).2
-  have h4 := prod_sort2 n (sort2 a b).2 (sort2 c d).2
-  have h3 := prod_sort2 n (sort2 a b).1 (sort2 c d).1
-  have h2 := prod_sort2 n c d
-  have h1 := prod_sort2 n a b
-  calc (n - (sort2 (sort2 a b).1 (sort2 c d).1).1) *
-        (n - (sort2 (sort2 (sort2 a b).2 (sort2 c d).2).1 (sort2 (sort2 a b).1 (sort2 c d).1).2).1) *
-        (n - (sort2 (sort2 (sort2 a b).2 (sort2 c d).2).1 (sort2 (sort2 a b).1 (sort2 c d).1).2).2) *
-        (n - (sort2 (sort2 a b).2 (sort2 c d).2).2)
-      = (n - (sort2 (sort2 a b).1 (sort2 c d).1).1) *
-        ((n - (sort2 (sort2 (sort2 a b).2 (sort2 c d).2).1 (sort2 (sort2 a b).1 (sort2 c d).1).2).1) *
-         (n - (sort2 (sort2 (sort2 a b).2 (sort2 c d).2).1 (sort2 (sort2 a b).1 (sort2 c d).1).2).2)) *
-        (n - (sort2 (sort2 a b).2 (sort2 c d).2).2) := by ring
-    _ = (n - (sort2 (sort2 a b).1 (sort2 c d).1).1) *
-        ((n - (sort2 (sort2 a b).2 (sort2 c d).2).1) * (n - (sort2 (sort2 a b).1 (sort2 c d).1).2)) *
-        (n - (sort2 (sort2 a b).2 (sort2 c d).2).2) := by rw [h5]
-    _ = ((n - (sort2 (sort2 a b).1 (sort2 c d).1).1) * (n - (sort2 (sort2 a b).1 (sort2 c d).1).2)) *
-        ((n - (sort2 (sort2 a b).2 (sort2 c d).2).1) * (n - (sort2 (sort2 a b).2 (sort2 c d).2).2)) := by ring
-    _ = ((n - (sort2 a b).1) * (n - (sort2 c d).1)) *
-        ((n - (sort2 a b).2) * (n - (sort2 c d).2)) := by rw [h3, h4]
-    _ = ((n - (sort2 a b).1) * (n - (sort2 a b).2)) *
-        ((n - (sort2 c d).1) * (n - (sort2 c d).2)) := by ring
-    _ = ((n - a) * (n - b)) * ((n - c) * (n - d)) := by rw [h1, h2]
-    _ = (n - a) * (n - b) * (n - c) * (n - d) := by ring
-
--- Hyperoctahedral symmetry mapping step 0 to any d0 : Fin 8
--- Maps coordinate 0 <-> d0.1 / 2 and flips sign if d0.1 is odd
-private def symStep (d0 d : Fin 8) : Fin 8 :=
-  let c0 := d0.1 / 2
-  let s0 := d0.1 % 2
-  let c := d.1 / 2
-  let s := d.1 % 2
-  let c' := if c = 0 then c0 else if c = c0 then 0 else c
-  let s' := if c = 0 then (s + s0) % 2 else s
-  ⟨2 * c' + s', by
-    have hd0 : d0.1 < 8 := d0.isLt
-    have hd : d.1 < 8 := d.isLt
-    dsimp only [c', s', c0, s0, c, s]
-    split_ifs <;> omega⟩
-
-private lemma symStep_zero (d0 : Fin 8) : symStep d0 0 = d0 := by
-  fin_cases d0 <;> decide
-
-private lemma symStep_inj (d0 : Fin 8) : Function.Injective (symStep d0) := by
-  intro a b h
-  fin_cases d0 <;> fin_cases a <;> fin_cases b <;> first | rfl | exact absurd h (by decide)
-
-private noncomputable def symStepEquiv (d0 : Fin 8) : Fin 8 ≃ Fin 8 :=
-  Equiv.ofBijective (symStep d0) (Finite.injective_iff_bijective.mp (symStep_inj d0))
-
--- Action of symStep d0 on Vec4
-private def symVec (d0 : Fin 8) (v : Vec4) : Vec4 :=
-  let (v0, v1, v2, v3) := v
-  match d0.1 with
-  | 0 => (v0, v1, v2, v3)
-  | 1 => (-v0, v1, v2, v3)
-  | 2 => (v1, v0, v2, v3)
-  | 3 => (v1, -v0, v2, v3)
-  | 4 => (v2, v1, v0, v3)
-  | 5 => (v2, v1, -v0, v3)
-  | 6 => (v3, v1, v2, v0)
-  | _ => (v3, v1, v2, -v0)
-
-private lemma symVec_stepVec (d0 d : Fin 8) :
-    symVec d0 (stepVec d) = stepVec (symStep d0 d) := by
-  fin_cases d0 <;> fin_cases d <;> decide
-
-private lemma symVec_vadd (d0 : Fin 8) (u v : Vec4) :
-    symVec d0 (vadd u v) = vadd (symVec d0 u) (symVec d0 v) := by
-  rcases u with ⟨u0, u1, u2, u3⟩
-  rcases v with ⟨v0, v1, v2, v3⟩
-  fin_cases d0 <;> simp [symVec, vadd] <;> ring_nf
-
-private lemma symVec_injective (d0 : Fin 8) : Function.Injective (symVec d0) := by
-  rintro ⟨u0, u1, u2, u3⟩ ⟨v0, v1, v2, v3⟩ h
-  fin_cases d0 <;> simp [symVec] at h <;> rcases h with ⟨h0, h1, h2, h3⟩ <;> simp <;> omega
-
-private lemma relPos_sym (d0 d1 d2 d3 : Fin 8) (k : Fin 5) :
-    relPos d0 (symStep d0 d1) (symStep d0 d2) (symStep d0 d3) k =
-      symVec d0 (relPos 0 d1 d2 d3 k) := by
-  have h0 : stepVec d0 = symVec d0 (stepVec 0) := by
-    rw [symVec_stepVec, symStep_zero]
-  fin_cases k
-  · fin_cases d0 <;> simp [relPos, symVec]
-  · simp [relPos, h0]
-  · simp [relPos, h0, symVec_vadd, symVec_stepVec]
-  · simp [relPos, h0, symVec_vadd, symVec_stepVec]
-  · simp [relPos, h0, symVec_vadd, symVec_stepVec]
-
-private lemma validRel_sym (d0 d1 d2 d3 : Fin 8) :
-    validRel d0 (symStep d0 d1) (symStep d0 d2) (symStep d0 d3) = validRel 0 d1 d2 d3 := by
-  by_cases h : validRel 0 d1 d2 d3 = true
-  · rw [h, validRel_iff_injective]
-    have hinj := (validRel_iff_injective 0 d1 d2 d3).mp h
-    intro i j hij
-    rw [relPos_sym, relPos_sym] at hij
-    exact hinj (symVec_injective d0 hij)
-  · have hfalse : validRel 0 d1 d2 d3 = false := Bool.eq_false_iff.mpr h
-    rw [hfalse, Bool.eq_false_iff]
-    intro htrue
-    apply h
-    rw [validRel_iff_injective] at htrue ⊢
-    intro i j hij
-    apply htrue
-    rw [relPos_sym, relPos_sym, hij]
-
-private lemma min5_neg (a b c d e : ℤ) : min5 (-a) (-b) (-c) (-d) (-e) = -max5 a b c d e := by
-  unfold min5 max5
-  simp only [min_neg_neg]
-
-private lemma max5_neg (a b c d e : ℤ) : max5 (-a) (-b) (-c) (-d) (-e) = -min5 a b c d e := by
-  unfold min5 max5
-  simp only [max_neg_neg]
-
-private lemma span_neg_eq (a b c d e : ℤ) :
-    (-min5 (-a) (-b) (-c) (-d) (-e)).toNat + (max5 (-a) (-b) (-c) (-d) (-e)).toNat =
-      (-min5 a b c d e).toNat + (max5 a b c d e).toNat := by
-  rw [min5_neg, max5_neg, neg_neg, add_comm]
-
-private lemma prodSpan_sym (n : ℕ) (d0 d1 d2 d3 : Fin 8) :
-    (n - spanCoord d0 (symStep d0 d1) (symStep d0 d2) (symStep d0 d3) 0) *
-    (n - spanCoord d0 (symStep d0 d1) (symStep d0 d2) (symStep d0 d3) 1) *
-    (n - spanCoord d0 (symStep d0 d1) (symStep d0 d2) (symStep d0 d3) 2) *
-    (n - spanCoord d0 (symStep d0 d1) (symStep d0 d2) (symStep d0 d3) 3) =
-    (n - spanCoord 0 d1 d2 d3 0) *
-    (n - spanCoord 0 d1 d2 d3 1) *
-    (n - spanCoord 0 d1 d2 d3 2) *
-    (n - spanCoord 0 d1 d2 d3 3) := by
-  have hrel := relPos_sym d0 d1 d2 d3
-  have hcoord : ∀ c : Fin 4,
-      spanCoord d0 (symStep d0 d1) (symStep d0 d2) (symStep d0 d3) c =
-        (-min5 (coordVec (symVec d0 (relPos 0 d1 d2 d3 0)) c)
-               (coordVec (symVec d0 (relPos 0 d1 d2 d3 1)) c)
-               (coordVec (symVec d0 (relPos 0 d1 d2 d3 2)) c)
-               (coordVec (symVec d0 (relPos 0 d1 d2 d3 3)) c)
-               (coordVec (symVec d0 (relPos 0 d1 d2 d3 4)) c)).toNat +
-        (max5 (coordVec (symVec d0 (relPos 0 d1 d2 d3 0)) c)
-              (coordVec (symVec d0 (relPos 0 d1 d2 d3 1)) c)
-              (coordVec (symVec d0 (relPos 0 d1 d2 d3 2)) c)
-              (coordVec (symVec d0 (relPos 0 d1 d2 d3 3)) c)
-              (coordVec (symVec d0 (relPos 0 d1 d2 d3 4)) c)).toNat := by
-    intro c
-    simp only [spanCoord, loCoord, hiCoord, hrel]
-  rw [hcoord 0, hcoord 1, hcoord 2, hcoord 3]
-  fin_cases d0 <;>
-    simp only [symVec, coordVec_0, coordVec_1, coordVec_2, coordVec_3, spanCoord, loCoord, hiCoord] <;>
-    (try simp only [span_neg_eq]) <;> ring
-
-private def sortedSpan3 (d1 d2 d3 : Fin 8) : ℕ × ℕ × ℕ × ℕ :=
-  sort4 (spanCoord 0 d1 d2 d3 0) (spanCoord 0 d1 d2 d3 1)
-        (spanCoord 0 d1 d2 d3 2) (spanCoord 0 d1 d2 d3 3)
-
-private def classify3 (d1 d2 d3 : Fin 8) : ℕ :=
-  if !validRel 0 d1 d2 d3 then 0
-  else
-    match sortedSpan3 d1 d2 d3 with
-    | (4, 0, 0, 0) => 1
-    | (3, 1, 0, 0) => 2
-    | (2, 2, 0, 0) => 3
-    | (2, 1, 1, 0) => 4
-    | (2, 1, 0, 0) => 5
-    | (1, 1, 1, 0) => 6
-    | (1, 1, 1, 1) => 7
-    | _ => 8
-
-private def bucketVal (n : ℕ) : ℕ → ℕ
-  | 1 => n * n * n * (n - 4)
-  | 2 => n * n * (n - 1) * (n - 3)
-  | 3 => n * n * (n - 2) * (n - 2)
-  | 4 => n * (n - 1) * (n - 1) * (n - 2)
-  | 5 => n * n * (n - 1) * (n - 2)
-  | 6 => n * (n - 1) * (n - 1) * (n - 1)
-  | 7 => (n - 1) * (n - 1) * (n - 1) * (n - 1)
-  | _ => 0
-
-set_option maxHeartbeats 800000 in
-private lemma sortedSpan3_cases :
-    ∀ d1 d2 d3 : Fin 8, validRel 0 d1 d2 d3 = true →
-      sortedSpan3 d1 d2 d3 = (4, 0, 0, 0) ∨
-      sortedSpan3 d1 d2 d3 = (3, 1, 0, 0) ∨
-      sortedSpan3 d1 d2 d3 = (2, 2, 0, 0) ∨
-      sortedSpan3 d1 d2 d3 = (2, 1, 1, 0) ∨
-      sortedSpan3 d1 d2 d3 = (2, 1, 0, 0) ∨
-      sortedSpan3 d1 d2 d3 = (1, 1, 1, 0) ∨
-      sortedSpan3 d1 d2 d3 = (1, 1, 1, 1) := by
-  decide
-
-private lemma classify3_exhaustive :
-    ∀ d1 d2 d3 : Fin 8, classify3 d1 d2 d3 ≠ 8 := by
-  intro d1 d2 d3
-  by_cases hv : validRel 0 d1 d2 d3 = true
-  · rcases sortedSpan3_cases d1 d2 d3 hv with h | h | h | h | h | h | h <;>
-      simp [classify3, hv, h]
-  · simp [classify3, hv]
-
-private lemma term_eq_bucketVal (n : ℕ) (d1 d2 d3 : Fin 8) :
-    (if validRel 0 d1 d2 d3 = true then
-      (n - spanCoord 0 d1 d2 d3 0) * (n - spanCoord 0 d1 d2 d3 1) *
-      (n - spanCoord 0 d1 d2 d3 2) * (n - spanCoord 0 d1 d2 d3 3)
-    else 0) = bucketVal n (classify3 d1 d2 d3) := by
-  by_cases hv : validRel 0 d1 d2 d3 = true
-  · rw [if_pos hv]
-    have hsort := prod_sort4 n (spanCoord 0 d1 d2 d3 0) (spanCoord 0 d1 d2 d3 1)
-      (spanCoord 0 d1 d2 d3 2) (spanCoord 0 d1 d2 d3 3)
-    rw [← hsort]
-    change (n - (sortedSpan3 d1 d2 d3).1) * (n - (sortedSpan3 d1 d2 d3).2.1) *
-      (n - (sortedSpan3 d1 d2 d3).2.2.1) * (n - (sortedSpan3 d1 d2 d3).2.2.2) = _
-    rcases sortedSpan3_cases d1 d2 d3 hv with h | h | h | h | h | h | h
-    · rw [classify3]; simp [hv, h, bucketVal]; ring
-    · rw [classify3]; simp [hv, h, bucketVal]; ring
-    · rw [classify3]; simp [hv, h, bucketVal]; ring
-    · rw [classify3]; simp [hv, h, bucketVal]; ring
-    · rw [classify3]; simp [hv, h, bucketVal]; ring
-    · rw [classify3]; simp [hv, h, bucketVal]; ring
-    · rw [classify3]; simp [hv, h, bucketVal]
-  · simp [hv, classify3, bucketVal]
-
-private def countBucket (b : ℕ) : ℕ :=
-  ((List.finRange 8).map fun d1 =>
-    ((List.finRange 8).map fun d2 =>
-      ((List.finRange 8).map fun d3 =>
-        if classify3 d1 d2 d3 = b then 1 else 0).sum).sum).sum
-
-set_option maxHeartbeats 800000 in
-private lemma countBucket_1 : countBucket 1 = 1 := by decide
-set_option maxHeartbeats 800000 in
-private lemma countBucket_2 : countBucket 2 = 24 := by decide
-set_option maxHeartbeats 800000 in
-private lemma countBucket_3 : countBucket 3 = 18 := by decide
-set_option maxHeartbeats 800000 in
-private lemma countBucket_4 : countBucket 4 = 144 := by decide
-set_option maxHeartbeats 800000 in
-private lemma countBucket_5 : countBucket 5 = 30 := by decide
-set_option maxHeartbeats 800000 in
-private lemma countBucket_6 : countBucket 6 = 72 := by decide
-set_option maxHeartbeats 800000 in
-private lemma countBucket_7 : countBucket 7 = 48 := by decide
-
-private lemma sum_fin8_eq_list (f : Fin 8 → ℕ) :
-    (∑ d : Fin 8, f d) = ((List.finRange 8).map f).sum := by
-  have h : (Finset.univ : Finset (Fin 8)) = (List.finRange 8).toFinset := by
-    ext x
-    simp [List.mem_finRange]
-  rw [h, List.sum_toFinset _ (List.nodup_finRange 8)]
-
-private lemma sum_triple_bucket (n : ℕ) :
-    (∑ d1 : Fin 8, ∑ d2 : Fin 8, ∑ d3 : Fin 8, bucketVal n (classify3 d1 d2 d3)) =
-      1 * bucketVal n 1 + 24 * bucketVal n 2 + 18 * bucketVal n 3 + 144 * bucketVal n 4 +
-        30 * bucketVal n 5 + 72 * bucketVal n 6 + 48 * bucketVal n 7 := by
-  have hsplit : ∀ d1 d2 d3 : Fin 8,
-      bucketVal n (classify3 d1 d2 d3) =
-        (if classify3 d1 d2 d3 = 1 then 1 else 0) * bucketVal n 1 +
-        (if classify3 d1 d2 d3 = 2 then 1 else 0) * bucketVal n 2 +
-        (if classify3 d1 d2 d3 = 3 then 1 else 0) * bucketVal n 3 +
-        (if classify3 d1 d2 d3 = 4 then 1 else 0) * bucketVal n 4 +
-        (if classify3 d1 d2 d3 = 5 then 1 else 0) * bucketVal n 5 +
-        (if classify3 d1 d2 d3 = 6 then 1 else 0) * bucketVal n 6 +
-        (if classify3 d1 d2 d3 = 7 then 1 else 0) * bucketVal n 7 := by
-    intro d1 d2 d3
-    have hne8 := classify3_exhaustive d1 d2 d3
-    have hle : classify3 d1 d2 d3 ≤ 8 := by
-      unfold classify3
-      split_ifs
-      · omega
-      · split <;> omega
-    interval_cases h : classify3 d1 d2 d3 <;> simp [bucketVal] at hne8 ⊢
-  simp_rw [hsplit, Finset.sum_add_distrib, ← Finset.sum_mul]
-  have hcnt : ∀ b : ℕ,
-      (∑ d1 : Fin 8, ∑ d2 : Fin 8, ∑ d3 : Fin 8, if classify3 d1 d2 d3 = b then 1 else 0) =
-        countBucket b := by
-    intro b
-    unfold countBucket
-    simp_rw [sum_fin8_eq_list]
-  rw [hcnt 1, hcnt 2, hcnt 3, hcnt 4, hcnt 5, hcnt 6, hcnt 7,
-      countBucket_1, countBucket_2, countBucket_3, countBucket_4,
-      countBucket_5, countBucket_6, countBucket_7]
-
-private lemma a_closed_form (n : ℕ) :
-    a n = 8 * (
-      1 * (n * n * n * (n - 4)) +
-      24 * (n * n * (n - 1) * (n - 3)) +
-      18 * (n * n * (n - 2) * (n - 2)) +
-      144 * (n * (n - 1) * (n - 1) * (n - 2)) +
-      30 * (n * n * (n - 1) * (n - 2)) +
-      72 * (n * (n - 1) * (n - 1) * (n - 1)) +
-      48 * ((n - 1) * (n - 1) * (n - 1) * (n - 1))) := by
-  rw [a_eq_sum]
-  simp_rw [Fintype.sum_prod_type]
-  have hsym : ∀ d0 : Fin 8,
-      (∑ d1 : Fin 8, ∑ d2 : Fin 8, ∑ d3 : Fin 8,
-        if validRel d0 d1 d2 d3 = true then
-          (n - spanCoord d0 d1 d2 d3 0) * (n - spanCoord d0 d1 d2 d3 1) *
-          (n - spanCoord d0 d1 d2 d3 2) * (n - spanCoord d0 d1 d2 d3 3)
-        else 0) =
-      ∑ d1 : Fin 8, ∑ d2 : Fin 8, ∑ d3 : Fin 8, bucketVal n (classify3 d1 d2 d3) := by
-    intro d0
-    let e : Fin 8 ≃ Fin 8 := symStepEquiv d0
-    rw [← Equiv.sum_comp e]
-    refine Finset.sum_congr rfl fun d1 _ => ?_
-    rw [← Equiv.sum_comp e]
-    refine Finset.sum_congr rfl fun d2 _ => ?_
-    rw [← Equiv.sum_comp e]
-    refine Finset.sum_congr rfl fun d3 _ => ?_
-    have he : ∀ d : Fin 8, e d = symStep d0 d := fun _ => rfl
-    simp_rw [he]
-    rw [validRel_sym, prodSpan_sym, term_eq_bucketVal]
-  simp_rw [hsym]
-  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, sum_triple_bucket]
+theorem g_inj (n : ℕ) : Function.Injective (g n) := by
+  rintro ⟨⟨m, hm⟩, ⟨s, hs, h⟩⟩ ⟨⟨m', hm'⟩, ⟨s', hs', h'⟩⟩ e
+  have key : ∀ (t : Fin 5) (i : Fin 4),
+      ((s i : Fin n) : ℕ) + q m t i - 8 = ((s' i : Fin n) : ℕ) + q m' t i - 8 := by
+    intro t i
+    exact congrArg (fun w : W n => ((w.1 t i : Fin n) : ℕ)) e
+  have hs0 : ∀ i : Fin 4, ((s i : Fin n) : ℕ) = ((s' i : Fin n) : ℕ) := by
+    intro i
+    have k : ((s i : Fin n) : ℕ) + q m 0 i - 8 = ((s' i : Fin n) : ℕ) + q m' 0 i - 8 := key 0 i
+    have e1 : q m 0 i = 8 := rfl
+    have e2 : q m' 0 i = 8 := rfl
+    omega
+  have hq : ∀ (t : Fin 5) (i : Fin 4), q m t i = q m' t i := by
+    intro t i
+    have k1 := key t i
+    have k2 := hs0 i
+    have k3 := lohi m i t
+    have k4 := lohi m' i t
+    have k5 : 8 ≤ ((s i : Fin n) : ℕ) + lo m i ∧ ((s i : Fin n) : ℕ) + hi m i < n + 8 := h i
+    have k6 : 8 ≤ ((s' i : Fin n) : ℕ) + lo m' i ∧ ((s' i : Fin n) : ℕ) + hi m' i < n + 8 := h' i
+    omega
+  have hmm : m = m' :=
+    code_inj m m' hm hm' (fun t i ht hi => hq ⟨t, by omega⟩ ⟨i, by omega⟩)
+  subst hmm
+  have hss : s = s' := funext fun i => Fin.ext (hs0 i)
+  subst hss
   rfl
 
-private lemma a_poly_ge_four (n : ℕ) (hn : 4 ≤ n) :
-    (a n : ℤ) = 8 * (
-      1 * ((n : ℤ) ^ 3 * ((n : ℤ) - 4)) +
-      24 * ((n : ℤ) ^ 2 * ((n : ℤ) - 1) * ((n : ℤ) - 3)) +
-      18 * ((n : ℤ) ^ 2 * ((n : ℤ) - 2) ^ 2) +
-      144 * ((n : ℤ) * ((n : ℤ) - 1) ^ 2 * ((n : ℤ) - 2)) +
-      30 * ((n : ℤ) ^ 2 * ((n : ℤ) - 1) * ((n : ℤ) - 2)) +
-      72 * ((n : ℤ) * ((n : ℤ) - 1) ^ 3) +
-      48 * ((n : ℤ) - 1) ^ 4) := by
-  rw [a_closed_form n]
-  have h1 : 1 ≤ n := by omega
-  have h2 : 2 ≤ n := by omega
-  have h3 : 3 ≤ n := by omega
-  push_cast [Nat.cast_sub h1, Nat.cast_sub h2, Nat.cast_sub h3, Nat.cast_sub hn]
-  ring
+theorem g_surj (n : ℕ) : Function.Surjective (g n) := by
+  rintro ⟨w, hinj, hadj⟩
+  obtain ⟨m, hm, hrel⟩ := exists_code w hadj
+  have hb : ∀ i : Fin 4, 8 ≤ ((w 0 i : Fin n) : ℕ) + lo m i ∧
+      ((w 0 i : Fin n) : ℕ) + hi m i < n + 8 := by
+    intro i
+    have r1 : (((w 1 i : Fin n) : ℕ) : ℤ) = ((w 0 i : Fin n) : ℕ) + (q m 1 i : ℕ) - 8 := hrel 1 i
+    have r2 : (((w 2 i : Fin n) : ℕ) : ℤ) = ((w 0 i : Fin n) : ℕ) + (q m 2 i : ℕ) - 8 := hrel 2 i
+    have r3 : (((w 3 i : Fin n) : ℕ) : ℤ) = ((w 0 i : Fin n) : ℕ) + (q m 3 i : ℕ) - 8 := hrel 3 i
+    have r4 : (((w 4 i : Fin n) : ℕ) : ℤ) = ((w 0 i : Fin n) : ℕ) + (q m 4 i : ℕ) - 8 := hrel 4 i
+    have b0 := (w 0 i).isLt
+    have b1 := (w 1 i).isLt
+    have b2 := (w 2 i).isLt
+    have b3 := (w 3 i).isLt
+    have b4 := (w 4 i).isLt
+    have e0 : q m 0 i = 8 := rfl
+    unfold lo hi
+    omega
+  have hsaw : sawb m = true := by
+    rw [saw_iff]
+    intro t t' e
+    have e' : pk m t = pk m t' := e
+    have hq := pk_inj m t t' e'
+    apply hinj
+    funext i
+    apply Fin.ext
+    have r := hrel t i
+    have r' := hrel t' i
+    have r'' := hq i
+    omega
+  refine ⟨⟨⟨m, hm⟩, ⟨w 0, hsaw, hb⟩⟩, ?_⟩
+  apply Subtype.ext
+  funext t i
+  apply Fin.ext
+  show ((w 0 i : Fin n) : ℕ) + q m t i - 8 = ((w t i : Fin n) : ℕ)
+  have r := hrel t i
+  omega
 
-private lemma a_recurrence (n : ℕ) (hn : 9 ≤ n) :
-    (a n : ℤ) = 5 * a (n - 1) - 10 * a (n - 2) + 10 * a (n - 3) - 5 * a (n - 4) + a (n - 5) := by
-  rw [a_poly_ge_four n (by omega),
-      a_poly_ge_four (n - 1) (by omega),
-      a_poly_ge_four (n - 2) (by omega),
-      a_poly_ge_four (n - 3) (by omega),
-      a_poly_ge_four (n - 4) (by omega),
-      a_poly_ge_four (n - 5) (by omega)]
-  have h1 : 1 ≤ n := by omega
-  have h2 : 2 ≤ n := by omega
-  have h3 : 3 ≤ n := by omega
-  have h4 : 4 ≤ n := by omega
-  have h5 : 5 ≤ n := by omega
-  push_cast [Nat.cast_sub h1, Nat.cast_sub h2, Nat.cast_sub h3, Nat.cast_sub h4, Nat.cast_sub h5]
-  ring
+theorem cnt (n L H : ℕ) (hL : L ≤ 8) (hH : 8 ≤ H) :
+    Nat.card {x : Fin n // 8 ≤ (x : ℕ) + L ∧ (x : ℕ) + H < n + 8} = n - (H - L) := by
+  have e : {x : Fin n // 8 ≤ (x : ℕ) + L ∧ (x : ℕ) + H < n + 8} ≃
+      ↥(Finset.Ico (8 - L) (n + 8 - H)) :=
+    { toFun := fun x => ⟨(x.1 : ℕ), by rw [Finset.mem_Ico]; have := x.2; omega⟩
+      invFun := fun y => ⟨⟨y.1, by have := Finset.mem_Ico.mp y.2; omega⟩, by
+        have := Finset.mem_Ico.mp y.2
+        show 8 ≤ y.1 + L ∧ y.1 + H < n + 8
+        omega⟩
+      left_inv := fun x => rfl
+      right_inv := fun y => rfl }
+  rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_coe, Nat.card_Ico]
+  omega
 
-private lemma a_val_0 : a 0 = 0 := by rw [a_closed_form]
-private lemma a_val_1 : a 1 = 0 := by rw [a_closed_form]
-private lemma a_val_2 : a 2 = 1536 := by rw [a_closed_form]
-private lemma a_val_3 : a 3 = 39408 := by rw [a_closed_form]
-private lemma a_val_4 : a 4 = 217728 := by rw [a_closed_form]
-private lemma a_val_5 : a 5 = 702904 := by rw [a_closed_form]
-private lemma a_val_6 : a 6 = 1726080 := by rw [a_closed_form]
-private lemma a_val_7 : a 7 = 3583320 := by rw [a_closed_form]
-private lemma a_val_8 : a 8 = 6635392 := by rw [a_closed_form]
+theorem cardT (n m : ℕ) : Nat.card (T n m) = F n m := by
+  by_cases hs : sawb m = true
+  · have e1 : T n m ≃ {s : Fin 4 → Fin n // ∀ i : Fin 4,
+        8 ≤ ((s i : Fin n) : ℕ) + lo m i ∧ ((s i : Fin n) : ℕ) + hi m i < n + 8} :=
+      Equiv.subtypeEquivRight (fun s => by simp [hs])
+    have e2 := Equiv.subtypePiEquivPi (β := fun _ : Fin 4 => Fin n)
+      (p := fun i b => 8 ≤ ((b : Fin n) : ℕ) + lo m i ∧ ((b : Fin n) : ℕ) + hi m i < n + 8)
+    have hp : ∀ i : Fin 4, Nat.card {b : Fin n // 8 ≤ ((b : Fin n) : ℕ) + lo m i ∧
+        ((b : Fin n) : ℕ) + hi m i < n + 8} = n - spn m i :=
+      fun i => cnt n _ _ (spn_le m i).2.1 (spn_le m i).2.2
+    have hF : F n m = (n - spn m 0) * (n - spn m 1) * (n - spn m 2) * (n - spn m 3) := by
+      simp [F, hs]
+    rw [hF, Nat.card_congr e1, Nat.card_congr e2, Nat.card_pi]
+    simp only [hp]
+    rw [Fin.prod_univ_four]
+    rfl
+  · have hE : IsEmpty (T n m) := ⟨fun s => hs s.2.1⟩
+    rw [Nat.card_of_isEmpty]
+    simp [F, hs]
 
-private lemma coeff_natCast_mul (k n : ℕ) (f : PowerSeries ℚ) :
-    coeff n ((k : PowerSeries ℚ) * f) = (k : ℚ) * coeff n f := by
-  rw [← map_natCast C k, coeff_C_mul]
+theorem a_eq (n : ℕ) : a n = ∑ m ∈ Finset.range 4096, F n m := by
+  have hb : Function.Bijective (g n) := ⟨g_inj n, g_surj n⟩
+  have h1 : a n = Nat.card (Σ m : Fin 4096, T n m) :=
+    (Nat.card_congr (Equiv.ofBijective (g n) hb)).symm
+  rw [h1, Nat.card_sigma]
+  simp only [cardT]
+  exact Fin.sum_univ_eq_sum_range (fun m => F n m) 4096
 
-private lemma coeff_mul_one_sub_X_pow5 (f : PowerSeries ℚ) (n : ℕ) :
-    coeff n (f * (1 - X) ^ 5) =
-      coeff n f
-        - (if 1 ≤ n then 5 * coeff (n - 1) f else 0)
-        + (if 2 ≤ n then 10 * coeff (n - 2) f else 0)
-        - (if 3 ≤ n then 10 * coeff (n - 3) f else 0)
-        + (if 4 ≤ n then 5 * coeff (n - 4) f else 0)
-        - (if 5 ≤ n then coeff (n - 5) f else 0) := by
-  have hexp : f * (1 - X) ^ 5 =
-      f - 5 * (X * f) + 10 * (X ^ 2 * f) - 10 * (X ^ 3 * f) + 5 * (X ^ 4 * f) - X ^ 5 * f := by
+theorem S_eq (n : ℕ) : ∑ m ∈ Finset.range 4096, F n m = sumPow (F n) 12 0 := by
+  rw [sumPow_eq]
+  norm_num
+
+theorem V1 : a 1 = 0 := by rw [a_eq, S_eq, A1]
+theorem V2 : a 2 = 1536 := by rw [a_eq, S_eq, A2]
+theorem V3 : a 3 = 39408 := by rw [a_eq, S_eq, A3]
+theorem V4 : a 4 = 217728 := by rw [a_eq, S_eq, A4]
+theorem V5 : a 5 = 702904 := by rw [a_eq, S_eq, A5]
+theorem V6 : a 6 = 1726080 := by rw [a_eq, S_eq, A6]
+theorem V7 : a 7 = 3583320 := by rw [a_eq, S_eq, A7]
+theorem V8 : a 8 = 6635392 := by rw [a_eq, S_eq, A8]
+
+theorem F_cast (n m : ℕ) (hn : 4 ≤ n) :
+    ((F n m : ℕ) : ℤ) = if sawb m = true then
+      ((n : ℤ) - (spn m 0 : ℕ)) * ((n : ℤ) - (spn m 1 : ℕ)) * ((n : ℤ) - (spn m 2 : ℕ)) *
+        ((n : ℤ) - (spn m 3 : ℕ)) else 0 := by
+  have h0 := (spn_le m 0).1
+  have h1 := (spn_le m 1).1
+  have h2 := (spn_le m 2).1
+  have h3 := (spn_le m 3).1
+  unfold F
+  split_ifs with hs
+  · rw [Nat.cast_mul, Nat.cast_mul, Nat.cast_mul, Nat.cast_sub (by omega), Nat.cast_sub (by omega),
+      Nat.cast_sub (by omega), Nat.cast_sub (by omega)]
+  · rfl
+
+theorem rec5 (k : ℕ) (hk : 4 ≤ k) :
+    ((a (k + 5) : ℕ) : ℤ) = 5 * (a (k + 4) : ℕ) - 10 * (a (k + 3) : ℕ) + 10 * (a (k + 2) : ℕ) -
+      5 * (a (k + 1) : ℕ) + (a k : ℕ) := by
+  have e : ∀ m, ((F (k + 5) m : ℕ) : ℤ) = 5 * (F (k + 4) m : ℕ) - 10 * (F (k + 3) m : ℕ) +
+      10 * (F (k + 2) m : ℕ) - 5 * (F (k + 1) m : ℕ) + (F k m : ℕ) := by
+    intro m
+    rw [F_cast _ _ (show 4 ≤ k + 5 by omega), F_cast _ _ (show 4 ≤ k + 4 by omega),
+      F_cast _ _ (show 4 ≤ k + 3 by omega), F_cast _ _ (show 4 ≤ k + 2 by omega),
+      F_cast _ _ (show 4 ≤ k + 1 by omega), F_cast _ _ hk]
+    split_ifs
+    · push_cast
+      ring
+    · norm_num
+  simp only [a_eq]
+  push_cast
+  simp only [Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl (fun m _ => e m)
+
+theorem coeffAll (f : ℕ → ℚ) (k : ℕ) :
+    coeff k (PowerSeries.mk f * (1 - X) ^ 5) =
+      f k - 5 * (if 1 ≤ k then f (k - 1) else 0) + 10 * (if 2 ≤ k then f (k - 2) else 0) -
+        10 * (if 3 ≤ k then f (k - 3) else 0) + 5 * (if 4 ≤ k then f (k - 4) else 0) -
+        (if 5 ≤ k then f (k - 5) else 0) := by
+  have e : PowerSeries.mk f * (1 - X) ^ 5 =
+      PowerSeries.mk f - C 5 * (PowerSeries.mk f * X ^ 1) + C 10 * (PowerSeries.mk f * X ^ 2) -
+        C 10 * (PowerSeries.mk f * X ^ 3) + C 5 * (PowerSeries.mk f * X ^ 4) -
+        PowerSeries.mk f * X ^ 5 := by
+    simp only [map_ofNat]
     ring
-  rw [hexp, map_sub, map_add, map_sub, map_add, map_sub,
-    show (5 : PowerSeries ℚ) = ((5 : ℕ) : PowerSeries ℚ) from rfl,
-    show (10 : PowerSeries ℚ) = ((10 : ℕ) : PowerSeries ℚ) from rfl,
-    coeff_natCast_mul, coeff_natCast_mul, coeff_natCast_mul, coeff_natCast_mul]
-  have hXk : ∀ (k : ℕ), coeff n (X ^ k * f) = if k ≤ n then coeff (n - k) f else 0 := by
-    intro k
-    rw [coeff_X_pow_mul']
-  have hX1 : coeff n (X * f) = if 1 ≤ n then coeff (n - 1) f else 0 := by
-    simpa using hXk 1
-  rw [hX1, hXk 2, hXk 3, hXk 4, hXk 5]
-  push_cast
-  split_ifs <;> ring
+  rw [e]
+  simp only [map_sub, map_add, coeff_C_mul, coeff_mul_X_pow', coeff_mk]
 
-private lemma coeff_rhs_poly (n : ℕ) :
-    coeff n ((1536 : PowerSeries ℚ) * X ^ 2 + 31728 * X ^ 3 + 36048 * X ^ 4 -
-        7016 * X ^ 5 + 2440 * X ^ 6 + 184 * X ^ 7 - 216 * X ^ 8) =
-      (if n = 2 then (1536 : ℚ) else 0) +
-      (if n = 3 then 31728 else 0) +
-      (if n = 4 then 36048 else 0) -
-      (if n = 5 then 7016 else 0) +
-      (if n = 6 then 2440 else 0) +
-      (if n = 7 then 184 else 0) -
-      (if n = 8 then 216 else 0) := by
-  rw [map_sub, map_add, map_add, map_sub, map_add, map_add,
-    show (1536 : PowerSeries ℚ) = ((1536 : ℕ) : PowerSeries ℚ) from rfl, coeff_natCast_mul,
-    show (31728 : PowerSeries ℚ) = ((31728 : ℕ) : PowerSeries ℚ) from rfl, coeff_natCast_mul,
-    show (36048 : PowerSeries ℚ) = ((36048 : ℕ) : PowerSeries ℚ) from rfl, coeff_natCast_mul,
-    show (7016 : PowerSeries ℚ) = ((7016 : ℕ) : PowerSeries ℚ) from rfl, coeff_natCast_mul,
-    show (2440 : PowerSeries ℚ) = ((2440 : ℕ) : PowerSeries ℚ) from rfl, coeff_natCast_mul,
-    show (184 : PowerSeries ℚ) = ((184 : ℕ) : PowerSeries ℚ) from rfl, coeff_natCast_mul,
-    show (216 : PowerSeries ℚ) = ((216 : ℕ) : PowerSeries ℚ) from rfl, coeff_natCast_mul,
-    coeff_X_pow, coeff_X_pow, coeff_X_pow, coeff_X_pow, coeff_X_pow, coeff_X_pow, coeff_X_pow]
-  push_cast
-  split_ifs <;> ring
-
-private lemma gf_eq :
+theorem main' : 
     PowerSeries.mk (fun n => if n = 0 then 0 else (a n : ℚ)) * (1 - X) ^ 5 =
-      8 * X ^ 2 * (192 + 3966 * X + 4506 * X ^ 2 - 877 * X ^ 3 + 305 * X ^ 4 + 23 * X ^ 5 -
-        27 * X ^ 6) := by
-  ext n
-  rw [coeff_mul_one_sub_X_pow5]
-  have hrhs :
-      (8 : PowerSeries ℚ) * X ^ 2 *
-          (192 + 3966 * X + 4506 * X ^ 2 - 877 * X ^ 3 + 305 * X ^ 4 + 23 * X ^ 5 - 27 * X ^ 6) =
-        1536 * X ^ 2 + 31728 * X ^ 3 + 36048 * X ^ 4 - 7016 * X ^ 5 +
-          2440 * X ^ 6 + 184 * X ^ 7 - 216 * X ^ 8 := by
-    ring
-  rw [hrhs, coeff_rhs_poly]
-  by_cases hn9 : 9 ≤ n
-  · have h1 : 1 ≤ n := by omega
-    have h2 : 2 ≤ n := by omega
-    have h3 : 3 ≤ n := by omega
-    have h4 : 4 ≤ n := by omega
-    have h5 : 5 ≤ n := by omega
-    have hne0 : n ≠ 0 := by omega
-    have hne1 : n - 1 ≠ 0 := by omega
-    have hne2 : n - 2 ≠ 0 := by omega
-    have hne3 : n - 3 ≠ 0 := by omega
-    have hne4 : n - 4 ≠ 0 := by omega
-    have hne5 : n - 5 ≠ 0 := by omega
-    have c2 : n ≠ 2 := by omega
-    have c3 : n ≠ 3 := by omega
-    have c4 : n ≠ 4 := by omega
-    have c5 : n ≠ 5 := by omega
-    have c6 : n ≠ 6 := by omega
-    have c7 : n ≠ 7 := by omega
-    have c8 : n ≠ 8 := by omega
-    simp only [h1, h2, h3, h4, h5, ↓reduceIte, coeff_mk, hne0, hne1, hne2, hne3, hne4, hne5,
-      c2, c3, c4, c5, c6, c7, c8]
-    have hrec := a_recurrence n hn9
-    have hrecQ : (a n : ℚ) = 5 * (a (n - 1) : ℚ) - 10 * (a (n - 2) : ℚ) +
-        10 * (a (n - 3) : ℚ) - 5 * (a (n - 4) : ℚ) + (a (n - 5) : ℚ) := by
-      exact_mod_cast hrec
-    linarith
-  · interval_cases n <;>
-      simp [coeff_mk, a_val_0, a_val_1, a_val_2, a_val_3, a_val_4,
-            a_val_5, a_val_6, a_val_7, a_val_8] <;>
-      norm_num
+        8 * X ^ 2 * (192 + 3966 * X + 4506 * X ^ 2 - 877 * X ^ 3 + 305 * X ^ 4 + 23 * X ^ 5 -
+          27 * X ^ 6) ∧
+      ∀ n : ℕ, 9 ≤ n →
+        (a n : ℤ) = 5 * a (n - 1) - 10 * a (n - 2) + 10 * a (n - 3) - 5 * a (n - 4) + a (n - 5)
+    := by
+  refine ⟨?_, ?_⟩
+  · have hR : (8 * X ^ 2 * (192 + 3966 * X + 4506 * X ^ 2 - 877 * X ^ 3 + 305 * X ^ 4 + 23 * X ^ 5 -
+        27 * X ^ 6) : PowerSeries ℚ) = C 1536 * X ^ 2 + C 31728 * X ^ 3 + C 36048 * X ^ 4 -
+        C 7016 * X ^ 5 + C 2440 * X ^ 6 + C 184 * X ^ 7 - C 216 * X ^ 8 := by
+      simp only [map_ofNat]
+      ring
+    rw [hR]
+    ext k
+    rw [coeffAll]
+    simp only [map_sub, map_add, coeff_C_mul, coeff_X_pow]
+    by_cases hk : 9 ≤ k
+    · obtain ⟨j, rfl⟩ : ∃ j, k = j + 9 := ⟨k - 9, by omega⟩
+      have r : ((a (j + 9) : ℕ) : ℤ) = 5 * (a (j + 8) : ℕ) - 10 * (a (j + 7) : ℕ) +
+          10 * (a (j + 6) : ℕ) - 5 * (a (j + 5) : ℕ) + (a (j + 4) : ℕ) := rec5 (j + 4) (by omega)
+      have rq : ((a (j + 9) : ℕ) : ℚ) = 5 * (a (j + 8) : ℕ) - 10 * (a (j + 7) : ℕ) +
+          10 * (a (j + 6) : ℕ) - 5 * (a (j + 5) : ℕ) + (a (j + 4) : ℕ) := by exact_mod_cast r
+      have e1 : j + 9 - 1 = j + 8 := rfl
+      have e2 : j + 9 - 2 = j + 7 := rfl
+      have e3 : j + 9 - 3 = j + 6 := rfl
+      have e4 : j + 9 - 4 = j + 5 := rfl
+      have e5 : j + 9 - 5 = j + 4 := rfl
+      rw [e1, e2, e3, e4, e5, rq]
+      simp
+      ring
+    · have hk' : k < 9 := by omega
+      interval_cases k <;> simp [V1, V2, V3, V4, V5, V6, V7, V8] <;> norm_num
+  · intro n hn
+    obtain ⟨k, rfl⟩ : ∃ k, n = k + 9 := ⟨n - 9, by omega⟩
+    exact rec5 (k + 4) (by omega)
 
-end OMA.S_oeis_a188788_gf_Proof
+end OMA.OEISA188788GF
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a188788_gf.main :=
-  ⟨OMA.S_oeis_a188788_gf_Proof.gf_eq, OMA.S_oeis_a188788_gf_Proof.a_recurrence⟩
+theorem OMA.solution : type_of% @OMA.S_oeis_a188788_gf.main := by
+  exact OMA.OEISA188788GF.main'
