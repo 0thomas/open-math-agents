@@ -1,63 +1,57 @@
 import OMAStatements.S_mo_495550
+import Mathlib
 
+namespace OMA_Helpers
 open OMA.S_mo_495550
-open Ordinal
 
-namespace OMA.P_mo_495550
-
-def oneTrace : Trace where
-  count k := 1 - k
-  before _ := False
+/-- The constant dilator 1. -/
+def tr : Trace where
+  count := fun k => 1 - k
+  before := fun _ => False
   effective := (Primrec.nat_sub.comp (Primrec.const 1) Primrec.id).to_comp
-  decidableOrder := by
-    letI : DecidablePred (fun _ : Code × Code => False) := fun _ => isFalse id
-    exact (Computable.const false).computablePred
+  decidableOrder := ⟨fun _ => isFalse id, by simpa using Computable.const false⟩
 
-theorem args_nil {a : O} (s : Term oneTrace a) : s.args = [] := by
-  apply List.eq_nil_of_length_eq_zero
-  have h := s.symbol.isLt
-  change s.symbol.val < 1 - s.args.length at h
-  omega
-
-theorem one_subsingleton (a : O) : Subsingleton (Term oneTrace a) := by
+theorem tr_sub (a : O) : Subsingleton (Term tr a) := by
+  have key : ∀ s : Term tr a, s.args = [] := by
+    intro s
+    have h : s.symbol.val < 1 - s.args.length := s.symbol.isLt
+    exact List.length_eq_zero_iff.mp (by omega)
   constructor
   intro s t
-  have hs := args_nil s
-  have ht := args_nil t
-  obtain ⟨xs, hx, bx, i⟩ := s
-  obtain ⟨ys, hy, bys, j⟩ := t
-  change xs = [] at hs
-  change ys = [] at ht
-  subst xs
-  subst ys
-  have hij : i = j := @Subsingleton.elim (Fin 1) inferInstance i j
-  cases hij
+  have hs := key s
+  have ht := key t
+  obtain ⟨xs, h1, h2, i⟩ := s
+  obtain ⟨ys, h3, h4, j⟩ := t
+  dsimp only at hs ht
+  subst hs
+  subst ht
+  have hi : i.val < 1 := i.isLt
+  have hj : j.val < 1 := j.isLt
+  have : i = j := Fin.ext (by omega)
+  subst this
   rfl
 
-def oneDilator : Dilator where
-  toTrace := oneTrace
-  wo a := by
-    letI := one_subsingleton a
-    change IsWellOrder (Term oneTrace a) emptyRelation
-    infer_instance
-  mono _ _ _ _ _ h := h
+def dil : Dilator where
+  toTrace := tr
+  wo := fun a =>
+    { trichotomous := fun x y _ _ => (tr_sub a).elim x y
+      wf := ⟨fun _ => ⟨_, fun _ h => False.elim h⟩⟩ }
+  mono := fun _ _ _ _ _ h => h
 
-theorem common_accum {R : Op} {a : O} (ha : a ∈ common R) : accum adm a := by
-  let s : Expr oneDilator := ⟨[], by simp, by simp, ⟨0, by decide⟩⟩
-  have hf : fits s omega0 := by simp [fits, s]
-  have h := (show a ∈ S oneDilator R from ha oneDilator).2 s hf
-  unfold stages at h
-  rw [WellFounded.fix_eq] at h
-  exact h.2.1 (by rintro ⟨t, ht⟩; exact ht)
+def tm : Expr dil := ⟨[], List.Pairwise.nil, by simp, ⟨0, Nat.one_pos⟩⟩
 
-end OMA.P_mo_495550
+theorem common_accum (R : Op) (a : O) (h : a ∈ common R) : accum adm a := by
+  have h1 := (h dil).2 tm (by intro x hx; cases hx)
+  unfold stages at h1
+  rw [WellFounded.fix_eq] at h1
+  exact h1.2.1 (fun ⟨_, ht⟩ => ht)
+
+end OMA_Helpers
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_495550.main) := by
-  intro h
-  obtain ⟨a, ha, hc⟩ := h.2.2 1 (by decide)
-  have hoa : omega0 < a := ha.1.1
-  obtain ⟨b, hba, hob, hb⟩ := (OMA.P_mo_495550.common_accum hc.1).2 omega0 hoa
-  change b = omega0 ∨ (omega0 < b ∧ reflects 2 Set.univ b) at hb
-  rcases hb with he | hb
-  · exact (ne_of_gt hob) he
-  · exact (not_le_of_gt hba) (ha.2 hb)
+  rintro ⟨-, -, h⟩
+  obtain ⟨a, ⟨⟨ha, -⟩, hl⟩, hc, -⟩ := h 1 le_rfl
+  obtain ⟨b, hba, hb, hadm⟩ := (OMA_Helpers.common_accum _ a hc).2 _ ha
+  rcases hadm with h0 | h0
+  · exact absurd h0 hb.ne'
+  · exact absurd (hl h0) (not_le.mpr hba)
