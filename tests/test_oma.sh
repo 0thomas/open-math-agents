@@ -123,7 +123,9 @@ for a in "\$@"; do
         exit "\$NEXT_FAILURE"
       fi
       # Emulate a contributor whose curl configuration enables redirects, using a local destination only.
-      if [ "\${NEXT_FOLLOW:-0}" = 1 ]; then exec "$REAL_CURL" --location "\$@"; fi ;;
+      if [ "\${NEXT_FOLLOW:-0}" = 1 ]; then exec "$REAL_CURL" --location "\$@"; fi
+      # Do not let a regression in the test contact an external Location.
+      exec "$REAL_CURL" --max-redirs 0 "\$@" ;;
     *"/api/desk/taken?"*)
       printf '%s\n' "\$*" >> "\${TAKEN_LOG:-/dev/null}"
       case "\${TAKEN_MODE:-fail}" in
@@ -156,7 +158,7 @@ for code in 35 60 28 6 7; do
     *) check "next: no filtering hint for curl error $code" '[[ "$OUT" != *"network may be filtering"* ]]' ;;
   esac
 done
-for pid in filtered filtered-case; do
+for pid in filtered filtered-case filtered-fqdn; do
   OUT="$(tools/oma.sh next --problem "$pid" 2>&1)"; RC=$?
   check "next: identifies a filtering redirect without printing its Location ($pid)" \
     '[[ $RC == 1 && "$OUT" == *"network may be filtering"* && "$OUT" != *"cujo.io"* && "$OUT" != *"CuJo.IO"* && "$OUT" != *"token="* && "$OUT" != *"private-token"* ]]'

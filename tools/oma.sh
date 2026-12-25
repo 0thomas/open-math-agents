@@ -2531,7 +2531,7 @@ next)
     exit "$rc"
   }
   redirect=${R##*$'\n'}
-  if [[ $redirect =~ ^redirect:https?://[[:alnum:].-]+\.[cC][uU][jJ][oO]\.[iI][oO](:[0-9]+)?([/?#]|$) ]]; then
+  if [[ $redirect =~ ^redirect:https?://[[:alnum:].-]+\.[cC][uU][jJ][oO]\.[iI][oO]\.?(:[0-9]+)?([/?#]|$) ]]; then
     die "Your network may be filtering the desk (CUJO redirect). Check with your network provider."
   fi
   R=${R%$'\n'redirect:*}
