@@ -7,3 +7,4 @@ theorem OMA.solution : OMA.R_Erdos349_erdos_349_variants_floor_3_halves_even_R3_
   intro N hN
   refine ⟨305, by omega, 1, ?_⟩
   decide +kernel
+-- recheck after GitHub tree infra fault
