@@ -28,7 +28,7 @@ private lemma powModF_spec : ∀ fuel b e m acc, e < 2 ^ fuel →
       have heq : e = 2 * (e / 2) + 1 := by omega
       have h1 : ((acc * b) % m * ((b * b) % m) ^ (e / 2)) % m =
           (acc * b * (b * b) ^ (e / 2)) % m := by
-        rw [Nat.mul_mod, Nat.mod_mod, Nat.pow_mod, ← Nat.mul_mod]
+        rw [Nat.mul_mod, Nat.mod_mod, ← Nat.pow_mod, ← Nat.mul_mod]
       rw [h1]
       congr 1
       conv_rhs => rw [heq, pow_add, pow_one, pow_mul]
@@ -40,7 +40,7 @@ private lemma powModF_spec : ∀ fuel b e m acc, e < 2 ^ fuel →
       have heq : e = 2 * (e / 2) := by omega
       have h1 : (acc * ((b * b) % m) ^ (e / 2)) % m =
           (acc * (b * b) ^ (e / 2)) % m := by
-        rw [Nat.mul_mod, Nat.pow_mod, ← Nat.mul_mod]
+        rw [Nat.mul_mod, ← Nat.pow_mod, ← Nat.mul_mod]
       rw [h1]
       congr 1
       conv_rhs => rw [heq, pow_mul]
@@ -56,7 +56,7 @@ private lemma isPrimeFast_of_prime {p : ℕ} (hp : p.Prime) (hle : p ≤ 300) :
   refine ⟨hp.two_le, ?_⟩
   rw [List.all_eq_true]
   intro d hd
-  rw [Bool.or_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq, decide_eq_true_eq]
+  rw [Bool.or_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq]
   by_contra h
   push_neg at h
   obtain ⟨hsq, hmod⟩ := h
@@ -83,7 +83,7 @@ theorem OMA.solution : OMA.R_oeis_a005259_R3_H2_R1.H1 := by
   have hchk := check_all p (by omega)
   have hpf := isPrimeFast_of_prime hp hle
   rcases hchk with hf | hlt | hne
-  · rw [hpf] at hf; exact Bool.true_ne_false hf
+  · simp [hpf] at hf
   · omega
   · have hspec : powModF 10 2 (p - 1) (p * p) 1 = 2 ^ (p - 1) % (p * p) := by
       have h := powModF_spec 10 2 (p - 1) (p * p) 1 (by omega)
