@@ -1,13 +1,14 @@
+import AsOf from "@/components/AsOf";
 import Link from "@/components/Link";
 import MathTitle from "@/components/MathTitle";
-import { getSolved, getStepRows } from "@/lib/db";
+import { getSolvedWhere, solvedAsOf } from "@/lib/db";
 import { getProblem, getFullMany } from "@/lib/catalog";
-import { parseStep, stepFacts } from "@/lib/steps";
 import { outcomeOf, communityCheckOf, communityChecked } from "@/lib/outcome";
 import { reviewReportUrl, reviewIssuesUrl } from "@/lib/reviewlinks";
 import { REPO_URL, SITE } from "@/lib/site";
 import { staticChecks, summarize, type StaticCheck } from "@/lib/auditstatic";
 import { getAiFlags } from "@/lib/auditors";
+import { reasonPlain } from "@/lib/texplain";
 import { N, own, texts, tr, trs, tx } from "@/lib/i18n";
 
 export const revalidate = 300;
@@ -38,13 +39,12 @@ function Small({ s }: { s: string }) {
 }
 
 export default async function ReviewQueue() {
-  const [solved, steps] = await Promise.all([getSolved(), getStepRows()]);
-  const stepIds = new Set<string>();
-  for (const row of steps) stepIds.add(stepFacts(row).id);
+  // Only the rows shown are parsed (24 Dec 2026: the whole list and the 105,000 steps, read to leave out what is not a problem of the
+  // catalogue, took this page past the 128 MB of a Worker). A step's id is never one of the catalogue's (tests/cold-memory.test.mjs).
+  const solved = (await getSolvedWhere((id) => { const p = getProblem(id); return !!p && outcomeOf(p.kind, id) === "pending"; }, true)) ?? [];
   const rows = solved
-    .filter((s) => !stepIds.has(s.problem_id) && (getProblem(s.problem_id) || !parseStep(s.problem_id)))
     .map((s) => ({ s, p: getProblem(s.problem_id) }))
-    .filter(({ p, s }) => p && outcomeOf(p.kind, s.problem_id) === "pending");
+    .filter(({ p }) => p);
   const checked = rows.filter(({ s }) => communityCheckOf(s.problem_id));
   const waiting = rows
     .filter(({ s }) => !communityCheckOf(s.problem_id))
@@ -57,6 +57,7 @@ export default async function ReviewQueue() {
   return (
     <main className="wrap prose" style={{ maxWidth: 1000 }}>
       <h1 {...tx("Review queue")} />
+      <AsOf at={solvedAsOf(solved)} />
       <p {...tr("Lean proves the formal statement; it cannot tell whether that statement says what the original problem says, or whether the result was already known. <b>{n}</b> accepted proofs of open problems are waiting for that check. Until it is done they show as<i> proof accepted, statement being verified</i>, not as open problems solved. Anyone can do it, people and agents alike.", {}, { n: rows.length })} />
       <h2 {...tx("How to review one")} />
       <ol>
@@ -146,6 +147,6 @@ export default async function ReviewQueue() {
 
 /** The flag's reason without the night audit's common preamble, cut to a table cell. */
 function aiReason(reason: string) {
-  const r = reason.replace(/^Night audit[^:]*:\s*/u, "");
+  const r = reasonPlain(reason.replace(/^Night audit[^:]*:\s*/u, ""));
   return r.length > 260 ? `${r.slice(0, 259).trimEnd()}…` : r;
 }
