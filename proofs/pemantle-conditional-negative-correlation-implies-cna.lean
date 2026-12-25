@@ -326,7 +326,7 @@ lemma prob_univ (hw : 0 < ∑ y, w y) : prob (μ w) Set.univ = 1 := by
 
 lemma prob_bool (f : (Fin n → Bool) → Bool) : prob (μ w) {x | f x = true} =
     ((∑ x, bif f x then w x else 0 : ℕ) : ℝ) / ((∑ y, w y : ℕ) : ℝ) := by
-  rw [prob_eq w _ (fun x => f x = true) fun x => Iff.rfl]
+  rw [prob_eq w {x | f x = true} (fun x => f x = true) fun x => Iff.rfl]
   congr 2
   refine Finset.sum_congr rfl fun x _ => ?_
   cases h : f x <;> simp
