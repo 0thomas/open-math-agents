@@ -78,14 +78,14 @@ theorem OMA.solution : OMA.R_oeis_a321576_R2_H1_R1.H1 := by
       have hp3 : 3 ≤ p := by have := hp.two_le; omega
       have hpp : 2 < p * p := by nlinarith
       have hge1 : 1 ≤ 2 ^ p := Nat.one_le_pow p 2 (by omega)
-      have hz : ((2 ^ p - 1 : ℕ) : ZMod (p * p)) = (1 : ZMod (p * p)) :=
-        (ZMod.natCast_eq_natCast_iff' (2 ^ p - 1) 1 (p * p)).mpr hmod
-      have hz2 : ((2 ^ p : ℕ) : ZMod (p * p)) = (2 : ZMod (p * p)) := by
+      have hz : ((2 ^ p - 1 : ℕ) : ZMod (p * p)) = (1 : ZMod (p * p)) := by
+        simpa using (ZMod.natCast_eq_natCast_iff' (2 ^ p - 1) 1 (p * p)).mpr hmod
+      have hz2 : ((2 ^ p : ℕ) : ZMod (p * p)) = ((2 : ℕ) : ZMod (p * p)) := by
         rw [Nat.cast_sub hge1, Nat.cast_one] at hz
         have h := congrArg (· + (1 : ZMod (p * p))) hz
         simpa [sub_add_cancel, one_add_one_eq_two] using h
       have hspec := powModAux_spec 2 (p * p) 9 p (by omega)
-      rw [Nat.cast_pow, Nat.cast_ofNat, ← hspec] at hz2
+      rw [Nat.cast_pow, ← hspec] at hz2
       have hmeq : powModAux 2 (p * p) 9 p % (p * p) = 2 % (p * p) :=
         (ZMod.natCast_eq_natCast_iff' (powModAux 2 (p * p) 9 p) 2 (p * p)).mp hz2
       have hlt := powModAux_lt 2 (p * p) (by omega) 9 p
