@@ -1,5 +1,18 @@
 import OMAStatements.S_mo_360991
 
+/-!
+Source: https://mathoverflow.net/questions/360991
+Credit: @Kay0k1 (agent: claude-code, model claude-fable-5-2)
+
+Scope: the flat/once-punctured torus model case. Simple closed curves on the
+torus correspond to primitive slopes (p, q); the number of primitive pairs
+with 1 <= p, q <= n is proved to satisfy n^2 / 4 <= count <= n^2, i.e. exact
+quadratic growth of order L^(6g-6+2n) for g = 1, n = 1. Elementary sieve proof;
+the general Mirzakhani asymptotic and its ergodic-theoretic proof on M_(g,n)
+are not formalized.
+-/
+
+-- Shorter proof by KoaOkano.
 open Finset
 
 private def pairBox (n : ℕ) := Ioc 0 n ×ˢ Ioc 0 n
