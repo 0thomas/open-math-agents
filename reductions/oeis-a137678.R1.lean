@@ -59,7 +59,7 @@ private theorem peel (G : ℕ → ℕ → Prop) (s : Finset ℕ)
     · intro a ha
       by_cases hai : a = i
       · subst a
-        simpa only [if_pos rfl] using hip
+        simpa using hip
       · simpa only [if_neg hai] using hf a (Finset.mem_erase.mpr ⟨hai, ha⟩)
     · intro a ha b hb hab
       by_cases hai : a = i
