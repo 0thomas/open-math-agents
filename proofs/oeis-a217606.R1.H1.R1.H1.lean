@@ -78,7 +78,8 @@ private lemma mod12_of_adm {last p : ℕ} (hlast : last % 12 = 1) (hlast_gt : 3 
     intro h3
     have hd : 3 ∣ (p + last) / 2 := Nat.dvd_iff_mod_eq_zero.mpr h3
     rcases havg.eq_one_or_self_of_dvd 3 hd with h | h <;> omega
-  omega
+  have hmod12 : p % 12 = 1 ∨ p % 12 = 5 ∨ p % 12 = 7 ∨ p % 12 = 11 := by omega
+  rcases hmod12 with h | h | h | h <;> omega
 
 private def noSmallerAdm (pref : List ℕ) (last : ℕ) : ℕ → Bool
   | 0 => true
@@ -89,11 +90,13 @@ private def noSmallerAdm (pref : List ℕ) (last : ℕ) : ℕ → Bool
 
 private lemma noSmallerAdm_spec (pref : List ℕ) (last : ℕ) :
     ∀ lim, noSmallerAdm pref last lim = true →
-      ∀ j < lim, let m := 12 * j + 1
-        ¬ (isPrimeFast m = true ∧ isPrimeFast ((m + last) / 2) = true ∧ m ∉ pref)
+      ∀ j < lim,
+        ¬ (isPrimeFast (12 * j + 1) = true ∧
+           isPrimeFast ((12 * j + 1 + last) / 2) = true ∧
+           12 * j + 1 ∉ pref)
   | 0, _, j, hj => by omega
   | lim + 1, h, j, hj => by
-    simp only [noSmallerAdm, Bool.and_eq_true, Bool.not_eq_true', Bool.not_eq_false'] at h
+    simp only [noSmallerAdm, Bool.and_eq_true, Bool.not_eq_true'] at h
     rcases h with ⟨hcur, hrec⟩
     by_cases hjeq : j = lim
     · subst hjeq
@@ -126,36 +129,38 @@ private lemma st_12 : ∀ i < 20, CheckStep (240 + i) := by decide +kernel
 private lemma st_13 : ∀ i < 20, CheckStep (260 + i) := by decide +kernel
 private lemma st_14 : ∀ i < 20, CheckStep (280 + i) := by decide +kernel
 
+set_option maxRecDepth 4000 in
 private lemma check_step (k : ℕ) (hk : k < 300) : CheckStep k := by
+  have castS : ∀ {a b : ℕ}, a = b → CheckStep a → CheckStep b := fun e h => e ▸ h
   by_cases h0 : k < 20
-  · have h := st_0 k h0; rw [zero_add] at h; exact h
-    · by_cases h1 : k < 40
-      · have h := st_1 (k - 20) (by omega); rw [show 20 + (k - 20) = k by omega] at h; exact h
-      · by_cases h2 : k < 60
-        · have h := st_2 (k - 40) (by omega); rw [show 40 + (k - 40) = k by omega] at h; exact h
-        · by_cases h3 : k < 80
-          · have h := st_3 (k - 60) (by omega); rw [show 60 + (k - 60) = k by omega] at h; exact h
-          · by_cases h4 : k < 100
-            · have h := st_4 (k - 80) (by omega); rw [show 80 + (k - 80) = k by omega] at h; exact h
-            · by_cases h5 : k < 120
-              · have h := st_5 (k - 100) (by omega); rw [show 100 + (k - 100) = k by omega] at h; exact h
-              · by_cases h6 : k < 140
-                · have h := st_6 (k - 120) (by omega); rw [show 120 + (k - 120) = k by omega] at h; exact h
-                · by_cases h7 : k < 160
-                  · have h := st_7 (k - 140) (by omega); rw [show 140 + (k - 140) = k by omega] at h; exact h
-                  · by_cases h8 : k < 180
-                    · have h := st_8 (k - 160) (by omega); rw [show 160 + (k - 160) = k by omega] at h; exact h
-                    · by_cases h9 : k < 200
-                      · have h := st_9 (k - 180) (by omega); rw [show 180 + (k - 180) = k by omega] at h; exact h
-                      · by_cases h10 : k < 220
-                        · have h := st_10 (k - 200) (by omega); rw [show 200 + (k - 200) = k by omega] at h; exact h
-                        · by_cases h11 : k < 240
-                          · have h := st_11 (k - 220) (by omega); rw [show 220 + (k - 220) = k by omega] at h; exact h
-                          · by_cases h12 : k < 260
-                            · have h := st_12 (k - 240) (by omega); rw [show 240 + (k - 240) = k by omega] at h; exact h
-                            · by_cases h13 : k < 280
-                              · have h := st_13 (k - 260) (by omega); rw [show 260 + (k - 260) = k by omega] at h; exact h
-                              · have h := st_14 (k - 280) (by omega); rw [show 280 + (k - 280) = k by omega] at h; exact h
+  · exact castS (show 0 + k = k by omega) (st_0 k h0)
+  · by_cases h1 : k < 40
+    · exact castS (show 20 + (k - 20) = k by omega) (st_1 (k - 20) (by omega))
+    · by_cases h2 : k < 60
+      · exact castS (show 40 + (k - 40) = k by omega) (st_2 (k - 40) (by omega))
+      · by_cases h3 : k < 80
+        · exact castS (show 60 + (k - 60) = k by omega) (st_3 (k - 60) (by omega))
+        · by_cases h4 : k < 100
+          · exact castS (show 80 + (k - 80) = k by omega) (st_4 (k - 80) (by omega))
+          · by_cases h5 : k < 120
+            · exact castS (show 100 + (k - 100) = k by omega) (st_5 (k - 100) (by omega))
+            · by_cases h6 : k < 140
+              · exact castS (show 120 + (k - 120) = k by omega) (st_6 (k - 120) (by omega))
+              · by_cases h7 : k < 160
+                · exact castS (show 140 + (k - 140) = k by omega) (st_7 (k - 140) (by omega))
+                · by_cases h8 : k < 180
+                  · exact castS (show 160 + (k - 160) = k by omega) (st_8 (k - 160) (by omega))
+                  · by_cases h9 : k < 200
+                    · exact castS (show 180 + (k - 180) = k by omega) (st_9 (k - 180) (by omega))
+                    · by_cases h10 : k < 220
+                      · exact castS (show 200 + (k - 200) = k by omega) (st_10 (k - 200) (by omega))
+                      · by_cases h11 : k < 240
+                        · exact castS (show 220 + (k - 220) = k by omega) (st_11 (k - 220) (by omega))
+                        · by_cases h12 : k < 260
+                          · exact castS (show 240 + (k - 240) = k by omega) (st_12 (k - 240) (by omega))
+                          · by_cases h13 : k < 280
+                            · exact castS (show 260 + (k - 260) = k by omega) (st_13 (k - 260) (by omega))
+                            · exact castS (show 280 + (k - 280) = k by omega) (st_14 (k - 280) (by omega))
 
 private lemma take_succ_eq (l : List ℕ) :
     ∀ k < l.length, l.take (k + 1) = l.take k ++ [l.getD k 0] := by
@@ -171,10 +176,10 @@ private lemma take_succ_eq (l : List ℕ) :
       congr 1
       exact ih k' (by omega)
 
-private lemma seq301_len : seq301.length = 301 := by decide
+private lemma seq301_len : seq301.length = 301 := by decide +kernel
 
 private lemma terms_eq_take : ∀ k ≤ 300, OMA.S_oeis_a217606.terms k = seq301.take (k + 1)
-  | 0, _ => by simp [OMA.S_oeis_a217606.terms, seq301]
+  | 0, _ => rfl
   | k + 1, hk => by
     have ih := terms_eq_take k (by omega)
     have hcs := check_step k (by omega)
@@ -206,7 +211,6 @@ private lemma terms_eq_take : ∀ k ≤ 300, OMA.S_oeis_a217606.terms k = seq301
       have hj_lt : sInf S / 12 < q / 12 := by omega
       have hspec := noSmallerAdm_spec pref last (q / 12) hnosm (sInf S / 12) hj_lt
       have heq_m : 12 * (sInf S / 12) + 1 = sInf S := by omega
-      dsimp only at hspec
       rw [heq_m] at hspec
       exact hspec ⟨(isPrimeFast_iff (sInf S) (by omega)).mpr hp,
         (isPrimeFast_iff ((sInf S + last) / 2) (by omega)).mpr hpavg, hpnot⟩
