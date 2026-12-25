@@ -1,312 +1,261 @@
 import OMAStatements.S_mo_492804
-
-namespace OMA.S_mo_492804
+import Mathlib
 
 open scoped ContDiff
-open Topology
+open OMA.S_mo_492804
 
-lemma cd {n : ℕ} (f : Smooth n) : ContDiff ℝ ∞ f.1 := f.2
+namespace OMA_Helpers
 
-section Forward
-
+section fwd
 variable {n : ℕ} {H : Type} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   (φ : Smooth n →ₐ[ℝ] (H →L[ℂ] H))
 
-/-- The quadratic form of a represented function. -/
-noncomputable def qf (f : Smooth n) (v : H) : ℝ := (inner ℂ (φ f v) v).re
+lemma sq_inner (hsa : ∀ a, IsSelfAdjoint (φ a)) (f g : Smooth n) (v : H) :
+    inner ℂ (φ (f * (g * f)) v) v = inner ℂ (φ g (φ f v)) (φ f v) := by
+  rw [map_mul, map_mul]
+  exact (hsa f).isSymmetric (φ g (φ f v)) v
 
-lemma inner_self_c (v : H) : inner ℂ v v = ((‖v‖ ^ 2 : ℝ) : ℂ) := by
-  rw [inner_self_eq_norm_sq_to_K]; norm_cast
-
-lemma alg_apply (c : ℝ) (v : H) : (algebraMap ℝ (H →L[ℂ] H) c) v = (c : ℂ) • v := by
-  rw [IsScalarTower.algebraMap_apply ℝ ℂ (H →L[ℂ] H), Algebra.algebraMap_eq_smul_one]
-  rfl
-
-lemma qf_add (f g : Smooth n) (v : H) : qf φ (f + g) v = qf φ f v + qf φ g v := by
-  simp only [qf, map_add, ContinuousLinearMap.add_apply, inner_add_left, Complex.add_re]
-
-lemma qf_smul (c : ℝ) (f : Smooth n) (v : H) :
-    qf φ (algebraMap ℝ (Smooth n) c * f) v = c * qf φ f v := by
-  simp only [qf, map_mul, AlgHom.commutes, ContinuousLinearMap.mul_apply, alg_apply,
-    inner_smul_left, Complex.conj_ofReal, Complex.re_ofReal_mul]
-
-lemma qf_const (c : ℝ) (v : H) : qf φ (algebraMap ℝ (Smooth n) c) v = c * ‖v‖ ^ 2 := by
-  simp only [qf, AlgHom.commutes, alg_apply, inner_smul_left, Complex.conj_ofReal,
-    Complex.re_ofReal_mul, inner_self_c, Complex.ofReal_re]
-
-variable (hsa : ∀ f, IsSelfAdjoint (φ f))
-
-include hsa
-
-lemma symm (f : Smooth n) (v w : H) : inner ℂ (φ f v) w = inner ℂ v (φ f w) :=
-  ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mp (hsa f) v w
-
-lemma qf_sq (f : Smooth n) (v : H) : qf φ (f * f) v = ‖φ f v‖ ^ 2 := by
-  simp only [qf, map_mul, ContinuousLinearMap.mul_apply]
-  rw [symm φ hsa, inner_self_c, Complex.ofReal_re]
-
-lemma qf_conj (f g : Smooth n) (v : H) : qf φ (f * (g * f)) v = qf φ g (φ f v) := by
-  simp only [qf, map_mul, ContinuousLinearMap.mul_apply]
-  rw [symm φ hsa]
-
-lemma qf_nonneg (f : Smooth n) (hf : ∀ x, 0 ≤ f.1 x) (v : H) : 0 ≤ qf φ f v := by
-  have h : ∀ δ : ℝ, 0 < δ → 0 ≤ qf φ f v + δ * ‖v‖ ^ 2 := by
-    intro δ hδ
-    have hs : ContDiff ℝ ∞ fun x => Real.sqrt (f.1 x + δ) :=
-      ContDiff.sqrt ((cd f).add contDiff_const) fun x => (by linarith [hf x] : 0 < f.1 x + δ).ne'
-    let s : Smooth n := ⟨_, hs⟩
-    have e : s * s = f + algebraMap ℝ (Smooth n) δ := by
-      apply Subtype.ext
-      funext x
-      exact Real.mul_self_sqrt (by linarith [hf x])
-    have h1 := qf_sq φ hsa s v
-    rw [e, qf_add, qf_const] at h1
-    rw [h1]
-    positivity
-  by_contra hneg
-  push Not at hneg
+lemma pos (hsa : ∀ a, IsSelfAdjoint (φ a)) (f : Smooth n) (hf : ∀ x, 0 ≤ f.1 x) (v : H) :
+    0 ≤ (inner ℂ (φ f v) v).re := by
+  refine le_of_forall_pos_le_add fun ε hε => ?_
   have hv : 0 < ‖v‖ ^ 2 + 1 := by positivity
-  have h2 := h (-(qf φ f v) / (‖v‖ ^ 2 + 1)) (div_pos (by linarith) hv)
-  have h3 : -(qf φ f v) / (‖v‖ ^ 2 + 1) * ‖v‖ ^ 2 < -(qf φ f v) := by
-    rw [div_mul_eq_mul_div, div_lt_iff₀ hv]
+  set δ := ε / (‖v‖ ^ 2 + 1) with hδ
+  have hδ0 : 0 < δ := div_pos hε hv
+  have hfs : ContDiff ℝ ∞ f.1 := f.2
+  let s : Smooth n := ⟨fun x => √(f.1 x + δ),
+    (hfs.add contDiff_const).sqrt fun x => by have := hf x; positivity⟩
+  have hs : s * (1 * s) = f + algebraMap ℝ (Smooth n) δ := by
+    rw [one_mul]
+    refine Subtype.ext (funext fun x => ?_)
+    change √(f.1 x + δ) * √(f.1 x + δ) = f.1 x + δ
+    exact Real.mul_self_sqrt (by have := hf x; positivity)
+  have h1 := sq_inner φ hsa s 1 v
+  rw [hs, map_add, map_one, AlgHom.commutes, Algebra.algebraMap_eq_smul_one] at h1
+  have h2 : (inner ℂ (φ f v) v).re + δ * ‖v‖ ^ 2 = ‖φ s v‖ ^ 2 := by
+    have h3 := congrArg Complex.re h1
+    simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply,
+      ContinuousLinearMap.one_apply, inner_add_left, Complex.add_re] at h3
+    rw [← Complex.coe_smul, inner_smul_left, inner_self_eq_norm_sq_to_K,
+      inner_self_eq_norm_sq_to_K] at h3
+    simpa [← Complex.ofReal_pow] using h3
+  have h4 : δ * ‖v‖ ^ 2 ≤ ε := by
+    rw [hδ, div_mul_eq_mul_div, div_le_iff₀ hv]
     nlinarith
-  linarith
+  nlinarith [sq_nonneg ‖φ s v‖]
 
-lemma qf_mono (f g : Smooth n) (h : ∀ x, f.1 x ≤ g.1 x) (v : H) : qf φ f v ≤ qf φ g v := by
-  have h1 := qf_nonneg φ hsa (g - f) (fun x => sub_nonneg.mpr (h x)) v
-  have h2 := qf_add φ f (g - f) v
-  rw [add_sub_cancel] at h2
-  linarith
+noncomputable def chi (n : ℕ) (R : ℝ) : Smooth n :=
+  ⟨fun x => Real.smoothTransition (‖x‖ ^ 2 - R),
+    Real.smoothTransition.contDiff.comp ((contDiff_norm_sq ℝ).sub contDiff_const)⟩
 
-omit hsa in
-/-- The squared radius. -/
-noncomputable def rad (n : ℕ) : Smooth n :=
-  ⟨fun x => ‖x‖ ^ 2, (contDiff_norm_sq ℝ : ContDiff ℝ ∞ fun x : Space n => ‖x‖ ^ 2)⟩
+lemma chi_ker (hsa : ∀ a, IsSelfAdjoint (φ a)) : ∃ R, φ (chi n R) = 0 := by
+  have hq : ContDiff ℝ ∞ (fun x : Space n => ‖x‖ ^ 2) := contDiff_norm_sq ℝ
+  let q : Smooth n := ⟨fun x => ‖x‖ ^ 2, hq⟩
+  refine ⟨‖φ q‖ + 1, ContinuousLinearMap.ext fun v => ?_⟩
+  set R := ‖φ q‖ + 1 with hR
+  have h := pos φ hsa (chi n R * ((q - algebraMap ℝ (Smooth n) R) * chi n R)) (fun x => by
+    change 0 ≤ Real.smoothTransition (‖x‖ ^ 2 - R) *
+      ((‖x‖ ^ 2 - R) * Real.smoothTransition (‖x‖ ^ 2 - R))
+    rcases le_total (‖x‖ ^ 2 - R) 0 with h | h
+    · simp [Real.smoothTransition.zero_of_nonpos h]
+    · have := Real.smoothTransition.nonneg (‖x‖ ^ 2 - R)
+      positivity) v
+  rw [sq_inner φ hsa] at h
+  set w := φ (chi n R) v
+  rw [map_sub, AlgHom.commutes, Algebra.algebraMap_eq_smul_one] at h
+  simp only [ContinuousLinearMap.sub_apply, ContinuousLinearMap.smul_apply,
+      ContinuousLinearMap.one_apply, inner_sub_left, Complex.sub_re] at h
+  rw [← Complex.coe_smul, inner_smul_left, inner_self_eq_norm_sq_to_K] at h
+  have h1 : (inner ℂ (φ q w) w).re ≤ ‖φ q‖ * ‖w‖ * ‖w‖ :=
+    (Complex.re_le_norm _).trans ((norm_inner_le_norm _ _).trans
+      (mul_le_mul_of_nonneg_right ((φ q).le_opNorm w) (norm_nonneg _)))
+  have h2 : 0 ≤ (inner ℂ (φ q w) w).re - R * ‖w‖ ^ 2 := by
+    simpa [← Complex.ofReal_pow] using h
+  have h3 : ‖w‖ = 0 := by
+    rw [hR] at h2
+    nlinarith [norm_nonneg w, sq_nonneg ‖w‖]
+  simpa using h3
 
-omit hsa in
-lemma qf_rad (v : H) : qf φ (rad n) v ≤ ‖φ (rad n)‖ * ‖v‖ ^ 2 := by
-  have h1 : qf φ (rad n) v ≤ ‖inner ℂ (φ (rad n) v) v‖ := Complex.re_le_norm _
-  have h2 := norm_inner_le_norm (𝕜 := ℂ) (φ (rad n) v) v
-  have h3 := (φ (rad n)).le_opNorm v
-  have h4 := mul_le_mul_of_nonneg_right h3 (norm_nonneg v)
-  calc _ ≤ _ := h1.trans (h2.trans h4)
-    _ = _ := by ring
-
-lemma far (h : Smooth n) (hh : ∀ x, ‖x‖ ^ 2 ≤ ‖φ (rad n)‖ + 1 → h.1 x = 0) : φ h = 0 := by
-  ext v
-  have h1 := qf_mono φ hsa (algebraMap ℝ (Smooth n) (‖φ (rad n)‖ + 1) * (h * h))
-    (h * (rad n * h)) (fun x => by
-      change (‖φ (rad n)‖ + 1) * (h.1 x * h.1 x) ≤ h.1 x * (‖x‖ ^ 2 * h.1 x)
-      by_cases hx : ‖x‖ ^ 2 ≤ ‖φ (rad n)‖ + 1
-      · rw [hh x hx]; simp
-      · push Not at hx
-        have := mul_le_mul_of_nonneg_right hx.le (mul_self_nonneg (h.1 x))
-        linarith) v
-  rw [qf_smul, qf_sq φ hsa, qf_conj φ hsa] at h1
-  have h2 := qf_rad φ (φ h v)
-  have h3 : ‖φ h v‖ ^ 2 ≤ 0 := by linarith
-  have h4 : ‖φ h v‖ = 0 := pow_eq_zero_iff two_ne_zero |>.mp (le_antisymm h3 (sq_nonneg _))
-  simpa using h4
-
-omit hsa in
-lemma smooth_cont (f : Smooth n) : Continuous f.1 := (cd f).continuous
-
-theorem forward (I : Ideal (Smooth n)) (hI : ∀ f, φ f = 0 ↔ f ∈ I) :
+lemma fwd (hsa : ∀ a, IsSelfAdjoint (φ a)) (I : Ideal (Smooth n)) (hI : ∀ f, f ∈ I ↔ φ f = 0) :
     ∃ K : Set (Space n), IsCompact K ∧ I = vanishing K := by
-  set M := ‖φ (rad n)‖ with hM
-  let B : Set (Space n) := {x | ‖x‖ ^ 2 ≤ M + 2}
-  have hM0 : 0 ≤ M := norm_nonneg _
-  have hBc : IsCompact B := by
+  obtain ⟨R, hR⟩ := chi_ker φ hsa
+  have hcont : ∀ f : Smooth n, Continuous f.1 := fun f => ContDiff.continuous (𝕜 := ℝ) (n := ∞) f.2
+  have hB : ∀ S, IsCompact {x : Space n | ‖x‖ ^ 2 ≤ S} := fun S => by
     refine Metric.isCompact_of_isClosed_isBounded
-      (isClosed_le (continuous_norm.pow 2) continuous_const)
-      ((Metric.isBounded_closedBall (x := (0 : Space n)) (r := M + 3)).subset fun x hx => ?_)
+      (isClosed_le (by fun_prop) continuous_const) ?_
+    refine (Metric.isBounded_closedBall (x := (0 : Space n)) (r := S + 1)).subset fun x hx => ?_
+    have hx' : ‖x‖ ^ 2 ≤ S := hx
     rw [mem_closedBall_zero_iff]
-    have hx' : ‖x‖ ^ 2 ≤ M + 2 := hx
-    by_contra h
-    push Not at h
-    nlinarith [norm_nonneg x]
-  let K : Set (Space n) := B ∩ ⋂ f ∈ I, {x | f.1 x = 0}
-  have hKc : IsCompact K := hBc.inter_right
-    (isClosed_biInter fun f _ => isClosed_eq (smooth_cont f) continuous_const)
-  refine ⟨K, hKc, le_antisymm ?_ ?_⟩
-  · intro f hf x hx
-    have := Set.mem_iInter₂.mp hx.2 f hf
-    exact this
-  intro f hf
-  rw [← hI]
-  have claim : ∀ ε : ℝ, 0 < ε → ∃ g ∈ I, (∀ x, 0 ≤ g.1 x) ∧ ∀ x ∈ B, f.1 x ^ 2 ≤ ε + g.1 x := by
-    intro ε hε
-    refine hBc.induction_on (p := fun s => ∃ g ∈ I, (∀ x, 0 ≤ g.1 x) ∧
-      ∀ x ∈ s, f.1 x ^ 2 ≤ ε + g.1 x) ?_ ?_ ?_ ?_
-    · exact ⟨0, I.zero_mem, fun _ => le_rfl, fun x hx => absurd hx (Set.notMem_empty x)⟩
-    · rintro s t hst ⟨g, hg, h0, h1⟩
-      exact ⟨g, hg, h0, fun x hx => h1 x (hst hx)⟩
-    · rintro s t ⟨g, hg, h0, h1⟩ ⟨g', hg', h0', h1'⟩
-      refine ⟨g + g', I.add_mem hg hg', fun x => add_nonneg (h0 x) (h0' x), fun x hx => ?_⟩
-      change _ ≤ ε + (g.1 x + g'.1 x)
-      rcases hx with hx | hx
-      · linarith [h1 x hx, h0' x]
-      · linarith [h1' x hx, h0 x]
-    · intro x hxB
-      by_cases hxK : ∀ g ∈ I, g.1 x = 0
-      · have hfx : f.1 x = 0 := hf x ⟨hxB, Set.mem_iInter₂.mpr hxK⟩
-        refine ⟨{y | f.1 y ^ 2 < ε}, mem_nhdsWithin_of_mem_nhds
-          ((isOpen_lt ((smooth_cont f).pow 2) continuous_const).mem_nhds ?_), 0, I.zero_mem,
-          fun _ => le_rfl, fun y hy => ?_⟩
-        · change f.1 x ^ 2 < ε
-          rw [hfx]; simpa using hε
-        · change _ ≤ ε + 0
-          have : f.1 y ^ 2 < ε := hy
-          linarith
-      · push Not at hxK
-        obtain ⟨g, hg, hgx⟩ := hxK
-        let c : ℝ := (f.1 x ^ 2 + 1) / (g.1 x * g.1 x)
-        have hc : 0 ≤ c := div_nonneg (by positivity) (mul_self_nonneg _)
-        let G : Smooth n := algebraMap ℝ (Smooth n) c * (g * g)
-        have hG : ∀ y, G.1 y = c * (g.1 y * g.1 y) := fun y => rfl
-        refine ⟨{y | f.1 y ^ 2 < ε + G.1 y}, mem_nhdsWithin_of_mem_nhds
-          ((isOpen_lt ((smooth_cont f).pow 2)
-            (continuous_const.add (smooth_cont G))).mem_nhds ?_), G,
-          I.mul_mem_left _ (I.mul_mem_left _ hg), fun y => ?_, fun y hy => ?_⟩
-        · change f.1 x ^ 2 < ε + G.1 x
-          rw [hG, div_mul_cancel₀ _ (mul_self_ne_zero.mpr hgx)]
-          linarith
-        · rw [hG]; exact mul_nonneg hc (mul_self_nonneg _)
-        · exact le_of_lt hy
-  ext v
-  have hbound : ∀ ε : ℝ, 0 < ε → ‖φ f v‖ ^ 2 ≤ ε * ‖v‖ ^ 2 := by
-    intro ε hε
-    obtain ⟨g, hg, h0, h1⟩ := claim ε hε
-    have hχ : ContDiff ℝ ∞ fun x : Space n =>
-        f.1 x ^ 2 * Real.smoothTransition (‖x‖ ^ 2 - (M + 1)) :=
-      ((cd f).pow 2).mul
-        (Real.smoothTransition.contDiff.comp ((contDiff_norm_sq ℝ).sub contDiff_const))
-    let h : Smooth n := ⟨_, hχ⟩
-    have hh : ∀ x, h.1 x = f.1 x ^ 2 * Real.smoothTransition (‖x‖ ^ 2 - (M + 1)) := fun x => rfl
-    have hφh : φ h = 0 := far φ hsa h fun x hx => by
-      rw [hh, Real.smoothTransition.zero_of_nonpos (by linarith), mul_zero]
-    have hφg : φ g = 0 := (hI g).mpr hg
-    have hm := qf_mono φ hsa (f * f) (algebraMap ℝ (Smooth n) ε + g + h) (fun x => by
-      change f.1 x * f.1 x ≤ ε + g.1 x + h.1 x
-      have hh0 : 0 ≤ h.1 x := by
-        rw [hh]; exact mul_nonneg (sq_nonneg _) (Real.smoothTransition.nonneg _)
-      by_cases hx : x ∈ B
-      · linarith [h1 x hx]
-      · have hx' : M + 2 < ‖x‖ ^ 2 := not_le.mp hx
-        have : h.1 x = f.1 x ^ 2 := by
-          rw [hh, Real.smoothTransition.one_of_one_le (by linarith), mul_one]
-        linarith [h0 x]) v
-    rw [qf_sq φ hsa, qf_add, qf_add, qf_const] at hm
-    simpa [qf, hφh, hφg] using hm
-  have hz : ‖φ f v‖ ^ 2 ≤ 0 := by
-    refine le_of_forall_pos_le_add fun δ hδ => ?_
-    have hv : 0 < ‖v‖ ^ 2 + 1 := by positivity
-    have h2 := hbound (δ / (‖v‖ ^ 2 + 1)) (by positivity)
-    have h3 : δ / (‖v‖ ^ 2 + 1) * ‖v‖ ^ 2 ≤ δ := by
-      rw [div_mul_eq_mul_div, div_le_iff₀ hv]; nlinarith
-    linarith
-  have h4 : ‖φ f v‖ = 0 := pow_eq_zero_iff two_ne_zero |>.mp (le_antisymm hz (sq_nonneg _))
-  simpa using h4
+    nlinarith [sq_nonneg (‖x‖ - 1)]
+  refine ⟨{x | ∀ f ∈ I, f.1 x = 0}, ?_, le_antisymm (fun f hf x hx => hx f hf) fun f hf => ?_⟩
+  · refine (hB R).of_isClosed_subset ?_ fun x hx => ?_
+    · simp only [Set.setOf_forall]
+      exact isClosed_iInter fun f => isClosed_iInter fun _ =>
+        isClosed_eq (hcont f) continuous_const
+    · by_contra h
+      have h' : R < ‖x‖ ^ 2 := not_le.mp h
+      exact (Real.smoothTransition.pos_of_pos (sub_pos.mpr h')).ne' (hx _ ((hI _).2 hR))
+  · rw [hI]
+    refine ContinuousLinearMap.ext fun v => ?_
+    have key : ∀ δ > 0, ‖φ f v‖ ^ 2 ≤ δ * ‖v‖ ^ 2 := fun δ hδ => by
+      have hC : IsCompact ({x : Space n | ‖x‖ ^ 2 ≤ R + 1} ∩ {x | δ ≤ f.1 x ^ 2}) :=
+        (hB _).inter_right (isClosed_le continuous_const ((hcont f).pow 2))
+      obtain ⟨g, hgI, hg0, hg⟩ : ∃ g ∈ I, (∀ x, 0 ≤ g.1 x) ∧
+          ∀ x ∈ ({x : Space n | ‖x‖ ^ 2 ≤ R + 1} ∩ {x | δ ≤ f.1 x ^ 2}), 0 < g.1 x := by
+        refine hC.induction_on (p := fun s => ∃ g ∈ I, (∀ x, 0 ≤ g.1 x) ∧ ∀ x ∈ s, 0 < g.1 x)
+          ⟨0, I.zero_mem, fun x => le_rfl, by simp⟩ ?_ ?_ ?_
+        · rintro s t hst ⟨g, h1, h2, h3⟩
+          exact ⟨g, h1, h2, fun x hx => h3 x (hst hx)⟩
+        · rintro s t ⟨g, h1, h2, h3⟩ ⟨g', h1', h2', h3'⟩
+          refine ⟨g + g', I.add_mem h1 h1', fun x => add_nonneg (h2 x) (h2' x), ?_⟩
+          rintro x (hx | hx)
+          · exact add_pos_of_pos_of_nonneg (h3 x hx) (h2' x)
+          · exact add_pos_of_nonneg_of_pos (h2 x) (h3' x hx)
+        · intro x hx
+          have : ¬ ∀ g ∈ I, g.1 x = 0 := fun h => by
+            have h1 : f.1 x = 0 := hf x h
+            have h2 : δ ≤ f.1 x ^ 2 := hx.2
+            rw [h1] at h2
+            norm_num at h2
+            linarith
+          push Not at this
+          obtain ⟨g, hgI, hgx⟩ := this
+          exact ⟨{y | 0 < (g * g).1 y}, mem_nhdsWithin_of_mem_nhds
+            ((isOpen_lt continuous_const (hcont (g * g))).mem_nhds (mul_self_pos.mpr hgx)),
+            g * g, I.mul_mem_left _ hgI, fun y => mul_self_nonneg (g.1 y), fun y hy => hy⟩
+      obtain ⟨M, hM⟩ := hC.exists_bound_of_continuousOn (f := fun x => f.1 x ^ 2 / g.1 x)
+        (((hcont f).pow 2).continuousOn.div (hcont g).continuousOn fun x hx => (hg x hx).ne')
+      have hp := pos φ hsa (algebraMap ℝ (Smooth n) δ + algebraMap ℝ (Smooth n) (max M 0) * g
+          + f * f * chi n R - f * (1 * f)) (fun x => by
+        change 0 ≤ δ + max M 0 * g.1 x + f.1 x * f.1 x * Real.smoothTransition (‖x‖ ^ 2 - R)
+          - f.1 x * (1 * f.1 x)
+        have a1 := Real.smoothTransition.nonneg (‖x‖ ^ 2 - R)
+        have a2 : 0 ≤ max M 0 * g.1 x := mul_nonneg (le_max_right _ _) (hg0 x)
+        have a3 := mul_nonneg (mul_self_nonneg (f.1 x)) a1
+        by_cases h1 : ‖x‖ ^ 2 ≤ R + 1
+        · by_cases h2 : δ ≤ f.1 x ^ 2
+          · have h3 := (le_abs_self _).trans (hM x ⟨h1, h2⟩)
+            have h4 := hg x ⟨h1, h2⟩
+            rw [div_le_iff₀ h4] at h3
+            have h5 := mul_le_mul_of_nonneg_right (le_max_left M 0) h4.le
+            nlinarith
+          · nlinarith
+        · rw [Real.smoothTransition.one_of_one_le (by linarith)]
+          linarith) v
+      rw [map_sub, map_add, map_add, map_mul, map_mul, hR, (hI g).1 hgI, mul_zero, mul_zero,
+        add_zero, add_zero, ContinuousLinearMap.sub_apply, inner_sub_left, sq_inner φ hsa, map_one,
+        ContinuousLinearMap.one_apply, AlgHom.commutes, Algebra.algebraMap_eq_smul_one,
+        ContinuousLinearMap.smul_apply, ContinuousLinearMap.one_apply, ← Complex.coe_smul,
+        inner_smul_left, inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K] at hp
+      have : 0 ≤ δ * ‖v‖ ^ 2 - ‖φ f v‖ ^ 2 := by
+        simpa [← Complex.ofReal_pow] using hp
+      linarith
+    have h0 : ‖φ f v‖ ^ 2 ≤ 0 := by
+      refine le_of_forall_pos_le_add fun ε hε => ?_
+      have hv : 0 < ‖v‖ ^ 2 + 1 := by positivity
+      refine (key _ (div_pos hε hv)).trans ?_
+      rw [div_mul_eq_mul_div, div_le_iff₀ hv]
+      nlinarith
+    have : ‖φ f v‖ = 0 := by nlinarith [norm_nonneg (φ f v)]
+    simpa using this
+end fwd
 
-end Forward
+section bwd
+variable {n : ℕ} (K : Set (Space n)) (hK : IsCompact K)
 
-section Backward
+noncomputable abbrev L2 := lp (fun _ : K => ℂ) 2
 
-variable {n : ℕ} {K : Set (Space n)} (hK : IsCompact K)
-
-include hK
-
+include hK in
 lemma bdd (f : Smooth n) : ∃ C : ℝ, 0 ≤ C ∧
-    ∀ x : K, ‖((f.1 x : ℝ) : ℂ) • ContinuousLinearMap.id ℂ ℂ‖ ≤ C := by
-  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn (smooth_cont f).continuousOn
-  refine ⟨|C|, abs_nonneg _, fun x => ?_⟩
+    ∀ i : K, ‖((f.1 i : ℂ) • ContinuousLinearMap.id ℂ ℂ)‖ ≤ C := by
+  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn
+    (ContDiff.continuous (𝕜 := ℝ) (n := ∞) f.2).continuousOn
+  refine ⟨max M 0, le_max_right _ _, fun i => ?_⟩
   rw [norm_smul, ContinuousLinearMap.norm_id, mul_one, Complex.norm_real]
-  exact (hC x x.2).trans (le_abs_self C)
+  exact (hM i i.2).trans (le_max_left _ _)
 
-/-- Multiplication by a smooth function on the square-summable families over K. -/
-noncomputable def mult (f : Smooth n) :
-    lp (fun _ : K => ℂ) 2 →L[ℂ] lp (fun _ : K => ℂ) 2 :=
-  lp.mapCLM 2 (fun x : K => ((f.1 x : ℝ) : ℂ) • ContinuousLinearMap.id ℂ ℂ)
-    (bdd hK f).choose_spec.1 (bdd hK f).choose_spec.2
+noncomputable def T (f : Smooth n) : L2 K →L[ℂ] L2 K :=
+  lp.mapCLM 2 (fun i : K => (f.1 i : ℂ) • ContinuousLinearMap.id ℂ ℂ)
+    (bdd K hK f).choose_spec.1 (bdd K hK f).choose_spec.2
 
-lemma mult_apply (f : Smooth n) (v : lp (fun _ : K => ℂ) 2) (x : K) :
-    mult hK f v x = ((f.1 x : ℝ) : ℂ) * v x := by
-  simp [mult]
+lemma T_apply (f : Smooth n) (v : L2 K) (i : K) : T K hK f v i = (f.1 i : ℂ) * v i := by
+  simp [T]
 
-lemma mult_ext {S T : lp (fun _ : K => ℂ) 2 →L[ℂ] lp (fun _ : K => ℂ) 2}
-    (h : ∀ v x, S v x = T v x) : S = T :=
-  ContinuousLinearMap.ext fun v => lp.ext (funext fun x => h v x)
-
-noncomputable def multHom : Smooth n →ₐ[ℝ]
-    (lp (fun _ : K => ℂ) 2 →L[ℂ] lp (fun _ : K => ℂ) 2) where
-  toFun := mult hK
-  map_one' := mult_ext hK fun v x => by
-    rw [mult_apply]
-    change ((1 : ℝ) : ℂ) * v x = v x
+noncomputable def rep : Smooth n →ₐ[ℝ] (L2 K →L[ℂ] L2 K) where
+  toFun := T K hK
+  map_one' := by
+    ext v i
+    rw [T_apply]
+    change ((1 : ℝ) : ℂ) * v i = v i
     simp
-  map_mul' f g := mult_ext hK fun v x => by
-    rw [ContinuousLinearMap.mul_apply, mult_apply, mult_apply, mult_apply]
-    change ((f.1 x * g.1 x : ℝ) : ℂ) * v x = _
+  map_mul' f g := by
+    ext v i
+    change _ = T K hK f (T K hK g v) i
+    rw [T_apply, T_apply, T_apply]
+    change ((f.1 i * g.1 i : ℝ) : ℂ) * v i = _
     push_cast; ring
-  map_zero' := mult_ext hK fun v x => by
-    rw [mult_apply]
-    change ((0 : ℝ) : ℂ) * v x = 0
+  map_zero' := by
+    ext v i
+    rw [T_apply]
+    change ((0 : ℝ) : ℂ) * v i = 0
     simp
-  map_add' f g := mult_ext hK fun v x => by
-    rw [ContinuousLinearMap.add_apply, lp.coeFn_add, Pi.add_apply, mult_apply, mult_apply,
-      mult_apply]
-    change ((f.1 x + g.1 x : ℝ) : ℂ) * v x = _
+  map_add' f g := by
+    ext v i
+    change _ = T K hK f v i + T K hK g v i
+    rw [T_apply, T_apply, T_apply]
+    change ((f.1 i + g.1 i : ℝ) : ℂ) * v i = _
     push_cast; ring
-  commutes' c := mult_ext hK fun v x => by
-    rw [mult_apply]
-    exact (congrArg (fun z : lp (fun _ : K => ℂ) 2 => z x) (alg_apply c v)).symm
+  commutes' c := by
+    ext v i
+    rw [T_apply, Algebra.algebraMap_eq_smul_one (A := L2 K →L[ℂ] L2 K)]
+    change (c : ℂ) * v i = c • v i
+    simp
 
-lemma mult_sa (f : Smooth n) : IsSelfAdjoint (multHom hK f) := by
+lemma rep_sa (f : Smooth n) : IsSelfAdjoint (rep K hK f) := by
   rw [ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric]
   intro v w
-  change inner ℂ (mult hK f v) w = inner ℂ v (mult hK f w)
+  change inner ℂ (T K hK f v) w = inner ℂ v (T K hK f w)
   rw [lp.inner_eq_tsum, lp.inner_eq_tsum]
-  refine tsum_congr fun x => ?_
-  rw [mult_apply, mult_apply, ← smul_eq_mul, ← smul_eq_mul, inner_smul_left, inner_smul_right,
-    Complex.conj_ofReal]
+  refine tsum_congr fun i => ?_
+  rw [T_apply, T_apply]
+  simp
+  ring
 
-lemma mult_ker (f : Smooth n) : multHom hK f = 0 ↔ f ∈ vanishing K := by
+lemma rep_ker (f : Smooth n) : rep K hK f = 0 ↔ f ∈ vanishing K := by
   classical
   constructor
   · intro h x hx
-    have h1 : mult hK f (lp.single 2 (⟨x, hx⟩ : K) (1 : ℂ)) ⟨x, hx⟩ = 0 := by
-      change (multHom hK f) _ _ = 0
-      rw [h]; rfl
-    rw [mult_apply, lp.single_apply, Pi.single_eq_same, mul_one] at h1
-    exact Complex.ofReal_eq_zero.mp h1
+    have h1 := T_apply K hK f (lp.single 2 ⟨x, hx⟩ 1) ⟨x, hx⟩
+    have h2 : T K hK f = 0 := h
+    rw [h2, lp.single_apply_self] at h1
+    have h3 : (0 : ℂ) = (f.1 x : ℂ) * 1 := h1
+    rw [mul_one] at h3
+    exact_mod_cast h3.symm
   · intro h
-    refine mult_ext hK fun v x => ?_
-    change mult hK f v x = 0
-    rw [mult_apply, h x x.2]
+    ext v i
+    change T K hK f v i = 0
+    rw [T_apply, h i i.2]
     simp
 
-theorem backward : HasFaithfulRep (Smooth n ⧸ vanishing K) := by
-  refine ⟨lp (fun _ : K => ℂ) 2, inferInstance, inferInstance, inferInstance,
-    Ideal.Quotient.liftₐ (vanishing K) (multHom hK) fun f hf => (mult_ker hK f).mpr hf, ?_, ?_⟩
-  · intro a
-    obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective a
-    exact mult_sa hK f
-  · rw [injective_iff_map_eq_zero]
-    intro a ha
-    obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective a
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr ((mult_ker hK f).mp ha)
+end bwd
 
-end Backward
+end OMA_Helpers
 
-end OMA.S_mo_492804
+open OMA_Helpers
 
-open OMA.S_mo_492804 in
 theorem OMA.solution : type_of% @OMA.S_mo_492804.main := by
   intro n I
   constructor
   · rintro ⟨H, _, _, _, π, hsa, hinj⟩
-    refine forward (π.comp (Ideal.Quotient.mkₐ ℝ I)) (fun f => hsa _) I fun f => ?_
-    change π (Ideal.Quotient.mk I f) = 0 ↔ f ∈ I
+    refine fwd (π.comp (Ideal.Quotient.mkₐ ℝ I)) (fun a => hsa _) I fun f => ?_
+    change _ ↔ π (Ideal.Quotient.mk I f) = 0
     rw [map_eq_zero_iff π hinj, Ideal.Quotient.eq_zero_iff_mem]
   · rintro ⟨K, hK, rfl⟩
-    exact backward hK
+    refine ⟨L2 K, inferInstance, inferInstance, inferInstance,
+      Ideal.Quotient.liftₐ (vanishing K) (rep K hK) fun f hf => (rep_ker K hK f).2 hf, ?_, ?_⟩
+    · intro a
+      obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective a
+      exact rep_sa K hK f
+    · rw [injective_iff_map_eq_zero]
+      intro a ha
+      obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective a
+      exact Ideal.Quotient.eq_zero_iff_mem.2 ((rep_ker K hK f).1 ha)
