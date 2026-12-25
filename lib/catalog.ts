@@ -3,6 +3,7 @@ import PLACEHOLDERS from "@/data/placeholders.json";
 import THIRD_PARTY from "@/content/prizes.json";
 import cardsText from "@/data/gen/cards.txt";
 import overridesRaw from "@/data/status_overrides.json";
+import { handoutStop, stopNote } from "@/lib/handoutstop";
 import variantStatesRaw from "@/data/gen/variant_states.json";
 import { outcomeOf } from "@/lib/outcome";
 import { catalogSearch, problemDetail, problemDetails, excerpts } from "@/lib/d1";
@@ -270,6 +271,7 @@ export const variantState = (id: string): string | null => VARIANT_STATES.get(id
 export async function getFull(id: string): Promise<FullProblem | undefined> {
   const p = BY_ID.get(id);
   if (!p) return undefined;
+  const stop = handoutStop(id);   // shown in the page's Note panel and in the brief (lib/pack.ts)
   const d = await problemDetail(p, MO_BUCKETS).catch(() => problemDetail(p, MO_BUCKETS)).catch((e) => {
     // D1 failed twice: the page still renders from the in-memory card (title, kind, source) instead of a 500.
     console.error("getFull", id, e);
@@ -278,6 +280,7 @@ export async function getFull(id: string): Promise<FullProblem | undefined> {
   return {
     statement: "", lean: "", module: "", file: "", line: 0, category: p.kind === "unformalized" ? "unformalized" : "", ref: null, erdosState: null,
     ...(d as Partial<FullProblem>), ...p,
+    ...(stop ? { note: stopNote(stop, p.note) } : {}),
   };
 }
 
@@ -389,7 +392,9 @@ export function erdosSummary(list: Problem[]) {
 export function prizeBoard() {
   const list = PROBLEMS.filter((p) => (p.kind === "open" || p.kind === "unformalized") && prizeValue(p) > 0).sort((a, b) => prizeValue(b) - prizeValue(a) || b.fame - a.fame);
   const clay = new Set(list.filter((p) => CLAY[p.id]).map((p) => CLAY[p.id]));
-  return { list, clayCount: clay.size, ...erdosSummary(list) };
+  const erdos = erdosSummary(list);
+  // prizes: one a row of /prizes, where the forms of one prize share a row
+  return { list, prizes: clay.size + erdos.erdosCount + list.filter((p) => !CLAY[p.id] && !(p.erdos && p.prize)).length, clayCount: clay.size, ...erdos };
 }
 
 // Keep at most twelve views and 128k references (no cloned problems). Never expose
@@ -434,6 +439,8 @@ function ordered(sort: string, query: Query) {
   }
   return list;
 }
+/** The catalogue (or one source, one field) in an order kept in memory, for lib/find.ts. Never change the list it returns. */
+export const inOrder = (sort: "famous" | "easiest", query: Pick<Query, "source" | "field">): readonly Problem[] => ordered(sort, query);
 function comparator(sort: string): ((a: Problem, b: Problem) => number) | undefined {
   switch (sort) {
     case "famous": return (a, b) => b.fame - a.fame || b.difficulty - a.difficulty || a.id.localeCompare(b.id);
@@ -504,14 +511,14 @@ export async function search(query: Query) {
 }
 
 export { texPlain } from "@/lib/texplain";
-import { texPlain } from "@/lib/texplain";
+import { plainTitle, rowExcerpt, texPlain } from "@/lib/texplain";
 
 /** Compact card shape sent to the browser. The excerpt comes from D1 (see withExcerpts). */
 export function toCard(p: Problem, excerpt = "") {
   return {
     claimed: Boolean(p.claim),
     id: p.id,
-    title: texPlain(p.title),
+    title: p.title.includes("\\") ? plainTitle(p.title) : texPlain(p.title),
     source: p.source,
     kind: p.kind,
     fields: p.fields,
@@ -526,7 +533,7 @@ export type Card = ReturnType<typeof toCard>;
 /** Cards for the rows a page shows, with their excerpt (one or two D1 queries for the whole page). */
 export async function withExcerpts(ps: Problem[]): Promise<Card[]> {
   const ex = await excerpts(ps, MO_BUCKETS);
-  return ps.map((p) => toCard(p, texPlain(ex.get(p.id) ?? "").slice(0, 200)));
+  return ps.map((p) => toCard(p, rowExcerpt(ex.get(p.id) ?? "")));
 }
 
 /** The Lean skeleton an agent fills in. `type_of%` pins the exact upstream statement. */
