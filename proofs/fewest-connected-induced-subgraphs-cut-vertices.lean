@@ -8182,7 +8182,7 @@ theorem Zdq (k : ℕ) :
 def Zdy (R : ℝ) (m : ℕ) : ℝ :=
   T (m:ℝ)-(if m=2 then 1 else 0)+R*(1+T (m:ℝ))
 set_option maxHeartbeats 1000000 in
-theorem ZdY (R : ℝ) (m : ℕ) (hR : 3<R) (hm : 3≤m) :
+theorem ZdY (R : ℝ) (m : ℕ) (hR : 3<R) (hm : 3 ≤ m) :
     Zdy R m < (m:ℝ)+R*2^m:=by
   have h:=Zdq (m-3)
   have he : m-3+3=m:=by omega
@@ -9101,12 +9101,12 @@ theorem Znc (m : ℕ) :
     rw [show m-5+5=m by omega,show m-5+4=m-1 by omega] at hs
     rw [ZdE,if_neg hm]
     exact ⟨hs.le,fun he=>False.elim (hs.ne he)⟩
-theorem Znb (m : ℕ) (hm : 2≤m) :
+theorem Znb (m : ℕ) (hm : 2 ≤ m) :
     ZdE m≤3+3*T ((m-1:ℕ):ℝ) ∧
-    (ZdE m=3+3*T ((m-1:ℕ):ℝ) → m=2 ∨ 5≤m):=by
+    (ZdE m=3+3*T ((m-1:ℕ):ℝ) → m=2 ∨ 5 ≤ m):=by
   by_cases h : m≤4
   · interval_cases m <;> norm_num [ZdE,T]
-  · simp [ZdE,h,show 5≤m by omega]
+  · simp [ZdE,h,show 5 ≤ m by omega]
 theorem Zeb (R : ℝ) {l k : List ℕ} (h : l.Perm k) : ZdI R l=ZdI R k:=by
   rw [ZdJ,ZdJ,(h.map (fun n : ℕ=>T (n:ℝ))).sum_eq,
     (h.map (fun n : ℕ=>1+T (n:ℝ))).prod_eq]
@@ -10747,7 +10747,7 @@ open scoped Classical
 noncomputable section
 variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
 set_option maxHeartbeats 2500000 in
-theorem ZdF (m : ℕ) (hm : 2≤m) :
+theorem ZdF (m : ℕ) (hm : 2 ≤ m) :
     ∃ a b : ℕ,2≤a∧a≤b∧a+b=m+2∧ZbV 1 a b=ZdE m:=by
   by_cases h4 : m≤4
   · interval_cases m
@@ -10824,7 +10824,7 @@ theorem Zdr (k : ℕ) :
     have hk : 0≤(k:ℝ):=by positivity
     nlinarith [sq_nonneg (k:ℝ)]
 set_option maxHeartbeats 2000000 in
-theorem ZdZ (R : ℝ) (m : ℕ) (hR : 3≤R) (hm : 3≤m) :
+theorem ZdZ (R : ℝ) (m : ℕ) (hR : 3≤R) (hm : 3 ≤ m) :
     Zdy R m≤(m:ℝ)+R*2^m ∧
       (Zdy R m=(m:ℝ)+R*2^m → m=3∧R=3):=by
   by_cases h3 : m=3
