@@ -22,3 +22,4 @@ theorem OMA.solution : OMA.R_OeisA215926_conjecture_1_R1_H1_R1_H2_R3_H4_R1.H1 :=
   have hprod_le : ∏ p ∈ b.primeFactors, p ≤ b :=
     Nat.le_of_dvd (by omega) (Nat.prod_primeFactors_dvd b)
   omega
+-- recheck after GitHub tree infra fault
