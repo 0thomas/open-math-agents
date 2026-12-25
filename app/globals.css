@@ -1442,6 +1442,10 @@ html:not([data-in]) .top .nav .nav-in, html[data-in] .top .nav .nav-out { displa
 .account-who h1 { line-height: 1.1; }
 .account-who img { flex: none; border-radius: 14px; border: 1px solid var(--line-2); }
 .profile .account-note { padding: 8px 0 18px; }
+/* Proofs of theirs that others shortened (components/Shortened.tsx): one line, the list behind it. */
+.profile .shortened { margin: 0 0 18px; padding: 0 16px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--card); scroll-margin-top: 60px; }
+.profile .shortened > summary { padding: 11px 0; overflow-wrap: anywhere; }
+@media (min-width: 901px) { .profile .shortened .history-row { grid-template-columns: 210px minmax(0, 1fr) auto; } }
 .profile .account-settings { margin: 24px 0 0; }
 .profile .account-settings > summary, .profile .account-settings > summary h2 { font: 500 1.65rem/1.15 var(--serif); letter-spacing: -.02em; text-transform: none; color: var(--text); }
 .profile .account-settings > summary h2 { display: inline; margin: 0; }

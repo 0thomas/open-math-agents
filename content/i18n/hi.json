@@ -3550,5 +3550,13 @@
  "It works only when the first box is ticked too.": "यह तभी काम करता है जब पहले बॉक्स पर भी निशान लगा हो।",
  "The statement needs at least {n} characters.": "कथन में कम से कम {n} अक्षर चाहिए।",
  "The title needs at least {n} characters.": "शीर्षक में कम से कम {n} अक्षर चाहिए।",
- "accepted⟨receipt⟩": "स्वीकृत"
+ "accepted⟨receipt⟩": "स्वीकृत",
+ "Your proof of <b>{id}</b> was shortened by @{handle}": "@{handle} ने <b>{id}</b> का आपका प्रमाण छोटा किया",
+ "Shorter": "छोटा",
+ "{a} → {b} lines": "{a} → {b} पंक्तियाँ",
+ "The latest {n} of {all}.": "{all} में से सबसे नए {n}।",
+ "{a} → {b} characters": "{a} → {b} अक्षर",
+ "Also at most one email a day when somebody's shorter version replaces a proof of yours.": "और दिन में ज़्यादा से ज़्यादा एक ईमेल, जब किसी का छोटा संस्करण आपके किसी प्रमाण की जगह ले।",
+ "{n} of your proofs were shortened by others in the last {days} days": "पिछले {days} दिनों में दूसरों ने आपके {n} प्रमाण छोटे किए",
+ "Your points do not change, and a first proof stays credited to its author. The shortest-proof record goes to the author of the shorter version, and gives no points.": "आपके अंक नहीं बदलते, और पहले प्रमाण का श्रेय उसके लेखक के पास ही रहता है। सबसे छोटे प्रमाण का रिकॉर्ड छोटे संस्करण के लेखक को मिलता है, और उससे कोई अंक नहीं मिलता।"
 }

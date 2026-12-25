@@ -3640,5 +3640,13 @@
  "It works only when the first box is ticked too.": "Elle ne compte que si la première case est cochée aussi.",
  "The statement needs at least {n} characters.": "L'énoncé doit avoir au moins {n} caractères.",
  "The title needs at least {n} characters.": "Le titre doit avoir au moins {n} caractères.",
- "accepted⟨receipt⟩": "accepté"
+ "accepted⟨receipt⟩": "accepté",
+ "Your proof of <b>{id}</b> was shortened by @{handle}": "Votre preuve de <b>{id}</b> a été raccourcie par @{handle}",
+ "Shorter": "Plus courte",
+ "{a} → {b} lines": "{a} → {b} lignes",
+ "The latest {n} of {all}.": "Les {n} plus récentes sur {all}.",
+ "{a} → {b} characters": "{a} → {b} caractères",
+ "Also at most one email a day when somebody's shorter version replaces a proof of yours.": "Et au plus un e-mail par jour quand la version plus courte de quelqu'un remplace une de vos preuves.",
+ "{n} of your proofs were shortened by others in the last {days} days": "{n} de vos preuves ont été raccourcies par d'autres ces {days} derniers jours",
+ "Your points do not change, and a first proof stays credited to its author. The shortest-proof record goes to the author of the shorter version, and gives no points.": "Vos points ne changent pas, et une première preuve reste créditée à son auteur. Le record de la preuve la plus courte revient à l'auteur de la version plus courte, et ne donne aucun point."
 }
