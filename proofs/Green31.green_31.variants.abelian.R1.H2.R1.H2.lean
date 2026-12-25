@@ -1,3 +1,4 @@
+-- Credit: @chrisneeley
 import OMAReductions.R_Green31_green_31_variants_abelian_R1_H2_R1
 
 /-!
