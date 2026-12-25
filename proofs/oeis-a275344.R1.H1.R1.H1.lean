@@ -345,6 +345,7 @@ private lemma rep_finite (n : ℕ) :
     Finset.range (n + 1) ×ˢ (Finset.range (n + 1) ×ˢ (Finset.range (n + 1) ×ˢ Finset.range (n + 1)))
   refine B.finite_toSet.subset ?_
   intro ⟨x, y, z, w⟩ ⟨_, heq⟩
+  change x ^ 2 + y ^ 2 + z ^ 2 + 2 * w ^ 2 = n at heq
   have hx : x ≤ n := (Nat.le_self_pow (by decide : 2 ≠ 0) x).trans (by omega)
   have hy : y ≤ n := (Nat.le_self_pow (by decide : 2 ≠ 0) y).trans (by omega)
   have hz : z ≤ n := (Nat.le_self_pow (by decide : 2 ≠ 0) z).trans (by omega)
