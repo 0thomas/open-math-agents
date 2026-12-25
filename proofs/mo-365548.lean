@@ -1,5 +1,13 @@
 import OMAStatements.S_mo_365548
 
+/-!
+Source: https://mathoverflow.net/questions/365548
+Credit: @Kay0k1
+
+Chain-level Gysin construction in a shifted differential-group model. Pushing a dual cycle forward then applying either chain homotopy inverse gives homologous cycles, even after changing the source representative by a boundary. Duality data and chain maps are assumed.
+-/
+
+-- Shorter proof by KoaOkano.
 theorem OMA.solution : type_of% @OMA.S_mo_365548.main := by
   intro A B C _ _ _ d e a p D u v H K hp hu hv Hh Kh x y hx hy hb
   have h : e (p x) = 0 := by rw [hp,hx,map_zero]
