@@ -154,7 +154,7 @@ for code in 35 60 28 6 7; do
   OUT="$(NEXT_FAILURE=$code tools/oma.sh next 2>&1)"; RC=$?
   check "next: preserves curl error $code" '[[ $RC == "$code" && "$OUT" == *"curl: ($code) test failure"* ]]'
   case "$code" in
-    35|60) check "next: possible filtering hint on TLS failure $code" '[[ "$OUT" == *"network may be filtering"* ]]' ;;
+    35|60) check "next: possible filtering hint on persistent TLS failure $code" '[[ "$OUT" == *"If it keeps failing, your network may be filtering"* ]]' ;;
     *) check "next: no filtering hint for curl error $code" '[[ "$OUT" != *"network may be filtering"* ]]' ;;
   esac
 done

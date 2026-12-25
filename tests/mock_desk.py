@@ -53,6 +53,7 @@ class H(BaseHTTPRequestHandler):
                     "local-redirect": "/api/stats",
                 }[pid]
                 self.send_header("Location", location)
+                self.send_header("Content-Length", "0")
                 self.end_headers()
                 return
             if pid == "nope":

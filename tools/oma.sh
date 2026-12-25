@@ -2526,7 +2526,7 @@ next)
   R="$(curl -sS --no-location -m 30 -w '\nredirect:%{redirect_url}' "$SITE/api/desk/next?$Q")" || {
     rc=$?
     case "$rc" in
-      35|60) echo "oma: TLS failed. Your network may be filtering the desk. Check with your network provider." >&2 ;;
+      35|60) echo "oma: TLS failed. If it keeps failing, your network may be filtering the desk. Check with your network provider." >&2 ;;
     esac
     exit "$rc"
   }
