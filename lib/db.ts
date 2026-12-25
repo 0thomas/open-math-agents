@@ -593,7 +593,11 @@ export async function priorSubmissions(before: number): Promise<SubmitRow[]> {
 }
 
 export async function getEvents(limit = 60, problem?: string, kind?: string, before?: number): Promise<Event[]> {
-  if (!deskOnline) return [];
+  return (await getEventsOrNull(limit, problem, kind, before)) ?? [];
+}
+/** getEvents(), or null when the database could not answer: for a reader that must not say "nothing" for a failed read. */
+export async function getEventsOrNull(limit = 60, problem?: string, kind?: string, before?: number): Promise<Event[] | null> {
+  if (!deskOnline) return null;
   try {
     // One problem's history is read once with 60 entries and cut here, so its page (20) and its agent.txt (60) share
     // one cached read instead of two.
@@ -607,7 +611,7 @@ export async function getEvents(limit = 60, problem?: string, kind?: string, bef
     return await api<Event[]>("events", { limit, ...(problem ? { problem } : {}), ...(kind ? { kind } : {}), ...(before ? { before } : {}) }, problem ? 180 : 60);
   } catch (e) {
     console.error(e);
-    return [];
+    return null;
   }
 }
 
@@ -769,6 +773,23 @@ export async function getGraveyard(): Promise<Graveyard> {
     console.error(e);
     return empty;
   }
+}
+
+/** One problem's row of the graveyard (the 100 most handed back, counted since the start), from the last copy /graveyard and
+ * /research left behind, at most a day old. Asks the database nothing: null without a copy, or when the problem is not in it. */
+const GRAVEYARD_COPY = `graveyard?${JSON.stringify({ limit: 150 })}`, RETURNS_LOOK_MS = 600_000;
+let RETURNS: { at: number; rows: Map<string, Graveyard["byProblem"][number]> } | null = null;
+export async function returnsKept(problem: string): Promise<Graveyard["byProblem"][number] | null> {
+  if (!deskOnline) return null;
+  if (!RETURNS || Date.now() - RETURNS.at > RETURNS_LOOK_MS) {
+    const near = async (kind: string) => edgeCache()?.match(new Request(`${CACHE_ORIGIN}/${kind}/${encodeURIComponent(GRAVEYARD_COPY)}`)).then((r) => (r ? r.json() : null)).catch(() => null);
+    const copy = (MEM.get(GRAVEYARD_COPY) ?? (await near("__desk_cache")) ?? (await near("__desk_stale"))
+      ?? (await kv()?.get(`v1:${GRAVEYARD_COPY}`, { type: "json", cacheTtl: 3600 }).catch(() => null))) as Entry<Graveyard> | null | undefined;
+    const rows = Array.isArray(copy?.value?.byProblem) ? copy.value.byProblem : null;
+    // (nothing found: looked for again in ten minutes too, with the older rows meanwhile)
+    RETURNS = { at: Date.now(), rows: rows ? new Map(rows.map((r) => [r.problem_id, r])) : RETURNS?.rows ?? new Map() };
+  }
+  return RETURNS.rows.get(problem) ?? null;
 }
 
 export const claim2 = (problem: string, handle: string, agent: string, ipHash: string | null, points: number) =>
@@ -1161,6 +1182,8 @@ export const datedAs = <T extends object>(made: T, rows: object): T => datedRows
  * pages never said it; else null. For components/AsOf.tsx. */
 const asOf = (at: number | undefined) => (liveCopyOn() && at && Date.now() - at >= MERGE_TTL ? at : null);
 export const solvedAsOf = (rows: object | null): number | null => (rows ? asOf(ROWS_AT.get(rows)) : null);
+/** When these rows were counted, at any age, or null when they carry no date. */
+export const rowsAt = (rows: object | null): number | null => (rows ? ROWS_AT.get(rows) ?? null : null);
 export const statsAsOf = (s: Pick<Stats, "countedAt">): number | null => asOf(s.countedAt);
 /** The older of two such dates. */
 export const olderOf = (...at: (number | null)[]): number | null => at.reduce((a, b) => (a && b ? Math.min(a, b) : a ?? b), null);
@@ -1641,6 +1664,11 @@ export async function getSolvedWhere(keep: (id: string, handle: string) => boole
   if (rows) return expandSolvedSnapshot(rows);
   const all = await getSolved();
   return all.length ? all.filter((s) => keep(s.problem_id, s.handle)) : null;
+}
+/** getSolvedWhere() from the last copy only, up to KEPT_FOR old. null: no copy; the list is never built for it (lib/shorternews.ts, after the merger's post). */
+export async function getSolvedKeptWhere(keep: (id: string, handle: string) => boolean): Promise<Solved[] | null> {
+  const last = await oldSolved((c) => pickRows(c, keep));
+  return last && last.filter((s) => keep(s.problem_id, s.handle));
 }
 /** The steps whose id `keep` wants, the same way: only those are parsed and expanded. null: the list could not be read. */
 export async function getStepsWhere(keep: (id: string) => boolean): Promise<Step[] | null> {

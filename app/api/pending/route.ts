@@ -11,6 +11,9 @@ import { normalizeOthers, othersRows } from "@/lib/otherprs-core";
 import { OTHERS_KEY } from "@/lib/otherprs";
 import { inBackground } from "@/lib/edgecache";
 import { earliestOpenPrs } from "@/lib/earliest-pr";
+import { runShorter } from "@/lib/shorternews";
+import { runWaitMail } from "@/lib/waitmail";
+import { runRefusedNews } from "@/lib/refusedmail";
 import { NextResponse } from "next/server";
 
 const ID_RE = /^[A-Za-z0-9_.'-]{1,200}$/;
@@ -83,6 +86,8 @@ export async function POST(req: Request) {
   await writeSnapshot(kv, PENDING_KEY, "items", { at, ...(batchesAt ? { batchesAt } : {}) }, items);
   let prs = 0;
   let listed = new Set<number>();
+  let late = async () => {};
+  let refused = async () => {};
   if (Array.isArray(b.prs)) {
     const list: PublishedPr[] = b.prs
       .map((x) => x as { pr?: unknown; id?: unknown; by?: unknown; since?: unknown; st?: unknown; reason?: unknown; reasonHead?: unknown; f?: unknown; kind?: unknown })
@@ -108,6 +113,10 @@ export async function POST(req: Request) {
     await writeSnapshot(kv, PRS_KEY, "prs", { at, queue, open, ...(listedFrom ? { listedFrom } : {}) }, list);
     prs = list.length;
     listed = new Set(list.map((p) => p.pr));
+    // (after the answer, never throws, and returns at once unless MAIL_WAITING is "1": lib/waitmail.ts)
+    late = () => runWaitMail(list);
+    // (the same: returns at once unless MAIL_REFUSED is "1": lib/refusedmail.ts. The list is only read)
+    refused = () => runRefusedNews(list);
   }
   // Display only, after the lists above: a failure here never fails the post (the merger would retry it all).
   let others: number | null | undefined;
@@ -121,6 +130,9 @@ export async function POST(req: Request) {
       others = null;
     }
   }
+  inBackground(runShorter(), "shorter news"); // (never throws; returns at once unless ACCOUNT_SHORTER or MAIL_SHORTER is "1": lib/shorternews.ts)
+  inBackground(refused(), "refused mail");
+  inBackground(late(), "waiting mail");
   return json({ ok: true, items: items.length, prs, ...(others !== undefined ? { others } : {}) });
 }
 

@@ -124,7 +124,7 @@ const ROUTE_TTL: [RegExp, number][] = [
   [/^\/$/, 60], [/^\/solved(\/(open|pending|misstated|known|warmup|step))?$/, 60], [/^\/live$/, 30], [/^\/feed$/, 60], [/^\/board(\/one-step)?$/, 120],
   [/^\/p\/[^/]+\/agent\.txt$/, 300], [/^\/p\/[^/]+$/, 180], [/^\/a\/[^/]+$/, 300],
   [/^\/(contributors|graveyard|prizes|programs|review|research)(\/[^/]+)?$/, 300], [/^\/calendar$/, 600],
-  [/^\/(labs|live\/labs|live\/tokens)$/, 300], [/^\/live\/countries$/, 600],
+  [/^\/live\/(labs|tokens)$/, 300], [/^\/live\/countries$/, 600],
   // /track?q=<PR, handle or receipt> (app/track): each lookup reads the ledger shards, the PR lists and the site's
   // receipts, so one URL is rendered at most once a minute per data centre, and never served older (NO_STALE).
   [/^\/track$/, 60],
@@ -169,6 +169,23 @@ function eligible(req: Request, url: URL): boolean {
   // of them is rendered for itself and never stored, so nobody can plant a variant in the shared copy.
   for (const k of NO_CACHE_HEADERS) if (h.has(k)) return false;
   return true;
+}
+
+// A link followed from another site often carries a tag for that site's own statistics: ?utm_source=chatgpt.com on every link an
+// assistant quotes, ?fbclid=<one per click> from Facebook, ?gclid= from an advertisement. No page of the site reads them (its pages
+// are made the same with and without: vinext answers such an address with its copy of the page itself, canonical link included), but
+// each was a stored copy of its own, so nearly every such visitor waited for a full render (25 Dec 2026: /?utm_source=chatgpt.com
+// 0.60 s to the first byte, the stored home page 0.10 s). Such a request is now answered as the address without the tags: the same
+// stored copy, and the same render when there is none. The visitor's address bar keeps them (nothing is redirected). Only these
+// names, written this way; any other query (?page=, ?q=, ?window=…) is part of the key as before.
+const TAG = /^(?:utm_[a-z_]{1,24}|fbclid|gclid|gbraid|wbraid|dclid|msclkid|twclid|ttclid|igshid|li_fat_id|mc_cid|mc_eid|yclid|srsltid|_hsenc|_hsmi)$/;
+function untagged(url: URL): URL | null {
+  if (url.search.length < 2) return null;
+  const pairs = url.search.slice(1).split("&"), kept = pairs.filter((p) => !TAG.test(p.split("=", 1)[0]));
+  if (kept.length === pairs.length) return null;
+  const to = new URL(url.toString());
+  to.search = kept.length ? `?${kept.join("&")}` : "";
+  return to;
 }
 
 // Client navigations (a click on a link: GET <path>?_rsc=..., header RSC: 1) are stored too, under the path alone. For a
@@ -259,16 +276,17 @@ function rscStore(url: URL, res: Response, key: Request, cache: Cache, ctx: Exec
 const RSC_ERROR = /[0-9a-f]:E\{"digest":/;
 // Nor is a profile whose details are being prepared (components/ProfileView.tsx data-partial): the next visitor asks again, and a complete copy stays.
 const PARTIAL = /data-partial(="1"|\\?":\\?"1)/;
-// Nor a problem's page or brief that says its steps or its proofs could not be read (app/p/[id]/page.tsx data-unread, lib/pack.ts STEPS_UNREAD, PROOFS_UNREAD_HERE): kept,
-// it would replace the last good copy, 6 hours for crawlers. Nor a science page that could not read the accepted proofs (components/AsOf.tsx).
-const UNREAD = /data-unread(="(steps|proofs)"|\\?":\\?"(steps|proofs)")|Reduction steps: they could not be read just now|NOTE: the accepted proofs could not be read just now/;
-const MAY_BE_UNREAD = /^\/(p\/[^/]+(\/agent\.txt)?|(cs|chemistry|physics)(\/p\/[^/]+)?)$/;
+// Nor a problem's page or brief that says its steps, its records or its proofs could not be read (app/p/[id]/page.tsx data-unread, lib/pack.ts STEPS_UNREAD, PROOFS_UNREAD_HERE): kept,
+// it would replace the last good copy, 6 hours for crawlers. Nor a science page or a problem list that could not read the accepted proofs (components/AsOf.tsx).
+// (/feed, "events": the quote before the attribute is the page's own, a person's text has a backslash there)
+const UNREAD = /data-unread(="(steps|proofs|records|events)"|\\?":\\?"(steps|proofs|records)")|[^\\]"data-unread":"events"|Reduction steps: they could not be read just now|NOTE: the accepted proofs could not be read just now/;
+const MAY_BE_UNREAD = /^\/(feed|p\/[^/]+(\/agent\.txt)?|(cs|chemistry|physics)(\/p\/[^/]+)?|programs\/[^/]+)$/;
 const incomplete = (payload: string) => PARTIAL.test(payload) || UNREAD.test(payload);
 const unfinished = (payload: string) => RSC_ERROR.test(payload) || incomplete(payload);
 // A science page or brief that could not read the accepted proofs is kept 30 seconds under a key of its own, never in place of the page's copy:
 // while the proofs cannot be read, a data centre asks KV and the ledger again for a page at most that often, not once a visitor.
-const PROOFS_LATE = /data-unread(="proofs"|\\?":\\?"proofs")|NOTE: the accepted proofs could not be read just now/;
-const SCIENCE = /^\/((cs|chemistry|physics)(\/p\/[^/]+(\/agent\.txt)?)?|p\/[^/]+\/agent\.txt)$/; // (and the brief of any problem)
+const PROOFS_LATE = /data-unread(="(proofs|events)"|\\?":\\?"proofs")|[^\\]"data-unread":"events"|NOTE: the accepted proofs could not be read just now/;
+const SCIENCE = /^\/((cs|chemistry|physics)(\/p\/[^/]+(\/agent\.txt)?)?|feed|programs\/[^/]+|p\/[^/]+\/agent\.txt)$/; // (and the brief of any problem, a problem list, and /feed when its events could not be read)
 const LATE_TTL = 30;
 const lateKey = (key: Request) => new Request(key.url.replace(`${ORIGIN}/`, `${ORIGIN}/__late/`));
 const lateCopy = async (cache: Cache, key: Request, path: string): Promise<Response | undefined> => {
@@ -326,6 +344,7 @@ function untrailed(url: URL): string | null {
     if (c === "]" && p.split(/\[|%5[Bb]/).length > p.split(/\]|%5[Dd]/).length - 1) break;
     p = p.slice(0, -m[0].length);
   }
+  p = p.replace(/^\/{2,}/, "/"); // (one slash at the start, as every address of the site has)
   return p !== url.pathname && p.length > 0 ? p : null;
 }
 
@@ -354,7 +373,19 @@ export default {
     // and every successful answer, passes through unchanged.
     let res: Response;
     try {
-      res = await route(req, env, ctx);
+      const page = route(req, env, ctx);
+      // The owner's private dashboard (lib/ownerdash.ts, docs/owner-dashboard.md; OWNER_DASH, off by default). Not a page of app/: for
+      // anybody else `page` is the answer, the application's own 404, as for any address that does not exist. It is made while the
+      // login is checked, so a member who is not the owner does not wait for the check. Without a login cookie nothing is even loaded.
+      if (ownerAsked(req, env)) {
+        page.catch(() => undefined);
+        const own = await import("../lib/ownerdash").then((m) => m.ownerDash(req.headers.get("cookie"))).catch(() => { console.error({ event: "owner_dash_error" }); return null; });
+        if (own) {
+          ctx.waitUntil(page.then((r) => r.body?.cancel()).catch(() => undefined));
+          return own;
+        }
+      }
+      res = await page;
     } catch (e) {
       console.error("worker: uncaught", req.method, new URL(req.url).pathname, e);
       return unavailable(req);
@@ -432,6 +463,13 @@ export default {
     } catch {
       console.error({ event: "ops_notice_error" }); // (never the error's text: it could quote an address)
     }
+    // The merges counted for the owner's dashboard (lib/ownerdash.ts): one run in five, one small row; at once when it is off.
+    try {
+      const { runOwnerTrail } = await import("../lib/ownerdash");
+      await runOwnerTrail(at);
+    } catch (e) {
+      console.error({ event: "owner_trail_error", error: String(e).slice(0, 300) });
+    }
     // The rankings, the labs report and the badges (lib/tablesmake.ts), about one minute in ten: after the steps above, so that a
     // run cut off here does not cost them their minute, and never in the same run as the merges below, whose memory and time left
     // nothing for them (24 Dec 2026).
@@ -466,6 +504,13 @@ export default {
   },
 };
 
+/** This exact address, a plain GET with a login cookie, and nothing that a script of the site or a tool adds. */
+function ownerAsked(req: Request, env: unknown): boolean {
+  if (req.method !== "GET" || (env as { OWNER_DASH?: string } | null)?.OWNER_DASH !== "1") return false;
+  const url = new URL(req.url);
+  return url.pathname === "/owner" && !url.search && /(?:^|;)\s*__Host-lts_session=/.test(req.headers.get("cookie") ?? "") && !NO_CACHE_HEADERS.some((k) => req.headers.has(k));
+}
+
 const DOWN_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Left to Solve · back in a moment</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:560px;margin:15vh auto;padding:0 16px;color:#111;background:#fff}
 @media (prefers-color-scheme:dark){body{color:#eee;background:#111}a{color:#9cf}}</style></head>
@@ -493,8 +538,11 @@ function unavailable(req: Request): Response {
 // /search reads only its own filters (app/search/page.tsx), and sends any other spelling of them to one address.
 // /compare reads only its two names and its tab (app/compare/page.tsx), and sends any other spelling of them to one address.
 // /live/labs reads only ?by= (app/live/labs/page.tsx); any other query is sent to the page itself (LABS_BY).
+// /programs/<source>, /cs/p/<id> and /chemistry/p/<id> read only their address: without a list of their ids (generateStaticParams) vinext calls them
+// dynamic too, and until 25 Dec 2026 they were made again for every visitor, whatever ROUTE_TTL says.
+// /papers/wanted reads only ?page= (app/papers/wanted/page.tsx).
 // /live/status and /live/queue read nothing of the request: dynamic so that vinext keeps no old copy of them per isolate.
-const SEARCH_ONLY = /^\/(contributors|feed|track|search|compare|live\/(status|queue|labs)|a\/[^/]+|solved\/(open|pending|misstated|known|warmup|step))$/;
+const SEARCH_ONLY = /^\/(contributors|feed|track|search|compare|live\/(status|queue|labs)|a\/[^/]+|programs\/[^/]+|(cs|chemistry)\/p\/[^/]+|papers\/wanted|solved\/(open|pending|misstated|known|warmup|step))$/;
 
 // Stale-while-revalidate, as Next's ISR does: a stored page is fresh for its TTL; after that, for a while longer, it
 // is still served at once (x-page-cache: STALE) while one background render per isolate replaces it. The next visitor
@@ -594,8 +642,8 @@ async function sharedCopy(env: unknown, url: URL, own: boolean, cache: Cache): P
       await got.value.cancel();
       return undefined;
     }
-    // (fresh until the time it was made: always past, so the page is rendered for this data centre behind the answer)
-    return new Response(got.value, { headers: { "content-type": "text/html; charset=utf-8", [FRESH_UNTIL]: String(at) } });
+    // (fresh until just before the time it was made: always past, even read in the same millisecond, so the page is rendered for this data centre behind the answer)
+    return new Response(got.value, { headers: { "content-type": "text/html; charset=utf-8", [FRESH_UNTIL]: String(at - 1) } });
   } catch {
     return undefined;
   } finally {
@@ -781,13 +829,14 @@ async function apiLive(env: unknown, ctx: ExecutionContext, cache: Cache): Promi
 
 async function route(req: Request, env: unknown, ctx: ExecutionContext): Promise<Response> {
   {
-    const url = new URL(req.url);
+    let url = new URL(req.url);
     const cache = (globalThis as unknown as { caches?: { default?: Cache } }).caches?.default;
     if (cache && req.method === "GET" && url.pathname === "/api/live") return apiLive(env, ctx, cache);
     if (cache && req.method === "GET" && API_PROBLEM.test(url.pathname) && !NO_CACHE_HEADERS.some((k) => req.headers.has(k))) {
       return apiProblem(req, url, env, ctx, cache);
     }
-    if (req.method === "GET" && API_PROBLEM.test(url.pathname)) {
+    if ((req.method === "GET" || req.method === "HEAD") && API_PROBLEM.test(url.pathname)) {
+      // HEAD as GET: it reaches the application the same way, and the stored copy above answers GET only.
       const limited = await problemLimited(req, env);
       if (limited) return limited;
     }
@@ -801,6 +850,12 @@ async function route(req: Request, env: unknown, ctx: ExecutionContext): Promise
     }
     const marked = readsLang(req);
     if (!cache || !eligible(req, url)) return render(req, env, ctx, marked);
+    // (a page that may be stored only: an API answer, a click's data, /account or a request with a credential never comes here)
+    const plain = untagged(url);
+    if (plain) {
+      url = plain;
+      req = new Request(plain.toString(), req);
+    }
     const bot = CRAWLER.test(req.headers.get("user-agent") ?? "");
     const key = new Request(`${ORIGIN}/${bot ? "__html_bot" : marked ? "__html_lang" : "__html"}/${BUILD}${rankKey(url)}${url.pathname}${url.search}`);
     const hit = await cachedPage(cache, key, url.pathname) ?? await sharedCopy(env, url, bot || marked, cache) ?? await lateCopy(cache, key, url.pathname);
