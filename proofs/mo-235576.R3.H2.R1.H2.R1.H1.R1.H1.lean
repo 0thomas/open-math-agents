@@ -9,19 +9,16 @@ private lemma sigma1_prime_sq (p : ℕ) (hp : p.Prime) :
     sigma 1 (p ^ 2) = 1 + p + p ^ 2 := by
   rw [sigma_one_apply_prime_pow hp]
   simp [Finset.sum_range_succ]
-  ring
 
 private lemma sigma1_prime_four (p : ℕ) (hp : p.Prime) :
     sigma 1 (p ^ 4) = 1 + p + p ^ 2 + p ^ 3 + p ^ 4 := by
   rw [sigma_one_apply_prime_pow hp]
   simp [Finset.sum_range_succ]
-  ring
 
 private lemma sigma1_prime_six (p : ℕ) (hp : p.Prime) :
     sigma 1 (p ^ 6) = 1 + p + p ^ 2 + p ^ 3 + p ^ 4 + p ^ 5 + p ^ 6 := by
   rw [sigma_one_apply_prime_pow hp]
   simp [Finset.sum_range_succ]
-  ring
 
 private lemma sigma1_five_mul_prime (q : ℕ) (hq : q.Prime) (hc : Nat.Coprime (5 ^ 2) (q ^ 2)) :
     sigma 1 ((5 * q) ^ 2) = 31 * (1 + q + q ^ 2) := by
