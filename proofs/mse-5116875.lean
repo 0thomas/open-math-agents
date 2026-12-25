@@ -1,46 +1,42 @@
 import OMAStatements.S_mse_5116875
 import Mathlib
 
-namespace OMA_H_O
 open Manifold
-open scoped Manifold ContDiff BigOperators
-open OMA.S_mse_5116875
+open scoped Manifold ContDiff
 
-lemma rp_sub : Subsingleton ↥(RP 0) := by
+namespace OMA_Helpers
+
+lemma rp_sub : Subsingleton ↥(OMA.S_mse_5116875.RP 0) := by
   constructor
   rintro ⟨P, v, hv, rfl⟩ ⟨Q, w, hw, rfl⟩
   apply Subtype.ext
   funext i j
-  fin_cases i
-  fin_cases j
+  fin_cases i; fin_cases j
   simp at hv hw ⊢
   rcases hv with h | h <;> rcases hw with h' | h' <;> simp [h, h']
 
-lemma rp_ne : Nonempty ↥(RP 0) := ⟨⟨_, fun _ => 1, by simp, rfl⟩⟩
-
-lemma cp_sub : Subsingleton ↥(CP 0) := by
-  have key : ∀ z : ℂ, ‖z‖ ^ 2 = 1 → z * star z = 1 := by
-    intro z hz
-    have := Complex.mul_conj' z
-    rw [show star z = (starRingEnd ℂ) z from rfl, this]
-    exact_mod_cast hz
+lemma cp_sub : Subsingleton ↥(OMA.S_mse_5116875.CP 0) := by
   constructor
   rintro ⟨P, v, hv, rfl⟩ ⟨Q, w, hw, rfl⟩
   apply Subtype.ext
   funext i j
-  rw [Fin.sum_univ_one] at hv hw
-  have hi : i = 0 := Fin.ext (by omega)
-  have hj : j = 0 := Fin.ext (by omega)
-  subst hi
-  subst hj
-  exact (key _ hv).trans (key _ hw).symm
+  fin_cases i; fin_cases j
+  have hv' : ‖v 0‖ ^ 2 = 1 := by simpa using hv
+  have hw' : ‖w 0‖ ^ 2 = 1 := by simpa using hw
+  change v 0 * (starRingEnd ℂ) (v 0) = w 0 * (starRingEnd ℂ) (w 0)
+  rw [Complex.mul_conj', Complex.mul_conj']
+  exact_mod_cast hv'.trans hw'.symm
 
-lemma cp_ne : Nonempty ↥(CP 0) := ⟨⟨_, fun _ => 1, by simp, rfl⟩⟩
+lemma rp_ne : Nonempty ↥(OMA.S_mse_5116875.RP 0) :=
+  ⟨⟨_, fun _ => 1, by simp, rfl⟩⟩
+
+lemma cp_ne : Nonempty ↥(OMA.S_mse_5116875.CP 0) :=
+  ⟨⟨_, fun _ => 1, by simp, rfl⟩⟩
 
 lemma diffeo (M : Type) [TopologicalSpace M] [ChartedSpace (EuclideanSpace ℝ (Fin 0)) M]
-    (hs : Subsingleton M) (hn : Nonempty M) :
+    (h : Subsingleton M) (h' : Nonempty M) :
     Nonempty (Diffeomorph (𝓡 0) (𝓡 0) M (EuclideanSpace ℝ (Fin 0)) ∞) := by
-  obtain ⟨x⟩ := hn
+  obtain ⟨x⟩ := h'
   exact ⟨{ toFun := fun _ => 0
            invFun := fun _ => x
            left_inv := fun _ => Subsingleton.elim _ _
@@ -48,52 +44,52 @@ lemma diffeo (M : Type) [TopologicalSpace M] [ChartedSpace (EuclideanSpace ℝ (
            contMDiff_toFun := contMDiff_const
            contMDiff_invFun := contMDiff_const }⟩
 
-lemma dim (d : ℕ) (M : Type) [TopologicalSpace M] [ChartedSpace (EuclideanSpace ℝ (Fin d)) M]
-    (hs : Subsingleton M) (hn : Nonempty M) : d = 0 := by
+lemma dim_zero (d : ℕ) (M : Type) [TopologicalSpace M]
+    [ChartedSpace (EuclideanSpace ℝ (Fin d)) M]
+    (h : Subsingleton M) (h' : Nonempty M) : d = 0 := by
+  obtain ⟨x⟩ := h'
   by_contra hd
-  obtain ⟨x⟩ := hn
-  haveI : NeZero d := ⟨hd⟩
-  haveI : Nonempty (Fin d) := ⟨0⟩
-  haveI : Nontrivial (EuclideanSpace ℝ (Fin d)) := inferInstance
+  haveI : Nonempty (Fin d) := ⟨⟨0, Nat.pos_of_ne_zero hd⟩⟩
   let e := chartAt (EuclideanSpace ℝ (Fin d)) x
-  have hx : e x ∈ e.target := e.map_source (mem_chart_source _ x)
-  have ht : e.target = {e x} := by
-    apply Set.eq_singleton_iff_unique_mem.2
-    refine ⟨hx, fun y hy => ?_⟩
-    rw [← e.right_inv hy]
-    exact congrArg e (Subsingleton.elim _ _)
+  have he : e.target = {e x} := by
+    ext y
+    constructor
+    · intro hy
+      have := e.right_inv hy
+      rw [Set.mem_singleton_iff, ← this, Subsingleton.elim (e.symm y) x]
+    · rintro rfl
+      exact e.map_source (mem_chart_source _ x)
   have ho := e.open_target
-  rw [ht] at ho
-  haveI := Module.punctured_nhds_neBot ℝ (EuclideanSpace ℝ (Fin d)) (e x)
+  rw [he] at ho
   exact not_isOpen_singleton (e x) ho
 
-lemma hsub (M X : Type) [TopologicalSpace M] [ChartedSpace (EuclideanSpace ℝ (Fin 0)) M]
-    [TopologicalSpace X] (hs : Subsingleton X) (hn : Nonempty X)
-    (h : ContinuousMap.HomotopyEquiv M X) : Subsingleton M ∧ Nonempty M := by
-  obtain ⟨x⟩ := hn
-  haveI : Unique X := ⟨⟨x⟩, fun _ => Subsingleton.elim _ _⟩
-  haveI : ContractibleSpace M := h.contractibleSpace
+lemma contr_sub (M X : Type) [TopologicalSpace M] [TopologicalSpace X]
+    [ChartedSpace (EuclideanSpace ℝ (Fin 0)) M] (hs : Subsingleton X) (hn : Nonempty X)
+    (f : ContinuousMap.HomotopyEquiv M X) : Subsingleton M ∧ Nonempty M := by
+  obtain ⟨p⟩ := hn
+  haveI : Unique X := ⟨⟨p⟩, fun _ => Subsingleton.elim _ _⟩
+  haveI : ContractibleSpace M := f.contractibleSpace
   haveI : DiscreteTopology M := ChartedSpace.discreteTopology (EuclideanSpace ℝ (Fin 0)) M
-  exact ⟨Set.subsingleton_univ_iff.1 isPreconnected_univ.subsingleton, ⟨h.invFun x⟩⟩
+  exact ⟨PreconnectedSpace.trivial_of_discrete, inferInstance⟩
 
-end OMA_H_O
+end OMA_Helpers
 
-open OMA_H_O in
+open OMA_Helpers in
 theorem OMA.solution : type_of% @OMA.S_mse_5116875.main := by
   constructor
   · intro d M _ _ _ h
-    have hM : Subsingleton M ∧ Nonempty M := by
-      rcases h with ⟨⟨h⟩⟩ | ⟨⟨h⟩⟩
+    have key : Subsingleton M ∧ Nonempty M := by
+      rcases h with ⟨⟨f⟩⟩ | ⟨⟨f⟩⟩
       · haveI := rp_sub
-        exact ⟨h.toEquiv.subsingleton, rp_ne.map h.symm⟩
+        exact ⟨f.injective.subsingleton, rp_ne.map f.symm⟩
       · haveI := cp_sub
-        exact ⟨h.toEquiv.subsingleton, cp_ne.map h.symm⟩
-    have hd := dim d M hM.1 hM.2
+        exact ⟨f.injective.subsingleton, cp_ne.map f.symm⟩
+    have hd := dim_zero d M key.1 key.2
     subst hd
-    exact ⟨rfl, diffeo M hM.1 hM.2⟩
+    exact ⟨rfl, diffeo M key.1 key.2⟩
   · intro M _ _ _ h
-    have hM : Subsingleton M ∧ Nonempty M := by
-      rcases h with ⟨⟨h⟩⟩ | ⟨⟨h⟩⟩
-      · exact hsub M _ rp_sub rp_ne h
-      · exact hsub M _ cp_sub cp_ne h
-    exact diffeo M hM.1 hM.2
+    have key : Subsingleton M ∧ Nonempty M := by
+      rcases h with ⟨⟨f⟩⟩ | ⟨⟨f⟩⟩
+      · exact contr_sub M _ rp_sub rp_ne f
+      · exact contr_sub M _ cp_sub cp_ne f
+    exact diffeo M key.1 key.2
