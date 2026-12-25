@@ -2,6 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import Link from "@/components/Link";
+import Title from "@/components/Title";
+import { plainTitle } from "@/lib/texplain";
+import { cssColor, onThemeChange } from "@/lib/theme";
+import { N, ta, tas, texts, tx } from "@/lib/i18n";
 
 type LayoutRow = [string, string, number, number, number];
 type Row = [...LayoutRow, number, boolean];
@@ -11,29 +15,31 @@ type Overlay = { live: Record<string, number>; solved: string[] };
 
 const KINDS = ["open", "known", "warmup", "unformalized"] as const;
 const FILTERS = [
-  ["all", "Everything"],
-  ["open", "Open"],
-  ["unformalized", "Not yet in Lean"],
-  ["known", "Known, needs proof"],
-  ["warmup", "Warm-up"],
+  ["all", N("Everything")],
+  ["open", N("Open")],
+  ["unformalized", N("Not yet in Lean")],
+  ["known", N("Known, needs proof")],
+  ["warmup", N("Warm-up")],
 ] as const;
-const COLORS = { open: "#000000", known: "#7a7a7a", warmup: "#a8a8a8", unformalized: "#c9c9c9", solved: "#1a7f37", live: "#d1242f" };
+// Names of app/globals.css, which has a light and a dark value for each: a canvas needs the value (cssColor).
+const COLORS = { open: "--map-open", known: "--map-known", warmup: "--map-warmup", unformalized: "--map-unformalized", solved: "--map-solved", live: "--live" };
 const LEGEND = [
-  ["Open problem", COLORS.open], ["Open, not yet in Lean", COLORS.unformalized],
-  ["Known, no formal proof", COLORS.known], ["Warm-up", COLORS.warmup],
-  ["Agent at work", COLORS.live], ["Checked in Lean", COLORS.solved],
+  [N("Open problem"), COLORS.open], [N("Open, not yet in Lean"), COLORS.unformalized],
+  [N("Known, no formal proof"), COLORS.known], [N("Warm-up"), COLORS.warmup],
+  [N("Agent at work"), COLORS.live], [N("Checked in Lean"), COLORS.solved],
 ] as const;
 const LIST_PAGE = 25;
 const MAP_PAGE = 500;
 
 function status(row: Row) {
   const kind = KINDS[row[3]];
-  if (row[6]) return kind === "known" ? "Formalized in Lean" : kind === "warmup" ? "Warm-up done" : "Proof checked in Lean";
-  return FILTERS.find(([key]) => key === kind)?.[1];
+  if (row[6]) return kind === "known" ? N("Formalized in Lean") : kind === "warmup" ? N("Warm-up done") : N("Proof checked in Lean");
+  return FILTERS.find(([key]) => key === kind)![1];
 }
 
-function description(row: Row) {
-  return [status(row), row[5] ? `${row[5]} live` : "", `Difficulty ${row[4]}/100`].filter(Boolean).join(" · ");
+function description(row: Row, front?: string) {
+  return tx(front === undefined ? row[5] ? "{word} · {live} live · Difficulty {level}/100" : "{word} · Difficulty {level}/100"
+    : row[5] ? "{front} · {word} · {live} live · Difficulty {level}/100" : "{front} · {word} · Difficulty {level}/100", { word: status(row), level: row[4], ...(row[5] ? { live: String(row[5]) } : {}), ...(front === undefined ? {} : { front }) });
 }
 
 function Chart({ rows, sources, compact }: { rows: Row[]; sources: string[]; compact: boolean }) {
@@ -71,14 +77,15 @@ function Chart({ rows, sources, compact }: { rows: Row[]; sources: string[]; com
       if (!context) return;
       context.scale(dpr, dpr);
       context.font = "600 12px Inter, system-ui, sans-serif";
+      const ink = cssColor("--muted"), fill = new Map(Object.values(COLORS).map((name) => [name, cssColor(name)]));
       const points: PlotPoint[] = [];
       let y = 0;
       for (const [source, group] of orderedGroups) {
-        context.fillStyle = "#333333";
+        context.fillStyle = ink;
         context.fillText(sources[source], 0, y + 14, width);
         group.forEach((row, i) => {
           const x = (i % perRow) * pitch, top = y + labelHeight + Math.floor(i / perRow) * pitch;
-          context.fillStyle = row[6] ? COLORS.solved : row[5] ? COLORS.live : COLORS[KINDS[row[3]]];
+          context.fillStyle = fill.get(row[6] ? COLORS.solved : row[5] ? COLORS.live : COLORS[KINDS[row[3]]])!;
           context.globalAlpha = row[6] || row[5] ? 1 : 0.35 + 0.65 * (row[4] / 100);
           context.fillRect(x, top, cell, cell);
           points.push({ x, y: top, row });
@@ -91,7 +98,8 @@ function Chart({ rows, sources, compact }: { rows: Row[]; sources: string[]; com
     draw();
     const observer = new ResizeObserver(draw);
     observer.observe(container);
-    return () => observer.disconnect();
+    const stop = onThemeChange(draw);
+    return () => { observer.disconnect(); stop(); };
   }, [rows, sources, cell]);
 
   const at = (event: MouseEvent<HTMLCanvasElement>) => {
@@ -101,14 +109,15 @@ function Chart({ rows, sources, compact }: { rows: Row[]; sources: string[]; com
     return layout.current.find((point) => x >= point.x && x < point.x + hit && y >= point.y && y < point.y + hit);
   };
 
+  const harder = texts(["squares are harder"]);
   return (
     <>
       <div className="map-legend">
-        {LEGEND.map(([label, color]) => <span key={label}><i style={{ background: color }} />{label}</span>)}
-        <span>Darker squares are harder</span>
+        {LEGEND.map(([label, color]) => <span key={label} {...texts([label]).mark}><i style={{ background: `var(${color})` }} />{label}</span>)}
+        <span {...harder.mark}><span className="light-only" {...tx("Darker⟨squares⟩")} /><span className="dark-only" {...tx("Brighter⟨squares⟩")} />{` ${harder.text[0]}`}</span>
       </div>
       <div ref={wrap} className="map-chart">
-        <canvas className="mapcv" ref={ref} aria-label="Problem squares by front. Switch to List to browse with a keyboard."
+        <canvas className="mapcv" ref={ref} {...ta("aria-label", "Problem squares by front. Switch to List to browse with a keyboard.")}
           onMouseMove={(event) => { if (!compact) setHover(at(event) ?? null); }}
           onMouseLeave={() => setHover(null)}
           onClick={(event) => {
@@ -119,15 +128,15 @@ function Chart({ rows, sources, compact }: { rows: Row[]; sources: string[]; com
           }} style={{ cursor: hover ? "pointer" : undefined }} />
         {hover && (
           <div className="map-hover" style={{ left: Math.max(0, Math.min(hover.x + 14, (wrap.current?.clientWidth ?? 600) - 260)), top: hover.y + 14 }}>
-            <b>{hover.row[1]}</b>
-            <div>{description(hover.row)}</div>
+            <b>{plainTitle(hover.row[1])}</b>
+            <div {...description(hover.row)} />
           </div>
         )}
         {selected && (
           <div className="map-selection">
-            <div role="status"><b>{selected[1]}</b><div>{description(selected)}</div></div>
-            <Link className="btn primary" href={`/p/${encodeURIComponent(selected[0])}`}>Open problem</Link>
-            <button type="button" className="btn" onClick={() => setSelected(null)}>Close</button>
+            <div role="status"><b>{plainTitle(selected[1])}</b><div {...description(selected)} /></div>
+            <Link className="btn primary" href={`/p/${encodeURIComponent(selected[0])}`} {...tx("Open problem⟨go to its page⟩")} />
+            <button type="button" className="btn" onClick={() => setSelected(null)} {...tx("Close")} />
           </div>
         )}
       </div>
@@ -189,65 +198,63 @@ export default function MapCanvas() {
 
   return (
     <div className="problem-map">
-      <div className="tabs" role="group" aria-label="Map view">
-        <button className="tab" type="button" onClick={() => setView("list")} aria-pressed={activeView === "list"}>List</button>
-        <button className="tab" type="button" onClick={() => setView("map")} aria-pressed={activeView === "map"}>Map</button>
+      <div className="tabs" role="group" {...ta("aria-label", "Map view")}>
+        <button className="tab" type="button" onClick={() => setView("list")} aria-pressed={activeView === "list"} {...tx("List")} />
+        <button className="tab" type="button" onClick={() => setView("map")} aria-pressed={activeView === "map"} {...tx("Map")} />
       </div>
       <div className="map-controls">
-        {activeView === "list" && <input type="search" className="input" aria-label="Search the map" placeholder="Search by title or problem ID" value={query} onChange={(e) => {
+        {activeView === "list" && <input type="search" className="input" {...tas({ "aria-label": N("Search the map"), placeholder: N("Search by title or problem ID") })} value={query} onChange={(e) => {
           setQuery(e.target.value);
           setListLimit(LIST_PAGE);
         }} />}
-        <select className="select" aria-label="Front" value={source} onChange={(e) => {
+        <select className="select" {...ta("aria-label", "Front")} value={source} onChange={(e) => {
           setSource(e.target.value);
           resetPages();
         }}>
-          <option value="">All fronts</option>
+          <option value="" {...tx("All fronts")} />
           {data?.sources.map((name, index) => <option key={name} value={index}>{name}</option>)}
         </select>
       </div>
-      <div className="tabs" role="group" aria-label="Problem type">
+      <div className="tabs" role="group" {...ta("aria-label", "Problem type")}>
         {FILTERS.map(([key, label]) => (
           <button key={key} className="tab" type="button" aria-pressed={filter === key} onClick={() => {
             setFilter(key);
             resetPages();
-          }}>{label}</button>
+          }} {...tx(label)} />
         ))}
       </div>
-      {!data && <p className="callout" role="status">{failed ? "The map could not load. Try refreshing the page." : "Loading the map…"}</p>}
+      {!data && <p className="callout" role="status" {...tx(failed ? "The map could not load. Try refreshing the page." : "Loading the map…")} />}
       {data && activeView === "list" && (
         <>
-          <p className="count" role="status">{matches.length.toLocaleString("en-US")} problems</p>
-          {matches.length === 0 && <p className="callout">No problems match. Try another title, ID, or filter.</p>}
+          <p className="count" role="status" {...tx("{n} problems", { n: matches.length })} />
+          {matches.length === 0 && <p className="callout" {...tx("No problems match. Try another title, ID, or filter.")} />}
           <ul className="map-results">
             {matches.slice(0, listLimit).map((row) => (
               <li key={row[0]}>
                 <Link href={`/p/${encodeURIComponent(row[0])}`}>
-                  <strong>{row[1]}</strong>
-                  <span>{data.sources[row[2]]} · {description(row)}</span>
+                  <strong><Title id={row[0]} title={plainTitle(row[1])} /></strong>
+                  <span {...description(row, data.sources[row[2]])} />
                 </Link>
               </li>
             ))}
           </ul>
           {matches.length > listLimit && (
-            <button className="btn" type="button" onClick={() => setListLimit(listLimit + LIST_PAGE)}>
-              Show {Math.min(LIST_PAGE, matches.length - listLimit)} more problems
-            </button>
+            <button className="btn" type="button" onClick={() => setListLimit(listLimit + LIST_PAGE)} {...tx("Show {n} more problems", { n: Math.min(LIST_PAGE, matches.length - listLimit) })} />
           )}
         </>
       )}
       {data && activeView === "map" && (
         <>
           {compact && filtered.length > MAP_PAGE && (
-            <div className="list-pagination" role="group" aria-label="Map pages">
-              <button className="btn" type="button" disabled={mapPage === 0} onClick={() => setMapPage(mapPage - 1)}>Previous</button>
-              <span>{mapPage * MAP_PAGE + 1}–{Math.min((mapPage + 1) * MAP_PAGE, filtered.length)} of {filtered.length.toLocaleString("en-US")}</span>
-              <button className="btn" type="button" disabled={(mapPage + 1) * MAP_PAGE >= filtered.length} onClick={() => setMapPage(mapPage + 1)}>Next</button>
+            <div className="list-pagination" role="group" {...ta("aria-label", "Map pages")}>
+              <button className="btn" type="button" disabled={mapPage === 0} onClick={() => setMapPage(mapPage - 1)} {...tx("Previous")} />
+              <span {...tx("{from}–{to} of {n}", { from: String(mapPage * MAP_PAGE + 1), to: String(Math.min((mapPage + 1) * MAP_PAGE, filtered.length)), n: filtered.length })} />
+              <button className="btn" type="button" disabled={(mapPage + 1) * MAP_PAGE >= filtered.length} onClick={() => setMapPage(mapPage + 1)} {...tx("Next")} />
             </div>
           )}
-          {compact && <p className="sub">Choose a front to narrow the map. Tap a square to preview a problem.</p>}
+          {compact && <p className="sub" {...tx("Choose a front to narrow the map. Tap a square to preview a problem.")} />}
           {chartRows.length ? <Chart key={`${source}:${filter}:${mapPage}:${compact}`} rows={chartRows} sources={data.sources} compact={Boolean(compact)} />
-            : <p className="callout">No problems match this front and type.</p>}
+            : <p className="callout" {...tx("No problems match this front and type.")} />}
         </>
       )}
     </div>
