@@ -34,7 +34,18 @@ results on subsets of an odd regular polygon see J. Lee, arXiv:2611.38615.
 The asymptotic proposal https://hexagonmath.org/2612.03846v1 concerns
 sufficiently large strictly convex polygons and is not used here.
 
-H1 concerns realizations with exactly half rational vertices. In H2,
+At exactly half rational vertices, reveal the exterior vertices
+in two batches, each with at least two targets. If each vertex in
+the second batch meets earlier radii at most twice across the rational
+pins, an unbalanced split yields a surplus from the smaller batch.
+At balance, equality would require each batch to have even size, but
+counting the radii at one pin with an old radius forces an odd size.
+
+Thus in H1, any pair of exterior vertices can be extended one vertex
+at a time using three matches until at most one vertex remains. In
+particular, the rational linear span of 1, the coordinates and the
+squared norms of any two exterior vertices contains the coordinates
+and squared norms of all but at most one vertex. In H2,
 every realization preserving the ties has a strict rational minority
 and at least four points off every circle. The general problem stays open.
 -/
@@ -1225,10 +1236,23 @@ open EuclideanGeometry Finset
 open scoped Classical
 open OMA.R_Erdos982_erdos_982_R1_H2_R1_H2_R1
 
-def H1 : Prop := ∀ m : ℕ, 7 ≤ m → ∀ [NeZero (2*m)] (q : Fin (2*m) → ℝ²),
-  Function.Injective q → IsCcwConvexPolygon q →
-  (univ.filter (fun i ↦ ∀ j, ∃ r : ℚ, (r : ℝ) = q i j)).card = m →
-  ∃ i, m < (univ.image (fun j ↦ dist (q i) (q j))).card
+/-- Each exterior vertex lies on a bisector of two rational vertices.
+Every group of at least two exterior vertices can be extended until
+at most one remains, using three matches to the earlier targets. -/
+def H1 : Prop := ∀ m : ℕ, 7 ≤ m → ∀ [NeZero (2*m)] (p : Fin (2*m) → ℝ²),
+  Function.Injective p → IsCcwConvexPolygon p →
+  let A := univ.filter (fun i ↦ ∀ j, ∃ r : ℚ, (r : ℝ) = p i j)
+  let B := univ \ A
+  A.card = m →
+  (∀ z ∈ B, ∃ i ∈ A, ∃ j ∈ A, i ≠ j ∧ dist (p z) (p i) = dist (p z) (p j)) →
+  (∀ X ⊆ B, 2 ≤ X.card → X.card + 2 ≤ m →
+    ∃ y ∈ B \ X, 2 < (A.filter (fun i ↦ dist (p i) (p y) ∈
+      (A ∪ X).image (fun x ↦ dist (p i) (p x)))).card) →
+  (∀ V : Submodule ℚ ℝ, 1 ∈ V →
+    let k := (univ.filter (fun i ↦ p i 0 ∈ V ∧ p i 1 ∈ V ∧
+      p i 0 ^ 2 + p i 1 ^ 2 ∈ V)).card
+    k ≤ m+1 ∨ 2*m ≤ k+1) →
+  ∃ i, m < (univ.image (fun j ↦ dist (p i) (p j))).card
 
 def H2 : Prop := ∀ m : ℕ, 7 ≤ m → ∀ [NeZero (2*m)] (p : Fin (2*m) → ℝ²),
   Function.Injective p → IsCcwConvexPolygon p → p 0 = 0 →
@@ -2264,6 +2288,647 @@ theorem rational_pin_majority {n : ℕ} (hn : 3 ≤ n) (p : Fin n → ℝ²)
   have hle := card_le_card hsub
   exact ⟨-i, hi, by omega⟩
 
+/-- Upper bounds on the number of old radii can be counted either
+by individual targets or by distinct radii. -/
+theorem reuse {ι : Type} [DecidableEq ι] (A D B : Finset ι) (d : ι → ι → ℝ)
+    {k : ℕ} (h : ∀ x ∈ B, (A.filter (fun i ↦ d i x ∈ D.image (d i))).card ≤ k) :
+    (∑ i ∈ A, (B.filter (fun x ↦ d i x ∈ D.image (d i))).card) ≤ k*B.card ∧
+    (∑ i ∈ A, (D.image (d i)).card) + (∑ i ∈ A, (B.image (d i)).card) ≤
+      (∑ i ∈ A, ((D ∪ B).image (d i)).card) + k*B.card := by
+  have hh : (∑ i ∈ A, (B.filter (fun x ↦ d i x ∈ D.image (d i))).card) ≤ k*B.card := by
+    have hs := sum_le_sum h
+    simp only [card_filter, sum_const, smul_eq_mul] at hs ⊢
+    rw [sum_comm, mul_comm k]
+    exact hs
+  refine ⟨hh, ?_⟩
+  rw [← image_budget]
+  apply Nat.add_le_add_left
+  refine le_trans (sum_le_sum ?_) hh
+  intro i _
+  refine (card_le_card (t := (B.filter (fun x ↦ d i x ∈ D.image (d i))).image (d i)) ?_).trans
+    card_image_le
+  intro r hr
+  obtain ⟨hD, hB⟩ := mem_inter.mp hr
+  obtain ⟨x, hx, rfl⟩ := mem_image.mp hB
+  exact mem_image_of_mem _ (mem_filter.mpr ⟨hx,hD⟩)
+
+/-- The collision bound alone handles a smaller group. -/
+theorem small_group {ι : Type} [DecidableEq ι] [Fintype ι] (A D B : Finset ι)
+    (d : ι → ι → ℝ)
+    (hq : ∀ x y, x ≠ y → (univ.filter (fun i ↦ d i x = d i y)).card ≤ 2)
+    (h : ∀ x ∈ B, (A.filter (fun i ↦ d i x ∈ D.image (d i))).card ≤ 2) :
+    (∑ i ∈ A, (D.image (d i)).card) + A.card*B.card ≤
+      (∑ i ∈ A, ((D ∪ B).image (d i)).card) + B.card^2 + B.card := by
+  linarith only [(reuse A D B d h).2, basic_count d hq A B]
+
+/-- A large profile grid pays for the repeated radii by pairing targets
+or by the one pin that is the center of the grid. -/
+theorem group_arithmetic {a u r D T s : ℕ} (hu : 2 ≤ u) (ha : u+r+2 ≤ a)
+    (hs : u+r+3 ≤ a ∨ u+r ≤ s+2)
+    (hcol : 2*D + 2*a*(u+r) ≤ 2*T + 2*u^2 + 2*u + r*(r+min u r+6))
+    (hpair : 2*D + a*u + 2*a*r ≤ 2*T + 2*u + r*(r+min u r+6) ∨
+      2*D + 2*a*(u+r) + 2 ≤ 2*T + u^2 + 5*u + r*(r+min u r+6)) :
+    2*D + a*(u+r) ≤ 2*T + 2*(u+r) + s := by
+  have hs0 : 0 ≤ s := Nat.zero_le _
+  have hx := Nat.mul_le_mul_right (u+r) ha
+  by_cases h : u ≤ r
+  · rw [min_eq_left h] at hcol
+    zify at hu h hcol hx hs0 ⊢
+    linarith only [hcol, hx, hs0, mul_nonneg (sub_nonneg.mpr hu) (sub_nonneg.mpr h)]
+  rw [min_eq_right (show r ≤ u by omega)] at hcol hpair
+  by_cases h1 : u = r+1
+  · rw [h1] at hcol hx ⊢
+    linarith only [hcol,hx,hs0]
+  have hr := Nat.mul_le_mul_right r (show 2*r+4 ≤ a by omega)
+  rcases hpair with hp | hc
+  · linarith only [hp,hr,hs0]
+  rcases hs with hs | hs
+  · have hh := Nat.mul_le_mul_right u (show u+3 ≤ a by omega)
+    linarith only [hc,hh,hr,hs0]
+  have hh := Nat.mul_le_mul_right u (show u+2 ≤ a by omega)
+  linarith only [hc,hh,hr,show u ≤ s+2 by omega]
+
+/-- For at most a-2 new targets, we obtain the half-density estimate
+up to a loss of b-2 units in the endpoint case b = a-2. -/
+theorem large_group {n : ℕ} (p : Fin n → ℝ²) (hp : Function.Injective p)
+    (hc : IsCcwConvexPolygon p) (A D B : Finset (Fin n))
+    (ha : 3 ≤ A.card) (hb : B.Nonempty) (hsize : B.card + 2 ≤ A.card)
+    (hr : ∀ i ∈ A, ∀ j, ∃ q : ℚ, (q : ℝ) = p i j)
+    (ho : ∀ i ∈ B, ¬∀ j, ∃ q : ℚ, (q : ℝ) = p i j)
+    {s : ℕ} (hs : B.card + 3 ≤ A.card ∨ B.card ≤ s+2)
+    (hhit : ∀ x ∈ B, (A.filter (fun i ↦ dist (p i) (p x) ∈
+      D.image (fun y ↦ dist (p i) (p y)))).card ≤ 2) :
+    let d := fun i j ↦ dist (p i) (p j)
+    2 * (∑ i ∈ A, (D.image (d i)).card) + A.card*B.card ≤
+      2 * (∑ i ∈ A, ((D ∪ B).image (d i)).card) + 2*B.card + s := by
+  intro d
+  have hq := bisector_bound p hp hc
+  obtain ⟨U, hU, v, t, ht, hgrid, hout, hmax⟩ := largest_grid A B d hb
+  by_cases hu : 2 ≤ U.card
+  swap
+  · have hcount := outside_count p hp hc A B ha hr (u := 2) (by decide)
+      (fun S hS x z hz h ↦ (hmax S hS x z hz h).trans (by omega))
+    have hmix := (reuse A D B d hhit).2
+    linarith only [hcount, hmix, Nat.mul_le_mul_right B.card hsize, Nat.zero_le s]
+  let R := B \ U
+  have hR : R ⊆ B := sdiff_subset
+  have hcard : B.card = U.card + R.card := by
+    rw [← card_union_of_disjoint (show Disjoint U R from sdiff_disjoint.symm),
+      union_sdiff_of_subset hU]
+  have hres : 2 * A.card * R.card + 2 * R.card ≤
+      R.card * (R.card + min U.card R.card) + 2 * (∑ i ∈ A, (R.image (d i)).card) := by
+    by_cases hn : R.Nonempty
+    · have hpos := card_pos.mpr hn
+      exact outside_count p hp hc A R ha hr (by omega) (fun S hS x z hz h ↦
+        le_min (hmax S (hS.trans hR) x z hz h) (card_le_card hS))
+    rw [not_nonempty_iff_eq_empty.mp hn]
+    simp
+  have hmix := (reuse A (D ∪ U) R d (k := 4) (by
+    intro x hx
+    have hg := grid_hits p hc A U hr ht hgrid (hout x hx)
+    simp only [image_union, mem_union, filter_or]
+    exact (card_union_le _ _).trans (Nat.add_le_add (hhit x (hR hx)) hg))).2
+  rw [union_assoc, union_sdiff_of_subset hU] at hmix
+  obtain ⟨hh, hover⟩ := reuse A D U d (k := 2) (fun x hx ↦ hhit x (hU hx))
+  have hcol := basic_count d hq A U
+  rw [hcard] at hsize hs ⊢
+  apply group_arithmetic hu hsize hs
+  · linarith only [hres, hmix, hover, hcol]
+  by_cases hsmall : ∀ i ∈ A, ∀ r : ℝ, (U.filter (fun x ↦ d i x = r)).card ≤ 2
+  · left
+    have hpairs := sum_le_sum (s := A) fun i hi ↦ pair_pin D U (d i) (hsmall i hi)
+    simp only [sum_add_distrib, sum_const, smul_eq_mul, ← mul_sum] at hpairs
+    linarith only [hres, hmix, hh, hpairs]
+  right
+  push Not at hsmall
+  obtain ⟨c, hcA, r, hbig⟩ := hsmall
+  have hoU : ∀ i ∈ U, ¬∀ j, ∃ q : ℚ, (q : ℝ) = p i j := fun i hi ↦ ho i (hU hi)
+  obtain ⟨hon, _⟩ := profile_circle p hc A U ha hr hoU ht hgrid hcA hbig
+  have hm := centered_count A U d hq hcA hon (card_pos.mp (by omega))
+  linarith only [hres, hmix, hover, hm]
+
+/-- Equality in the rational sum estimate forces the parity classes
+to have equal size, and each size must be even. -/
+theorem parity_arithmetic {s a b U T : ℕ} (hc : s = a+b)
+    (hb : 0 < b) (hba : b ≤ a)
+    (hU : a^2 + 2*a ≤ 2*U) (hT : 2*T ≤ s^2 + 2*s)
+    (hbudget : s^2 * (U + a*b + b) + 2*a*b^2*(s+1) ≤
+      s^2 * (T+0) + b^2 * (a*b + 2*U)) :
+    s % 4 = 0 := by
+  subst s
+  zify at hb hba hU hT hbudget
+  have hc : 0 < ((a : ℤ) + b)^2 - 2*b^2 := by
+    nlinarith [mul_nonneg (show 0 ≤ (a : ℤ) - b by omega) (show 0 ≤ (a : ℤ) + b by omega)]
+  have hs : 0 < ((a : ℤ) + b)^2 := by positivity
+  have h₁ := mul_le_mul_of_nonneg_left hU hc.le
+  have h₂ := mul_le_mul_of_nonneg_left hT hs.le
+  have he : a = b := by
+    by_contra hn
+    have hab : 0 < (a : ℤ)-b := by omega
+    have hz : 0 < (b : ℤ)^2 * (a+b) * (a-b) := by positivity
+    linarith only [hbudget, h₁, h₂, hz]
+  subst b
+  have hu : (a : ℤ)^2 + 2*a = 2*U := by
+    by_contra hn
+    have hh := mul_lt_mul_of_pos_left (hU.lt_of_ne hn) hc
+    linarith only [hbudget, hh, h₂]
+  have hev : a % 2 = 0 := by
+    have hz := pair_parity (a : ℤ) 0
+    simp only [zero_pow (by decide : 2 ≠ 0), add_zero] at hz
+    omega
+  omega
+
+theorem rational_equality {n : ℕ} (p : Fin n → ℝ²) (hp : Function.Injective p)
+    (hc : IsCcwConvexPolygon p) (A : Finset (Fin n)) (ha : 3 ≤ A.card)
+    (hr : ∀ i ∈ A, ∀ j, ∃ q : ℚ, (q : ℝ) = p i j)
+    (hT : 2 * (∑ i ∈ A, (A.image (fun j ↦ dist (p i) (p j))).card) ≤
+      A.card^2 + 2*A.card) : A.card % 4 = 0 := by
+  let d := fun i j ↦ dist (p i) (p j)
+  obtain ⟨X,Y,hpos,htie⟩ := integral_model p hp A hr
+  obtain ⟨i,hi,j,hj,hij⟩ := one_lt_card.mp (show 1 < A.card by omega)
+  obtain ⟨P,Q,hd,hu,hq,hqp,hsep⟩ := parity_split A d hi hj X Y
+    (hpos i hi j hj hij) htie
+  have he : A.card = P.card+Q.card := by rw [← hu,card_union_of_disjoint hd]
+  have hsub : P ⊆ A := by rw [← hu]; exact subset_union_left
+  have hU := rational_sum_on p hp hc P (by omega) fun x hx ↦ hr _ (hsub hx)
+  have hz : (∑ i ∈ A, (P.image (d i) ∩ Q.image (d i)).card) = 0 := by
+    apply sum_eq_zero
+    intro x hx
+    rw [disjoint_iff_inter_eq_empty.mp (hsep x hx), card_empty]
+  apply parity_arithmetic he hq hqp hU hT
+  rw [← hz]
+  exact cut_budget d (bisector_bound p hp hc) hd hu
+
+/-- At equality, deleting a target costs no radius. Each target must
+therefore be accounted for at every pin, and all quotas are attained. -/
+theorem witness_budget {ι : Type} [Fintype ι] [DecidableEq ι]
+    (A D X : Finset ι) (d : ι → ι → ℝ)
+    (hq : ∀ x y, x ≠ y → (univ.filter (fun i ↦ d i x = d i y)).card ≤ 2)
+    (h : ∀ x ∈ X, (A.filter (fun i ↦ d i x ∈ D.image (d i))).card ≤ 2)
+    (ha : A.card = 2*X.card)
+    (he : (∑ i ∈ A, ((D ∪ X).image (d i)).card) + X.card^2 + X.card ≤
+      (∑ i ∈ A, (D.image (d i)).card) + A.card*X.card)
+    {x : ι} (hx : x ∈ X) :
+    (A.filter (fun i ↦ d i x ∈ D.image (d i))).card = 2 ∧
+    (∀ y ∈ X, x ≠ y → (A.filter (fun i ↦ d i x = d i y)).card = 2) ∧
+    ∀ i ∈ A, (if d i x ∈ D.image (d i) then 1 else 0) +
+      ((X.erase x).filter (fun y ↦ d i x = d i y)).card = 1 := by
+  let R := X.erase x
+  have hr : R.card + 1 = X.card := card_erase_add_one hx
+  have he' := small_group A D R d hq (fun y hy ↦ h y (mem_erase.mp hy).2)
+  have heq : (∑ i ∈ A, ((D ∪ X).image (d i)).card) ≤
+      ∑ i ∈ A, ((D ∪ R).image (d i)).card := by
+    rw [ha, ← hr] at he he'
+    linarith only [he, he']
+  have hin (i : ι) (_ : i ∈ A) :
+      (D ∪ R).image (d i) ⊆ (D ∪ X).image (d i) :=
+    image_mono _ (union_subset_union (Subset.refl _) (erase_subset _ _))
+  have hrow := fun i hi ↦ card_le_card (hin i hi)
+  have hall := (sum_eq_sum_iff_of_le hrow).mp ((sum_le_sum hrow).antisymm heq)
+  let W := fun i ↦ (if d i x ∈ D.image (d i) then 1 else 0) +
+    (R.filter (fun y ↦ d i x = d i y)).card
+  have hw (i : ι) (hi : i ∈ A) : 1 ≤ W i := by
+    have hu := eq_of_subset_of_card_le (hin i hi) (hall i hi).ge
+    have hm : d i x ∈ (D ∪ R).image (d i) := by
+      rw [hu]
+      exact mem_image_of_mem _ (mem_union_right D hx)
+    rw [image_union] at hm
+    unfold W
+    split
+    · omega
+    next hn =>
+      obtain ⟨y,hy,hyx⟩ := mem_image.mp ((mem_union.mp hm).resolve_left hn)
+      exact Nat.le_add_left_of_le (card_pos.mpr ⟨y,mem_filter.mpr ⟨hy,hyx.symm⟩⟩)
+  let F := fun y ↦ (A.filter (fun i ↦ d i x = d i y)).card
+  have hf (y : ι) (hy : y ∈ R) : F y ≤ 2 := by
+    exact (card_le_card (filter_subset_filter _ (subset_univ A))).trans
+      (hq x y (mem_erase.mp hy).1.symm)
+  have hsum : (∑ i ∈ A, W i) = (A.filter (fun i ↦ d i x ∈ D.image (d i))).card +
+      ∑ y ∈ R, F y := by
+    simp only [W,F,sum_add_distrib,card_filter]
+    rw [sum_comm (s := A) (t := R)]
+  have hw' := sum_le_sum hw
+  have hf' := sum_le_sum hf
+  have hx' := h x hx
+  simp only [sum_const, smul_eq_mul, mul_one] at hw' hf'
+  refine ⟨by omega, ?_, ?_⟩
+  · intro y hy hyx
+    apply (sum_eq_sum_iff_of_le hf).mp _ y (mem_erase.mpr ⟨hyx.symm,hy⟩)
+    rw [sum_const, smul_eq_mul]
+    omega
+  · intro i hi
+    refine ((sum_eq_sum_iff_of_le hw).mp ?_ i hi).symm
+    rw [sum_const, smul_eq_mul, mul_one]
+    omega
+
+/-- In a group attaining the two-witness bound on every pair, two
+different old radii at one pin would make a translated triple rational.
+This would also make the pin rational in that translation. -/
+theorem one_old_radius {n : ℕ} (p : Fin n → ℝ²) (hp : Function.Injective p)
+    (hc : IsCcwConvexPolygon p) (A X : Finset (Fin n)) (hx3 : 3 ≤ X.card)
+    (hr : ∀ i ∈ A, ∀ j, ∃ q : ℚ, (q : ℝ) = p i j)
+    (ho : ∀ x ∈ X, ¬∀ j, ∃ q : ℚ, (q : ℝ) = p x j)
+    (htwo : ∀ x ∈ X, ∀ y ∈ X, x ≠ y →
+      (A.filter (fun i ↦ dist (p i) (p x) = dist (p i) (p y))).card = 2)
+    {i : Fin n} (hi : i ∈ A)
+    {x y : Fin n} (hx : x ∈ X) (hy : y ∈ X)
+    (hxo : dist (p i) (p x) ∈ A.image (fun j ↦ dist (p i) (p j)))
+    (hyo : dist (p i) (p y) ∈ A.image (fun j ↦ dist (p i) (p j))) :
+    dist (p i) (p x) = dist (p i) (p y) := by
+  by_contra hn
+  have hxy : x ≠ y := by rintro rfl; exact hn rfl
+  have hdir (a : Fin n) (ha : a ∈ X) (b : Fin n) (hb : b ∈ X) (hab : a ≠ b) :
+      ∃ t : ℝ, t ≠ 0 ∧ ∀ j, ∃ q : ℚ, p a j - p b j = t*q := by
+    obtain ⟨j,hj,k,hk,hjk⟩ := one_lt_card.mp (show 1 <
+      (A.filter (fun l ↦ dist (p l) (p a) = dist (p l) (p b))).card by
+      rw [htwo a ha b hb hab]; decide)
+    rw [mem_filter] at hj hk
+    exact rational_direction (hr j hj.1) (hr k hk.1) (hp.ne hjk) (hp.ne hab) hj.2 hk.2
+  have hprof (a : Fin n) (ha : a ∈ X) (b : Fin n) (hb : b ∈ X) (hab : a ≠ b)
+      {t : ℝ} (ht : ∀ j, ∃ q : ℚ, p a j - p b j = t*q) :
+      ∃ q : ℚ, dist (p i) (p a)^2 - dist (p i) (p b)^2 = t*q := by
+    obtain ⟨j,hj⟩ := card_pos.mp (show 0 <
+      (A.filter (fun l ↦ dist (p l) (p a) = dist (p l) (p b))).card by
+      rw [htwo a ha b hb hab]; decide)
+    obtain ⟨hj,he⟩ := mem_filter.mp hj
+    exact profile_at (hr j hj) (hr i hi) ht ⟨0,by simp [he]⟩
+  have hold (r : ℝ) (hr' : r ∈ A.image (fun j ↦ dist (p i) (p j))) :
+      ∃ q : ℚ, (q : ℝ) = r^2 := by
+    obtain ⟨j,hj,rfl⟩ := mem_image.mp hr'
+    choose I hI using hr i hi
+    choose J hJ using hr j hj
+    refine ⟨(I 0-J 0)^2 + (I 1-J 1)^2,?_⟩
+    push_cast
+    rw [hI,hI,hJ,hJ,dist_sq_coord]
+  obtain ⟨a,ha⟩ := hold _ hxo
+  obtain ⟨b,hb⟩ := hold _ hyo
+  obtain ⟨t,_,ht⟩ := hdir x hx y hy hxy
+  have hxyr : ∀ j, ∃ q : ℚ, p x j - p y j = 1*q := by
+    have hne : dist (p i) (p x)^2 - dist (p i) (p y)^2 ≠ 0 := by
+      intro he
+      apply hn
+      nlinarith [dist_nonneg (x := p i) (y := p x), dist_nonneg (x := p i) (y := p y)]
+    intro j
+    exact scale_transfer hne ⟨a-b,by push_cast; rw [ha,hb,one_mul]⟩
+      (hprof x hx y hy hxy ht) (ht j)
+  obtain ⟨z,hz,hzy⟩ := exists_mem_ne (s := X.erase x) (by rw [card_erase_of_mem hx]; omega) y
+  obtain ⟨hzx,hz⟩ := mem_erase.mp hz
+  have hzx' := grid_intersection one_ne_zero hxyr (hdir x hx z hz hzx.symm)
+    (hdir y hy z hz hzy.symm) (nonzero_area hc hzx.symm hxy hzy)
+  obtain ⟨c,hc'⟩ := hprof z hz x hx hzx hzx'
+  have hrat := rational_location (x := p y - p x) (y := 0) (z := p z - p x)
+    (t := p i - p x)
+    (by simpa using nonzero_area hc hxy.symm hzy.symm hzx.symm)
+    (by intro j; obtain ⟨q,hq⟩ := grid_reverse hxyr j; exact ⟨q,by simpa using hq.symm⟩)
+    (by intro j; exact ⟨0,by simp⟩)
+    (by intro j; obtain ⟨q,hq⟩ := hzx' j; exact ⟨q,by simpa using hq.symm⟩)
+    ⟨b,by rw [dist_sub_right,dist_comm,hb]⟩
+    ⟨a,by rw [dist_zero_left,← dist_eq_norm,ha]⟩
+    ⟨c+a,by
+      push_cast
+      rw [dist_sub_right,dist_comm,ha]
+      linarith only [hc']⟩
+  apply ho x hx
+  intro j
+  obtain ⟨r, hr'⟩ := hr i hi j
+  obtain ⟨s, hs⟩ := hrat j
+  refine ⟨r-s,?_⟩
+  push_cast
+  rw [hr',hs]
+  simp
+
+/-- If every new radius occurs twice and precisely one target uses
+an old radius, the number of targets in the group is odd. -/
+theorem one_old_odd {ι : Type} [DecidableEq ι] (X : Finset ι) (D : Finset ℝ) (f : ι → ℝ)
+    {x : ι} (hx : x ∈ X) (hxo : f x ∈ D)
+    (hold : ∀ y ∈ X, f y ∈ D → f x = f y)
+    (hw : ∀ y ∈ X, (if f y ∈ D then 1 else 0) +
+      ((X.erase y).filter (fun z ↦ f y = f z)).card = 1) :
+    X.card % 2 = 1 := by
+  let R := X.erase x
+  have hn (y : ι) (hy : y ∈ R) : f x ≠ f y := by
+    intro he
+    have hh := hw x hx
+    rw [if_pos hxo] at hh
+    have hb : 0 < ((X.erase x).filter (fun z ↦ f x = f z)).card :=
+      card_pos.mpr ⟨y,mem_filter.mpr ⟨hy,he⟩⟩
+    omega
+  have hf (r : ℝ) (hr : r ∈ R.image f) : (R.filter (fun y ↦ f y = r)).card = 2 := by
+    obtain ⟨y,hy,rfl⟩ := mem_image.mp hr
+    have hyX := (mem_erase.mp hy).2
+    have hny := hn y hy
+    have hno : f y ∉ D := fun h ↦ hny (hold y hyX h)
+    have hh := hw y hyX
+    rw [if_neg hno, zero_add, filter_erase, card_erase_of_mem
+      (show y ∈ X.filter (fun z ↦ f y = f z) from mem_filter.mpr ⟨hyX,rfl⟩)] at hh
+    have he : R.filter (fun z ↦ f z = f y) = X.filter (fun z ↦ f y = f z) := by
+      unfold R
+      rw [filter_erase, erase_eq_of_notMem (by simp [hny])]
+      exact filter_congr (fun z _ ↦ eq_comm)
+    rw [he]
+    omega
+  have hcard := card_eq_sum_card_fiberwise
+    (show Set.MapsTo f (↑R : Set ι) ↑(R.image f) from fun _ hy ↦ mem_image_of_mem f hy)
+  rw [sum_congr rfl hf, sum_const, smul_eq_mul] at hcard
+  have he : R.card + 1 = X.card := card_erase_add_one hx
+  omega
+
+/-- In a balanced split, equality would require each half of the
+exterior to be even, while the first would have one old radius and
+pairs of new radii at a suitable rational pin. -/
+theorem balanced_groups {n : ℕ} (p : Fin n → ℝ²) (hp : Function.Injective p)
+    (hc : IsCcwConvexPolygon p) (A X Y : Finset (Fin n))
+    (ha : A.card = X.card + Y.card) (hsize : 7 ≤ A.card)
+    (heq : X.card = Y.card)
+    (hr : ∀ i ∈ A, ∀ j, ∃ q : ℚ, (q : ℝ) = p i j)
+    (ho : ∀ i ∈ X, ¬∀ j, ∃ q : ℚ, (q : ℝ) = p i j)
+    (hX : ∀ x ∈ X, (A.filter (fun i ↦ dist (p i) (p x) ∈
+      A.image (fun z ↦ dist (p i) (p z)))).card ≤ 2)
+    (hY : ∀ y ∈ Y, (A.filter (fun i ↦ dist (p i) (p y) ∈
+      (A ∪ X).image (fun z ↦ dist (p i) (p z)))).card ≤ 2) :
+    A.card^2 < ∑ i ∈ A, ((A ∪ X ∪ Y).image (fun j ↦ dist (p i) (p j))).card := by
+  by_contra! h
+  let d := fun i j ↦ dist (p i) (p j)
+  have hq := bisector_bound p hp hc
+  have hs : A.card = 2*X.card := by omega
+  have hbase := rational_sum_on p hp hc A (by omega) hr
+  have hxs := small_group A A X d hq hX
+  have hys := small_group A (A ∪ X) Y d hq hY
+  dsimp only [d] at hxs hys
+  rw [← heq,hs] at hys
+  rw [hs] at hbase hxs h
+  have hpar := rational_equality p hp hc A (by omega) hr (by
+    rw [hs]
+    linarith only [h,hxs,hys])
+  have hw (x : Fin n) (hx : x ∈ X) := witness_budget A A X d hq hX hs (by
+    rw [hs]
+    dsimp only [d]
+    linarith only [h,hbase,hys]) hx
+  obtain ⟨x,hx⟩ := card_pos.mp (show 0 < X.card by omega)
+  obtain ⟨i,hi⟩ := card_pos.mp (show 0 < (A.filter (fun i ↦ d i x ∈ A.image (d i))).card by
+    rw [(hw x hx).1]; decide)
+  obtain ⟨hi,hxo⟩ := mem_filter.mp hi
+  have hh := one_old_odd X (A.image (d i)) (d i) hx hxo
+    (fun y hy hyo ↦ one_old_radius p hp hc A X (by omega) hr ho
+      (fun z hz ↦ (hw z hz).2.1) hi hx hy hxo hyo)
+    (fun y hy ↦ (hw y hy).2.2 i hi)
+  omega
+
+/-- A saving of x(y-x) in the smaller group more than compensates
+for the loss of at most y-2 in the larger one. -/
+theorem split_arithmetic {a x y D E T : ℕ} (ha : a = x+y)
+    (hx : 2 ≤ x) (hy : 2 ≤ y) (hne : x ≠ y)
+    (hbase : a^2 + 2*a ≤ 2*D)
+    (hxs : D + a*x ≤ E + x^2 + x) (hys : E + a*y ≤ T + y^2 + y)
+    (hxl : 2*D + a*x + 2 ≤ 2*E + 3*x) (hyl : 2*E + a*y + 2 ≤ 2*T + 3*y) :
+    a^2 < T := by
+  subst a
+  rcases lt_or_gt_of_ne hne with h | h
+  · have hh : x+1 ≤ y := h
+    have hhx : 1 ≤ x := by omega
+    zify at hh hhx hbase hxs hyl ⊢
+    linarith only [hbase,hxs,hyl,mul_nonneg (sub_nonneg.mpr hhx) (sub_nonneg.mpr hh)]
+  have hh : y+1 ≤ x := h
+  have hhy : 1 ≤ y := by omega
+  zify at hh hhy hbase hys hxl ⊢
+  linarith only [hbase,hys,hxl,mul_nonneg (sub_nonneg.mpr hhy) (sub_nonneg.mpr hh)]
+
+/-- A partition of the exterior vertices into two groups,
+both of size at least two, suffices if each vertex in the second
+group can match an earlier radius at no more than two rational pins. -/
+theorem split_exterior {n : ℕ} (p : Fin n → ℝ²) (hp : Function.Injective p)
+    (hc : IsCcwConvexPolygon p) (A X Y : Finset (Fin n))
+    (ha : A.card = X.card + Y.card) (hx : 2 ≤ X.card) (hy : 2 ≤ Y.card)
+    (hsize : 7 ≤ A.card) (hcover : A ∪ X ∪ Y = univ)
+    (hr : ∀ i ∈ A, ∀ j, ∃ q : ℚ, (q : ℝ) = p i j)
+    (ho : ∀ i ∈ X ∪ Y, ¬∀ j, ∃ q : ℚ, (q : ℝ) = p i j)
+    (hsep : ∀ y ∈ Y, (A.filter (fun i ↦ dist (p i) (p y) ∈
+      (A ∪ X).image (fun x ↦ dist (p i) (p x)))).card ≤ 2) :
+    ∃ i ∈ A, A.card < (univ.image (fun j ↦ dist (p i) (p j))).card := by
+  let d := fun i j ↦ dist (p i) (p j)
+  have hq := bisector_bound p hp hc
+  have hoX := fun x hx ↦ ho x (mem_union_left Y hx)
+  have hoY := fun y hy ↦ ho y (mem_union_right X hy)
+  have hitX (x : Fin n) (hx : x ∈ X) :
+      (A.filter (fun i ↦ d i x ∈ A.image (d i))).card ≤ 2 := by
+    refine (card_le_card ?_).trans (outsider_quota hc A hr (hoX x hx))
+    intro i hi
+    obtain ⟨hi, hix⟩ := mem_filter.mp hi
+    obtain ⟨y, hy, he⟩ := mem_image.mp hix
+    choose u hu using hr i hi
+    choose v hv using hr y hy
+    refine mem_filter.mpr ⟨hi, (u 0-v 0)^2 + (u 1-v 1)^2, ?_⟩
+    change (↑((u 0-v 0)^2 + (u 1-v 1)^2 : ℚ) : ℝ) = (d i x)^2
+    rw [← he]
+    push_cast
+    rw [hu, hu, hv, hv, dist_sq_coord]
+  have hbase := rational_sum_on p hp hc A (by omega) hr
+  have hxs := small_group A A X d hq hitX
+  have hys := small_group A (A ∪ X) Y d hq hsep
+  have hxl := large_group p hp hc A A X (by omega) (card_pos.mp (by omega)) (by omega)
+    hr hoX (s := X.card-2) (.inr (by omega)) hitX
+  have hyl := large_group p hp hc A (A ∪ X) Y (by omega) (card_pos.mp (by omega)) (by omega)
+    hr hoY (s := Y.card-2) (.inr (by omega)) hsep
+  dsimp only [d] at hxs hys hxl hyl
+  have ht : A.card^2 < ∑ i ∈ A, ((A ∪ X ∪ Y).image (fun j ↦ dist (p i) (p j))).card := by
+    by_cases h : X.card = Y.card
+    · exact balanced_groups p hp hc A X Y ha hsize h hr hoX hitX hsep
+    exact split_arithmetic ha hx hy h hbase hxs hys (by omega) (by omega)
+  rw [hcover] at ht
+  by_contra! h
+  have hh := sum_le_sum h
+  rw [sum_const, smul_eq_mul, ← pow_two] at hh
+  exact ht.not_ge hh
+
+theorem scalar_mem {V : Submodule ℚ ℝ} (q : ℚ) {x : ℝ} (h : x ∈ V) :
+    (q : ℝ)*x ∈ V := by
+  simpa only [Rat.smul_def] using V.smul_mem q h
+
+theorem rational_mem {V : Submodule ℚ ℝ} (hV : 1 ∈ V) (q : ℚ) : (q : ℝ) ∈ V := by
+  simpa using scalar_mem q hV
+
+theorem rational_lifted {V : Submodule ℚ ℝ} (hV : 1 ∈ V) {x : ℝ²}
+    (hx : ∀ j, ∃ q : ℚ, (q : ℝ) = x j) : (x 0 ∈ V ∧ x 1 ∈ V ∧ x 0 ^ 2 + x 1 ^ 2 ∈ V) := by
+  choose X hX using hx
+  rw [← hX, ← hX]
+  exact ⟨rational_mem hV _, rational_mem hV _, by
+    have hh := rational_mem hV ((X 0)^2 + (X 1)^2)
+    push_cast at hh
+    exact hh⟩
+
+theorem radius_mem {V : Submodule ℚ ℝ} (hV : 1 ∈ V) {a x : ℝ²}
+    (ha : ∀ j, ∃ q : ℚ, (q : ℝ) = a j) (hx : (x 0 ∈ V ∧ x 1 ∈ V ∧ x 0 ^ 2 + x 1 ^ 2 ∈ V)) :
+    dist a x ^ 2 ∈ V := by
+  choose A hA using id ha
+  have hh := V.sub_mem (V.add_mem (rational_lifted hV ha).2.2 hx.2.2)
+    (V.add_mem (scalar_mem (2*A 0) hx.1) (scalar_mem (2*A 1) hx.2.1))
+  push_cast at hh
+  rw [hA, hA] at hh
+  rw [dist_sq_coord, show (a 0 - x 0)^2 + (a 1 - x 1)^2 =
+    (a 0^2 + a 1^2) + (x 0^2 + x 1^2) - (2*a 0*x 0 + 2*a 1*x 1) by ring]
+  exact hh
+
+theorem linear_solve {V : Submodule ℚ ℝ} {a b c d : ℚ} {u v : ℝ}
+    (hdet : (a : ℝ)*d - b*c ≠ 0)
+    (h1 : 2*a*u + 2*b*v ∈ V) (h2 : 2*c*u + 2*d*v ∈ V) :
+    u ∈ V ∧ v ∈ V := by
+  have hne : (2 : ℝ)*((a : ℝ)*d - b*c) ≠ 0 := mul_ne_zero two_ne_zero hdet
+  have hu := scalar_mem (1/(2*(a*d-b*c))) (V.sub_mem (scalar_mem d h1) (scalar_mem b h2))
+  have hv := scalar_mem (1/(2*(a*d-b*c))) (V.sub_mem (scalar_mem a h2) (scalar_mem c h1))
+  push_cast at hu hv
+  constructor
+  · convert hu using 1
+    rw [one_div, inv_mul_eq_div, eq_div_iff hne]
+    ring
+  · convert hv using 1
+    rw [one_div, inv_mul_eq_div, eq_div_iff hne]
+    ring
+
+/-- Three matches to a linear space of profiles force membership,
+because the three pins have nonzero area. -/
+theorem lifted_of_three {V : Submodule ℚ ℝ} (hV : 1 ∈ V) {a b c x : ℝ²}
+    (hdet : (a 0 - b 0)*(c 1 - b 1) - (a 1 - b 1)*(c 0 - b 0) ≠ 0)
+    (ha : ∀ j, ∃ q : ℚ, (q : ℝ) = a j)
+    (hb : ∀ j, ∃ q : ℚ, (q : ℝ) = b j)
+    (hc : ∀ j, ∃ q : ℚ, (q : ℝ) = c j)
+    (da : dist a x ^ 2 ∈ V) (db : dist b x ^ 2 ∈ V) (dc : dist c x ^ 2 ∈ V) :
+    (x 0 ∈ V ∧ x 1 ∈ V ∧ x 0 ^ 2 + x 1 ^ 2 ∈ V) := by
+  choose A hA using id ha
+  choose B hB using id hb
+  choose C hC using id hc
+  have va := V.sub_mem (rational_lifted hV ha).2.2 da
+  have vb := V.sub_mem (rational_lifted hV hb).2.2 db
+  have vc := V.sub_mem (rational_lifted hV hc).2.2 dc
+  rw [dist_sq_coord] at va vb vc
+  have h := linear_solve (V := V) (u := x 0) (v := x 1)
+    (a := A 0 - B 0) (b := A 1 - B 1) (c := C 0 - B 0) (d := C 1 - B 1)
+    (by push_cast; simpa only [hA, hB, hC] using hdet)
+    (by push_cast; rw [hA,hA,hB,hB]; convert V.sub_mem va vb using 1; ring)
+    (by push_cast; rw [hC,hC,hB,hB]; convert V.sub_mem vc vb using 1; ring)
+  refine ⟨h.1,h.2,?_⟩
+  have hh := V.sub_mem (V.add_mem (scalar_mem (2*A 0) h.1) (scalar_mem (2*A 1) h.2)) va
+  push_cast at hh
+  rw [hA, hA] at hh
+  convert hh using 1
+  ring
+
+/-- The subspace need only be closed under rational scalar multiplication.
+In particular, it can also be the underlying rational vector space of
+a subfield. -/
+theorem linear_split {m : ℕ} (hm : 7 ≤ m) (p : Fin (2*m) → ℝ²) (hp : Function.Injective p)
+    (hc : IsCcwConvexPolygon p)
+    (hrat : (univ.filter (fun i ↦ ∀ j, ∃ r : ℚ, (r : ℝ) = p i j)).card = m)
+    (V : Submodule ℚ ℝ) (hV : 1 ∈ V)
+    (hsize : let k := (univ.filter (fun i ↦ (p i 0 ∈ V ∧ p i 1 ∈ V ∧ p i 0 ^ 2 + p i 1 ^ 2 ∈ V))).card
+      m+2 ≤ k ∧ k+2 ≤ 2*m) :
+    ∃ i, (∀ j, ∃ r : ℚ, (r : ℝ) = p i j) ∧
+      m < (univ.image (fun j ↦ dist (p i) (p j))).card := by
+  let A := univ.filter (fun i ↦ ∀ j, ∃ r : ℚ, (r : ℝ) = p i j)
+  let C := univ.filter (fun i ↦ (p i 0 ∈ V ∧ p i 1 ∈ V ∧ p i 0 ^ 2 + p i 1 ^ 2 ∈ V))
+  let X := C \ A
+  let Y := univ \ C
+  have hr (i : Fin (2*m)) (hi : i ∈ A) := (mem_filter.mp hi).2
+  have hsub : A ⊆ C := fun i hi ↦
+    mem_filter.mpr ⟨mem_univ i, rational_lifted hV (hr i hi)⟩
+  have hAX : A ∪ X = C := union_sdiff_of_subset hsub
+  have hcover : A ∪ X ∪ Y = univ := by rw [hAX, union_sdiff_of_subset (subset_univ C)]
+  change A.card = m at hrat
+  change m+2 ≤ C.card ∧ C.card+2 ≤ 2*m at hsize
+  have hX : X.card = C.card - A.card := card_sdiff_of_subset hsub
+  have hY : Y.card = 2*m - C.card := by
+    rw [show Y = univ \ C from rfl, card_sdiff_of_subset (subset_univ C), card_univ,
+      Fintype.card_fin]
+  have ho : ∀ i ∈ X ∪ Y, ¬∀ j, ∃ q : ℚ, (q : ℝ) = p i j := by
+    intro i hi hir
+    have hiA : i ∈ A := mem_filter.mpr ⟨mem_univ i, hir⟩
+    rcases mem_union.mp hi with h | h
+    · exact (mem_sdiff.mp h).2 hiA
+    · exact (mem_sdiff.mp h).2 (hsub hiA)
+  have hsep (y : Fin (2*m)) (hy : y ∈ Y) :
+      (A.filter (fun i ↦ dist (p i) (p y) ∈ (A ∪ X).image
+        (fun x ↦ dist (p i) (p x)))).card ≤ 2 := by
+    rw [hAX]
+    let T := A.filter (fun i ↦ dist (p i) (p y) ∈ C.image (fun x ↦ dist (p i) (p x)))
+    have hh (i : Fin (2*m)) (hi : i ∈ T) : dist (p i) (p y)^2 ∈ V := by
+      obtain ⟨hi, he⟩ := mem_filter.mp hi
+      obtain ⟨x, hx, hxy⟩ := mem_image.mp he
+      rw [← hxy]
+      exact radius_mem hV (hr i hi) (mem_filter.mp hx).2
+    apply at_most_two T
+    intro i j k hi hj hk hij hjk
+    have hdet := nonzero_area hc hij.ne (hij.trans hjk).ne hjk.ne
+    exact (mem_sdiff.mp hy).2 (mem_filter.mpr ⟨mem_univ y,
+      lifted_of_three hV hdet (hr i (mem_filter.mp hi).1) (hr j (mem_filter.mp hj).1)
+        (hr k (mem_filter.mp hk).1) (hh i hi) (hh j hj) (hh k hk)⟩)
+  obtain ⟨i,hi,hh⟩ := split_exterior p hp hc A X Y (by omega) (by omega) (by omega)
+    (by omega) hcover hr ho hsep
+  exact ⟨i,hr i hi,by rwa [hrat] at hh⟩
+
+theorem separated : ∀ m : ℕ, 7 ≤ m → ∀ p : Fin (2*m) → ℝ²,
+  Function.Injective p → IsCcwConvexPolygon p →
+  let A := univ.filter (fun i ↦ ∀ j, ∃ r : ℚ, (r : ℝ) = p i j)
+  let B := univ \ A
+  A.card = m →
+  ∀ X ⊆ B, 2 ≤ X.card → X.card + 2 ≤ m →
+    (∀ y ∈ B \ X, (A.filter (fun i ↦ dist (p i) (p y) ∈
+      (A ∪ X).image (fun x ↦ dist (p i) (p x)))).card ≤ 2) →
+    ∃ i ∈ A, m < (univ.image (fun j ↦ dist (p i) (p j))).card := by
+  intro m hm p hp hc A B ha X hXB hx hx' hsep
+  let Y := B \ X
+  have hb : B.card = m := by
+    unfold B
+    rw [card_sdiff_of_subset (subset_univ A), card_univ, Fintype.card_fin, ha]
+    omega
+  have hy : Y.card = m-X.card := by
+    have h := card_sdiff_of_subset hXB
+    rwa [hb] at h
+  have hxy : X ∪ Y = B := union_sdiff_of_subset hXB
+  have hcov : A ∪ X ∪ Y = univ := by rw [union_assoc,hxy]; exact union_sdiff_of_subset (subset_univ A)
+  have ho : ∀ i ∈ X ∪ Y, ¬∀ j, ∃ r : ℚ, (r : ℝ) = p i j := by
+    rw [hxy]
+    exact fun i hi h ↦ (mem_sdiff.mp hi).2 (mem_filter.mpr ⟨mem_univ i,h⟩)
+  obtain ⟨i,hi,hh⟩ := split_exterior p hp hc A X Y (by omega) hx (by omega) (by omega)
+    hcov (fun _ h ↦ (mem_filter.mp h).2) ho hsep
+  rw [ha] at hh
+  exact ⟨i,hi,hh⟩
+
+theorem half_case (h₁ : H1) : ∀ m : ℕ, 7 ≤ m → ∀ [NeZero (2*m)] (p : Fin (2*m) → ℝ²),
+    Function.Injective p → IsCcwConvexPolygon p →
+    (univ.filter (fun i ↦ ∀ j, ∃ r : ℚ, (r : ℝ) = p i j)).card = m →
+    ∃ i, m < (univ.image (fun j ↦ dist (p i) (p j))).card := by
+  intro m hm hz p hp hc ha
+  let A := univ.filter (fun i ↦ ∀ j, ∃ r : ℚ, (r : ℝ) = p i j)
+  let B := univ \ A
+  let d := fun i j ↦ dist (p i) (p j)
+  change A.card = m at ha
+  by_contra! hbad
+  have hties (z : Fin (2*m)) (hz : z ∈ B) :
+      ∃ i ∈ A, ∃ j ∈ A, i ≠ j ∧ d z i = d z j := by
+    by_contra! h
+    have hinj : Set.InjOn (d z) (↑A : Set (Fin (2*m))) := by
+      intro i hi j hj he
+      exact by_contra fun hn ↦ h i hi j hj hn he
+    have hzero : d z z ∉ A.image (d z) := by
+      rintro h
+      obtain ⟨i,hi,he⟩ := mem_image.mp h
+      have hiz : i = z := hp (dist_eq_zero.mp (he.trans (dist_self _))).symm
+      exact (mem_sdiff.mp hz).2 (hiz ▸ hi)
+    have hle := card_le_card (image_mono (d z) (subset_univ (insert z A)))
+    rw [image_insert, card_insert_of_notMem hzero, card_image_iff.mpr hinj, ha] at hle
+    exact (hbad z).not_gt hle
+  obtain ⟨i,hi⟩ := h₁ m hm p hp hc ha hties (by
+    intro X hXB hx hx'
+    by_contra! hn
+    obtain ⟨k,_,hk⟩ := separated m hm p hp hc ha X hXB hx hx' hn
+    exact (hbad k).not_gt hk) (by
+    intro V hV k
+    by_contra! h
+    obtain ⟨k', _, hk⟩ := linear_split hm p hp hc ha V hV (by
+      change m+2 ≤ k ∧ k+2 ≤ 2*m
+      omega)
+    exact (hbad k').not_gt hk)
+  exact (hbad i).not_gt hi
+
 theorem main : H1 → H2 → OMA.R_Erdos982_erdos_982_R1_H2_R1_H2_R1.H2 := by
   intro h₁ h₂ m hm hz p hp hc hzero htrip R L hcut hcore _
   by_contra! hbad
@@ -2276,7 +2941,7 @@ theorem main : H1 → H2 → OMA.R_Erdos982_erdos_982_R1_H2_R1_H2_R1.H2 := by
     constructor
     · by_contra! hh
       rcases eq_or_lt_of_le hh with heq | hlt
-      · obtain ⟨k, hk⟩ := h₁ m hm q hq hcc heq.symm
+      · obtain ⟨k, hk⟩ := half_case h₁ m hm q hq hcc heq.symm
         exact (low k).not_gt hk
       · obtain ⟨k, _, hk⟩ := majority (2*m) (by omega) q hq hcc (by omega)
         have := low k
