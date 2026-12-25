@@ -7986,56 +7986,6 @@ lemma cached_eq:cached=blobs:=by
  split
  ·next h=>exact ok ⟨n,h⟩
  ·rfl
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-lemma cache_slot (j:Nat):slot cached j=slot blobs j:=by rw [cached_eq]
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-lemma cache_agrees (k:Nat) (hk:k<32):cached k=blob k:=by
- rw [cached_eq]
- match k with
- | 0=>rfl
- | 1=>rfl
- | 2=>rfl
- | 3=>rfl
- | 4=>rfl
- | 5=>rfl
- | 6=>rfl
- | 7=>rfl
- | 8=>rfl
- | 9=>rfl
- | 10=>rfl
- | 11=>rfl
- | 12=>rfl
- | 13=>rfl
- | 14=>rfl
- | 15=>rfl
- | 16=>rfl
- | 17=>rfl
- | 18=>rfl
- | 19=>rfl
- | 20=>rfl
- | 21=>rfl
- | 22=>rfl
- | 23=>rfl
- | 24=>rfl
- | 25=>rfl
- | 26=>rfl
- | 27=>rfl
- | 28=>rfl
- | 29=>rfl
- | 30=>rfl
- | 31=>rfl
- | _+32=>omega
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-lemma cached_term0 (a b x v:Int):
-  term0 cached a b x v=term0 blobs a b x v:=by rw [cached_eq]
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 8000000 in
-lemma cached_sum (a b x v:Int) (count:Nat) (seed:Int):
-  addThese (term0 cached a b x v) count seed=
-  addThese (term0 blobs a b x v) count seed:=by rw [cached_eq]
 namespace PB
 open SP7.Fast
 open D7Q (ipSign)
@@ -9254,11 +9204,17 @@ end D7Q
 end
 section
 namespace D7Q.Stp
+def proposeGrid (q:Nat→Nat→Int) (d k l:Nat):=
+ let xs:=(Array.range d).map fun j=>(Array.range 65537).map (q j)
+ let ys:=(Array.range 131073).map smallP
+ let u:=fun i n=>((xs[i]?).getD #[])[n]?.getD 0
+ let p:=fun n=>ys[n]?.getD 0
+ proposeBlocks (hCel u p d k) (hCel u p d l) stripePair 164
 def layer3 (k:Nat):Nat→Int:=
  if k=1 then fun _=>1000000000000000000000000 else grid3.get (k-2)
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 30000000 in
-def entries4k2:=eval% proposeBlocks (hCel layer3 smallP 4 2) (hCel layer3 smallP 4 3) stripePair 164
+def entries4k2:=eval% proposeGrid layer3 4 2 3
 def grid4k2:Stp.Data:=readProposal entries4k2
 noncomputable def run4k2 (r:Nat):=grid4k2.test
   (hCel layer3 smallP 4 2) (hCel layer3 smallP 4 3) r
@@ -9330,13 +9286,13 @@ section
 namespace D7Q.Stp
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 30000000 in
-def entries5k2:=eval% proposeBlocks (hCel layer4 smallP 5 2) (hCel layer4 smallP 5 3) stripePair 164
+def entries5k2:=eval% proposeGrid layer4 5 2 3
 def grid5k2:Stp.Data:=readProposal entries5k2
 noncomputable def run5k2 (r:Nat):=grid5k2.test
   (hCel layer4 smallP 5 2) (hCel layer4 smallP 5 3) r
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 30000000 in
-def entries5k4:=eval% proposeBlocks (hCel layer4 smallP 5 4) (hCel layer4 smallP 5 5) stripePair 164
+def entries5k4:=eval% proposeGrid layer4 5 4 5
 def grid5k4:Stp.Data:=readProposal entries5k4
 noncomputable def run5k4 (r:Nat):=grid5k4.test
   (hCel layer4 smallP 5 4) (hCel layer4 smallP 5 5) r
@@ -9347,13 +9303,13 @@ def layer5 (k:Nat):Nat→Int:=
  else fun _=>0
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 30000000 in
-def entries6k2:=eval% proposeBlocks (hCel layer5 smallP 6 2) (hCel layer5 smallP 6 3) stripePair 164
+def entries6k2:=eval% proposeGrid layer5 6 2 3
 def grid6k2:Stp.Data:=readProposal entries6k2
 noncomputable def run6k2 (r:Nat):=grid6k2.test
   (hCel layer5 smallP 6 2) (hCel layer5 smallP 6 3) r
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 30000000 in
-def entries6k4:=eval% proposeBlocks (hCel layer5 smallP 6 4) (hCel layer5 smallP 6 5) stripePair 164
+def entries6k4:=eval% proposeGrid layer5 6 4 5
 def grid6k4:Stp.Data:=readProposal entries6k4
 noncomputable def run6k4 (r:Nat):=grid6k4.test
   (hCel layer5 smallP 6 4) (hCel layer5 smallP 6 5) r
@@ -9392,12 +9348,29 @@ def word7 (d:Stp.Data) (k i:Nat):=
  (Nat.shiftRight (d.code (Nat.div i 512)) (Nat.add (Nat.mul 164 (Nat.mod i 512)) (Nat.mul 82 k)))
 lemma word7E (d:Stp.Data) (k i:Nat):word7 d k i=(
  (d.code (i/512))>>>(164*(i%512)+82*k)):=rfl
+def packet (d:Stp.Data) (k j:Nat):=
+ Nat.land (Nat.shiftRight (d.code (Nat.div j 8)) (Nat.add (Nat.mul 10496 (Nat.mod j 8)) (Nat.mul 82 k))) (Nat.sub (Nat.shiftLeft 1 10988) 1)
+def shortWord (d:Stp.Data) (k i:Nat):=
+ Nat.shiftRight (lookWord (packet d k) (Nat.div i 64)) (Nat.mul 164 (Nat.mod i 64))
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 1000000 in
+lemma shortE (d:Stp.Data) (k i t:Nat) (ht:t≤3):
+ (shortWord d k i>>> (164*t))%2^82=(word7 d k i>>> (164*t))%2^82:=by
+ have g (j:Nat):packet d k j=(d.code (j/8)>>>(10496*(j%8)+82*k))%2^10988:=
+  Nat.and_two_pow_sub_one_eq_mod _ 10988
+ change ((lookWord (packet d k) (i/64) >>> (164*(i%64))) >>> (164*t))%2^82=_
+ rw [lookWord_eq,g,Nat.div_div_eq_div_mul,word7E,show 164*(i%512)+82*k=10496*(i/64%8)+82*k+164*(i%64) by omega,Nat.shiftRight_add _ _ (164*(i%64))]
+ rw [←Nat.shiftRight_add,←Nat.shiftRight_add _ (164*(i%64))]
+ generalize he:164*(i%64)+164*t=r
+ have hr:r+82≤10988:=by omega
+ simp only [Nat.shiftRight_eq_div_pow]
+ rw [show (2:Nat)^10988=2^r*2^(10988-r) by rw [←pow_add,show r+(10988-r)=10988 by omega],Nat.mod_mul_right_div_self,Nat.mod_mod_of_dvd _ (Nat.pow_dvd_pow _ (show 82≤10988-r by omega))]
 def lane7 (d:Stp.Data) (k i t:Nat):=
- bif Nat.ble (Nat.succ (Nat.mod i 512)) 509 then Nat.land (Nat.shiftRight (word7 d k i) (Nat.mul 164 t)) 4835703278458516698824703
+ bif Nat.ble (Nat.succ (Nat.mod i 512)) 509 then Nat.land (Nat.shiftRight (shortWord d k i) (Nat.mul 164 t)) 4835703278458516698824703
  else bif Nat.ble (Nat.succ (Nat.add i t)) 65536 then Nat.land (word7 d k (Nat.add i t)) 4835703278458516698824703
  else 2000000000000000000000000
 lemma lane7E (d:Stp.Data) (k i t:Nat):lane7 d k i t=(
- if i%512<509 then (word7 d k i>>>(164*t)) % 2^82
+ if i%512<509 then (shortWord d k i>>>(164*t)) % 2^82
  else if i+t<65536 then word7 d k (i+t) % 2^82
  else 2000000000000000000000000):=by
  unfold lane7
@@ -9898,11 +9871,14 @@ def U:Nat:=1000000000000000000000000
 def T:Nat:=100000000
 def H:Nat:=500000000000000000000000
 def fetch (x:Stp.Data) (k n:Nat):Nat:=
- bif Nat.ble (Nat.succ n) 65536 then Nat.land (Nat.shiftRight (x.code (Nat.div n 512)) (Nat.add (Nat.mul 164 (Nat.mod n 512)) (Nat.mul 82 k))) 4835703278458516698824703 else 2*U
+ bif Nat.ble (Nat.succ n) 65536 then Nat.land (Grp.shortWord x k n) 4835703278458516698824703 else 2*U
 lemma fetchE (x:Stp.Data) (k n:Nat):fetch x k n=(
  if n<65536 then (x.code (n/512)>>>(164*(n%512)+82*k)) % 2^82 else 2*U):=by
  unfold fetch
- simp only [D7Q.mask82,Bool.cond_eq_ite,Nat.ble_eq,Nat.succ_le_iff] <;> rfl
+ simp only [D7Q.mask82,Bool.cond_eq_ite,Nat.ble_eq,Nat.succ_le_iff]
+ split
+ ·exact Grp.shortE x k n 0 (by decide)
+ ·rfl
 def nl2 (k n:Nat):Nat:=if k=1 then 2*U else smallQ2Nat n+U
 def nl3 (k:Nat):Nat→Nat:=
  if k=1 then fun _=>2*U else fetch grid3 (k-2)
@@ -11919,7 +11895,7 @@ private lemma lane7_eq (i t:ℕ) (hi:i≤65533) (ht:t≤3):
  split
  ·next h=>
   have r:i+t<65536:=by omega
-  rw [if_pos r,word7E,word7E,←Nat.shiftRight_add,
+  rw [if_pos r,shortE _ _ _ _ ht,word7E,word7E,←Nat.shiftRight_add,
    show (i+t)/512=i/512 by omega,
    show 164*((i+t)%512)+82*k=164*(i%512)+82*k+164*t by omega]
  ·split<;>rfl
@@ -12893,17 +12869,6 @@ namespace SP7.Batch
 open VT7
 set_option maxRecDepth 24000 in
 set_option maxHeartbeats 30000000 in
-def jobsEnd (q:JobInput):Family:=
- ⟨jb q 3 2 0 3 0xb00a042++jb q 3 2 3 4 0xf00e00d00c,
-  jb q 4 2 7 5 0xe00d00c00b00a++jb q 4 2 12 1 0x27,
-  jb q 4 3 13 3 0xb00a042++jb q 4 3 16 4 0xf00e00d00c,
-  jb q 5 2 20 6 0xf00e00d00c00b00a,
-  jb q 5 3 26 3 0xb00a042++jb q 5 3 29 5 0xf00e02600d00c,
-  jb q 6 3 34 3 0xb00a042++jb q 6 3 37 3 0x2500d00c++jb q 6 3 40 3 0x2700e026++jb q 6 3 43 1 0xf,
-  jb q 6 4 44 3 0xb00a042++jb q 6 4 47 4 0xf00e00d00c,
-  jb q 7 4 51 3 0xb00a042++jb q 7 4 54 3 0xd02400c++jb q 7 4 57 3 0xf00e026⟩
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 30000000 in
 set_option maxRecDepth 24000 in
 set_option maxHeartbeats 30000000 in
 def jobsMid (q:JobInput):Family:=
@@ -13006,21 +12971,6 @@ open PlainBatch (Records args)
 open SP7.PB (Params)
 def cell (a b x v:Int) (w:Nat):Params×Nat:=
  (⟨a,b,x,v,w % 1024⟩,(w>>>10) % 2147483648)
-def outer (x0 v0:Int) (z:Nat):Records:=
- [cell 591359135 582842712 x0 v0 (z>>>0),
- cell 386370330 373205080 x0 v0 (z>>>41),
- cell 300000000 282842712 x0 v0 (z>>>82),
- cell 238987659 217060133 x0 v0 (z>>>123),
- cell 200000000 173205080 x0 v0 (z>>>164),
- cell 316227766 300000000 x0 v0 (z>>>205),
- cell 280251707 261803398 x0 v0 (z>>>246),
- cell 258136175 237979589 x0 v0 (z>>>287),
- cell 211820492 186729540 x0 v0 (z>>>328),
- cell 196211650 168816503 x0 v0 (z>>>369),
- cell 185973486 156799674 x0 v0 (z>>>410),
- cell 181491539 151456854 x0 v0 (z>>>451),
- cell 170518896 138118405 x0 v0 (z>>>492),
- cell 163184982 128954791 x0 v0 (z>>>533)]
 def inner (x0 x1 x2 x3 x4 v0 v1:Int) (z:Nat):Records:=
  [cell 591359135 582842712 x3 v0 (z>>>0),
  cell 386370330 373205080 x3 v0 (z>>>41),
