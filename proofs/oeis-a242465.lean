@@ -3,10 +3,17 @@ import OMAStatements.S_oeis_a242465
 /-!
 Knuth's one-four conjecture. Proof for oeis-a242465 by vjeranc with Codex.
 
-A missing phase gives subexponential growth for the finite witness counts.
-A weighted decoder compresses a long prefix to two shorter ones. At a record
-of the normalized logarithmic counts this forces a quantitative bound that
-contradicts the lower bound obtained by tracking nearby phase pairs.
+For a reachable integer q, the phase is the fractional part of log₂ log₂ q.
+We prove that all phases occur as limits, then take integer square roots
+to reach any prescribed positive integer.
+
+The same estimate on log₂ log₂(q!) does two jobs. Its strictly positive
+deficit separates outputs at different heights, ruling out finitely many
+limiting phases. Comparing adjacent heights cancels the leading term.
+The resulting sums give subexponential prefix growth if a phase is missing.
+A weighted decoder then compresses a long prefix to two shorter ones.
+At a record of the normalized logarithmic counts this forces a quantitative
+bound that contradicts the lower bound from tracking nearby phase pairs.
 
 Knuth already described normalized binary logarithms for the stronger
 density question about iterated factorials followed by square roots.
@@ -145,13 +152,13 @@ theorem raw_bounds {m j : ℕ} (hm : 1 < m) :
 
 /-- Turn a limiting phase into a reachable integer in any prescribed
 open neighborhood of the unfloored target, allowing for the final floor. -/
-theorem approximate {x a b : ℝ} (hx : x ∈ phases) (k : ℕ)
+theorem approximate {x a b : ℝ} (k : ℕ) (hx : x ∈ closure (level k))
     (ha : a < tower (x+k)) (hb : tower (x+k) < b) :
     ∃ q : ℕ, Reachable q ∧ a < (q:ℝ)+1 ∧ (q:ℝ) < b := by
   have hc : Continuous (fun t : ℝ => tower (t+k)) := tower_cont.comp
     (continuous_id.add continuous_const)
   have hopen := (isOpen_Ioo (a:=a) (b:=b)).preimage (f:=fun t : ℝ => tower (t+k)) hc
-  obtain ⟨t,ht,ht'⟩ := mem_closure_iff.mp (mem_iInter.mp hx k)
+  obtain ⟨t,ht,ht'⟩ := mem_closure_iff.mp hx
     _ hopen (show tower (x+k) ∈ Ioo a b from ⟨ha,hb⟩)
   obtain ⟨m,hm,hr,j,hj,rfl⟩ := ht'
   change tower (height m - (j:ℝ) + k) ∈ Ioo a b at ht
@@ -170,7 +177,7 @@ theorem target_of_phase {n : ℕ} (hn : 1 < n)
   have hn' : (1:ℝ) < n := by exact_mod_cast hn
   have he : tower (height (n+(1:ℝ)/2) + (↑(0:ℕ):ℝ)) = n + (1:ℝ)/2 := by
     rw [Nat.cast_zero, add_zero, tower_height (by linarith)]
-  obtain ⟨q,hq,h₁,h₂⟩ := approximate (a:=n) (b:=(n:ℝ)+1) h 0
+  obtain ⟨q,hq,h₁,h₂⟩ := approximate (a:=n) (b:=(n:ℝ)+1) 0 (mem_iInter.mp h _)
     (by rw [he]; linarith) (by rw [he]; linarith)
   have h₃ : n < q+1 := by exact_mod_cast h₁
   have h₄ : q < n+1 := by exact_mod_cast h₂
@@ -213,97 +220,113 @@ theorem lower_factorial (N : ℕ) (hN : 0 < N) :
   apply div_le_div_of_nonneg_right _ (by linarith)
   nlinarith [log_nonneg hp]
 
-private theorem upper_log (q : ℕ) (_hq : 1 < q) :
-    logb 2 q.factorial ≤ q * logb 2 q := by
-  have h : (q.factorial:ℝ) ≤ (q:ℝ)^q := by exact_mod_cast Nat.factorial_le_pow q
-  exact (logb_le_logb_of_le (by norm_num : (1:ℝ) < 2) (by positivity) h).trans_eq
-    (logb_pow _ _ _)
+/-- The first half of the factors are at most q/2. Keep the resulting
+deficit, because it survives after taking both logarithms. -/
+private theorem factorial_deficit (q : ℕ) (hq : 1 < q) :
+    logb 2 q.factorial ≤ q * (logb 2 q - 1/3) := by
+  let m := q/2
+  have he : m + (q-m) = q := by unfold m; omega
+  have hm : 2*m ≤ q := by unfold m;omega
+  have h₃ : q ≤ 3*m := by unfold m;omega
+  have h := Nat.mul_le_mul (Nat.factorial_le_pow m) (Nat.ascFactorial_le_pow_add m (q-m))
+  rw [Nat.factorial_mul_ascFactorial,he] at h
+  have H : (q.factorial:ℝ) ≤ ((q:ℝ)/2)^m * (q:ℝ)^(q-m) := by
+    refine (Nat.cast_le (α:=ℝ) |>.mpr h).trans ?_
+    push_cast
+    gcongr
+    rw [le_div_iff₀ (by norm_num),mul_comm]
+    exact_mod_cast hm
+  have hp : (0:ℝ) < q := by positivity
+  apply (logb_le_logb_of_le (by norm_num : (1:ℝ)<2) (by positivity) H).trans
+  rw [logb_mul (by positivity) (by positivity),logb_pow,logb_pow _ (q:ℝ),
+    logb_div hp.ne' (by norm_num),logb_self_eq_one (by norm_num),Nat.cast_sub (by omega : m ≤ q)]
+  linarith [show (q:ℝ) ≤ 3*m by exact_mod_cast h₃]
 
-/-- The same two factorial estimates control both the limiting dynamics
-and the finite precision decoder. -/
-theorem factorial_height :
-    Tendsto (fun q : ℕ => height q.factorial - (logb 2 q + height q)) atTop (𝓝 0) := by
-  have h₁ := (tendsto_logb_atTop (by norm_num : (1:ℝ)<2)).comp
-    (tendsto_natCast_atTop_atTop (R:=ℝ))
-  have h₂ : Tendsto (fun q : ℕ => logb 2 q.factorial / (q * logb 2 q)) atTop (𝓝 1) := by
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le'
-      (g:=fun q : ℕ => 1 - 2/logb 2 q) (h:=fun _ => 1) ?_ tendsto_const_nhds ?_ ?_
-    · simpa using (tendsto_const_nhds (x:=(1:ℝ))).sub (h₁.const_div_atTop 2)
-    · filter_upwards [eventually_gt_atTop 1] with q hq
-      have hl := logb_pos (by norm_num : (1:ℝ)<2) (show (1:ℝ)<q by exact_mod_cast hq)
-      rw [le_div_iff₀ (by positivity),sub_mul,one_mul,mul_left_comm (2/logb 2 q),
-        div_mul_cancel₀ _ hl.ne',mul_comm (q:ℝ) 2]
-      exact lower_factorial q (by omega)
-    filter_upwards [eventually_gt_atTop 1] with q hq
-    have hl := logb_pos (by norm_num : (1:ℝ)<2) (show (1:ℝ)<q by exact_mod_cast hq)
-    exact (div_le_one (by positivity : 0 < (q:ℝ)*logb 2 q)).mpr (upper_log q hq)
-  have h₃ := h₂.logb (b:=2) (by norm_num)
-  rw [Real.logb_one] at h₃
-  apply h₃.congr'
-  filter_upwards [eventually_gt_atTop 1] with q hq
-  have hq' : (1:ℝ) < q := by exact_mod_cast hq
-  have hf : (1:ℝ) < q.factorial := by exact_mod_cast hq.trans_le (Nat.self_le_factorial q)
-  have hx := Real.logb_pos (by norm_num : (1:ℝ) < 2) hq'
-  have hy := Real.logb_pos (by norm_num : (1:ℝ) < 2) hf
+private theorem log_bound {a b : ℝ} (hb : 0 < b) (h : b ≤ a) :
+    (logb 2 a - logb 2 b)*b ≤ 2*(a-b) := by
+  have ha := hb.trans_le h
+  have H := log_le_sub_one_of_pos (div_pos ha hb)
+  rw [log_div ha.ne' hb.ne',le_sub_iff_add_le,le_div_iff₀ hb] at H
+  have h₀ : 0 ≤ a-b := sub_nonneg.mpr h
+  unfold logb
+  rw [← sub_div,div_mul_eq_mul_div,div_le_iff₀ (by linarith [scale_log.1] : 0 < log 2)]
+  nlinarith [mul_le_mul_of_nonneg_left scale_log.1 h₀]
+
+private theorem log_lower {a b : ℝ} (hb : 0 < b) (h : b ≤ a) :
+    a-b ≤ (logb 2 a - logb 2 b)*a := by
+  have ha := hb.trans_le h
+  have H := log_le_sub_one_of_pos (div_pos hb ha)
+  rw [log_div hb.ne' ha.ne',le_sub_iff_add_le,le_div_iff₀ ha] at H
+  unfold logb
+  rw [← sub_div,div_mul_eq_mul_div,le_div_iff₀ (by linarith [scale_log.1] : 0 < log 2)]
+  linarith [mul_le_mul_of_nonneg_left scale_log.2 (sub_nonneg.mpr h)]
+
+/-- One estimate for both limiting phases and finite prefixes.
+Here z is the intended binary logarithm, and q the rounded input. -/
+private theorem factorial_loss {q : ℕ} {z : ℝ} (hz : 10 ≤ z) (hq : 1 < q)
+    (hl : logb 2 q ≤ z) (hd : z - logb 2 q ≤ 2) :
+    1/3 / z ≤ z + logb 2 z - height q.factorial ∧
+    z + logb 2 z - height q.factorial ≤ z - logb 2 q + 16/z := by
+  let u := logb 2 q - 2
+  have hu : z-4 ≤ u := by unfold u; linarith
+  have hu' : u ≤ z := by unfold u; linarith
+  have hup : 0 < u := by linarith
+  have hp : (0:ℝ) < q := by positivity
+  have hz' : 0 < z := by linarith
+  have h₁ : q*u ≤ logb 2 q.factorial := by
+    unfold u
+    linarith [lower_factorial q (by omega)]
+  have h₂ := (factorial_deficit q hq).trans
+    (mul_le_mul_of_nonneg_left (sub_le_sub_right hl (1/3)) hp.le)
+  have lo := logb_le_logb_of_le (by norm_num : (1:ℝ)<2) (mul_pos hp hup) h₁
+  have hv : 0 < z-1/3 := by linarith
+  have hi := logb_le_logb_of_le (by norm_num : (1:ℝ)<2) ((mul_pos hp hup).trans_le h₁) h₂
+  rw [logb_mul hp.ne' hup.ne'] at lo
+  rw [logb_mul hp.ne' hv.ne'] at hi
   unfold height
-  rw [Real.logb_div hy.ne' (by positivity),
-    Real.logb_mul (show (q:ℝ) ≠ 0 by positivity) hx.ne']
+  constructor
+  · have H : 1/3 / z ≤ logb 2 z - logb 2 (z-1/3) := by
+      rw [div_le_iff₀ hz']
+      linarith [log_lower hv (show z-1/3 ≤ z by linarith)]
+    linarith
+  · have H : logb 2 z - logb 2 u ≤ 16/z := by
+      rw [le_div_iff₀ hz']
+      have h := logb_le_logb_of_le (by norm_num : (1:ℝ)<2) hup hu'
+      linarith [log_bound hup hu',mul_le_mul_of_nonneg_left
+        (show z ≤ 2*u by linarith) (sub_nonneg.mpr h)]
+    linarith
 
-theorem log_delta {f g : ℕ → ℝ} (hf : Tendsto f atTop atTop)
-    (hg : Tendsto g atTop atTop) (h : Tendsto (fun n => f n / g n) atTop (𝓝 1)) :
-    Tendsto (fun n => logb 2 (f n) - logb 2 (g n)) atTop (𝓝 0) := by
-  have hh := h.logb (b:=2) (by norm_num)
-  rw [Real.logb_one] at hh
-  apply hh.congr'
-  filter_upwards [hf.eventually (eventually_gt_atTop 0),
-    hg.eventually (eventually_gt_atTop 0)] with n a b using Real.logb_div a.ne' b.ne'
-
-theorem height_after_floor {z : ℕ → ℝ} {q : ℕ → ℕ} (hz : Tendsto z atTop atTop)
-    (h : ∀ n, (2:ℝ)^(z n) - 2 < q n ∧ (q n : ℝ) < (2:ℝ)^(z n) + 1) :
+private theorem height_after_floor {z : ℕ → ℝ} {q : ℕ → ℕ} (hz : Tendsto z atTop atTop)
+    (h : ∀ n, (2:ℝ)^(z n) - 2 < q n ∧ (q n : ℝ) ≤ (2:ℝ)^(z n)) :
     Tendsto q atTop atTop ∧
     Tendsto (fun n => height (q n).factorial - (z n + logb 2 (z n))) atTop (𝓝 0) := by
-  let u := fun n => (2:ℝ)^(z n)
-  have hu : Tendsto u atTop atTop := (tendsto_rpow_atTop_of_base_gt_one 2 (by norm_num)).comp hz
+  have hu := (tendsto_rpow_atTop_of_base_gt_one 2 (by norm_num)).comp hz
   have hq : Tendsto (fun n => (q n : ℝ)) atTop atTop := by
-    refine tendsto_atTop.2 fun b => ?_
-    filter_upwards [hu.eventually (eventually_ge_atTop (b+2))] with i hi
-    have hh : u i - 2 < q i := (h i).1
-    linarith
+    refine tendsto_atTop_mono (fun n => (h n).1.le) ?_
+    simpa only [sub_eq_add_neg,Function.comp_apply] using tendsto_atTop_add_const_right _ (-2) hu
   have hqn : Tendsto q atTop atTop := tendsto_natCast_atTop_iff.mp hq
-  refine ⟨hqn,?_⟩
-  have h₁ : Tendsto (fun n => (q n:ℝ)/u n) atTop (𝓝 1) := by
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le'
-      (g:=fun i => 1 - 2 / u i) (h:=fun i => 1 + 1 / u i) ?_ ?_ ?_ ?_
-    · simpa using (tendsto_const_nhds (x:=(1:ℝ))).sub (hu.const_div_atTop 2)
-    · simpa using (tendsto_const_nhds (x:=(1:ℝ))).add (hu.const_div_atTop 1)
-    · refine Eventually.of_forall fun i => ?_
-      have hp : 0 < u i := by unfold u; positivity
-      rw [le_div_iff₀ hp, sub_mul, div_mul_cancel₀ _ hp.ne',one_mul]
-      exact (h i).1.le
-    · refine Eventually.of_forall fun i => ?_
-      have hp : 0 < u i := by unfold u; positivity
-      rw [div_le_iff₀ hp,add_mul,div_mul_cancel₀ _ hp.ne',one_mul]
-      exact (h i).2.le
-  have h₂ : Tendsto (fun n => logb 2 (q n) - z n) atTop (𝓝 0) := by
-    simpa only [u, logb_rpow (by norm_num : (0:ℝ)<2) (by norm_num)] using log_delta hq hu h₁
-  have h₃ : Tendsto (fun n => logb 2 (q n) / z n) atTop (𝓝 1) := by
-    have hh := (h₂.div_atTop hz).add_const 1
-    rw [zero_add] at hh
-    apply hh.congr'
-    filter_upwards [hz.eventually (eventually_gt_atTop 0)] with i hi
-    rw [sub_div, div_self hi.ne', sub_add_cancel]
-  have h₄ := log_delta ((tendsto_logb_atTop (by norm_num : (1:ℝ)<2)).comp hq) hz h₃
-  have he := ((factorial_height.comp hqn).add h₂).add h₄
-  rw [zero_add, zero_add] at he
-  refine he.congr fun i => ?_
-  simp only [Function.comp_apply,height]
-  ring
+  have H := (hq.const_div_atTop 4).add (hz.const_div_atTop 16)
+  rw [zero_add] at H
+  refine ⟨hqn,squeeze_zero_norm' ?_ H⟩
+  filter_upwards [hz.eventually (eventually_ge_atTop 10),
+    hqn.eventually (eventually_gt_atTop 1)] with n hn hq'
+  have h₀ : (0:ℝ) < q n := by positivity
+  have hh := logb_le_logb_of_le (by norm_num : (1:ℝ)<2) h₀ (h n).2
+  have he := log_bound h₀ (h n).2
+  rw [logb_rpow (by norm_num) (by norm_num)] at hh he
+  have hd : z n - logb 2 (q n) ≤ 4 / q n := by
+    rw [le_div_iff₀ h₀]; linarith [(h n).1]
+  have h₂ : (4:ℝ)/q n ≤ 2 := by
+    rw [div_le_iff₀ h₀]; linarith [show (2:ℝ) ≤ q n by exact_mod_cast hq']
+  obtain ⟨lo,hi⟩ := factorial_loss hn hq' hh (hd.trans h₂)
+  have hz' : 0 < z n := by linarith
+  rw [Real.norm_eq_abs,abs_le]
+  constructor <;> linarith [show 0 ≤ (1:ℝ)/3 / z n by positivity]
 
-
-/-- Factorial transfer for limits of phases. The translating
+/-- Factorial transfer at any available height, including finite witnesses. The translating
 integers a may be any choice giving a convergent real lift. -/
 theorem transfer {t : ℕ → ℝ} {k : ℕ → ℕ} {a : ℕ → ℤ} {x y : ℝ}
-    (ht : ∀ n, t n ∈ phases) (hx : Tendsto t atTop (𝓝 x)) (hk : Tendsto k atTop atTop)
+    (ht : ∀ n, t n ∈ closure (level (k n))) (hx : Tendsto t atTop (𝓝 x)) (hk : Tendsto k atTop atTop)
     (hy : Tendsto (fun n => (2:ℝ)^(k n) * (2:ℝ)^(t n) - a n) atTop (𝓝 y)) :
     x + y ∈ phases := by
   let z := fun n => (2:ℝ)^(k n) * (2:ℝ)^(t n)
@@ -314,11 +337,14 @@ theorem transfer {t : ℕ → ℝ} {k : ℕ → ℕ} {a : ℕ → ℤ} {x y : �
       ((tendsto_natCast_atTop_iff.mpr hk : Tendsto (fun n => (k n:ℝ)) atTop atTop).atTop_add
         hx)).congr fun n => ?_
     simp only [Function.comp_apply, he, add_comm]
-  have hq (n : ℕ) : ∃ q : ℕ, Reachable q ∧ (2:ℝ)^(z n) - 2 < q ∧ (q:ℝ) < (2:ℝ)^(z n) + 1 := by
+  have hq (n : ℕ) : ∃ q : ℕ, Reachable q ∧ (2:ℝ)^(z n) - 2 < q ∧ (q:ℝ) ≤ (2:ℝ)^(z n) := by
     rw [he]
-    obtain ⟨q,hr,lo,hi⟩ := approximate (a:=tower (t n + k n)-1)
-      (b:=tower (t n + k n)+1) (ht n) (k n) (by linarith) (by linarith)
-    exact ⟨q,hr,by unfold tower at lo; linarith,hi⟩
+    let w := tower (t n + k n)
+    obtain ⟨q,hr,lo,hi⟩ := approximate (a:=w-1) (b:=⌊w⌋₊ + (1:ℝ)) (k n) (ht n)
+      (by change w-1 < w; linarith) (Nat.lt_floor_add_one _)
+    have h : q ≤ ⌊w⌋₊ := Nat.le_of_lt_succ (by exact_mod_cast hi)
+    exact ⟨q,hr,by change w-2 < q; linarith, (Nat.cast_le.mpr h).trans
+      (Nat.floor_le (by unfold w tower; positivity))⟩
   choose q hr hq using hq
   obtain ⟨hqtop,herr⟩ := height_after_floor hz hq
   have ha : Tendsto (fun n => (a n:ℝ)) atTop atTop := by
@@ -1537,22 +1563,37 @@ theorem Tangent.base (h : Tangent x s) : x ∈ phases := by
   obtain ⟨_,_,_,hp,hu,_⟩ := h
   exact phases_closed.mem_of_tendsto hu (Eventually.of_forall fun n => (hp n).1)
 
-/-- The simultaneous translation at every forward doubling limit. -/
+/-- The available heights need only extend arbitrarily far beyond k.
+This includes both limiting phases and interior digits of finite witnesses. -/
 theorem fiber_limit {t : ℕ → ℝ} {k a : ℕ → ℤ}
-    (ht : ∀ n, t n ∈ phases) (hx : Tendsto t atTop (𝓝 x)) (hk : Tendsto k atTop atTop)
+    (ht : ∀ j : ℕ, ∀ᶠ n in atTop, t n ∈ closure (level ((k n).toNat + j)))
+    (hx : Tendsto t atTop (𝓝 x)) (hk : Tendsto k atTop atTop)
     (hy : Tendsto (fun n => exp₂ (k n) * exp₂ (t n) - a n) atTop (𝓝 y)) :
     Fiber x y := by
-  refine ⟨phases_closed.mem_of_tendsto hx (Eventually.of_forall ht),fun j => ?_⟩
-  have hn : Tendsto (fun n => (k n).toNat + j) atTop atTop := by
+  constructor
+  · refine mem_iInter.mpr fun j => isClosed_closure.mem_of_tendsto hx ?_
+    filter_upwards [ht j] with n hn
+    refine closure_mono ?_ hn
+    rintro u ⟨m,hm,hr,b,hb,he⟩
+    exact ⟨m,hm,hr,b,by omega,he⟩
+  intro j
+  obtain ⟨N,hN⟩ := eventually_atTop.mp (ht j)
+  let g (n : ℕ) := n+N
+  have hg : Tendsto g atTop atTop :=
+    tendsto_atTop_mono (f:=id) (fun n => Nat.le_add_right n N) tendsto_id
+  have hn : Tendsto (fun n => (k (g n)).toNat + j) atTop atTop := by
     refine tendsto_atTop.2 fun b => ?_
-    filter_upwards [hk.eventually (eventually_ge_atTop (b:ℤ))] with i hi
+    filter_upwards [(hk.comp hg).eventually (eventually_ge_atTop (b:ℤ))] with i hi
+    simp only [Function.comp_apply] at hi
     omega
-  apply transfer (a:=fun n => (2:ℤ)^j*a n) ht hx hn
-  refine (hy.const_mul ((2:ℝ)^j)).congr' ?_
-  filter_upwards [hk.eventually (eventually_ge_atTop 0)] with n h
-  have he : exp₂ (k n) = (2:ℝ)^(k n).toNat := by
+  apply transfer (t:=t ∘ g) (a:=fun n => (2:ℤ)^j*a (g n))
+    (fun n => hN (g n) (Nat.le_add_left _ _)) (hx.comp hg) hn
+  refine ((hy.comp hg).const_mul ((2:ℝ)^j)).congr' ?_
+  filter_upwards [(hk.comp hg).eventually (eventually_ge_atTop 0)] with n h
+  change 0 ≤ k (g n) at h
+  have he : exp₂ (k (g n)) = (2:ℝ)^(k (g n)).toNat := by
     conv_rhs => rw [← enat, ← Int.cast_natCast, Int.toNat_of_nonneg h]
-  rw [he,pow_add]
+  simp only [Function.comp_apply,he,pow_add]
   push_cast
   unfold exp₂
   ring
@@ -1610,9 +1651,11 @@ theorem Tangent.pair (h : Tangent x s) (l : ℕ) :
     (x:=fun n => Int.fract (A n)) (fun _ => ⟨Int.fract_nonneg _, (Int.fract_lt_one _).le⟩)
   have ht := hφ.tendsto_atTop
   refine ⟨a,ha,fiber_limit (t:=u ∘ φ) (k:=r ∘ φ) (a:=fun n => ⌊A (φ n)⌋)
-    (fun n => (hp _).1) (hu.comp ht) (hr.comp ht) hA,?_⟩
+    (fun _ => Eventually.of_forall fun _ => mem_iInter.mp (hp _).1 _)
+    (hu.comp ht) (hr.comp ht) hA,?_⟩
   apply fiber_limit (t:=v ∘ φ) (k:=r ∘ φ) (a:=fun n => ⌊A (φ n)⌋)
-    (fun n => (hp _).2) (hv.comp ht) (hr.comp ht)
+    (fun _ => Eventually.of_forall fun _ => mem_iInter.mp (hp _).2 _)
+    (hv.comp ht) (hr.comp ht)
   refine (hA.add ((he.comp ht).div_const ((2:ℝ)^l))).congr fun n => ?_
   simp only [Function.comp_apply,Int.fract,A,r,Int.cast_sub,Int.cast_natCast,esub,enat]
   ring
@@ -1863,10 +1906,12 @@ private theorem seen_limit {u v : ℕ → ℝ} {k a : ℕ → ℤ} {t z : ℝ}
     (x:=fun i => Int.fract (w i)) (fun _ => ⟨Int.fract_nonneg _, (Int.fract_lt_one _).le⟩)
   have ht := hφ.tendsto_atTop
   have h₁ := fiber_limit (t:=v ∘ φ) (k:=k ∘ φ) (a:=fun i => ⌊w (φ i)⌋)
-    (fun i => hv _) (hv'.comp ht) (hk.comp ht) hp
+    (fun _ => Eventually.of_forall fun _ => Set.mem_iInter.mp (hv _) _)
+    (hv'.comp ht) (hk.comp ht) hp
   have h₂ : Fiber t (z+p) := by
     apply fiber_limit (t:=u ∘ φ) (k:=k ∘ φ) (a:=fun i => a (φ i) + ⌊w (φ i)⌋)
-      (fun i => hu _) (hu'.comp ht) (hk.comp ht)
+      (fun _ => Eventually.of_forall fun _ => Set.mem_iInter.mp (hu _) _)
+      (hu'.comp ht) (hk.comp ht)
     refine ((hz.comp ht).add hp).congr fun i => ?_
     simp only [Function.comp_apply,Int.fract,w,Int.cast_add]
     ring
@@ -2490,300 +2535,6 @@ private theorem uniform_den (hf : FinitePhases) :
   push_cast
   exact congrArg (· * (k:ℝ)) (by linarith)
 
-private theorem integer_orbit {u : ℕ → ℝ} (hd : ∀ n, u (n+1) = 2*u n)
-    (h : ∀ᶠ n in atTop, ∃ z : ℤ, |u n - z| < 1/4) :
-    ∃ n : ℕ, ∃ z : ℤ, u n = z := by
-  obtain ⟨n,hn⟩ := eventually_atTop.1 h
-  choose z hz using fun i => hn (n+i) (Nat.le_add_right _ _)
-  have he (i : ℕ) : u (n+i) - z i = (2:ℝ)^i * (u n - z 0) := by
-    induction i with
-    | zero => simp
-    | succ i ih =>
-      have t := hz i
-      have t' := hz (i+1)
-      rw [abs_lt] at t t'
-      rw [← add_assoc,hd] at t'
-      have hi : z (i+1) = 2*z i := by
-        have h₁ : (↑(z (i+1)):ℝ) < 2*z i+1 := by linarith
-        have h₂ : (2:ℝ)*z i < z (i+1)+1 := by linarith
-        have h₁' : z (i+1) < 2*z i+1 := by exact_mod_cast h₁
-        have h₂' : 2*z i < z (i+1)+1 := by exact_mod_cast h₂
-        omega
-      rw [← add_assoc,hd,hi,pow_succ',Int.cast_mul,Int.cast_ofNat]
-      linarith
-  refine ⟨n,z 0,?_⟩
-  by_contra hne
-  have hp := abs_pos.mpr (sub_ne_zero.mpr hne)
-  obtain ⟨i,hi⟩ := pow_unbounded_of_one_lt ((1/4)/|u n - z 0|) (by norm_num : (1:ℝ)<2)
-  have hh := hz i
-  rw [he,abs_mul,abs_of_pos (by positivity : 0 < (2:ℝ)^i)] at hh
-  exact hh.not_ge ((div_lt_iff₀ hp).mp hi).le
-
-theorem orbit_denominator {x : ℝ} (hx : x ∈ phases) {D : ℕ}
-    (h : ∀ y ∈ Icc (0:ℝ) 1, Fiber x y → ∃ z : ℤ, y*D = z) :
-    ∃ k : ℕ, ∃ z : ℤ, (2:ℝ)^k * exp₂ x * D = z := by
-  let f (k : ℕ) := (2:ℝ)^k * exp₂ x
-  refine integer_orbit (u:=fun k => f k*D) (fun k => by unfold f; rw [pow_succ]; ring) ?_
-  by_contra he
-  let B := {r : ℝ | ∀ m : ℤ, 1/4 ≤ |r*D - m|}
-  have hc : IsClosed B := by
-    rw [show B = ⋂ m : ℤ, {r : ℝ | 1/4 ≤ |r*D-m|} by ext; simp [B]]
-    exact isClosed_iInter fun m =>
-      isClosed_le continuous_const ((continuous_id.mul continuous_const).sub continuous_const).abs
-  have ht : ∃ᶠ k in atTop, Int.fract (f k) ∈ (Icc 0 1 ∩ B) := by
-    refine (not_eventually.mp he).mono fun k hh =>
-      ⟨⟨Int.fract_nonneg _,(Int.fract_lt_one _).le⟩,fun m => ?_⟩
-    by_contra! hlt
-    apply hh
-    refine ⟨⌊f k⌋*D + m,?_⟩
-    rw [show f k*D - (↑(⌊f k⌋*D + m:ℤ):ℝ) = Int.fract (f k)*D - m by
-      unfold Int.fract; push_cast; ring]
-    exact hlt
-  obtain ⟨y,⟨hy,hb⟩,φ,hφ,hp⟩ := (isCompact_Icc.inter_right hc).tendsto_subseq'
-    (x:=fun k => Int.fract (f k)) ht
-  have hF : Fiber x y := by
-    apply fiber_limit (t:=fun _ => x) (k:=fun i => (φ i:ℤ)) (a:=fun i => ⌊f (φ i)⌋)
-      (fun _ => hx) tendsto_const_nhds (tendsto_natCast_atTop_atTop.comp hφ.tendsto_atTop)
-    simpa only [Function.comp_def,f,Int.fract,Int.cast_natCast,enat] using hp
-  obtain ⟨m,hm⟩ := h y hy hF
-  have H := hb m
-  rw [hm,sub_self,abs_zero] at H
-  norm_num at H
-
-
-theorem rational_mantissa (hf : FinitePhases) {x : ℝ} (hx : x ∈ phases) :
-    ∃ r : ℚ, exp₂ x = r := by
-  obtain ⟨D,hD,hh⟩ := uniform_den hf
-  obtain ⟨n,z,hz⟩ := orbit_denominator (D:=D) hx (fun y _ => hh x y)
-  exact ⟨(z:ℚ)/(2^n*D), by push_cast; field_simp; linarith⟩
-
-private theorem unit_tail (hf : FinitePhases) {x y : ℝ} (hx : x ∈ phases)
-    (hy : y ∈ Icc (0:ℝ) 1) (h : Fiber x y) : ∃ z : ℤ, y*↑(1:ℕ) = z := by
-  by_cases h₁ : y = 0
-  · exact ⟨0,by simp [h₁]⟩
-  by_cases h₂ : y = 1
-  · exact ⟨1,by simp [h₂]⟩
-  have pos := lt_of_le_of_ne hy.1 (Ne.symm h₁)
-  have lt := lt_of_le_of_ne hy.2 h₂
-  have hxy := h.2 0
-  rw [pow_zero,one_mul] at hxy
-  obtain ⟨p,hp⟩ := rational_mantissa hf hx
-  obtain ⟨q,hq⟩ := rational_mantissa hf hxy
-  obtain ⟨d,hd,H⟩ := uniform_den hf
-  obtain ⟨z,hz⟩ := H x y h
-  have hpos : (0:ℝ) < z := hz ▸ mul_pos pos (by positivity)
-  have hz' : 0 < z := by exact_mod_cast hpos
-  have hirr : Irrational (exp₂ y) := by
-    refine irrational_nrt_of_notint_nrt d (↑(2^z.toNat:ℕ)) ?_ ?_ hd
-    · have he : y*d = (z.toNat:ℝ) := by rw [hz,← Int.cast_natCast,Int.toNat_of_nonneg hz'.le]
-      unfold exp₂
-      rw [← Real.rpow_mul_natCast (by norm_num),he,Real.rpow_natCast]
-      push_cast
-      rfl
-    · rintro ⟨u,hu⟩
-      have l : 1 < exp₂ y := one_lt_rpow (by norm_num) pos
-      have r : exp₂ y < 2 := (rpow_lt_rpow_of_exponent_lt (by norm_num : (1:ℝ)<2)
-        lt).trans_eq (by simp)
-      rw [hu] at l r
-      have l' : 1 < u := by exact_mod_cast l
-      have r' : u < 2 := by exact_mod_cast r
-      omega
-  exfalso
-  apply hirr
-  refine ⟨q/p,?_⟩
-  rw [Rat.cast_div,← hp,← hq,eadd,mul_div_cancel_left₀ _ (ep x).ne']
-
-/-- If there are only finitely many phases, every mantissa is dyadic. -/
-theorem dyadic (hf : FinitePhases) {x : ℝ} (hx : x ∈ phases) :
-    ∃ k M : ℕ, 0 < M ∧ (2:ℝ)^k * exp₂ x = M := by
-  obtain ⟨k,z,hz⟩ := orbit_denominator hx (fun y hy h => unit_tail hf hx hy h)
-  rw [Nat.cast_one, mul_one] at hz
-  have hp : (0:ℝ) < z := hz ▸ mul_pos (by positivity) (ep x)
-  have ht : 0 < z := by exact_mod_cast hp
-  exact ⟨k,z.toNat,by omega,by rw [hz,← Int.cast_natCast,Int.toNat_of_nonneg ht.le]⟩
-
-end
-end Knuth
-
-/- Knuth.Corrections -/
-/-!
-For a dyadic mantissa the second factorial supplies a nonzero correction.
-Bounds and subsequence extraction suffice. No irrationality theorem for
-Euler's number is necessary.
--/
-namespace Knuth
-open Real Set Filter OMA.S_oeis_a242465 OMA.S_oeis_a242465.OneFour
-open scoped Topology
-noncomputable section
-
-private theorem log2pow (n : ℕ) : logb 2 ((2:ℝ)^n) = n := by
-  rw [logb_pow, logb_self_eq_one (by norm_num), mul_one]
-
-private theorem upper_factorial (n : ℕ) :
-    logb 2 (↑(2^(n+1):ℕ).factorial : ℝ) ≤ ((2:ℝ)^(n+1))*(↑(n+1:ℕ)-1/2) := by
-  let m := (2:ℕ)^n
-  have he : (2^(n+1):ℕ) = m+m := by unfold m; rw [pow_succ,mul_two]
-  have h := Nat.mul_le_mul (Nat.factorial_le_pow m) (Nat.ascFactorial_le_pow_add m m)
-  rw [Nat.factorial_mul_ascFactorial] at h
-  have h' : (↑(2^(n+1):ℕ).factorial : ℝ) ≤ ((2:ℝ)^n)^m * ((2:ℝ)^(n+1))^m := by
-    exact_mod_cast (show (2^(n+1):ℕ).factorial ≤ ((2:ℕ)^n)^m * (2^(n+1))^m by
-      rw [he]; exact h)
-  refine (logb_le_logb_of_le (by norm_num : (1:ℝ)<2) (by positivity) h').trans ?_
-  rw [logb_mul (by positivity) (by positivity),logb_pow,logb_pow _ ((2:ℝ)^(n+1)),
-    log2pow,log2pow]
-  unfold m
-  push_cast
-  rw [pow_succ]
-  exact le_of_eq (by ring)
-
-def correction (q z : ℕ) := logb 2 q.factorial / (2:ℝ)^z - z
-
-theorem correction_bounds {q z : ℕ} (hz : 0 < z)
-    (lo : 2^z ≤ q+1) (hi : q ≤ 2^z) : correction q z ∈ Icc (-3:ℝ) (-1/2) := by
-  let N := (2:ℕ)^z
-  have hn : 0 < N := by unfold N; positivity
-  have he : (N:ℝ) = (2:ℝ)^z := by unfold N; push_cast; rfl
-  have H : logb 2 N.factorial ≤ logb 2 (N * (q.factorial:ℝ)) := by
-    apply logb_le_logb_of_le (by norm_num) (by positivity)
-    have h₁ : N.factorial ≤ N * q.factorial := by
-      rcases lt_or_eq_of_le lo with h|h
-      · exact (Nat.factorial_le (show N ≤ q by omega)).trans (Nat.le_mul_of_pos_left _ hn)
-      · change N = q+1 at h
-        rw [h,Nat.factorial_succ]
-    exact_mod_cast h₁
-  rw [logb_mul (by positivity) (by positivity), he,log2pow] at H
-  have ht := lower_factorial N hn
-  rw [he, log2pow] at ht
-  have hl : (z:ℝ) ≤ (2:ℝ)^z := by exact_mod_cast (Nat.lt_two_pow_self (n:=z)).le
-  have hq : logb 2 q.factorial ≤ logb 2 N.factorial :=
-    logb_le_logb_of_le (by norm_num) (by positivity) (by exact_mod_cast Nat.factorial_le hi)
-  have hu : logb 2 N.factorial ≤ (2:ℝ)^z*((z:ℝ)-1/2) := by
-    obtain ⟨n,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hz.ne'
-    exact upper_factorial n
-  unfold correction
-  constructor
-  · rw [le_sub_iff_add_le, le_div_iff₀ (by positivity)]
-    linarith
-  rw [sub_le_iff_le_add,div_le_iff₀ (by positivity)]
-  linarith
-
-theorem at_integer_height {x : ℝ} (hx : x ∈ phases) {k z : ℕ} (hz : exp₂ (x+k) = z)
-    (hpos : 1 < z) :
-    ∃ q : ℕ, Reachable q ∧ 1 < q ∧ correction q z ∈ Icc (-3:ℝ) (-1/2) := by
-  have h : tower (x+k) = (2:ℝ)^z := by
-    change exp₂ (exp₂ (x+k)) = _
-    rw [hz,enat]
-  obtain ⟨q,hq,lo,hi⟩ := approximate (a:=(2:ℝ)^z-1) (b:=(2:ℝ)^z+1) hx k
-    (by linarith) (by linarith)
-  have h₁ : (2:ℝ)^z < (q:ℝ)+1+1 := by linarith
-  have h₂ : (2:ℕ)^z < q+1+1 := by exact_mod_cast h₁
-  have h₃ : q < (2:ℕ)^z+1 := by exact_mod_cast hi
-  have h₄ := Nat.pow_le_pow_right (by decide : 0 < 2) (show 2 ≤ z by omega)
-  exact ⟨q,hq,by omega,correction_bounds (by omega) (by omega) (by omega)⟩
-
-
-private theorem root_around {M : ℕ} (hm : 1 < M) (r : ℕ) {z : ℝ}
-    (hz : z = logb 2 M / (2:ℝ)^r) :
-    (2:ℝ)^z - 2 < root M r ∧ (root M r:ℝ) < (2:ℝ)^z+1 := by
-  have hn : (1:ℝ) < M := by exact_mod_cast hm
-  have he : tower (height M - r) = (2:ℝ)^z := by
-    unfold tower height
-    rw [rpow_sub (by norm_num),rpow_logb (by norm_num) (by norm_num)
-      (Real.logb_pos (by norm_num) hn),rpow_natCast,hz]
-  obtain ⟨hl,hu⟩ := raw_bounds (j:=r) hm
-  rw [he] at hl hu
-  constructor <;> linarith
-
-theorem phase_after_roots {M r : ℕ → ℕ} {z : ℕ → ℝ} {a : ℕ → ℤ} {x : ℝ}
-    (hm : ∀ i, 1 < M i ∧ Reachable (M i))
-    (he : ∀ i, z i = logb 2 (M i) / (2:ℝ)^(r i))
-    (hz : Tendsto z atTop atTop)
-    (ht : Tendsto (fun i => (z i + logb 2 (z i)) - a i) atTop (𝓝 x)) :
-    x ∈ phases := by
-  let q := fun i => root (M i) (r i)
-  obtain ⟨hq,hlim⟩ := height_after_floor (q:=q) hz (fun i => root_around (hm i).1 _ (he i))
-  refine phase_limit (m:=fun i => (q i).factorial) (j:=a) ?_ ?_ ?_
-  · filter_upwards [hq.eventually (eventually_gt_atTop 1)] with i hi
-    exact ⟨hi.trans_le (Nat.self_le_factorial _),Reachable.factorial (reach_root (hm i).2 _)⟩
-  · have hh := hz.atTop_add_atTop ((Real.tendsto_logb_atTop (by norm_num : (1:ℝ)<2)).comp hz)
-    exact (tendsto_intCast_atTop_iff (R:=ℝ)).mp ((hh.atTop_add ht.neg).congr
-      fun i => by simp only [Function.comp_apply]; ring)
-  · simpa only [zero_add, sub_add_sub_cancel] using hlim.add ht
-
-/-- An integer height 2^(x+k) yields arbitrarily many roots at an
-integer offset from the main scale. The main term cancels, leaving
-exactly the geometric sequence of scaled corrections. -/
-theorem dyadic_ray {x : ℝ} (hx : x ∈ phases) {k M : ℕ} (hm : 0 < M)
-    (he : (2:ℝ)^k * exp₂ x = M) (nr : NoRay) : False := by
-  let z (i : ℕ) := 2^(i+1)*M
-  have zpos (i : ℕ) : 1 < z i := by
-    have hh := Nat.pow_le_pow_right (by decide : 0 < 2) (show 1 ≤ i+1 by omega)
-    exact lt_of_lt_of_le (by omega : 1 < (2:ℕ)^(i+1)) (Nat.le_mul_of_pos_right _ hm)
-  have hez (i : ℕ) : exp₂ (x + (↑(k+(i+1)):ℝ)) = z i := by
-    rw [eadd,enat,pow_add]
-    unfold z
-    push_cast
-    rw [← he]
-    ring
-  choose q hq hq' hc using fun i => at_integer_height hx (hez i) (zpos i)
-  obtain ⟨a,ha,φ,hφ,ha'⟩ := isCompact_Icc.tendsto_subseq hc
-  change Tendsto (fun i => correction (q (φ i)) (z (φ i))) atTop (𝓝 a) at ha'
-  apply nr x a 1 (by linarith [ha.2]) (by decide)
-  intro j
-  rw [pow_one]
-  let Z := fun i => z (φ i)
-  let V := fun i => (Z i:ℝ)/(2:ℝ)^j
-  let R := fun i => correction (q (φ i)) (Z i)/(2:ℝ)^j
-  let W := fun i => V i + R i
-  have hφt := hφ.tendsto_atTop
-  have hV : Tendsto V atTop atTop := by
-    have ht : Tendsto Z atTop atTop := by
-      refine tendsto_atTop_mono (f:=φ) (fun i => ?_) hφt
-      exact (Nat.lt_two_pow_self (n:=φ i)).le.trans
-        ((Nat.pow_le_pow_right (by decide) (Nat.le_succ _)).trans (Nat.le_mul_of_pos_right _ hm))
-    exact (tendsto_natCast_atTop_iff.mpr ht : Tendsto (fun i => (Z i:ℝ)) atTop atTop).atTop_div_const
-      (by positivity)
-  have hR : Tendsto R atTop (𝓝 (a/(2:ℝ)^j)) := ha'.div_const _
-  have hW : Tendsto W atTop atTop := hV.atTop_add hR
-  have hdelta : Tendsto (fun i => logb 2 (W i) - logb 2 (V i)) atTop (𝓝 0) := by
-    apply log_delta hW hV
-    have hh := (hR.div_atTop hV).const_add 1
-    rw [add_zero] at hh
-    apply hh.congr'
-    filter_upwards [hV.eventually (eventually_gt_atTop 0)] with i hi
-    unfold W
-    rw [add_div,div_self hi.ne']
-  let A (i : ℕ) : ℤ := ↑(2^(φ i+1-j)*M : ℕ) + (↑(k+(φ i+1)):ℤ) - j
-  refine phase_after_roots (M:=fun i => (q (φ i)).factorial) (r:=fun i => Z i+j) (a:=A)
-    (fun i => ⟨(hq' _).trans_le (Nat.self_le_factorial _),Reachable.factorial (hq _)⟩)
-    ?_ hW ?_
-  · intro i
-    unfold W V R correction
-    rw [pow_add]
-    field_simp
-    ring
-  have hl := (hR.const_add x).add hdelta
-  rw [add_zero] at hl
-  apply hl.congr'
-  filter_upwards [hφt.eventually (eventually_ge_atTop j)] with i hi
-  have hu : V i = (↑(2^(φ i+1-j)*M : ℕ):ℝ) := by
-    unfold V Z z
-    push_cast
-    rw [div_eq_iff (by positivity)]
-    conv_lhs => rw [← Nat.sub_add_cancel (by omega : j ≤ φ i+1),pow_add]
-    ring
-  have hlog : logb 2 (V i) = x + (↑(k+(φ i+1)):ℝ) - j := by
-    unfold V Z
-    rw [← hez, logb_div (ep _).ne' (by positivity), log2pow, exp₂, logb_rpow (by norm_num)
-      (by norm_num)]
-  rw [hlog]
-  change x + R i + _ = V i + R i + logb 2 (W i) - _
-  rw [hu]
-  unfold A
-  push_cast
-  ring
-
-
 theorem phase_exists : phases.Nonempty := by
   have H (i : ℕ) : ∃ n : ℕ, i + 4 ≤ n ∧ Reachable n := by
     induction i with
@@ -2803,12 +2554,6 @@ theorem phase_exists : phases.Nonempty := by
   exact ⟨x,phase_limit (m:=n ∘ φ) (j:=fun i => ⌊height (n (φ i))⌋)
     (Eventually.of_forall fun i => ⟨by have := hn (φ i); simp only [Function.comp_apply]; omega,
       hr _⟩) (tendsto_floor_atTop.comp (hL.comp hφ.tendsto_atTop)) hx⟩
-
-theorem phases_infinite (nr : NoRay) : (phases ∩ Icc 0 1).Infinite := by
-  intro hf
-  obtain ⟨x,hx⟩ := phase_exists
-  obtain ⟨k,M,hm,he⟩ := dyadic hf hx
-  exact dyadic_ray hx hm he nr
 
 end
 end Knuth
@@ -2853,43 +2598,6 @@ theorem grid_bound (S : Set ℝ) (n : ℕ) : (grid S n).card ≤ 2^n+1 := by
   push_cast
   omega
 
-/-- Concatenation of digits, with the integer part in the first block. -/
-def joinWords (A B : Finset ℤ) (d : ℕ) : Finset ℤ :=
-  (A ×ˢ B).image (fun p => p.2 + 2^d * p.1)
-
-theorem join_size (A B : Finset ℤ) (d : ℕ) :
-    (joinWords A B d).card ≤ A.card * B.card := card_image_le.trans_eq (card_product A B)
-
-theorem join_mem {A B : Finset ℤ} (ha : cell j x ∈ A) (hb : cell d (tail j x) ∈ B) :
-    cell (j+d) x ∈ joinWords A B d := by
-  exact mem_image.mpr ⟨(cell j x,cell d (tail j x)),mem_product.mpr ⟨ha,hb⟩,by simp [cell_tail]⟩
-
-theorem grid_mul (hs : UnitSet S) (hi : Invariant S) (j d : ℕ) :
-    (grid S (j+d)).card ≤ (grid S j).card * (grid S d).card := by
-  refine (card_le_card ?_).trans (join_size _ _ d)
-  intro k hk
-  obtain ⟨x,hx,rfl⟩ := (mem_grid hs).1 hk
-  exact join_mem (entry hs hx _) (entry hs (hi _ hx _) _)
-
-theorem grid_pow (hs : UnitSet S) (hi : Invariant S) (d : ℕ) (k : ℕ) (hk : 0 < k) :
-    (grid S (d*k)).card ≤ (grid S d).card ^ k := by
-  induction k, hk using Nat.le_induction with
-  | base => simp
-  | succ k hk ih =>
-    rw [Nat.mul_succ, pow_succ]
-    exact (grid_mul hs hi _ _).trans (Nat.mul_le_mul_right _ ih)
-
-def Rich (a : ℝ) (S : Set ℝ) : Prop :=
-  ∀ d : ℕ, a^d ≤ 8 * (grid S d).card
-
-theorem rich_ne (h : Rich a S) (hs : UnitSet S) : S.Nonempty := by
-  have h0 := h 0
-  rw [pow_zero] at h0
-  have hp : (0:ℝ) < (grid S 0).card := by linarith
-  obtain ⟨k,hk⟩ := card_pos.mp (Nat.cast_pos.mp hp)
-  obtain ⟨x,hx,_⟩ := (mem_grid hs).1 hk
-  exact ⟨x,hx⟩
-
 def expand (A : Finset ℤ) : Finset ℤ :=
   (A ×ˢ (Icc (-1:ℤ) 1)).image (fun p => p.1+p.2)
 
@@ -2911,30 +2619,6 @@ theorem expand_mem {A : Finset ℤ} {y : ℝ} (h : cell n y ∈ A)
   exact mem_image.mpr ⟨(cell n y,cell n x-cell n y),
     mem_product.mpr ⟨h,mem_Icc.mpr (by omega)⟩,by simp⟩
 
-def padded (S : Set ℝ) (n : ℕ) := ⋃ y ∈ S, Metric.ball y (width n)
-
-theorem padding_open (S : Set ℝ) (n : ℕ) : IsOpen (padded S n) :=
-  isOpen_iUnion fun _ => isOpen_iUnion fun _ => Metric.isOpen_ball
-
-theorem mem_padding (h : x ∈ S) (n : ℕ) : x ∈ padded S n :=
-  Set.mem_iUnion₂.mpr ⟨x,h,Metric.mem_ball_self (width_pos _)⟩
-
-theorem padding_word (hs : UnitSet S) (h : x ∈ padded S n) :
-    cell n x ∈ expand (grid S n) := by
-  obtain ⟨y,hy,hd⟩ := Set.mem_iUnion₂.mp h
-  exact expand_mem (entry hs hy _) (by rw [← Real.dist_eq]; exact hd)
-
-end
-end Knuth.Box
-
-/- Knuth.Cover -/
-/-! A variable-length covering bound. Near records replace a measure of
-maximal entropy and also handle the loss at ambiguous binary endpoints. -/
-namespace Knuth.Box
-open Finset Filter
-noncomputable section
-open Classical
-
 theorem high_record (f : ℕ → ℝ) (big : ∀ C, ∃ n, C < f n) (N : ℕ) (T : ℝ) :
     ∃ m > N, T < f m ∧ ∀ i ≤ m, f i ≤ f m := by
   obtain ⟨j,_,hj⟩ := (range (N+1)).exists_max_image f (by simp)
@@ -2945,358 +2629,20 @@ theorem high_record (f : ℕ → ℝ) (big : ∀ C, ∃ n, C < f n) (N : ℕ) (T
   exact ⟨m,lt_of_not_ge fun le => H.1.not_ge (hj m (mem_range.mpr (by omega))),
     H.2,fun i hi => hm i (mem_range.mpr (by omega))⟩
 
-/-- Adding a linear drift gives arbitrarily late records. Over the
-last L steps that drift costs at most one copy of the current value. -/
-private theorem recent (f : ℕ → ℝ) (hf : ∀ i, 1 ≤ 8*f i) (L : ℕ) :
-    ∃ n ≥ L, ∀ d ≤ L, f (n-d) ≤ 2*f n := by
-  let g (i : ℕ) := 8*((L:ℝ)+1)*f i + i
-  have big (C : ℝ) : ∃ n, C < g n := by
-    obtain ⟨n,hn⟩ := exists_nat_gt C
-    have hp : 0 < f n := by linarith [hf n]
-    exact ⟨n,hn.trans_le (le_add_of_nonneg_left (by positivity))⟩
-  obtain ⟨n,hn,_,h⟩ := high_record g big L 0
-  refine ⟨n,hn.le,fun d hd => ?_⟩
-  have H := h _ (Nat.sub_le n d)
-  unfold g at H
-  rw [Nat.cast_sub (by omega)] at H
-  apply le_of_mul_le_mul_left _ (by positivity : 0 < 8*((L:ℝ)+1))
-  linarith [Nat.cast_le (α:=ℝ) |>.mpr hd,
-    mul_le_mul_of_nonneg_left (hf n) (by positivity : 0 ≤ (L:ℝ)+1)]
+def witnesses (n : ℕ) := Set.Icc (0:ℝ) 1 ∩ level n
 
-variable {S : Set ℝ} {a : ℝ}
+theorem witness_unit (n : ℕ) : UnitSet (witnesses n) := fun _ h => h.1
 
-theorem near_record (ha : 1 < a) (hr : Rich a S) (L : ℕ) :
-    ∃ n ≥ L, ∀ d ≤ L, (grid S (n-d)).card * a^d ≤ 2 * (grid S n).card := by
-  have hp := zero_lt_one.trans ha
-  obtain ⟨n,hn,hh⟩ := recent (fun i => (grid S i).card / a^i)
-    (fun i => by rw [← mul_div_assoc,le_div_iff₀ (by positivity),one_mul]; exact hr i) L
-  refine ⟨n,hn,fun d hd => ?_⟩
-  have H := hh d hd
-  rw [← mul_div_assoc,div_le_div_iff₀ (by positivity) (by positivity),
-    show a^n = a^d * a^(n-d) by rw [← pow_add,Nat.add_sub_of_le (hd.trans hn)],
-    ← mul_assoc] at H
-  exact le_of_mul_le_mul_right H (by positivity)
+theorem witness_mono {m n : ℕ} (hmn : m ≤ n) : witnesses n ⊆ witnesses m := by
+  rintro t ⟨ht,M,hM,hr,j,hj,he⟩
+  exact ⟨ht,M,hM,hr,j,by omega,he⟩
 
-private theorem cover_cost (ha : 1 < a) (hs : UnitSet S) (hi : Invariant S) (hr : Rich a S)
-    (D : ℕ → ℕ) (W : ℕ → Finset ℤ) (t : Finset ℕ)
-    (hc : ∀ x ∈ S, ∃ i ∈ t, cell (D i) x ∈ W i) :
-    (1:ℝ) ≤ 2 * ∑ i ∈ t, (W i).card / a^(D i) := by
-  have hp := zero_lt_one.trans ha
-  let L := t.sup D
-  obtain ⟨n,hn,hN⟩ := near_record ha hr L
-  have hd (i : ℕ) (h : i ∈ t) : D i ≤ L := le_sup h
-  have sub : grid S n ⊆ t.biUnion (fun i => joinWords (W i) (grid S (n-D i)) (n-D i)) := by
-    intro k hk
-    obtain ⟨x,hx,rfl⟩ := (mem_grid hs).mp hk
-    obtain ⟨i,hi',he⟩ := hc x hx
-    refine mem_biUnion.mpr ⟨i,hi',?_⟩
-    have H := join_mem he (entry hs (hi _ hx (D i)) (n-D i))
-    rwa [Nat.add_sub_of_le ((hd i hi').trans hn)] at H
-  have hc' := (card_le_card sub).trans
-    (card_biUnion_le.trans (sum_le_sum (fun i _ => join_size _ _ _)))
-  have hp' : (0:ℝ) < (grid S n).card := by
-    linarith [hr n,show 0 < a^n by positivity]
-  apply le_of_mul_le_mul_right _ hp'
-  rw [one_mul,mul_assoc, sum_mul, mul_sum]
-  refine (Nat.cast_le.mpr hc').trans ?_
-  push_cast
-  apply sum_le_sum
-  intro i hi'
-  rw [div_mul_eq_mul_div, ← mul_div_assoc, le_div_iff₀ (by positivity)]
-  have he := mul_le_mul_of_nonneg_left (hN _ (hd i hi')) (Nat.cast_nonneg (α:=ℝ) (W i).card)
-  linarith
+/-- All integer translates, with room for a lift near the unit interval. -/
+def region (n : ℕ) : Set ℝ := {v | ∃ t ∈ witnesses (n+3), ∃ z : ℤ, v = t + z}
 
-/-- Countably many exceptional sets, each coverable at arbitrarily
-small normalized cost, cannot remove most of the words at any depth. -/
-theorem remove_small (ha : 1 < a) (hs : UnitSet S) (hi : Invariant S)
-    (hk : IsCompact S) (hr : Rich a S) (A : Set ℝ) (B : ℕ → Set ℝ)
-    (cover : ∀ x ∈ S, x ∈ A ∨ ∃ i, x ∈ B i)
-    (cheap : ∀ i, ∀ ε : ℝ, 0 < ε → ∃ d : ℕ, (grid (S ∩ B i) d).card / a^d ≤ ε) :
-    ∀ n : ℕ, a^n ≤ 16 * (grid (S ∩ A) n).card := by
-  intro n
-  have hp := zero_lt_one.trans ha
-  choose d hd using fun i => cheap i ((1/2)^i/32) (by positivity)
-  let U : ℕ → Set ℝ := fun i => Nat.casesOn i (S ∩ A) (fun j => S ∩ B j)
-  let D : ℕ → ℕ := fun i => Nat.casesOn i n d
-  let O := fun i => padded (U i) (D i)
-  have hu (i : ℕ) : UnitSet (U i) := by
-    cases i <;> exact fun _ h => hs h.1
-  have hcov : S ⊆ ⋃ i, O i := by
-    intro x hx
-    rcases cover _ hx with h|⟨j,h⟩
-    · exact Set.mem_iUnion.mpr ⟨0,mem_padding (S:=U 0) ⟨hx,h⟩ _⟩
-    exact Set.mem_iUnion.mpr ⟨j+1,mem_padding (S:=U (j+1)) ⟨hx,h⟩ _⟩
-  obtain ⟨s,hsub⟩ := hk.elim_finite_subcover O (fun _ => padding_open _ _) hcov
-  obtain ⟨l,hl⟩ := s.exists_nat_subset_range
-  have H := cover_cost ha hs hi hr D (fun i => expand (grid (U i) (D i))) (range (l+1)) (by
-    intro x hx
-    obtain ⟨i,hi',hh⟩ := Set.mem_iUnion₂.mp (hsub hx)
-    exact ⟨i,range_mono (Nat.le_succ _) (hl hi'),padding_word (hu i) hh⟩)
-  have cost (i : ℕ) : ((expand (grid (U i) (D i))).card:ℝ) / a^(D i) ≤
-      3 * ((grid (U i) (D i)).card / a^(D i)) := by
-    rw [← mul_div_assoc, mul_comm 3]
-    exact div_le_div_of_nonneg_right (by exact_mod_cast expand_size _) (by positivity)
-  have HH := H.trans (mul_le_mul_of_nonneg_left (sum_le_sum (s:=range (l+1))
-    (fun i _ => cost i)) (by norm_num))
-  rw [← mul_sum, sum_range_succ'] at HH
-  have hsum : ∑ i ∈ range l, ((grid (U (i+1)) (D (i+1))).card:ℝ) / a^(D (i+1)) ≤ 1/16 := by
-    refine (sum_le_sum (s:=range l) (fun i _ => hd i)).trans ?_
-    rw [← sum_div, geom_sum_eq (by norm_num : (1/2:ℝ) ≠ 1)]
-    rw [show (1/2:ℝ)-1 = -(1/2:ℝ) by norm_num, div_neg,div_div_eq_mul_div]
-    linarith [show (0:ℝ) ≤ (1/2)^l by positivity]
-  change 1 ≤ 2 * (3 * (_ + (grid (S ∩ A) n).card / a^n)) at HH
-  have aux : 1/16 ≤ ((grid (S ∩ A) n).card:ℝ) / a^n := by linarith
-  rw [le_div_iff₀ (by positivity)] at aux
-  linarith
-
-end
-end Knuth.Box
-
-/- Knuth.Digits -/
-namespace Knuth.Box
-open Finset Filter
-open scoped Topology
-noncomputable section
-open Classical
-
-/-- A list of allowed blocks, and a starting index after which it applies. -/
-abbrev Book := ℕ × ℕ × Finset ℤ
-
-def low (a : ℝ) (f : ℝ → ℝ) (b : Book) : Set ℝ :=
-  {y | (b.2.2.card : ℝ) < a^b.1 ∧ ∀ j ≥ b.2.1, cell b.1 (tail j (f y)) ∈ b.2.2}
-
-def Expanding (f : ℝ → ℝ) :=
-  (∀ y ∈ Set.Icc (0:ℝ) 1, f y ∈ Set.Icc (0:ℝ) 4) ∧
-  ∀ x ∈ Set.Icc (0:ℝ) 1, ∀ y ∈ Set.Icc (0:ℝ) 1, x-y ≤ 2*|f x-f y|
-
-variable {S : Set ℝ} {a : ℝ} {f : ℝ → ℝ}
-
-theorem expand_id : Expanding id := by
-  refine ⟨fun _ h => ⟨h.1,by simpa using h.2.trans (by norm_num : (1:ℝ) ≤ 4)⟩,?_⟩
-  intro x _ y _
-  simp only [id_eq]
-  linarith [le_abs_self (x-y),abs_nonneg (x-y)]
-
-theorem expand_exp {t : ℝ} (ht : t ∈ Set.Icc (0:ℝ) 1) : Expanding (fun x => exp₂ (t+x)) := by
-  constructor
-  · intro y hy
-    refine ⟨(ep _).le,?_⟩
-    have hh := Real.rpow_le_rpow_of_exponent_le (by norm_num : (1:ℝ) ≤ 2)
-      (show t+y ≤ (↑(2:ℕ):ℝ) by push_cast; linarith [ht.2,hy.2])
-    rw [Real.rpow_natCast] at hh
-    exact hh.trans (by norm_num)
-  intro x _ y hy
-  by_cases h : x ≤ y
-  · linarith [abs_nonneg (exp₂ (t+x)-exp₂ (t+y))]
-  have hb : 1 ≤ exp₂ (t+y) := Real.one_le_rpow (by norm_num) (add_nonneg ht.1 hy.1)
-  have he := exp_lower (u:=t+y) (v:=t+x) (by linarith)
-  nlinarith [le_abs_self (exp₂ (t+x)-exp₂ (t+y))]
-
-private theorem decode (hf : Expanding f) {x y : ℝ} {n : ℕ}
-    (hx : x ∈ Set.Icc (0:ℝ) 1) (hy : y ∈ Set.Icc (0:ℝ) 1)
-    (he : cell n (f x) = cell n (f y)) (hm : cell n x % 4 = cell n y % 4) :
-    cell n x = cell n y := by
-  apply cell_decode (c:=2) _ hm (by norm_num)
-  rw [abs_sub_le_iff]
-  exact ⟨(hf.2 x hx y hy).trans (by gcongr; exact close_of_cell he),
-    (hf.2 y hy x hx).trans (by gcongr; exact close_of_cell he.symm)⟩
-
-theorem grid_pullback (hs : UnitSet S) (hf : Expanding f) (n : ℕ) (W : Finset ℤ)
-    (hc : ∀ x ∈ S, cell n (f x) ∈ W) : (grid S n).card ≤ W.card * 4 := by
-  have h : Fits S (fun x => cell n (f x)) W.card := ⟨W,le_rfl,hc⟩
-  have H : Fits S (cell n) (W.card*4) :=
-    (h.pair (Fits.residue S (cell n) 4 (by decide))).decode
-      (fun x hx y hy e => decode hf (hs hx) (hs hy) (Prod.mk.inj e).1 (Prod.mk.inj e).2)
-  obtain ⟨s,hs',hh⟩ := H
-  refine (card_le_card ?_).trans hs'
-  intro k hk
-  obtain ⟨x,hx,rfl⟩ := (mem_grid hs).mp hk
-  exact hh x hx
-
-theorem blocks (hs : UnitSet S) (hf : Expanding f) (b : Book)
-    (k : ℕ) (h : ∀ x ∈ S, ∀ i < k, cell b.1 (tail (b.2.1 + b.1*i) (f x)) ∈ b.2.2) : ∃ W : Finset ℤ,
-    W.card ≤ (Icc (0:ℤ) (2^b.2.1*4)).card * b.2.2.card^k ∧
-    ∀ x ∈ S, cell (b.2.1 + b.1*k) (f x) ∈ W := by
-  induction k with
-  | zero =>
-    refine ⟨Icc (0:ℤ) (2^b.2.1*4),by simp,fun x hx => ?_⟩
-    rw [Nat.mul_zero,add_zero]
-    have hh := hf.1 _ (hs hx)
-    refine mem_Icc.mpr ⟨Int.floor_nonneg.mpr (mul_nonneg (by positivity) hh.1),?_⟩
-    unfold cell
-    conv_rhs => rw [← Int.floor_intCast (R:=ℝ) ((2:ℤ)^b.2.1 * 4)]
-    apply Int.floor_mono
-    push_cast
-    gcongr
-    exact hh.2
-  | succ k ih =>
-    obtain ⟨W,hw,hc⟩ := ih (fun x hx i hi => h x hx i (by omega))
-    refine ⟨joinWords W b.2.2 b.1,?_,fun x hx => ?_⟩
-    · rw [pow_succ,← mul_assoc]
-      exact (join_size _ _ _).trans (Nat.mul_le_mul_right _ hw)
-    rw [Nat.mul_succ,← add_assoc]
-    exact join_mem (hc x hx) (h x hx k (Nat.lt_succ_self _))
-
-theorem low_cheap (ha : 1 < a) (hs : UnitSet S) (hf : Expanding f) (b : Book)
-    (ε : ℝ) (he : 0 < ε) : ∃ d : ℕ, (grid (S ∩ low a f b) d).card / a^d ≤ ε := by
-  let T := S ∩ low a f b
-  have ht : UnitSet T := fun _ h => hs h.1
-  by_cases hn : T.Nonempty
-  · obtain ⟨x,hx⟩ := hn
-    have hp := zero_lt_one.trans ha
-    let C : ℝ := ((Icc (0:ℤ) (2^b.2.1*4)).card:ℝ) * 4 / a^b.2.1
-    have h₁ : (b.2.2.card:ℝ) / a^b.1 < 1 := (div_lt_one (by positivity)).mpr hx.2.1
-    have hh := (tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity) h₁).const_mul C
-    rw [mul_zero] at hh
-    obtain ⟨k,hk⟩ := (hh.eventually (gt_mem_nhds he)).exists
-    obtain ⟨W,hw,hc⟩ := blocks ht hf b k (fun _ h i _ => h.2.2 _ (Nat.le_add_right _ _))
-    refine ⟨b.2.1 + b.1*k,le_trans ?_ hk.le⟩
-    unfold C
-    rw [div_pow, ← pow_mul, div_mul_div_comm, ← pow_add]
-    apply div_le_div_of_nonneg_right _ (by positivity)
-    have H := (grid_pullback ht hf _ W hc).trans (Nat.mul_le_mul_right 4 hw)
-    rw [mul_right_comm _ 4]
-    exact_mod_cast H
-  have hT : S ∩ low a f b = ∅ := Set.not_nonempty_iff_eq_empty.mp hn
-  exact ⟨0,by simp [hT,grid,he.le]⟩
-
-/-- A countable catalogue of all short dictionaries. -/
-theorem prune (ha : 1 < a) (hs : UnitSet S) (hi : Invariant S) (hk : IsCompact S)
-    (hr : Rich a S) (A : Set ℝ) (hf : Expanding f)
-    (h : ∀ x ∈ S, x ∉ A → ∃ b, x ∈ low a f b) :
-    ∀ n : ℕ, a^n ≤ 16 * (grid (S ∩ A) n).card := by
-  obtain ⟨b,hb⟩ := exists_surjective_nat Book
-  apply remove_small ha hs hi hk hr A (fun i => low a f (b i)) _ (fun i => low_cheap ha hs hf _)
-  intro x hx
-  by_cases he : x ∈ A
-  · exact Or.inl he
-  obtain ⟨z,hz⟩ := h x hx he
-  obtain ⟨i,rfl⟩ := hb z
-  exact Or.inr ⟨i,hz⟩
-
-end
-end Knuth.Box
-
-/- Knuth.Viable -/
-/-! If the projection of all admissible tails has positive growth,
-we can repeatedly choose many increments that preserve that growth. -/
-namespace Knuth.Box
-open Finset Filter
-open scoped Topology
-noncomputable section
-open Classical
-
-def pool : Set ℝ := Set.Icc (0:ℝ) 1 ∩ tails
-def branch (x : ℝ) : Set ℝ := Set.Icc (0:ℝ) 1 ∩ {y | Fiber x y}
-def live (a x : ℝ) : Prop := x ∈ Set.Icc (0:ℝ) 1 ∧ Rich a (branch x)
-
-variable {a x y : ℝ}
-
-theorem pool_unit : UnitSet pool := fun _ h => h.1
-theorem branch_unit (x : ℝ) : UnitSet (branch x) := fun _ h => h.1
-theorem into_pool {x : ℝ} : branch x ⊆ pool := fun _ h => ⟨h.1,x,h.2⟩
-
-theorem pool_inv : Invariant pool := fun _ h j => ⟨tail_unit _ _, shift_tails h.2 j _⟩
-
-theorem branch_inv (x : ℝ) : Invariant (branch x) := by
-  intro y hy j
-  refine ⟨tail_unit _ _,hy.2.1,fun i => ?_⟩
-  have H := phases_add (hy.2.2 (i+j)) (-((2:ℤ)^i*cell j y))
-  rw [pow_add] at H
-  push_cast at H
-  convert H using 1
-  unfold tail Int.fract cell
-  ring
-
-theorem pool_compact : IsCompact pool := by
-  apply isCompact_Icc.inter_right
-  apply isClosed_of_closure_subset
-  intro y hy
-  by_cases h : y ∈ tails
-  · exact h
-  have he : tails \ {y} = tails := Set.sdiff_singleton_eq_self h
-  have hl : y ∈ limits tails := by unfold limits; simpa [he] using hy
-  obtain ⟨x,_,hx⟩ := limits_fiber hl
-  exact ⟨x,hx⟩
-
-theorem branch_compact (x : ℝ) : IsCompact (branch x) := by
-  apply isCompact_Icc.inter_right
-  apply isClosed_of_closure_subset
-  intro y hy
-  obtain ⟨u,hu,ht⟩ := mem_closure_iff_seq_limit.mp hy
-  exact ⟨(hu 0).1,fun i => phases_closed.mem_of_tendsto
-    ((ht.const_mul ((2:ℝ)^i)).const_add x) (Eventually.of_forall fun j => (hu j).2 i)⟩
-
-theorem normalize_branch (h : Fiber x y) : Fiber (Int.fract x) y := by
-  refine ⟨phases_fract h.1, fun j => ?_⟩
-  have H := phases_add (h.2 j) (-⌊x⌋)
-  rw [Int.cast_neg] at H
-  convert H using 1
-  unfold Int.fract
-  ring
-
-theorem first_live (ha : 1 < a) (hr : Rich a pool) : ∃ t, live a t := by
-  by_contra! h
-  have hh := prune ha pool_unit pool_inv pool_compact hr ∅ expand_id (by
-    intro y hy _
-    obtain ⟨x,hx⟩ := hy.2
-    have hu := tail_unit 0 x
-    simp only [tail, pow_zero,one_mul] at hu
-    have hn : ¬ Rich a (branch (Int.fract x)) := fun hr' => h _ ⟨hu,hr'⟩
-    unfold Rich at hn
-    push Not at hn
-    obtain ⟨d,hd⟩ := hn
-    refine ⟨(d,0,grid (branch (Int.fract x)) d),?_,fun j _ => ?_⟩
-    · change ((grid (branch (Int.fract x)) d).card:ℝ) < a^d
-      linarith
-    exact entry (branch_unit _) (branch_inv _ _ ⟨hy.1,normalize_branch hx⟩ j) d) 0
-  norm_num [grid] at hh
-
-/-- All sufficiently late digits of the mantissa are close to
-the branch above this particular phase. -/
-theorem late (hx : x ∈ phases) (d : ℕ) :
-    ∃ J : ℕ, ∀ j ≥ J, cell d (tail j (exp₂ x)) ∈ expand (grid (branch x) d) := by
-  by_contra! h
-  choose k hk he using h
-  obtain ⟨y,hy,φ,hφ,ht⟩ := isCompact_Icc.tendsto_subseq
-    (fun n => tail_unit (k n) (exp₂ x))
-  have hk' : Tendsto (fun n => (k (φ n):ℤ)) atTop atTop :=
-    tendsto_natCast_atTop_atTop.comp ((tendsto_atTop_mono hk tendsto_id).comp hφ.tendsto_atTop)
-  have hf : y ∈ branch x := by
-    refine ⟨hy,fiber_limit (t:=fun _ => x) (a:=fun n => cell (k (φ n)) (exp₂ x))
-      (fun _ => hx) tendsto_const_nhds hk' ?_⟩
-    simpa only [Int.cast_natCast, enat,Function.comp_def,cell,tail,Int.fract] using ht
-  obtain ⟨n,hn⟩ := (Metric.tendsto_nhds.mp ht _ (width_pos d)).exists
-  rw [Real.dist_eq] at hn
-  exact he _ (expand_mem (entry (branch_unit x) hf d) hn)
-
-def next (a x : ℝ) := branch x ∩ {y | live a (Int.fract (x+y))}
-
-theorem next_bound (ha : 1 < a) (hx : live a x) (n : ℕ) :
-    a^n ≤ 16 * (grid (next a x) n).card := by
-  apply prune ha (branch_unit x) (branch_inv x) (branch_compact x) hx.2 _
-    (expand_exp hx.1) _ n
-  intro y hy hn
-  have hn' : ¬ Rich a (branch (Int.fract (x+y))) :=
-    fun h => hn ⟨⟨Int.fract_nonneg _, (Int.fract_lt_one _).le⟩,h⟩
-  unfold Rich at hn'
-  push Not at hn'
-  obtain ⟨d,hd⟩ := hn'
-  have he : x+y ∈ phases := by simpa using hy.2.2 0
-  obtain ⟨J,hJ⟩ := late he d
-  let W := grid (branch (Int.fract (x+y))) d
-  refine ⟨(d,J,expand W),?_,fun j hj => ?_⟩
-  · change ((expand W).card:ℝ) < a^d
-    have h : ((expand W).card:ℝ) ≤ W.card * (3:ℝ) := by exact_mod_cast expand_size W
-    change 8 * (W.card:ℝ) < a^d at hd
-    linarith
-  have sub : grid (branch (x+y)) d ⊆ W := by
-    intro u hu
-    obtain ⟨z,hz,rfl⟩ := (mem_grid (branch_unit _)).mp hu
-    exact entry (branch_unit _) ⟨hz.1,normalize_branch hz.2⟩ d
-  obtain ⟨p,hp,hp'⟩ := mem_image.mp (hJ j hj)
-  have hc := mem_product.mp hp
-  exact mem_image.mpr ⟨p,mem_product.mpr ⟨sub hc.1,hc.2⟩,hp'⟩
+theorem region_mono {m n : ℕ} (hmn : m ≤ n) : region n ⊆ region m := by
+  rintro v ⟨t,h,z,rfl⟩
+  exact ⟨t,witness_mono (by omega) h,z,rfl⟩
 
 end
 end Knuth.Box
@@ -3317,7 +2663,7 @@ variable {r n j : ℕ} {a x : ℝ} {U : Family r}
 def rect (U : Family r) (n : ℕ) := Fintype.piFinset (fun i => grid (U i) n)
 
 def admits (x : ℝ) (n : ℕ) (w : Word r) : Prop :=
-  ∃ y : Fin r → ℝ, (∀ i, cell n (y i) = w i) ∧ x + ∑ i, y i ∈ phases
+  ∃ y : Fin r → ℝ, (∀ i, cell n (y i) = w i) ∧ x + ∑ i, y i ∈ region n
 
 def routes (x : ℝ) (U : Family r) (n : ℕ) := (rect U n).filter (admits x n)
 
@@ -3327,67 +2673,6 @@ theorem rect_card (U : Family r) (n : ℕ) :
 theorem mem_route {w : Word r} : w ∈ routes x U n ↔
     (∀ i, w i ∈ grid (U i) n) ∧ admits x n w := by
   rw [routes,mem_filter,rect,Fintype.mem_piFinset]
-
-theorem live_phase (ha : live a x) : x ∈ phases := by
-  obtain ⟨y,hy⟩ := rich_ne ha.2 (branch_unit _)
-  exact hy.2.1
-
-theorem prepend {y : ℝ} {u : Word r} (hy : y ∈ next a x)
-    (hu : u ∈ routes (Int.fract (x+y)) (fun _ => pool) n) :
-    Fin.cons (α:=fun _ => ℤ) (cell n y) u ∈
-      routes x (fun _ : Fin (r+1) => pool) n := by
-  obtain ⟨hm,z,hz,hp⟩ := mem_route.mp hu
-  refine mem_route.mpr ⟨?_,Fin.cons (α:=fun _ => ℝ) y z,?_,?_⟩
-  · intro i
-    cases i using Fin.cases with
-    | zero => exact entry pool_unit (into_pool hy.1) n
-    | succ i => exact hm i
-  · intro i
-    cases i using Fin.cases with
-    | zero => rfl
-    | succ i => exact hz i
-  · rw [Fin.sum_univ_succ]
-    simp only [Fin.cons_zero, Fin.cons_succ]
-    convert phases_add hp ⌊x+y⌋ using 1
-    unfold Int.fract
-    ring
-
-/-- All path lengths give a product lower bound. No uniformity of
-the choices in the preceding path is necessary. -/
-theorem many_routes (ha : 1 < a) (hx : live a x) (n r : ℕ) :
-    (a^n/16)^r ≤ (routes x (fun _ : Fin r => pool) n).card := by
-  have hp := zero_lt_one.trans ha
-  induction r generalizing x with
-  | zero =>
-    rw [pow_zero]
-    have hn : (routes x (fun _ : Fin 0 => pool) n).Nonempty :=
-      ⟨fun _ => 0,mem_route.mpr ⟨fun i => Fin.elim0 i,fun _ => 0,fun i => Fin.elim0 i,
-        by simpa using live_phase hx⟩⟩
-    exact_mod_cast (show 1 ≤ (routes x (fun _ : Fin 0 => pool) n).card from card_pos.mpr hn)
-  | succ r ih =>
-    let W := grid (next a x) n
-    let V := routes x (fun _ : Fin (r+1) => pool) n
-    let f := fun u : Word (r+1) => u 0
-    have H (k : ℤ) (hk : k ∈ W) :
-        (a^n/16)^r ≤ (V.filter (fun u => f u = k)).card := by
-      obtain ⟨y,hy,he⟩ := (mem_grid (S:=next a x) (fun _ h => h.1.1)).mp hk
-      apply (ih hy.2).trans
-      apply Nat.cast_le.mpr
-      apply card_le_card_of_injOn (fun u => Fin.cons (α:=fun _ => ℤ) (cell n y) u)
-      · exact fun u hu => mem_filter.mpr ⟨prepend hy hu,he⟩
-      intro u _ v _ h
-      exact funext fun i => congrFun h i.succ
-    rw [pow_succ',show (routes x (fun _ : Fin (r+1) => pool) n) = V from rfl]
-    calc
-      _ ≤ (W.card:ℝ) * (a^n/16)^r := by
-        apply mul_le_mul_of_nonneg_right _ (by positivity)
-        rw [div_le_iff₀ (by norm_num),mul_comm]
-        exact next_bound ha hx n
-      _ = ∑ _k ∈ W, (a^n/16)^r := by simp
-      _ ≤ ∑ k ∈ W, ((V.filter (fun u => f u = k)).card:ℝ) := sum_le_sum H
-      _ ≤ V.card := by
-        rw [← Nat.cast_sum,sum_card_fiberwise_eq_card_filter]
-        exact Nat.cast_le.mpr (card_filter_le _ _)
 
 def slice (S : Set ℝ) (j : ℕ) (k : ℤ) := S ∩ {y | cell j y = k}
 
@@ -3420,7 +2705,7 @@ theorem routes_sub (hs : ∀ i, UnitSet (U i)) (hj : j ≤ n) (x : ℝ) :
   choose t ht he using h
   let v : Word r := fun i => cell j (t i)
   refine mem_biUnion.mpr ⟨v,mem_route.mpr ⟨fun i => entry (hs i) (ht i) _,y,
-    fun i => cell_mono ((hy i).trans (he i).symm) hj,hp⟩,mem_route.mpr ⟨?_,y,hy,hp⟩⟩
+    fun i => cell_mono ((hy i).trans (he i).symm) hj,region_mono hj hp⟩,mem_route.mpr ⟨?_,y,hy,hp⟩⟩
   exact fun i => (mem_grid (unit_slice (hs i) j (v i))).mpr ⟨t i,⟨ht i,rfl⟩,he i⟩
 
 end
@@ -3437,7 +2722,7 @@ noncomputable section
 def swing (k : ℕ) (x : ℝ) := x + (2:ℝ)^k * exp₂ x
 
 private theorem swing_gap {z : ℝ} (hz : z ∉ phases) :
-    ∃ k₀ : ℕ, ∃ ε : ℝ, 0 < ε ∧ ∀ k ≥ k₀, ∀ x ∈ phases ∩ Icc (-1) 3,
+    ∃ k₀ : ℕ, ∃ ε : ℝ, 0 < ε ∧ ∀ k ≥ k₀, ∀ x ∈ closure (level k) ∩ Icc (-1) 3,
       ∀ b : ℤ, ε ≤ |swing k x - (z+b)| := by
   by_contra! h
   choose k hk x hx b hb using fun n => h n (width n) (width_pos _)
@@ -3479,7 +2764,7 @@ private theorem swing_upper {u v e : ℝ} (k : ℕ) (hv : v ≤ 3) (hd : v-u ≤
     mul_le_mul_of_nonneg_right hk he]
 
 def Holes (J : ℕ) (D : ℝ) : Prop :=
-  ∀ j ≥ J, ∀ t : ℝ, ∃ u ∈ Icc t (t+D*width j), ∀ v ∈ phases, 2*width j < |v-u|
+  ∀ j ≥ J, ∀ t : ℝ, ∃ u ∈ Icc t (t+D*width j), ∀ v ∈ region j, 2*width j < |v-u|
 
 theorem holes (h : phases ≠ univ) : ∃ J : ℕ, ∃ D : ℝ, 1 ≤ D ∧ Holes J D := by
   obtain ⟨z,hz⟩ := Set.nonempty_compl.mpr h
@@ -3536,7 +2821,16 @@ theorem holes (h : phases ≠ univ) : ∃ J : ℕ, ∃ D : ℝ, 1 ≤ D ∧ Hole
     simpa [width,one_div] using width_anti (show 1 ≤ j by omega)
   have hu₃ : u ≤ 3 := by linarith [hu.2]
   have hw₃ : w ≤ 3 := by linarith [hu.2,hw'.2]
-  have H := hg k hkk w ⟨phases_add hv _,by linarith [hu.1,hw'.1],hw₃⟩ q
+  have hwlev : w ∈ level k := by
+    obtain ⟨x,⟨hx,M,hM,hr,f,hf,he⟩,z,rfl⟩ := hv
+    have hz : z - ⌊t⌋ ≤ 3 := by
+      have hh : (↑(z - ⌊t⌋):ℝ) ≤ 3 := by
+        unfold w at hw₃
+        push_cast at hw₃ ⊢
+        linarith [hx.1]
+      exact_mod_cast hh
+    exact ⟨M,hM,hr,f-(z-⌊t⌋),by omega,by unfold w;push_cast;linarith⟩
+  have H := hg k hkk w ⟨subset_closure hwlev,by linarith [hu.1,hw'.1],hw₃⟩ q
   rw [← hu'] at H
   have hu₁ := swing_upper k hw₃ hw'.2 (by positivity)
   have hu₂ := swing_upper (u:=w) (v:=u) (e:=2*width j) k hu₃ (by linarith [hw'.1]) (by positivity)
@@ -3612,7 +2906,7 @@ private theorem amplitude (n : ℕ) (y : ℝ) :
     mul_le_mul_of_nonneg_right (Int.lt_floor_add_one ((2:ℝ)^n*y)).le hw.le]
 
 private theorem proxy (hr : r = 2^m) (v : Word r) (h : admits x (j+m) v) :
-    ∃ p ∈ phases, x + (∑ i, (v i:ℝ)*width (j+m)) ≤ p ∧
+    ∃ p ∈ region j, x + (∑ i, (v i:ℝ)*width (j+m)) ≤ p ∧
       p ≤ x + (∑ i, (v i:ℝ)*width (j+m)) + width j := by
   obtain ⟨y,hy,hp⟩ := h
   have H (i : Fin r) : 0 ≤ y i - v i * width (j+m) ∧ y i - v i * width (j+m) ≤ width (j+m) :=
@@ -3623,7 +2917,7 @@ private theorem proxy (hr : r = 2^m) (v : Word r) (h : admits x (j+m) v) :
   rw [sum_const,card_univ,Fintype.card_fin,nsmul_eq_mul] at h₂
   have hh : (r:ℝ)*width (j+m) = width j := by rw [hr]; push_cast; exact width_split _ _
   rw [hh] at h₂
-  exact ⟨_,hp,by linarith,by linarith⟩
+  exact ⟨_,region_mono (Nat.le_add_right j m) hp,by linarith,by linarith⟩
 
 private theorem span_bound (holes' : Holes J D) (hj : J ≤ j) (hr : r = 2^m)
     (l u : Word r) (gap : ∀ i, u i - l i < (2:ℤ)^m)
@@ -3924,17 +3218,17 @@ theorem grid_sub {S T : Set ℝ} (hs : UnitSet S) (ht : UnitSet T) (h : S ⊆ T)
   exact entry ht (h hx) _
 
 /-- Before the uniform holes start, record one initial prefix per coordinate. -/
-theorem upper (holes' : Holes J D) (hd : 1 ≤ D) (hr : r = 2^m)
+theorem upper (V : Set ℝ) (hv : UnitSet V) (holes' : Holes J D) (hd : 1 ≤ D) (hr : r = 2^m)
     (he : 0 < e) (he' : e < 1/2) (hm : (D+1)^r + 1 ≤ M)
     (budget : Budget r ((2^m)^r) M e) (x : ℝ) (k : ℕ) (hn : n = J+m*k) :
-    ((routes x (fun _ : Fin r => pool) n).card:ℝ) ≤
-    ((grid pool J).card:ℝ)^r * ((((grid pool n).card:ℝ)^r)^(1-e) * (M^(2*e))^k) := by
-  let V : Family r := fun _ => pool
-  have hV : ∀ i, UnitSet (V i) := fun _ => pool_unit
-  have hcard (i : ℕ) : ((rect V i).card:ℝ) = ((grid pool i).card:ℝ)^r := by
-    simp [rect_card,V]
-  have hb (v : Word r) : ((routes x (cut V J v) n).card:ℝ) ≤
-      (((grid pool n).card:ℝ)^r)^(1-e) * (M^(2*e))^k := by
+    ((routes x (fun _ : Fin r => V) n).card:ℝ) ≤
+    ((grid V J).card:ℝ)^r * ((((grid V n).card:ℝ)^r)^(1-e) * (M^(2*e))^k) := by
+  let W : Family r := fun _ => V
+  have hV : ∀ i, UnitSet (W i) := fun _ => hv
+  have hcard (i : ℕ) : ((rect W i).card:ℝ) = ((grid V i).card:ℝ)^r := by
+    simp [rect_card,W]
+  have hb (v : Word r) : ((routes x (cut W J v) n).card:ℝ) ≤
+      (((grid V n).card:ℝ)^r)^(1-e) * (M^(2*e))^k := by
     have hp : 0 < M := by linarith [show 0 ≤ (D+1)^r from pow_nonneg (by linarith) r]
     apply (local_upper holes' hd hr he he' hm budget x le_rfl
       (fun i => unit_slice (hV i) _ _) (fun i => cluster_slice _ _ _) k hn).trans
@@ -3956,265 +3250,17 @@ theorem upper (holes' : Holes J D) (hd : 1 ≤ D) (hr : r = 2^m)
 end
 end Knuth.Box
 
-/- Knuth.Rate -/
-namespace Knuth.Box
-open Finset Filter
-open scoped Topology
-noncomputable section
-open Classical
-
-variable {a b e D M : ℝ} {d m r J : ℕ}
-
-private theorem maximal (h : 1 < a) (hr : Rich a pool) :
-    ∃ b : ℝ, 1 < b ∧ Rich b pool ∧ ∀ c > b, ∃ d : ℕ, 0 < d ∧ (grid pool d).card ≤ c^d := by
-  let S := {t : ℝ | Rich t pool}
-  have hc : IsClosed S := by
-    have H : S = ⋂ i : ℕ, {t : ℝ | t^i ≤ 8*(grid pool i).card} := by
-      ext t
-      simp only [S, Rich, Set.mem_ofPred_eq, Set.mem_iInter]
-    rw [H]
-    exact isClosed_iInter fun i => isClosed_le (continuous_id.pow i) continuous_const
-  have hb : BddAbove S := ⟨8*(grid pool 1).card,fun t ht => by simpa using ht 1⟩
-  have hsup := hc.csSup_mem ⟨a,hr⟩ hb
-  refine ⟨sSup S,h.trans_le (le_csSup hb hr),hsup,fun c h' => ?_⟩
-  have hn : ¬ Rich c pool := fun H => (not_le_of_gt h') (le_csSup hb H)
-  unfold Rich at hn
-  push Not at hn
-  obtain ⟨i,hi⟩ := hn
-  have hz : i ≠ 0 := by
-    intro hi'
-    subst i
-    have he := hr 0
-    rw [pow_zero] at hi he
-    linarith
-  exact ⟨i,Nat.pos_of_ne_zero hz,by linarith⟩
-
-private theorem compare_rates {A B C : ℝ} (hb : 0 < B) (hc : 1 ≤ C) (hd : 0 < d)
-    (h : ∀ k : ℕ, 0 < k → d ∣ k → A^k ≤ C*B^k) : A ≤ B := by
-  by_contra! hA
-  have hr : 1 < (A/B)^d := one_lt_pow₀ ((one_lt_div hb).mpr hA) hd.ne'
-  obtain ⟨l,hl⟩ := pow_unbounded_of_one_lt C hr
-  have hn : l ≠ 0 := by intro hl'; rw [hl',pow_zero] at hl; linarith
-  rw [← pow_mul,div_pow,lt_div_iff₀ (by positivity)] at hl
-  exact (not_le_of_gt hl) (h (d*l) (by positivity) (dvd_mul_right _ _))
-
-private theorem bound_grid (hd : (grid pool d).card ≤ b^d) (J : ℕ)
-    {k : ℕ} (hk : 0 < k) (hm : 0 < m) (hdk : d ∣ k) :
-    ((grid pool (J+m*k)).card:ℝ) ≤ (grid pool J).card * (b^m)^k := by
-  rw [← pow_mul]
-  have H := Nat.cast_le (α:=ℝ) |>.mpr (grid_mul pool_unit pool_inv J (m*k))
-  rw [Nat.cast_mul] at H
-  refine H.trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
-  obtain ⟨l,hl⟩ := dvd_mul_of_dvd_right hdk m
-  have hl' : 0 < l := by
-    by_contra! h
-    rw [show l = 0 by omega,mul_zero] at hl
-    exact (Nat.mul_pos hm hk).ne' hl
-  rw [hl,pow_mul]
-  refine (Nat.cast_le.mpr (grid_pow pool_unit pool_inv d l hl')).trans ?_
-  rw [Nat.cast_pow]
-  exact pow_le_pow_left₀ (by positivity) hd l
-
-private theorem rate_algebra {A B C P : ℝ} {k : ℕ}
-    (hA : 1 ≤ A) (hB : 0 < B) (hC : 1 ≤ C)
-    (h : (A^(J+m*k) / 16)^r ≤ C^r *
-      (((C * (B^m)^k)^r)^(1-e) * P^k)) :
-    ((A^m)^r)^k ≤ (16^r * C^r * ((C^r)^(1-e))) * ((((B^m)^r)^(1-e) * P)^k) := by
-  have hC' : 0 < C := by linarith
-  have hA' : 0 < A := by linarith
-  have l : ((A^m)^r)^k ≤ (A^(J+m*k))^r := by
-    rw [← pow_mul, Nat.mul_comm r k, pow_mul,← pow_mul A m k]
-    exact pow_le_pow_left₀ (by positivity) (pow_le_pow_right₀ hA (by omega)) _
-  refine l.trans ?_
-  rw [div_pow, div_le_iff₀ (by positivity), mul_pow C,
-    Real.mul_rpow (by positivity) (by positivity),← pow_mul (B^m),Nat.mul_comm k r,pow_mul,
-    ← Real.rpow_natCast_mul (by positivity : 0 ≤ (B^m)^r) k,mul_comm (k:ℝ),Real.rpow_mul_natCast (by positivity)] at h
-  rw [mul_pow _ P]
-  exact h.trans_eq (by ring)
-
-theorem upper_rate (holes' : Holes J D) (hd : 1 ≤ D) (hr : r = 2^m) (hm : 0 < m)
-    (he : 0 < e) (he' : e < 1/2) (hM : (D+1)^r + 1 ≤ M)
-    (budget : Budget r ((2^m)^r) M e) (ha : 1 < a) (hl : Rich a pool)
-    (hb : a < b) (hg : ∃ d : ℕ, 0 < d ∧ (grid pool d).card ≤ b^d) :
-    (a^m)^r ≤ ((b^m)^r)^(1-e) * M^(2*e) := by
-  have hp := zero_lt_one.trans ha
-  have hp' := hp.trans hb
-  have hM' : 0 < M := by linarith [show 0 ≤ (D+1)^r from pow_nonneg (by linarith) r]
-  obtain ⟨d,hpos,hb'⟩ := hg
-  obtain ⟨x,hx⟩ := first_live ha hl
-  let C := ((grid pool J).card:ℝ)
-  have hc : 1 ≤ C := by
-    obtain ⟨y,hy⟩ := rich_ne hl pool_unit
-    have hh : 1 ≤ (grid pool J).card := card_pos.mpr ⟨_,entry pool_unit hy _⟩
-    unfold C
-    exact_mod_cast hh
-  refine compare_rates (C:=16^r * C^r * ((C^r)^(1-e))) (by positivity) ?_ hpos ?_
-  · have h₁ := one_le_pow₀ (n:=r) hc
-    exact one_le_mul_of_one_le_of_one_le
-      (one_le_mul_of_one_le_of_one_le (one_le_pow₀ (by norm_num)) h₁)
-      (Real.one_le_rpow h₁ (by linarith))
-  intro k hk hk'
-  have H := (many_routes ha hx (J+m*k) r).trans
-    (upper holes' hd hr he he' hM budget x k rfl)
-  apply rate_algebra (J:=J) ha.le hp' hc
-  refine H.trans (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right ?_
-    (by positivity)) (by positivity))
-  exact Real.rpow_le_rpow (by positivity)
-    (pow_le_pow_left₀ (by positivity) (bound_grid hb' J hk hm hk') r) (by linarith)
-
-
-private theorem rate_contra (ha : 1 < a) (hm : 0 < M) (he : 0 < e)
-    (hlt : M^2 < (a^m)^r)
-    (h : (a^m)^r ≤ ((a^m)^r)^(1-e) * M^(2*e)) : False := by
-  let A := (a^m)^r
-  have hp : 0 < A := by have := zero_lt_one.trans ha; unfold A; positivity
-  have hh : M^(2*e) < A^e := by
-    rw [Real.rpow_mul hm.le,Real.rpow_two]
-    exact Real.rpow_lt_rpow (by positivity) hlt he
-  have H := h.trans_lt (mul_lt_mul_of_pos_left hh (Real.rpow_pos_of_pos hp (1-e)))
-  change A < A^(1-e)*A^e at H
-  rw [← Real.rpow_add hp,sub_add_cancel,Real.rpow_one] at H
-  exact lt_irrefl _ H
-
-/-- Positive exponential growth of the admissible tails would fill
-the phase set. This proof uses only finite products and compactness. -/
-theorem no_rich (h : phases ≠ Set.univ) (ha : 1 < a) : ¬ Rich a pool := by
-  intro h₀
-  obtain ⟨b,hb,hR,hmax⟩ := maximal ha h₀
-  obtain ⟨J,D,hD,hholes⟩ := holes h
-  have hp : 0 < D+1 := by linarith
-  obtain ⟨m,hm⟩ := pow_unbounded_of_one_lt ((2*(D+1))^2) hb
-  have hm' : 0 < m := Nat.pos_of_ne_zero (by
-    intro hz
-    rw [hz,pow_zero] at hm
-    nlinarith)
-  let r := 2^m
-  have hr : 0 < r := by unfold r; positivity
-  let M := (2*(D+1))^r
-  have hM : (D+1)^r+1 ≤ M := by
-    have hh : (2:ℝ) ≤ 2^r := by simpa using
-      (pow_le_pow_right₀ (by norm_num : (1:ℝ) ≤ 2) (show 1 ≤ r from hr))
-    unfold M
-    rw [mul_pow]
-    nlinarith [one_le_pow₀ (n:=r) (by linarith : 1 ≤ D+1)]
-  have hM' : 1 ≤ M := one_le_pow₀ (by linarith)
-  have hA : (1:ℝ) ≤ (2^m)^r := one_le_pow₀ (one_le_pow₀ (by norm_num))
-  obtain ⟨e,he,he',hB⟩ := exists_budget r hA hM'
-  apply rate_contra (m:=m) (r:=r) hb (zero_lt_one.trans_le hM') he
-  · unfold M
-    rw [← pow_mul,Nat.mul_comm, pow_mul]
-    exact pow_lt_pow_left₀ hm (by positivity) hr.ne'
-  let F : ℝ → ℝ := fun c => ((c^m)^r)^(1-e) * M^(2*e)
-  have hc : Continuous F :=
-    (((continuous_id.pow m).pow r).rpow_const (fun _ => Or.inr (by linarith))).mul continuous_const
-  have ht : Tendsto F (𝓝[>] b) (𝓝 (F b)) := hc.continuousAt.continuousWithinAt
-  apply ge_of_tendsto ht
-  filter_upwards [self_mem_nhdsWithin] with c hc'
-  exact upper_rate hholes hD rfl hm' he he' hM hB hb hR hc' (hmax c hc')
-
-end
-end Knuth.Box
-
-namespace Knuth
-open Box
-
-/-- If the phase set is proper, the allowable binary tails have
-zero upper box dimension. This also applies to every subset of them. -/
-theorem tails_zero (h : phases ≠ Set.univ) (a : ℝ) (ha : 1 < a) :
-    ∃ d : ℕ, 0 < d ∧ 8 * ((Box.grid pool d).card:ℝ) < a^d := by
-  have H := no_rich h ha
-  unfold Rich at H
-  push Not at H
-  obtain ⟨d,hd⟩ := H
-  refine ⟨d,Nat.pos_of_ne_zero ?_,hd⟩
-  intro hz
-  subst d
-  rw [pow_zero] at hd
-  obtain ⟨x,hx⟩ := phase_exists
-  have hz : (0:ℝ) ∈ pool := ⟨⟨le_rfl,zero_le_one⟩,x,hx,by simpa using fun _ : ℕ => hx⟩
-  have H : (0:ℝ) < (Box.grid pool 0).card :=
-    Nat.cast_pos.mpr (Finset.card_pos.mpr ⟨_,entry pool_unit hz _⟩)
-  have hc : (1:ℝ) ≤ (Box.grid pool 0).card := by exact_mod_cast
-    (show 1 ≤ (Box.grid pool 0).card from Nat.cast_pos.mp H)
-  linarith
-
-end Knuth
-
 /- Knuth.Middle -/
-/-! Digit restrictions for finite reachable integers, away from both ends
-of the binary expansion. This uses the integer roots of each witness. -/
 namespace Knuth.Box
-open Real Set Filter OMA.S_oeis_a242465
+open Real Set Filter
 open scoped Topology
 noncomputable section
 
-def witnesses (n : ℕ) := Icc (0:ℝ) 1 ∩ level n
-
-theorem witness_unit (n : ℕ) : UnitSet (witnesses n) := fun _ h => h.1
-
-theorem witness_mono {m n : ℕ} (hmn : m ≤ n) : witnesses n ⊆ witnesses m := by
-  rintro t ⟨ht,M,hM,hr,j,hj,he⟩
-  exact ⟨ht,M,hM,hr,j,by omega,he⟩
-
-private theorem middle_move {s : ℕ → ℕ} {u : ℕ → ℝ} {x y : ℝ} (j : ℕ)
-    (hu : ∀ i, u i ∈ witnesses (s i + j))
-    (hx : Tendsto u atTop (𝓝 x)) (hs : Tendsto s atTop atTop)
-    (hy : Tendsto (fun i => tail (s i) (exp₂ (u i))) atTop (𝓝 y)) :
-    x + (2:ℝ)^j*y ∈ phases := by
-  choose M hM hr a ha he using fun i => (hu i).2
-  let z (i : ℕ) := exp₂ (u i + (s i:ℝ) + (j:ℝ))
-  let r (i : ℕ) := (a i - s i - j).toNat
-  have H (i : ℕ) : z i = logb 2 (M i) / (2:ℝ)^(r i) := by
-    have hh : (r i:ℤ) = a i - s i - j := by
-      unfold r
-      have := ha i
-      omega
-    have he' : u i + (s i:ℝ) + (j:ℝ) = height (M i) - (r i:ℝ) := by
-      rw [← Int.cast_natCast (r i),hh,← he i]
-      push_cast
-      ring
-    have hl := Real.logb_pos (by norm_num : (1:ℝ) < 2)
-      (show (1:ℝ) < M i by exact_mod_cast hM i)
-    unfold z
-    rw [he',esub,enat,height,exp₂,rpow_logb (by norm_num) (by norm_num) hl]
-  have htop : Tendsto z atTop atTop :=
-    (tendsto_rpow_atTop_of_base_gt_one 2 (by norm_num)).comp
-      ((hx.add_atTop (tendsto_natCast_atTop_iff.mpr hs)).atTop_add (tendsto_const_nhds (x:=(j:ℝ))))
-  let B (i : ℕ) := (2:ℤ)^j*cell (s i) (exp₂ (u i)) + s i + j
-  apply phase_after_roots (M:=M) (a:=B) (fun i => ⟨hM i,hr i⟩) H htop
-  apply (hx.add (hy.const_mul ((2:ℝ)^j))).congr
-  intro i
-  have hz : logb 2 (z i) = u i + s i + j :=
-    logb_rpow (by norm_num) (by norm_num)
-  rw [hz]
-  unfold z B cell tail Int.fract
-  rw [eadd,eadd,enat,enat]
-  push_cast
-  ring
-
-theorem middle_limit {s t : ℕ → ℕ} {u : ℕ → ℝ} {x y : ℝ}
-    (hu : ∀ i, u i ∈ witnesses (s i + t i))
-    (hx : Tendsto u atTop (𝓝 x)) (hs : Tendsto s atTop atTop) (ht : Tendsto t atTop atTop)
-    (hy : Tendsto (fun i => tail (s i) (exp₂ (u i))) atTop (𝓝 y)) :
-    y ∈ pool := by
-  have H (j : ℕ) : x+(2:ℝ)^j*y ∈ phases := by
-    obtain ⟨N,hN⟩ := eventually_atTop.mp (ht.eventually (eventually_ge_atTop j))
-    let g (n : ℕ) := N+n
-    have hg : Tendsto g atTop atTop := tendsto_atTop_mono (f:=id)
-      (fun i => Nat.le_add_left _ _) tendsto_id
-    exact middle_move (u:=u ∘ g) (s:=s ∘ g) j
-      (fun i => witness_mono (Nat.add_le_add_left (hN (g i) (Nat.le_add_right _ _)) _) (hu _))
-      (hx.comp hg) (hs.comp hg) (hy.comp hg)
-  have hp : x ∈ phases := by
-    choose M hM hr a ha he using fun i => (hu i).2
-    exact phase_limit (m:=M) (j:=a) (Eventually.of_forall fun i => ⟨hM i,hr i⟩)
-      (tendsto_atTop_mono (f:=fun i => (s i:ℤ)) (fun i => by have := ha i; omega)
-        (tendsto_natCast_atTop_atTop.comp hs)) (hx.congr fun i => (he i).symm)
-  exact ⟨isClosed_Icc.mem_of_tendsto hy (Eventually.of_forall fun _ => tail_unit _ _),x,hp,H⟩
-
-theorem near_pool {ε : ℝ} (he : 0 < ε) :
+/-- Interior digits are close to a real lift of a limiting tail.
+Keeping the lift avoids having to split intervals at zero. -/
+theorem near_tails {ε : ℝ} (he : 0 < ε) :
     ∃ J : ℕ, ∀ s ≥ J, ∀ x ∈ witnesses (s+J),
-      ∃ y ∈ pool, |tail s (exp₂ x)-y| < ε := by
+      ∃ y ∈ tails, |(2:ℝ)^s * exp₂ x-y| < ε := by
   by_contra! h
   choose s hs x hx neg using h
   obtain ⟨t,_,φ,hφ,ht⟩ := isCompact_Icc.tendsto_subseq (fun i => (hx i).1)
@@ -4222,101 +3268,23 @@ theorem near_pool {ε : ℝ} (he : 0 < ε) :
     (fun n => tail_unit (s (φ n)) (exp₂ (x (φ n))))
   let g := φ ∘ ψ
   have hg : Tendsto g atTop atTop := hφ.tendsto_atTop.comp hψ.tendsto_atTop
-  have hh : y ∈ pool :=
-    middle_limit (s:=s ∘ g) (t:=g) (u:=x ∘ g) (fun i => hx _)
-      (ht.comp hψ.tendsto_atTop) ((tendsto_atTop_mono hs tendsto_id).comp hg) hg hy
+  have hh : y ∈ tails := by
+    refine ⟨t,fiber_limit (t:=x ∘ g) (k:=fun i => (s (g i):ℤ))
+      (a:=fun i => cell (s (g i)) (exp₂ (x (g i)))) ?_ (ht.comp hψ.tendsto_atTop)
+      (tendsto_natCast_atTop_atTop.comp ((tendsto_atTop_mono hs tendsto_id).comp hg)) ?_⟩
+    · intro j
+      filter_upwards [hg.eventually (eventually_ge_atTop j)] with i hi
+      simp only [Int.toNat_natCast]
+      exact subset_closure (witness_mono (Nat.add_le_add_left hi _) (hx _)).2
+    · simpa only [Function.comp_def,g,Int.cast_natCast,enat,cell,tail,Int.fract] using hy
   obtain ⟨i,hi⟩ := (Metric.tendsto_nhds.mp hy ε he).exists
-  exact (neg (g i) y hh).not_gt (by rwa [Real.dist_eq] at hi)
+  let z := -cell (s (g i)) (exp₂ (x (g i)))
+  apply (neg (g i) _ (shift_tails hh 0 z)).not_gt
+  simpa only [Real.dist_eq,z,Int.cast_neg,pow_zero,one_mul,sub_neg_eq_add,← sub_sub,
+    Function.comp_apply,tail,Int.fract,cell,g,add_comm y] using hi
 
-theorem middle_words (d : ℕ) :
-    ∃ J : ℕ, ∀ s ≥ J, ∀ x ∈ witnesses (s+J),
-      cell d (tail s (exp₂ x)) ∈ expand (grid pool d) := by
-  obtain ⟨J,hJ⟩ := near_pool (width_pos d)
-  refine ⟨J, fun s hs x hx => ?_⟩
-  obtain ⟨y,hy,hd⟩ := hJ s hs x hx
-  exact expand_mem (entry pool_unit hy d) hd
-
-end
-end Knuth.Box
-
-/- Knuth.Sublinear -/
-/-! The subexponential input to finite precision compression. -/
-namespace Knuth.Box
-open Finset Filter
-noncomputable section
-open Classical
-
-private theorem leftover {S : Set ℝ} (hs : UnitSet S) (p l : ℕ) :
-    (grid S (p+l)).card ≤ (grid S p).card * (2^l+1) := by
-  let T := Set.Icc (0:ℝ) 1
-  refine (card_le_card ?_).trans ((join_size (grid S p) (grid T l) l).trans
-    (Nat.mul_le_mul_left _ (grid_bound _ _)))
-  intro u hu
-  obtain ⟨x,hx,rfl⟩ := (mem_grid hs).mp hu
-  exact join_mem (entry hs hx _) (entry (S:=T) (fun _ h => h) (tail_unit _ _) _)
-
-theorem subexp (h : phases ≠ Set.univ) {a : ℝ} (ha : 1 < a) :
-    ∃ C : ℝ, 0 < C ∧ ∀ᶠ n in atTop, ((grid (witnesses n) n).card:ℝ) ≤ C*a^n := by
-  have hp := zero_lt_one.trans ha
-  obtain ⟨d,hd,h₀⟩ := tails_zero h a ha
-  obtain ⟨J,hJ⟩ := middle_words d
-  let A := expand (grid pool d)
-  let B := Icc (0:ℤ) (2^J*4)
-  have hc : (A.card:ℝ) ≤ a^d := by
-    have H : (A.card:ℝ) ≤ (grid pool d).card * (3:ℝ) := by exact_mod_cast expand_size _
-    linarith
-  let C := (B.card+1:ℝ)*4*(2^(J+d)+1)
-  refine ⟨C,by unfold C; positivity,?_⟩
-  filter_upwards [eventually_ge_atTop (2*J)] with n hn
-  let k := (n-2*J)/d
-  let l := n-(J+d*k)
-  have hk : d*k ≤ n-2*J := Nat.mul_div_le _ _
-  have hl : l ≤ J+d := by
-    have he : (n-2*J)%d + d*k = n-2*J := Nat.mod_add_div _ _
-    have := Nat.mod_lt (n-2*J) hd
-    unfold l
-    omega
-  have he : J+d*k+l = n := by unfold l; omega
-  let book : Book := (d,J,A)
-  have hblock (x : ℝ) (hx : x ∈ witnesses n) (i : ℕ) (hi : i < k) :
-      cell d (tail (J+d*i) (exp₂ (0+x))) ∈ A := by
-    rw [zero_add]
-    have := Nat.mul_le_mul_left d hi.le
-    exact hJ _ (by omega) _ (witness_mono (by omega) hx)
-  obtain ⟨W,hw,hW⟩ := blocks (witness_unit n) (expand_exp (Set.left_mem_Icc.mpr zero_le_one))
-    book k hblock
-  have ht := (grid_pullback (witness_unit n) (expand_exp (Set.left_mem_Icc.mpr zero_le_one))
-      (J+d*k) W hW).trans (Nat.mul_le_mul_right 4 hw)
-  change (grid (witnesses n) (J+d*k)).card ≤ B.card*A.card^k*4 at ht
-  have hh := leftover (witness_unit n) (J+d*k) l
-  rw [he] at hh
-  have H := Nat.cast_le (α:=ℝ) |>.mpr (hh.trans (Nat.mul_le_mul ht
-    (Nat.add_le_add_right (Nat.pow_le_pow_right (by decide : 0 < 2) hl) 1)))
-  push_cast at H
-  refine H.trans ?_
-  have hpow : (A.card:ℝ)^k ≤ a^n :=
-    (pow_le_pow_left₀ (by positivity) hc k).trans (by
-      rw [← pow_mul]
-      exact pow_le_pow_right₀ ha.le (by omega))
-  unfold C
-  calc
-    _ ≤ ((B.card:ℝ)+1)*a^n*4*(2^(J+d)+1) := by gcongr; linarith
-    _ = _ := by ring
-
-/-- All sufficiently long prefixes of finite reachable witnesses have
-arbitrarily small exponential growth rate. -/
 def Sublinear : Prop := ∀ a : ℝ, 1 < a →
   ∀ᶠ n in atTop, ((grid (witnesses n) n).card:ℝ) ≤ a^n
-
-theorem finite_sublinear (h : phases ≠ Set.univ) : Sublinear := by
-  intro a ha
-  obtain ⟨b,hb,hb'⟩ := exists_between ha
-  have hp := zero_lt_one.trans hb
-  obtain ⟨C,_,hc⟩ := subexp h hb
-  have hlim := tendsto_pow_atTop_atTop_of_one_lt ((one_lt_div hp).mpr hb')
-  filter_upwards [hc,hlim.eventually (eventually_ge_atTop C)] with n hn hn'
-  rw [div_pow,le_div_iff₀ (by positivity)] at hn'
-  exact hn.trans hn'
 
 end
 end Knuth.Box
@@ -4739,16 +3707,8 @@ private theorem isolation (nr : NoRay) : ∃ ε : ℝ, 0 < ε ∧ ∀ y ∈ tail
 
 private theorem rotate {a : ℝ} {p : ℕ} (hp : 0 < p) (ha : (2:ℝ)^p*a = a+1)
     (s : ℕ) : ∃ r ≤ p, ∃ z : ℤ, (2:ℝ)^r*((2:ℝ)^s*a) = a+z := by
-  have H (k : ℕ) : ∃ z : ℤ, (2:ℝ)^(p*k)*a = a+z := by
-    induction k with
-    | zero => exact ⟨0,by simp⟩
-    | succ k ih =>
-      obtain ⟨z,hz⟩ := ih
-      refine ⟨1+(2:ℤ)^p*z,?_⟩
-      rw [Nat.mul_succ,pow_add,mul_comm _ ((2:ℝ)^p),mul_assoc,hz,mul_add,ha]
-      push_cast
-      ring
-  obtain ⟨z,hz⟩ := H (s/p+1)
+  obtain ⟨z,hz⟩ := fixed_mod (w:=a) (p:=p) ⟨1,by simpa using ha⟩ (s/p+1)
+  rw [← pow_mul] at hz
   have he := Nat.mod_add_div s p
   have hr := Nat.mod_lt s hp
   refine ⟨p-s%p,Nat.sub_le _ _,z,?_⟩
@@ -4773,21 +3733,15 @@ theorem guard_exists (hs : Sublinear) :
     linarith
   let e := a / (4*2^p)
   have ep : 0 < e := by unfold e; positivity
-  obtain ⟨J,hJ⟩ := near_pool ep
-  obtain ⟨N,hN⟩ := pow_unbounded_of_one_lt (256/e) (by norm_num : (1:ℝ)<2)
+  obtain ⟨J,hJ⟩ := near_tails ep
+  obtain ⟨N,hN⟩ := narrow (show 0 < e/256 by positivity)
   let H := N+J+10
   have hH : 256*width H ≤ e := by
-    rw [width,← div_eq_mul_inv,div_le_iff₀ (by positivity)]
-    rw [div_lt_iff₀ ep] at hN
-    exact hN.le.trans (by rw [mul_comm e]; gcongr; norm_num; unfold H; omega)
+    linarith [width_anti (show N ≤ H by unfold H; omega)]
   refine ⟨a,H,by unfold H; omega,?_⟩
   intro s h x hx z
   have hj : J ≤ H := by unfold H; omega
-  obtain ⟨u,hu,hd⟩ := hJ s (by omega) x (witness_mono (by omega) hx)
-  let v := u - (↑(-cell s (exp₂ x)):ℝ)
-  have hv : v ∈ tails := by simpa [v] using shift_tails hu.2 0 (-cell s (exp₂ x))
-  have hd : |(2:ℝ)^s*exp₂ x-v| < e := by
-    simpa [tail,Int.fract,cell,v,sub_eq_add_neg,add_comm,add_assoc,add_left_comm] using hd
+  obtain ⟨v,hv,hd⟩ := hJ s (by omega) x (witness_mono (by omega) hx)
   obtain ⟨r,hr,l,hl⟩ := rotate h₂ har s
   by_contra! hn
   let w := (2:ℝ)^r*v-↑((2:ℤ)^r*z+l)
@@ -4833,19 +3787,9 @@ def out (k : ℕ) (x : ℝ) := height (base k x).factorial
 structure Window (m k : ℕ) : Prop where
   large : 10 ≤ k
   le : k ≤ m
-  high : m ≤ 4*k
+  room : m+10 ≤ 2^k
 
 variable {m k : ℕ} {x y : ℝ}
-
-private theorem log_bound {a b : ℝ} (hb : 0 < b) (h : b ≤ a) :
-    (logb 2 a - logb 2 b)*b ≤ 2*(a-b) := by
-  have ha := hb.trans_le h
-  have H := log_le_sub_one_of_pos (div_pos ha hb)
-  rw [log_div ha.ne' hb.ne',le_sub_iff_add_le,le_div_iff₀ hb] at H
-  have h₀ : 0 ≤ a-b := sub_nonneg.mpr h
-  unfold logb
-  rw [← sub_div,div_mul_eq_mul_div,div_le_iff₀ (by linarith [scale_log.1] : 0 < log 2)]
-  nlinarith [mul_le_mul_of_nonneg_left scale_log.1 h₀]
 
 private theorem precise {q r : ℕ} (hr : 1 < r) (h : r ≤ q) :
     logb 2 q - logb 2 r ≤ height q.factorial - height r.factorial := by
@@ -4867,7 +3811,9 @@ private theorem precise {q r : ℕ} (hr : 1 < r) (h : r ≤ q) :
   apply logb_le_logb_of_le (by norm_num) (by positivity)
   rw [div_le_div_iff₀ hr' hf,Nat.cast_add]
   linarith [mul_le_mul_of_nonneg_left H hr'.le,
-    mul_le_mul_of_nonneg_left (upper_log r hr) (Nat.cast_nonneg (α:=ℝ) d)]
+    mul_le_mul_of_nonneg_left
+      ((factorial_deficit r hr).trans (mul_le_mul_of_nonneg_left
+        (sub_le_self _ (by norm_num : (0:ℝ) ≤ 1/3)) hr'.le)) (Nat.cast_nonneg (α:=ℝ) d)]
 
 private theorem zed_low (hx : x ∈ Icc (0:ℝ) 1) (k : ℕ) :
     (2:ℝ)^k ≤ zed k x :=
@@ -4875,12 +3821,8 @@ private theorem zed_low (hx : x ∈ Icc (0:ℝ) 1) (k : ℕ) :
 
 private theorem room (hw : Window m k) (hx : x ∈ Icc (0:ℝ) 1) :
     (m:ℝ)+10 ≤ zed k x := by
-  have H (i : ℕ) (hi : 10 ≤ i) : 4*i+10 ≤ 2^i := by
-    induction i, hi using Nat.le_induction with
-    | base => decide
-    | succ i hi ih => rw [pow_succ]; omega
   apply le_trans _ (zed_low hx k)
-  exact_mod_cast (show m+10 ≤ 2^k from (Nat.add_le_add_right hw.high _).trans (H k hw.large))
+  exact_mod_cast hw.room
 
 private theorem base_bounds (hw : Window m k) (hx : x ∈ Icc (0:ℝ) 1) :
     1 < base k x ∧ logb 2 (base k x) ≤ zed k x ∧
@@ -4910,45 +3852,34 @@ theorem width_one (m : ℕ) : width m ≤ 1 := by
   simpa [width] using width_anti (Nat.zero_le m)
 
 theorem coarse (hw : Window m k) (hx : x ∈ Icc (0:ℝ) 1) :
-    |out k x - (k + zed k x + x)| ≤ 20 * width k ∧ (m:ℝ) ≤ out k x := by
+    |out k x - (k + zed k x + x)| ≤ 20 * width k ∧ (m:ℝ) ≤ out k x ∧
+      width k / 8 ≤ k + zed k x + x - out k x := by
   obtain ⟨hq,h₁,h₂⟩ := base_bounds hw hx
-  let q := base k x
   let z := zed k x
-  let u := logb 2 q - 2
   have hz : (m:ℝ)+10 ≤ z := room hw hx
-  have hu : z-4 ≤ u := by unfold u q z; linarith [width_one m]
-  have hu' : u ≤ z := by unfold u; exact (sub_le_self _ (by norm_num)).trans h₁
-  have h₀ : 1 ≤ u := by linarith [Nat.cast_nonneg (α:=ℝ) m]
-  have hup := zero_lt_one.trans_le h₀
-  have hqp : (0:ℝ) < q := by unfold q; positivity
+  have hz' : 10 ≤ z := by linarith [Nat.cast_nonneg (α:=ℝ) m]
   have logz : logb 2 z = k+x := by
     have H : z = exp₂ (k+x) := by rw [eadd,enat]; rfl
     rw [H,exp₂,logb_rpow (by norm_num) (by norm_num)]
-  have hl : q*u ≤ logb 2 q.factorial := by
-    unfold u
-    linarith [lower_factorial q (by unfold q; omega)]
-  have hlow := logb_le_logb_of_le (by norm_num : (1:ℝ)<2) (by positivity) hl
-  rw [logb_mul hqp.ne' hup.ne'] at hlow
-  have hh := (upper_log q hq).trans (mul_le_mul_of_nonneg_left h₁ hqp.le)
-  have hhigh := logb_le_logb_of_le (by norm_num : (1:ℝ)<2)
-    ((mul_pos hqp hup).trans_le hl) hh
-  rw [logb_mul hqp.ne' (hup.trans_le hu').ne',logz] at hhigh
-  have hgap : k+x-logb 2 u ≤ 16*width k := by
-    have H := log_bound hup hu'
-    rw [logz] at H
-    have H' := logb_le_logb_of_le (by norm_num : (1:ℝ)<2) hup hu'
-    rw [logz] at H'
-    have h₃ : (2:ℝ)^k ≤ 2*u := by
-      have hh' : (2:ℝ)^k ≤ z := zed_low hx k
-      linarith [Nat.cast_nonneg (α:=ℝ) m]
-    rw [width,← div_eq_mul_inv,le_div_iff₀ (by positivity)]
-    linarith [mul_le_mul_of_nonneg_left h₃ (sub_nonneg.mpr H')]
-  change |logb 2 (logb 2 q.factorial) - (k+z+x)| ≤ _ ∧ _ ≤ logb 2 (logb 2 q.factorial)
-  change logb 2 q ≤ z at h₁
-  change z - logb 2 q ≤ _ at h₂
+  obtain ⟨lo,hi⟩ := factorial_loss hz' hq h₁ (h₂.trans (by linarith [width_one m]))
+  have hu : 16/z ≤ 16 * width k := by
+    rw [width,← div_eq_mul_inv]
+    exact div_le_div_of_nonneg_left (by norm_num) (by positivity) (zed_low hx k)
+  have hl : width k / 8 ≤ 1/3 / z := by
+    have H : z ≤ (2:ℝ)^k * 2 := mul_le_mul_of_nonneg_left
+      ((rpow_le_rpow_of_exponent_le (by norm_num : (1:ℝ) ≤ 2) hx.2).trans_eq (by simp))
+      (by positivity)
+    rw [width,← one_div,div_div,div_le_div_iff₀ (by positivity) (by linarith)]
+    linarith [show 0 < (2:ℝ)^k by positivity]
+  rw [logz] at lo hi
+  change z - logb 2 (base k x) ≤ _ at h₂
+  unfold out
+  change |height (base k x).factorial - (k+z+x)| ≤ _ ∧ _ ≤ height (base k x).factorial ∧
+    width k / 8 ≤ k+z+x-height (base k x).factorial
+  have H : 16 / z ≤ 2 := by rw [div_le_iff₀ (by linarith)]; linarith
   rw [abs_le]
-  refine ⟨⟨?_,?_⟩,?_⟩ <;> linarith [width_anti hw.le,width_pos k,logb_nonneg
-    (by norm_num : (1:ℝ) < 2) h₀,width_one m]
+  refine ⟨⟨?_,?_⟩,?_,?_⟩ <;> linarith [width_anti hw.le,width_pos k,width_one m,
+    hx.1,Nat.cast_nonneg (α:=ℝ) k]
 
 theorem fine (hw : Window m k) (hx : x ∈ Icc (0:ℝ) 1) (hy : y ∈ Icc (0:ℝ) 1) :
     |zed k x - zed k y| ≤ |out k x - out k y| + 2 * width m := by
@@ -4969,7 +3900,7 @@ theorem fine (hw : Window m k) (hx : x ∈ Icc (0:ℝ) 1) (hy : y ∈ Icc (0:ℝ
 
 theorem finite_step (hw : Window m k) (hx : x ∈ witnesses m) :
     Int.fract (out k x) ∈ witnesses m := by
-  have ho := (coarse hw hx.1).2
+  have ho := (coarse hw hx.1).2.1
   have hb := (base_bounds hw hx.1).1
   obtain ⟨M,hM,hr,j,hj,he⟩ := hx.2
   let r := (j-k).toNat
@@ -5010,10 +3941,14 @@ theorem coord_upper (a : ℝ) (hx : x ∈ Icc (0:ℝ) 1) (hy : y ∈ Icc (0:ℝ)
 
 theorem coord_lower (a : ℝ) (hx : x ∈ Icc (0:ℝ) 1) (hy : y ∈ Icc (0:ℝ) 1) :
     |x-y| ≤ 2*|coord a x - coord a y| := by
-  have h := (expand_exp (t:=0) ⟨le_rfl,zero_le_one⟩).2
-  simp only [zero_add] at h
-  rw [coord,coord,sub_sub_sub_cancel_right,abs_sub_le_iff]
-  exact ⟨h x hx y hy,by rw [abs_sub_comm];exact h y hy x hx⟩
+  rw [coord,coord,sub_sub_sub_cancel_right]
+  wlog h : x ≤ y generalizing x y
+  · rw [abs_sub_comm,abs_sub_comm (exp₂ x)]
+    simpa [coord] using this hy hx (le_of_not_ge h)
+  rw [abs_of_nonpos (sub_nonpos.mpr h)]
+  have hh : 1 ≤ exp₂ x := one_le_rpow (by norm_num) hx.1
+  linarith [(le_mul_of_one_le_right (sub_nonneg.mpr h) hh).trans (exp_lower h),
+    neg_le_abs (exp₂ x - exp₂ y)]
 
 theorem floor_match {u v e : ℝ} (h : ∀ z : ℤ, e ≤ |u-z|)
     (h' : |u-v| < e) : ⌊u⌋ = ⌊v⌋ := by
@@ -5097,6 +4032,213 @@ theorem last_cell (hw : Window m k) (hx : x ∈ witnesses m) (hy : y ∈ witness
 
 end
 end Knuth.Code
+
+/- Knuth.Reflection -/
+/-!
+Write Tₙ(x) = out n x = n + 2ⁿ·2ˣ + x − Eₙ(x), where 0 < Eₙ(x) ≤ 20·2⁻ⁿ.
+Then 2Tₙ(x) − Tₙ₊₁(x) = x + n − 1 + O(2⁻ⁿ). Set x₀ = x and
+xᵢ₊₁ = fract(Tₙ₊₁(xᵢ)). The cancellation places each xᵢ + xᵢ₊₁
+within a bounded number of n-cells of 2Tₙ(xᵢ) modulo one.
+The alternating sum (x₀ + x₁) − (x₁ + x₂) + ⋯ + (−1)ʳ⁻¹ xᵣ₋₁
+equals x exactly. The decoder works backwards, recovering n further
+bits per summand from one witness label and bounded side information.
+-/
+namespace Knuth.Box
+open Knuth.Code Real Finset
+noncomputable section
+open Classical
+
+variable {N n r : ℕ} {s x : ℝ}
+
+def letters (n : ℕ) := {u ∈ Set.Icc (0:ℝ) 1 | ∃ t ∈ witnesses n,
+  ∃ d ∈ Icc (-2:ℤ) 2, ∃ z : ℤ, |u - (d*t+z)| ≤ 60*width n}
+
+theorem letters_unit (n : ℕ) : UnitSet (letters n) := fun _ h => h.1
+
+theorem letters_count (n : ℕ) : (grid (letters n) n).card ≤ 100000 * prefixes n := by
+  let S := letters n
+  choose! t ht d hd z hz using fun u (hu : u ∈ S) => hu.2
+  have ht' : Fits S (fun u => cell n (t u)) (prefixes n) :=
+    ⟨_,le_rfl,fun _ h => entry (witness_unit n) (ht _ h) n⟩
+  have hd' : Fits S d 5 := ⟨Icc (-2:ℤ) 2,by decide,hd⟩
+  have hz' : Fits S z 141 := by
+    refine ⟨Icc (-70:ℤ) 70,by rw [Int.card_Icc];decide,fun u hu => mem_Icc.mpr ?_⟩
+    have H : |(d u:ℝ)*t u| ≤ 2 := by
+      rw [abs_mul,abs_of_nonneg (ht u hu).1.1]
+      have h : |(d u:ℝ)| ≤ 2 := by
+        rw [abs_le]; exact_mod_cast mem_Icc.mp (hd u hu)
+      nlinarith [(ht u hu).1.1,(ht u hu).1.2]
+    have h : -(70:ℝ) ≤ z u ∧ (z u:ℝ) ≤ 70 := by
+      constructor <;> linarith [hu.1.1,hu.1.2,abs_le.mp (hz u hu),abs_le.mp H,width_one n]
+    exact_mod_cast h
+  have h : Fits S (cell n) (prefixes n * (5 * (141 * 128))) := by
+    apply (ht'.pair (hd'.pair (hz'.pair (Fits.residue S (cell n) 128 (by decide))))).decode
+    intro u hu v hv h
+    simp only [Prod.mk.injEq] at h
+    obtain ⟨h₁,h₂,h₃,h₄⟩ := h
+    have he := hz u hu
+    rw [h₂,h₃] at he
+    have hh : |(d v:ℝ)*(t u-t v)| ≤ 2*width n := by
+      rw [abs_mul]
+      exact mul_le_mul (by rw [abs_le]; exact_mod_cast mem_Icc.mp (hd v hv))
+        (close_of_cell h₁) (abs_nonneg _) (by norm_num)
+    apply cell_decode (c:=122) _ h₄ (by norm_num)
+    rw [abs_le]
+    constructor <;> linarith [abs_le.mp hh,abs_le.mp he,abs_le.mp (hz v hv)]
+  obtain ⟨W,hW,h⟩ := h
+  refine (card_le_card (t:=W) ?_).trans (hW.trans (by omega))
+  intro a ha
+  obtain ⟨u,hu,rfl⟩ := (mem_grid (letters_unit n)).mp ha
+  exact h u hu
+
+private def step (n : ℕ) (x : ℝ) := Int.fract (out (n+1) x)
+
+theorem reflection (hw : Window N n) (hw' : Window N (n+1)) (hx : x ∈ witnesses N) :
+    ∃ z : ℤ, |x + step n x - (2 * Int.fract (out n x) + z)| ≤ 60*width n := by
+  refine ⟨2*⌊out n x⌋ - ⌊out (n+1) x⌋ + 1 - n,?_⟩
+  have h := abs_le.mp (Code.coarse hw hx.1).1
+  have h' := abs_le.mp (Code.coarse hw' hx.1).1
+  rw [show zed (n+1) x = 2*zed n x by rw [zed,zed,pow_succ];ring] at h'
+  unfold step Int.fract
+  push_cast at h' ⊢
+  rw [abs_le]
+  constructor <;> linarith [width_anti (Nat.le_succ n)]
+
+private theorem letter (hs : |s| = 1) {u t : ℝ} (ht : t ∈ witnesses n)
+    (d : ℤ) (hd : |d| ≤ 2) (z : ℤ) (h : |u - (d*t+z)| ≤ 60*width n) :
+    Int.fract (s*u) ∈ letters n := by
+  obtain ⟨a,ha⟩ : ∃ a : ℤ, (a:ℝ) = s := by
+    rcases (abs_eq (by norm_num : (0:ℝ) ≤ 1)).mp hs with H|H
+    · exact ⟨1,by simp [H]⟩
+    exact ⟨-1,by simp [H]⟩
+  subst s
+  refine ⟨⟨Int.fract_nonneg _, (Int.fract_lt_one _).le⟩,t,ht,a*d,mem_Icc.mpr ?_,
+    a*z-⌊(a:ℝ)*u⌋,?_⟩
+  · have H : |a| = 1 := by exact_mod_cast hs
+    simpa [abs_mul,H] using (abs_le.mp (show |a*d| ≤ 2 by rw [abs_mul,H,one_mul]; exact hd))
+  unfold Int.fract
+  push_cast
+  convert (show |(a:ℝ)*(u-(d*t+z))| ≤ 60*width n by rw [abs_mul,hs,one_mul]; exact h) using 2
+  ring
+
+private abbrev Tag := ℤ × ℤ × ℤ × ℤ
+private def bounded (t : Tag) :=
+  (-2 ≤ t.1 ∧ t.1 ≤ 2) ∧ (0 ≤ t.2.1 ∧ t.2.1 < 16) ∧
+  (0 ≤ t.2.2.1 ∧ t.2.2.1 < 102) ∧ (0 ≤ t.2.2.2 ∧ t.2.2.2 < 16)
+
+private theorem bounded_cover : ∃ T : Finset Tag, ∀ t, bounded t → t ∈ T := by
+  refine ⟨Icc (-2:ℤ) 2 ×ˢ Ico 0 16 ×ˢ Ico 0 102 ×ˢ Ico 0 16,fun t ht => ?_⟩
+  simpa only [bounded,mem_product,mem_Icc,mem_Ico] using ht
+
+private def tag (n m : ℕ) (u x : ℝ) : Tag :=
+  (⌊u⌋,cell n (coord 0 x) % 16,⌊out (n+1) x⌋ % 102,cell m x % 16)
+
+private theorem tag_mem {u : ℝ} (hu : |u| ≤ 2) (n m : ℕ) (x : ℝ) : bounded (tag n m u x) := by
+  simp only [bounded,tag]
+  refine ⟨⟨Int.le_floor.mpr (by push_cast;exact (abs_le.mp hu).1),
+    (Int.floor_le_floor (abs_le.mp hu).2).trans (by norm_num)⟩,?_⟩
+  omega
+
+private theorem unfold_label {u v : ℝ} (h : cell n (Int.fract u) = cell n (Int.fract v))
+    (hf : ⌊u⌋ = ⌊v⌋) : |u-v| ≤ width n := by
+  simpa only [Int.fract,hf,sub_sub_sub_cancel_right] using close_of_cell h
+
+/-- Each extra letter recovers n more bits, up to the chosen horizon N. -/
+private theorem chain (hw : Window N n) (hw' : Window N (n+1)) (hr : 0 < r) (hs : |s| = 1) :
+    ∃ (v : ℝ → Fin r → ℝ) (b : ℝ → Fin r → Tag),
+    (∀ x ∈ witnesses N, (∀ i, v x i ∈ letters n ∧ bounded (b x i)) ∧
+      ∃ z : ℤ, ∑ i, v x i = s*x + z) ∧
+    ∀ x ∈ witnesses N, ∀ y ∈ witnesses N, (∀ i, cell n (v x i) = cell n (v y i)) →
+      b x = b y → cell (min N (n*r)) x = cell (min N (n*r)) y := by
+  induction r,hr using Nat.le_induction generalizing s with
+  | base =>
+    refine ⟨fun x _ => Int.fract (s*x), fun x _ => tag n n (s*x) x, ?_, ?_⟩
+    · intro x hx
+      refine ⟨fun i => ⟨letter (u:=x) hs (witness_mono hw.le hx) 1 (by decide) 0
+        (by simpa using mul_nonneg (by norm_num : (0:ℝ) ≤ 60) (width_pos n).le),
+        tag_mem (u:=s*x) ?_ n n x⟩,-⌊s*x⌋,by simp [Int.fract,sub_eq_add_neg]⟩
+      rw [abs_mul,hs,one_mul,abs_of_nonneg hx.1.1]; linarith [hx.1.2]
+    intro x hx y hy h he
+    have hc := congrFun he 0
+    simp only [tag,Prod.mk.injEq] at hc
+    have ht := unfold_label (h 0) hc.1
+    rw [← mul_sub,abs_mul,hs,one_mul] at ht
+    rw [Nat.mul_one,min_eq_right hw.le]
+    exact mod_cell (by linarith [width_pos n]) hc.2.2.2
+  | succ r hr ih =>
+    obtain ⟨v,b,hv,hb⟩ := ih (s:=-s) (by rwa [abs_neg])
+    let f := step n
+    let u (x : ℝ) := s*(x+f x)
+    let m := min N (n*(r+1))
+    have hf (x : ℝ) (hx : x ∈ witnesses N) : f x ∈ witnesses N := finite_step hw' hx
+    refine ⟨fun x => Fin.cons (α:=fun _ => ℝ) (Int.fract (u x)) (v (f x)),
+      fun x => Fin.cons (α:=fun _ => Tag) (tag n m (u x) x) (b (f x)),?_,?_⟩
+    · intro x hx
+      obtain ⟨h,z,hz⟩ := hv _ (hf x hx)
+      constructor
+      · intro i
+        cases i using Fin.cases with
+        | zero =>
+          obtain ⟨a,ha⟩ := reflection hw hw' hx
+          refine ⟨letter (u:=x+f x) hs (witness_mono hw.le (finite_step hw hx)) 2 (by decide) a
+            (by simpa using ha),tag_mem (u:=u x) ?_ n m x⟩
+          change |s*(x+f x)| ≤ 2
+          rw [abs_mul,hs,one_mul,abs_le]
+          constructor <;> linarith [hx.1.1,hx.1.2,(hf x hx).1.1,(hf x hx).1.2]
+        | succ i => exact h i
+      refine ⟨z-⌊u x⌋,?_⟩
+      rw [Fin.sum_univ_succ]
+      simp only [Fin.cons_zero, Fin.cons_succ,hz,Int.fract,Int.cast_sub,u]
+      ring
+    intro x hx y hy h he
+    have hc := congrFun he 0
+    simp only [Fin.cons_zero,tag,Prod.mk.injEq] at hc
+    have ho := hb _ (hf x hx) _ (hf y hy) (fun i => h i.succ)
+      (funext fun i => congrFun he i.succ)
+    have hnr : n ≤ n*r := Nat.le_mul_of_pos_right _ hr
+    have hd := close_of_cell (cell_mono ho (le_min hw.le hnr))
+    have hu := unfold_label (h 0) hc.1
+    change |s*(x+f x)-s*(y+f y)| ≤ width n at hu
+    rw [← mul_sub,abs_mul,hs,one_mul,abs_le] at hu
+    have hh : |x-y| ≤ 2*width n := by
+      rw [abs_le] at hd ⊢
+      constructor <;> linarith
+    have hl : n+1 ≤ m := le_min hw'.le (by rw [Nat.mul_succ];have := hw.large;omega)
+    have hm : m ≤ N := min_le_left _ _
+    apply last_cell (a:=0) (H:=1) (n:=min N (n*r)) (k:=n+1)
+      ⟨hw'.large,hl,(Nat.add_le_add_right hm _).trans hw'.room⟩
+      (witness_mono hm hx) (witness_mono hm hy) _ ho le_rfl _ hc.2.2.1 hc.2.2.2
+    · unfold m; rw [Nat.mul_succ]; omega
+    exact mod_cell (by linarith [coord_upper 0 hx.1 hy.1,width_pos n]) hc.2.1
+
+/-- An N-cell injects into a constrained sum of r n-cells with a fixed
+amount of extra data per summand. -/
+private theorem chain_count {tags : Finset Tag} (htg : ∀ t, bounded t → t ∈ tags)
+    (hw : Window N n) (hw' : Window N (n+1)) (hr : 0 < r)
+    (hN : N ≤ n*r) (hn : n+3 ≤ N) :
+    prefixes N ≤ (routes 0 (fun _ : Fin r => letters n) n).card * tags.card^r := by
+  obtain ⟨v,b,hv,hb⟩ := chain hw hw' hr (s:=1) (by norm_num)
+  let A := routes 0 (fun _ : Fin r => letters n) n
+  let f (x : ℝ) : Word r := fun i => cell n (v x i)
+  have ha : Fits (witnesses N) f A.card := by
+    refine ⟨A,le_rfl,fun x hx => mem_route.mpr ?_⟩
+    obtain ⟨hm,z,hz⟩ := hv _ hx
+    exact ⟨fun i => entry (letters_unit n) (hm i).1 n,v x,fun _ => rfl,
+      x,witness_mono hn hx,z,by simpa using hz⟩
+  have ht := Fits.vec (v:=b) (S:=witnesses N) tags le_rfl (fun x hx i => htg _ ((hv x hx).1 i).2)
+  have h : Fits (witnesses N) (cell N) (A.card * tags.card^r) := by
+    apply (ha.pair ht).decode
+    intro x hx y hy he
+    have H := Prod.mk.inj he
+    simpa [min_eq_left hN] using hb x hx y hy (congrFun H.1) H.2
+  obtain ⟨W,hw,h⟩ := h
+  refine (card_le_card (t:=W) ?_).trans hw
+  intro u hu
+  obtain ⟨x,hx,rfl⟩ := (mem_grid (witness_unit N)).mp hu
+  exact h x hx
+
+end
+end Knuth.Box
 
 /- Knuth.Forecast -/
 /-! The dictionary consists only of shifts of the representatives at
@@ -5355,7 +4497,11 @@ theorem shrink (g : Guard a H) (hH : 10 ≤ H) (hw : H ≤ w) (hm : 12*w ≤ m)
   have hn : n ≤ m := Nat.sub_le _ _
   have window (j : ℕ) (hj : j ∈ range w) : Window m (m/3+j) := by
     have := mem_range.mp hj
-    constructor <;> omega
+    have H (i : ℕ) (hi : 10 ≤ i) : 4*i+10 ≤ 2^i := by
+      induction i, hi using Nat.le_induction with
+      | base => decide
+      | succ i hi ih => rw [pow_succ]; omega
+    exact ⟨by omega,by omega,le_trans (by omega) (H (m/3+j) (by omega))⟩
   have h₁ : (1-3*δ)*log X.card ≤ log C := by
     apply compression (l:=2*w) (m:=m) (w:=w) (E:=factor H * load m)
       (b:=fun j => error X (coord a) m w H (m/3+j)) (f:=coord a)
@@ -5460,6 +4606,302 @@ theorem shorter {m w : ℕ} (hm : 12 ≤ m) (hw : 0 < w)
 end
 end Knuth.Code
 
+/-!
+If there were finitely many phases, the middle digits of every finite
+witness would be close to a fixed rational grid. Doubling makes the error
+shrink exponentially when read backwards. The factorial deficit separates
+outputs at different heights, contradicting this fixed grid.
+-/
+namespace Knuth.Box
+open Knuth.Code Real Finset
+noncomputable section
+
+private theorem quantized (hf : FinitePhases) :
+    ∃ D J : ℕ, 0 < D ∧ ∀ n k : ℕ, J ≤ k → ∀ x ∈ witnesses (k+n+J),
+      ∃ z : ℤ, |zed k x * D - z| ≤ width n/8 := by
+  obtain ⟨D,hD,hh⟩ := uniform_den hf
+  have hp : (0:ℝ) < D := by positivity
+  obtain ⟨J,hJ⟩ := near_tails (show 0 < (1/8:ℝ)/D by positivity)
+  have first (k : ℕ) (hk : J ≤ k) (x : ℝ) (hx : x ∈ witnesses (k+J)) :
+      ∃ z : ℤ, |zed k x * D - z| ≤ 1/8 := by
+    obtain ⟨y,⟨u,hu⟩,hy⟩ := hJ k hk x hx
+    obtain ⟨z,hz⟩ := hh _ _ hu
+    refine ⟨z,?_⟩
+    rw [← hz,← sub_mul,abs_mul,abs_of_pos hp]
+    exact ((lt_div_iff₀ hp).mp hy).le
+  refine ⟨D,J,hD,fun n => ?_⟩
+  induction n with
+  | zero => simpa [width] using first
+  | succ n ih =>
+    intro k hk x hx
+    obtain ⟨a,ha⟩ := first k hk x (witness_mono (by omega) hx)
+    obtain ⟨b,hb⟩ := ih (k+1) (by omega) x (witness_mono (by omega) hx)
+    have h : 2*(zed k x*D - a) = zed (k+1) x*D - b := by
+      apply unwrap (z:=b-2*a)
+      · push_cast; unfold zed; rw [pow_succ]; ring
+      · rw [abs_lt];constructor <;> linarith [abs_le.mp ha]
+      · linarith [width_one n]
+    rw [← h,abs_mul,abs_of_pos (by norm_num : (0:ℝ)<2)] at hb
+    exact ⟨a,by rw [width_add]; norm_num [width] at hb ⊢;linarith⟩
+
+private theorem same_mark {D J n : ℕ} {u v : ℝ}
+    (hu : u ∈ Set.Icc (0:ℝ) 1) (hv : v ∈ Set.Icc (0:ℝ) 1)
+    (z : ℤ) (ha : |zed J u * D - z| ≤ width n/8) (hb : |zed J v * D - z| ≤ width n/8) :
+    |(u-v)*D| ≤ width n := by
+  have h := abs_sub_le (zed J u*D) z (zed J v*D)
+  rw [abs_sub_comm (z:ℝ),← sub_mul,zed,zed,← mul_sub,abs_mul,abs_mul,
+    abs_of_pos (by positivity : 0 < (2:ℝ)^J),abs_of_nonneg (Nat.cast_nonneg (α:=ℝ) D)] at h
+  unfold zed at ha hb
+  have hc : |u-v| ≤ 2*|exp₂ u-exp₂ v| := by simpa [coord] using coord_lower 0 hu hv
+  rw [abs_mul,abs_of_nonneg (Nat.cast_nonneg (α:=ℝ) D)]
+  linarith [mul_le_mul_of_nonneg_right hc (Nat.cast_nonneg (α:=ℝ) D),
+    mul_le_mul_of_nonneg_right (one_le_pow₀ (n:=J) (by norm_num : (1:ℝ) ≤ 2))
+      (show 0 ≤ |exp₂ u - exp₂ v| * D by positivity),width_pos n]
+
+private theorem distinct_marks {x u v a b D s t w : ℝ} {p q : ℤ}
+    (hd : 1 ≤ D) (hs : 0 < s) (ht : 0 < t) (hw : 0 < w)
+    (h₁ : w ≤ t) (h₂ : t ≤ s/1024) (h₃ : 1000*D*s ≤ 1)
+    (ha : s/8 ≤ a ∧ a ≤ 20*s) (hb : t/8 ≤ b ∧ b ≤ 20*t)
+    (hu : |(a-x+u)*D-p| ≤ w/8) (hv : |(b-x+v)*D-q| ≤ w/8)
+    (h : |(u-v)*D| ≤ w) : False := by
+  have H : 2*w < (a-b)*D ∧ (a-b)*D < 1/2 := by
+    constructor
+    · exact lt_of_lt_of_le (by linarith : 2*w < a-b)
+        (le_mul_of_one_le_right (by linarith) hd)
+    · linarith [mul_le_mul_of_nonneg_right (show a-b ≤ 20*s by linarith) (by linarith : 0 ≤ D)]
+  have he : (a-b)*D = (a-b)*D-(p-q:ℤ)+(p-q:ℤ) := by ring
+  have hh : s ≤ 1/1000 := by linarith [mul_le_mul_of_nonneg_right hd hs.le]
+  have hh' : |(a-b)*D - (↑(p-q:ℤ):ℝ)| ≤ 2*w := by
+    push_cast
+    rw [abs_le]
+    constructor <;> linarith [abs_le.mp hu,abs_le.mp hv,abs_le.mp h]
+  have h₀ := unwrap (z:=p-q) he (by rw [abs_lt];constructor <;> linarith) (by linarith)
+  rw [← h₀] at hh'
+  linarith [le_abs_self ((a-b)*D)]
+
+/-- Choose heights ten apart so consecutive deficits differ by more than
+the grid error. Two outputs must receive the same integer label at height J,
+forcing their deficits to agree modulo 1/D to within that error. -/
+theorem phases_infinite : (phases ∩ Set.Icc 0 1).Infinite := by
+  intro hf
+  obtain ⟨D,J,hD,h⟩ := quantized hf
+  obtain ⟨R,hR⟩ := exists_nat_gt ((2:ℝ)^J*2*D+1)
+  let W := Icc (-1:ℤ) R
+  let B := 1000*D + 10*W.card + 2*J + 20
+  let k (i : ℕ) := B + 10*i
+  let n := B + 10*W.card + 10
+  let N := 2*n+2*J
+  have hroom : N+10 ≤ 2^B := by
+    have H (j : ℕ) (hj : 10 ≤ j) : 6*j ≤ 2^j := by
+      induction j,hj using Nat.le_induction with
+      | base => decide
+      | succ j hj ih => rw [pow_succ]; omega
+    exact le_trans (by unfold N n B;omega) (H B (by unfold B;omega))
+  obtain ⟨_,hp⟩ := Finset.card_pos.mp (prefixes_pos N)
+  obtain ⟨x,hx,_⟩ := (mem_grid (witness_unit N)).mp hp
+  let u (i : ℕ) := out (k i) x
+  let t (i : ℕ) := Int.fract (u i)
+  have hw (i : ℕ) (hi : i ≤ W.card) : Window N (k i) :=
+    ⟨by unfold k B;omega,by unfold N n k;omega,
+      hroom.trans (Nat.pow_le_pow_right (by decide) (Nat.le_add_right _ _))⟩
+  have ht (i : ℕ) (hi : i ≤ W.card) : t i ∈ witnesses N := finite_step (hw i hi) hx
+  have hex (i : ℕ) (hi : i ≤ W.card) : ∃ z ∈ W, |zed J (t i)*D - z| ≤ width n/8 := by
+    obtain ⟨z,hz⟩ := h n J le_rfl _ (witness_mono (by unfold N;omega) (ht i hi))
+    have hu : exp₂ (t i) ≤ 2 := (rpow_le_rpow_of_exponent_le
+      (by norm_num : (1:ℝ) ≤ 2) (ht i hi).1.2).trans_eq (by simp)
+    have hb : -(1:ℝ) ≤ z ∧ (z:ℝ) ≤ R := by
+      unfold zed at hz
+      have hp := ep (t i)
+      constructor <;> linarith [abs_le.mp hz,width_one n,
+        show 0 ≤ (2:ℝ)^J * exp₂ (t i) * D by positivity,
+        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hu
+          (show 0 ≤ (2:ℝ)^J by positivity)) (Nat.cast_nonneg (α:=ℝ) D)]
+    exact ⟨z,mem_Icc.mpr (by exact_mod_cast hb),hz⟩
+  choose! f hW hz using hex
+  obtain ⟨i,hi,j,hj,hij,he⟩ := exists_ne_map_eq_of_card_lt_of_maps_to
+    (s:=range (W.card+1)) (t:=W) (f:=f) (by simp)
+    (fun i hi => hW i (by have := mem_range.mp hi;omega))
+  rw [mem_range] at hi hj
+  wlog hij' : i < j generalizing i j
+  · exact this j hj i hi hij.symm he.symm (by omega)
+  have hi' : i ≤ W.card := by omega
+  have hj' : j ≤ W.card := by omega
+  have H := same_mark (ht i hi').1 (ht j hj').1 (f i) (hz i hi') (by rw [he];exact hz j hj')
+  let E (i : ℕ) := (k i:ℝ) + zed (k i) x + x - u i
+  have err (a : ℕ) (ha : a ≤ W.card) : width (k a)/8 ≤ E a ∧ E a ≤ 20*width (k a) := by
+    have H := Code.coarse (hw a ha) hx.1
+    exact ⟨H.2.2,by unfold E u; linarith [abs_le.mp H.1]⟩
+  have T (a : ℕ) (ha : a ≤ W.card) :
+      ∃ z : ℤ, |(E a - x + t a)*D - z| ≤ width n/8 := by
+    obtain ⟨z,hz⟩ := h n (k a) (by unfold k B;omega) x
+      (witness_mono (by unfold N n k;omega) hx)
+    refine ⟨z+((k a:ℤ)-⌊u a⌋)*D,?_⟩
+    unfold E t Int.fract
+    push_cast
+    convert hz using 2
+    ring
+  obtain ⟨p,hp⟩ := T i hi'
+  obtain ⟨q,hq⟩ := T j hj'
+  have small : 1000 * (D:ℝ) * width (k i) ≤ 1 := by
+    rw [width,← div_eq_mul_inv,div_le_iff₀ (by positivity),one_mul]
+    exact_mod_cast (show 1000*D ≤ 2^(k i) by have := Nat.lt_two_pow_self (n:=k i);unfold k B at this ⊢;omega)
+  have hl : width (k j) ≤ width (k i)/1024 := by
+    have H := width_anti (show k i+10 ≤ k j by unfold k;omega)
+    rw [width_add (k i),show width 10 = 1/1024 by norm_num [width]] at H
+    linarith
+  exact distinct_marks (by exact_mod_cast hD : (1:ℝ) ≤ D) (width_pos _) (width_pos _)
+    (width_pos _) (width_anti (show k j ≤ n by unfold k n;omega)) hl small
+    (err i hi') (err j hj') hp hq H
+
+end
+end Knuth.Box
+
+/- Knuth.Rate -/
+namespace Knuth.Box
+open Knuth.Code Real Finset Filter
+open scoped Topology
+noncomputable section
+
+/-- With N close to 2^m · n, a slope b for the logarithmic counts gives
+the new slope (1−e)b + e · 2 log(2(D+1))/m. The missing interval fixes D.
+For each fixed m the saving e is positive and C is independent of N. -/
+private theorem contraction {J m : ℕ} {D : ℝ} (hh : Holes J D) (hd : 1 ≤ D) :
+    ∃ e C : ℝ, 0 < e ∧ e < 1/2 ∧ ∀ N n k : ℕ,
+      n = J+m*k → 10 ≤ n → n+3 ≤ N → N+10 ≤ 2^n → N ≤ n*2^m →
+      load N ≤ C + (1-e)*2^m*load n + e*2^m*k*(2*log (2*(D+1))) := by
+  let r := 2^m
+  have hr : 0 < r := by unfold r; positivity
+  let M := (2*(D+1))^r
+  have hM : (D+1)^r+1 ≤ M := by
+    have H := pow_le_pow_right₀ (by norm_num : (1:ℝ) ≤ 2) (show 1 ≤ r from hr)
+    rw [pow_one] at H
+    unfold M
+    rw [mul_pow]
+    nlinarith [one_le_pow₀ (n:=r) (by linarith : 1 ≤ D+1)]
+  have hp : 0 < D+1 := by linarith
+  have hM' : 1 ≤ M := one_le_pow₀ (by linarith)
+  obtain ⟨e,he,he',hb⟩ := exists_budget (A:=(2^m)^r) r
+    (one_le_pow₀ (one_le_pow₀ (by norm_num))) hM'
+  obtain ⟨T,hT⟩ := bounded_cover
+  let B : ℝ := 2^J+1
+  let L : ℝ := T.card+1
+  refine ⟨e,r*log B + (1-e)*r*log 100000 + r*log L,he,he',?_⟩
+  intro N n k hn h₁ h₂ h₃ h₄
+  have h₅ := h₃.trans (Nat.pow_le_pow_right (by decide : 0 < 2) (Nat.le_succ n))
+  have lo := chain_count hT (N:=N) (n:=n) ⟨h₁,by omega,h₃⟩ ⟨by omega,by omega,h₅⟩ hr h₄ h₂
+  have hi := upper _ (letters_unit n) hh hd rfl he he' hM hb 0 k hn
+  have hB : 0 < B := by unfold B; positivity
+  have hL : 0 < L := by unfold L; positivity
+  have hG : ((grid (letters n) J).card:ℝ) ≤ B := by unfold B; exact_mod_cast grid_bound (letters n) J
+  have ht : (T.card:ℝ) ≤ L := by unfold L; linarith
+  have hg : ((grid (letters n) n).card:ℝ) ≤ 100000 * prefixes n := by exact_mod_cast letters_count n
+  have h : (prefixes N:ℝ) ≤ B^r * (((100000*(prefixes n:ℝ))^r)^(1-e) * (M^(2*e))^k) * L^r := by
+    have H := Nat.cast_le (α:=ℝ) |>.mpr lo
+    rw [Nat.cast_mul,Nat.cast_pow] at H
+    apply (H.trans (mul_le_mul_of_nonneg_right hi (by positivity))).trans
+    have hne : 0 ≤ 1-e := by linarith
+    have hmp : 0 < M := by linarith
+    gcongr
+  have p := prefixes_pos n
+  have P := prefixes_pos N
+  have hmp : 0 < M := by linarith
+  have H := log_le_log (by positivity) h
+  rw [log_mul (by positivity) (by positivity),log_mul (by positivity) (by positivity),
+    log_mul (by positivity) (by positivity),log_pow,log_pow,log_pow,log_rpow (by positivity),
+    log_pow,log_mul (by positivity) (by positivity),log_rpow hmp] at H
+  unfold M at H
+  rw [log_pow] at H
+  unfold r at H ⊢
+  push_cast at H ⊢
+  unfold load
+  linarith
+
+/-- Choose n in the progression required by the sum bound, just above N/r. -/
+private theorem align (J m r A : ℕ) (hm : 0 < m) (hr : 2 ≤ r) :
+    ∀ᶠ N : ℕ in atTop, ∃ n k : ℕ, n = J+m*k ∧ A ≤ n ∧ 10 ≤ n ∧
+      n+3 ≤ N ∧ N+10 ≤ 2^n ∧ N ≤ n*r ∧ n*r ≤ N+(J+m)*r := by
+  filter_upwards [eventually_ge_atTop ((A+r+10)*r + (J+m)*r + 6)] with N hN
+  let k := N/(m*r)+1
+  let n := J+m*k
+  have hp := Nat.mod_lt N (Nat.mul_pos hm (by omega : 0 < r))
+  have he := Nat.mod_add_div N (m*r)
+  have he' : n*r = (J+m)*r + m*r*(N/(m*r)) := by unfold n k; ring
+  have hl : N ≤ n*r := by rw [he',Nat.add_mul];omega
+  have hu : n*r ≤ N+(J+m)*r := by omega
+  have h₀ : A+r+10 ≤ n := Nat.le_of_mul_le_mul_right (by omega : (A+r+10)*r ≤ n*r) (by omega)
+  have h₂ : n*2 ≤ n*r := Nat.mul_le_mul_left n hr
+  have hpow (d : ℕ) (hd : 4 ≤ d) : d^2 ≤ 2^d := by
+    induction d,hd using Nat.le_induction with
+    | base => decide
+    | succ d hd ih => rw [pow_succ 2 d]; nlinarith
+  refine ⟨n,k,rfl,by omega,by omega,by omega,le_trans ?_ (hpow n (by omega)),hl,hu⟩
+  nlinarith
+
+/-- The infimum of possible linear growth rates is zero. The additive
+constants absorb rounding to blocks and the fixed number of carries. -/
+theorem finite_sublinear (h : phases ≠ Set.univ) : Sublinear := by
+  let rates := {b : ℝ | 0 ≤ b ∧ ∃ B : ℝ, ∀ᶠ n : ℕ in atTop, load n ≤ B + b*n}
+  have hb : BddBelow rates := ⟨0,fun _ hb => hb.1⟩
+  have hne : rates.Nonempty := by
+    refine ⟨log 2, log_nonneg (by norm_num),log 2, Eventually.of_forall fun n => ?_⟩
+    have H : (prefixes n:ℝ) ≤ (2:ℝ)^(n+1) := by
+      have hh := Nat.cast_le (α:=ℝ) |>.mpr (grid_bound (witnesses n) n)
+      push_cast at hh
+      unfold prefixes
+      rw [pow_succ]
+      linarith [one_le_pow₀ (n:=n) (by norm_num : (1:ℝ) ≤ 2)]
+    have hh := log_le_log (Nat.cast_pos.mpr (prefixes_pos n)) H
+    rw [log_pow] at hh
+    push_cast at hh
+    unfold load
+    linarith
+  let a := sInf rates
+  have ha : a ≤ 0 := by
+    by_contra! hap
+    obtain ⟨J,D,hD,hh⟩ := holes h
+    obtain ⟨m,hm⟩ := exists_nat_gt (max 1 (4*log (2*(D+1))/a))
+    obtain ⟨hm₀,hm₁⟩ := max_lt_iff.mp hm
+    have hm' : 0 < m := by exact_mod_cast (show (0:ℝ) < m by linarith)
+    have hr : 2 ≤ 2^m := by simpa using Nat.pow_le_pow_right (by decide : 0 < 2) hm'
+    obtain ⟨e,C,he,he',hc⟩ := contraction (m:=m) hh hD
+    obtain ⟨b,⟨hb₀,B,hB⟩,hb'⟩ := exists_lt_of_csInf_lt hne (show a < a+e*a/4 by nlinarith)
+    obtain ⟨A,hA⟩ := eventually_atTop.mp hB
+    let c := (1-e)*b + e*(a/2)
+    have hc₀ : 0 ≤ c := add_nonneg (mul_nonneg (by linarith) hb₀) (by positivity)
+    have hc₁ : c < a := by
+      unfold c
+      nlinarith [mul_le_mul_of_nonneg_left (csInf_le hb (show b ∈ rates from ⟨hb₀,B,hB⟩) :
+        a ≤ b) he.le]
+    apply hc₁.not_ge
+    apply csInf_le hb
+    refine ⟨hc₀,C+(1-e)*2^m*B+c*((J:ℝ)+m)*2^m,?_⟩
+    filter_upwards [align J m (2^m) A hm' hr] with N hN
+    obtain ⟨n,k,hn,hn₀,h₁,h₂,h₃,h₄,h₅⟩ := hN
+    apply (hc N n k hn h₁ h₂ h₃ h₄).trans
+    have H : (n:ℝ)*2^m ≤ N+((J:ℝ)+m)*2^m := by exact_mod_cast h₅
+    have hl : (m:ℝ)*k ≤ n := by exact_mod_cast (show m*k ≤ n by omega)
+    have hcost : (k:ℝ)*(2*log (2*(D+1))) ≤ n*(a/2) := by
+      linarith [mul_le_mul_of_nonneg_left ((div_lt_iff₀ hap).mp hm₁).le (Nat.cast_nonneg (α:=ℝ) k),
+        mul_le_mul_of_nonneg_right hl hap.le]
+    have hshort := mul_le_mul_of_nonneg_left (hA n hn₀) (show 0 ≤ (1-e)*2^m by
+      exact mul_nonneg (by linarith) (by positivity))
+    have haux := mul_le_mul_of_nonneg_left H hc₀
+    unfold c at haux ⊢
+    linarith [mul_le_mul_of_nonneg_left hcost (show 0 ≤ e*2^m by positivity)]
+  intro t ht
+  obtain ⟨b,⟨_,B,hB⟩,hb'⟩ := exists_lt_of_csInf_lt hne (ha.trans_lt (log_pos ht))
+  have hp := sub_pos.mpr hb'
+  filter_upwards [hB,tendsto_natCast_atTop_atTop.eventually
+    (eventually_ge_atTop (B/(log t-b)))] with n hn hn'
+  change (prefixes n:ℝ) ≤ t^n
+  have ht' : 0 < t := by linarith
+  rw [← log_le_log_iff (Nat.cast_pos.mpr (prefixes_pos n)) (by positivity),log_pow]
+  unfold load at hn
+  linarith [(div_le_iff₀ hp).mp hn']
+
+end
+end Knuth.Box
+
 /- Knuth.Conclusion -/
 /-! Quantitative prefix compression and Knuth's one-four conjecture. -/
 namespace Knuth.Code
@@ -5542,7 +4984,7 @@ theorem phases_full : phases = Set.univ := by
   by_contra h
   have hs := Box.finite_sublinear h
   have nr := Box.no_ray_sublinear hs
-  exact phase_contradiction (phases_infinite nr) (Box.prefix_of_small (Code.quantitative hs)) nr
+  exact phase_contradiction Box.phases_infinite (Box.prefix_of_small (Code.quantitative hs)) nr
 
 end Knuth
 
