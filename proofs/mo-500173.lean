@@ -1,5 +1,13 @@
 import OMAStatements.S_mo_500173
 
+/-!
+Source: https://mathoverflow.net/questions/500173
+Credit: @Kay0k1
+
+Component-level Picard calculation. In the monoid of module isomorphism classes, one-sided inverses on opposite sides determine a unique inverse and invertibles are closed under products. A unital interchange operation on units forces commutativity. No spectral braiding asserted.
+-/
+
+-- Shorter proof by KoaOkano.
 theorem OMA.solution : type_of% @OMA.S_mo_500173.main := by
   intro M _
   refine ⟨?_, ?_, ?_⟩
