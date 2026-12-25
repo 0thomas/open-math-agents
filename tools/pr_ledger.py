@@ -214,7 +214,8 @@ CATCHUP_QUERY = '''query($owner:String!,$name:String!,$cursor:String,$n:Int!) {
   }
 }'''
 NODE_FIELDS = ('number headRefOid baseRefName baseRefOid state merged mergedAt mergeCommit { oid } createdAt updatedAt '
-               'isDraft files(first:100) { totalCount pageInfo { hasNextPage endCursor } nodes { path changeType } }')
+               'isDraft changedFiles '
+               'files(first:100) { totalCount pageInfo { hasNextPage endCursor } nodes { path changeType } }')
 PAGE_MIN, PAGE_START, PAGE_MAX = 5, 25, 50   # PRs per listing request; halved on a failed read, +5 on success
 LIGHT_MIN, LIGHT_START, LIGHT_MAX = 25, 100, 100   # the catch-up's light listing (no files)
 READ_TRIES = 3          # attempts of one listing request (shrinking) before the page fails
@@ -737,9 +738,13 @@ def read_nodes(repo, numbers, root, budget, read, sleep=time.sleep):
 
 
 def at_file_cap(repo, node, root, budget, read):
-    """True when GraphQL lists no files at all for a PR (files: null) and REST shows it at GitHub's 3,000-file cap
-    (its last page is full). 22 Dec: #166766 renames every file of the repository; each sweep page that listed it
-    failed, so no sweep ever completed. A PR below the cap, or a REST read that fails, stays a read error."""
+    """True when a PR changes more files than GitHub lists (changedFiles over LIST_FILES), or when GraphQL lists no
+    files at all for it (files: null) and REST shows it at GitHub's 3,000-file cap (its last page is full).
+    22 Dec: #166766 renames every file of the repository; each sweep page that listed it failed, so no sweep ever completed. A PR below the cap, or a REST read that fails, stays a read error.
+    GitHub's own count decides first: #191592 changes 17,488 files, GraphQL lists 3,000 of them and answers
+    files: null for some of the pages, so its list never reads to the end."""
+    if type(node.get('changedFiles')) is int and node['changedFiles'] > LIST_FILES:
+        return True
     if 'files' not in node or node['files'] is not None:
         return False
     last = read(repo, REST_FILES, dict(number=node['number'], page=LIST_FILES // 100), root, budget)
