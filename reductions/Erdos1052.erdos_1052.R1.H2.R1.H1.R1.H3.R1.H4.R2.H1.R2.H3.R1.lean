@@ -1,15 +1,21 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H4_R2_H1_R2
 
-/-!
+/-
 Six repeated odd primes in a unitary perfect number coprime to three.
 The hypotheses concern an ordinary finite graph of primes and a smooth-number
 tail on seven bases. Neither contains a unitary perfect number or its dyadic
 valuation. The proof charges every simple prime to a terminal prime via an
 injective choice of divisors of its successor. A path potential can exploit
 forbidden successors at small primes instead of always paying (p+1)/(p-1).
-The known hereditary certificate on 421380 intervals suggests the small-label
-bound. For the tail, a product of seven prime powers above 2^168 has a
-prime-power component above 2^24, giving a summable geometric tail. The two hypotheses keep these distinct arithmetic estimates explicit.
+The argument below gives A = 9 since the
+odd contribution is at most (255/128)(1024/1023) and an exponent of
+ten or more contributes at most 1 + 1/1024 at two.
+
+For H1 a separate rational calculation splits the possible repeated
+primes into 201 regions. It suggests using fourteen path caps. For
+H2 every successor above 2^168 supported on seven bases has a prime
+power component above 2^24, so an Euler product bounds its tail.
+Both estimates remain hypotheses here.
 
 Credit: @adammcarter for the unitary Euler product, @novnski for the parent
 and its terminal-prime estimates, @Saevarl for the earlier repeated-base
