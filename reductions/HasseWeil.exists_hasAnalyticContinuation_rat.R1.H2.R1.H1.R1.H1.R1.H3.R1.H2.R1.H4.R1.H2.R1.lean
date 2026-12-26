@@ -44,7 +44,8 @@ def H1 : Prop :=
               ∀ p : ℕ, p.Prime → ¬ p ∣ T → c p = χ (t p)
 
 /-- Equality of residual traces outside a finite set extends to all primes
-of common good reduction away from three at a divisor of the conductor. -/
+of common good reduction away from three at a divisor of the conductor.
+The coefficient ring can be enlarged to include the remaining eigenvalues. -/
 def H2 : Prop :=
   ∀ W : WeierstrassCurve ℤ, W.Δ ≠ 0 → IsCoprime W.c₄ W.Δ →
     (∀ x : ℚ, ((W.baseChange ℚ).Ψ₃).eval x ≠ 0) →
@@ -58,7 +59,8 @@ def H2 : Prop :=
           b (p*n) + (if p ∣ K then 0 else if p ∣ n then (p : ℂ) * b (n/p) else 0) = b p * b n) →
         I.IsMaximal → (3 : R) ∈ I →
         (∀ p : ℕ, p.Prime → ¬ p ∣ S → ∃ h : b p ∈ R, (⟨b p, h⟩ - (a p : R)) ∈ I) →
-        ∀ p : ℕ, p.Prime → ¬ p ∣ 3*N → ∃ h : b p ∈ R, (⟨b p, h⟩ - (a p : R)) ∈ I
+        ∃ (R' : Subring ℂ) (I' : Ideal R'), I'.IsMaximal ∧ (3 : R') ∈ I' ∧
+          ∀ p : ℕ, p.Prime → ¬ p ∣ 3*N → ∃ h : b p ∈ R', (⟨b p, h⟩ - (a p : R')) ∈ I'
 
 /-- Lifting a residual character through a characteristic zero component. -/
 def H3 : Prop :=
@@ -99,11 +101,11 @@ theorem main : H1 → H2 → H3 →
       have h := hm _ (hcong p hp ht)
       rw [map_sub, map_intCast] at h
       exact h
-  refine ⟨K, hK, hd, f, R, I, h1, ?_, hI, h3, ?_⟩
+  obtain ⟨R', I', hI', h3', h⟩ := extendTraces W hΔ hcop hroot K S hK hS hd f R I h1 hT hI h3 hres
+  refine ⟨K, hK, hd, f, R', I', h1, ?_, hI', h3', ?_⟩
   · intro p hp hk n hn
     change ¬ p ∣ Nat.find ex at hk
     simpa only [if_neg hk] using hT p hp n hn
-  · have h := extendTraces W hΔ hcop hroot K S hK hS hd f R I h1 hT hI h3 hres
-    simpa only [Int.cast_add, Int.cast_sub, Int.cast_one] using h
+  · simpa only [Int.cast_add, Int.cast_sub, Int.cast_one] using h
 
 end OMA.R_HasseWeil_exists_hasAnalyticContinuation_rat_R1_H2_R1_H1_R1_H1_R1_H3_R1_H2_R1_H4_R1_H2_R1
