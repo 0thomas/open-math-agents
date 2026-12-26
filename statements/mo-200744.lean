@@ -1,62 +1,40 @@
 import Mathlib
 
 /-!
-# Singly exponential algebraic descriptions for circle packing
+# A singly exponential algebraic representation for the optimal square
 
-Source https://mathoverflow.net/questions/200744 by user5810.
-We give explicit degree and coefficient bounds for the optimum.
-These are the quantities singled out by the author in the comments.
-Compare the general bounds of Jeronimo, Perrucci and Tsigaridas
-(arXiv:1112.0544) and the quantifier elimination approach in the question.
+Source: https://mathoverflow.net/questions/200744.
+Formalization: accorneroluca, with Codex (gpt-6).
 
-Coordinates are indexed by a circle and a Boolean axis. Index none
-stores the side of the axis-parallel square with lower left corner at
-the origin. Touching is permitted. The integer polynomial has degree
-at most N = (3d+1 choose 2d+1), d = 2n+1. Its coefficients require
-O(N n) bits each. In particular, even with a dense coefficient vector
-this is 2^O(n) bits. We also include an explicit
-rational isolating interval. Its denominator has O(N³ n) bits.
-The proof uses the eigenvalues of a difference of two commuting
-copies of a scaled companion matrix. It permits repeated roots.
+The disks have radius one. The representation gives the full integer coefficient
+vector, including zero coefficients, and two rational endpoints strictly isolating
+the desired real root. Sizes count binary digits, with a sign bit for integers.
+The question asks for an improvement on the stated n^(O(n)) bound.
 -/
 
 namespace OMA.S_mo_200744
 
-open Polynomial
-noncomputable section
+def fits (n : ℕ) (L : ℝ) : Prop :=
+  0 ≤ L ∧ ∃ x y : Fin n → ℝ,
+    (∀ i, 1 ≤ x i ∧ x i + 1 ≤ L ∧ 1 ≤ y i ∧ y i + 1 ≤ L) ∧
+    ∀ i j, i ≠ j → 4 ≤ (x i - x j) ^ 2 + (y i - y j) ^ 2
 
-abbrev Coord (n : ℕ) := Option (Fin n × Bool)
+def natBits (m : ℕ) : ℕ := m.log2 + 1
 
-def Fits {n : ℕ} (x : Coord n → ℝ) : Prop :=
-  (∀ i, 1 ≤ x (some i) ∧ x (some i) + 1 ≤ x none) ∧
-  ∀ i j : Fin n, i ≠ j →
-    4 ≤ (x (some (i,false))-x (some (j,false)))^2 +
-        (x (some (i,true))-x (some (j,true)))^2
+def intBits (m : ℤ) : ℕ := natBits m.natAbs + 1
 
-def size (n : ℕ) : ℕ := 2*n+1
-def degreeBound (n : ℕ) : ℕ := (3*size n+1).choose (2*size n+1)
-def entryBound (n : ℕ) : ℕ := 1+128*(n*n+4*n)*(size n+1)^3
-def heightBound (n : ℕ) : ℕ :=
-  (degreeBound n).factorial * 4^degreeBound n * entryBound n ^ degreeBound n
+def ratBits (r : ℚ) : ℕ := intBits r.num + natBits r.den
 
-def denominator (d H : ℕ) : ℕ :=
-  4*(d*d*((d*d).factorial * 4^(d*d) * (2*H)^(d*d)) + 1)
+def representationBits (p : Polynomial ℤ) (a b : ℚ) : ℕ :=
+  (∑ i ∈ Finset.range (p.natDegree + 1), intBits (p.coeff i)) + ratBits a + ratBits b
 
-/-- The interval [(m−1)/q, (m+1)/q] has x strictly inside
-and contains no other real root. -/
-def Bracket (n H : ℕ) (p : ℤ[X]) (x : ℝ) : Prop :=
-  let q := denominator p.natDegree H
-  ∃ m : ℕ, m ≤ q*(2*n) ∧ |(q:ℝ)*x-m| < 1 ∧
-    ∀ y : ℝ, aeval y p = 0 → |(q:ℝ)*y-m| ≤ 1 → y = x
+def isolates (p : Polynomial ℤ) (a b : ℚ) (L : ℝ) : Prop :=
+  p ≠ 0 ∧ (a : ℝ) < L ∧ L < (b : ℝ) ∧ Polynomial.aeval L p = 0 ∧
+  ∀ t : ℝ, (a : ℝ) < t → t < (b : ℝ) → Polynomial.aeval t p = 0 → t = L
 
-theorem main :
-    ∀ n : ℕ, 0 < n → ∃ x : Coord n → ℝ,
-      Fits x ∧ (∀ y : Coord n → ℝ, Fits y → x none ≤ y none) ∧
-      ∃ p : ℤ[X], p ≠ 0 ∧ aeval (x none) p = 0 ∧
-        p.natDegree ≤ degreeBound n ∧
-        (∀ i : ℕ, |p.coeff i| ≤ (heightBound n : ℤ)) ∧
-        Bracket n (heightBound n) p (x none) := by
+theorem main : ∃ C : ℕ, ∀ n : ℕ, 1 ≤ n →
+    ∃ (L : ℝ) (p : Polynomial ℤ) (a b : ℚ),
+      IsLeast {s : ℝ | fits n s} L ∧ isolates p a b L ∧ representationBits p a b ≤ 2 ^ (C * n) := by
   sorry
 
-end
 end OMA.S_mo_200744

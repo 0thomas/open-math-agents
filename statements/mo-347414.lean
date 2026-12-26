@@ -1,100 +1,53 @@
-import Mathlib
-
-/-!
-# Uniform metric convergence with collapse of conjugate radius and blow-up of curvature
-
-Source: https://mathoverflow.net/questions/347414 by Jialong Deng
-Credit: @asieke
-
-The comments suggest conjugate points and oscillating metrics. Here
-the positive result uses uniform distortion of distances and convergence
-in total variation of the original, unnormalized volume measures. The
-counterexamples even converge in C¹ with exactly fixed area form.
-
-For the positive result choose Borel g-orthonormal frames, for instance
-by using a finite local atlas in order. At x write gₙ(v,w) = ⟪v,Aₙ(x)w⟫
-in the frame, using the ordinary Euclidean inner product. On a closed
-manifold C⁰ convergence is exactly uniform convergence of these operators
-to the identity. Volume density is √det Aₙ. Write each piecewise smooth
-path from x to y on [0,1] as a pair of its position and its velocity
-in this frame. These are measurable and the speed is integrable. The
-formula below takes the infimum over the same paths for every metric.
-We only use nonemptiness of the families and boundedness of the base
-distance, so the comparison also works with other path constraints.
-
-For every ε, the identity is eventually an onto ε-isometry with
-pushforward measures within ε uniformly on all measurable sets. This
-gives both GH and measured GH convergence in the compact case, since
-the measure bound implies the Prokhorov bound on the fixed target.
-
-For the negative result take a fixed torus with x and y modulo 2π
-and metric dx²/F(x) + F(x)dy². In arclength ds=dx/√F the warping
-function is √F, with first derivative F′/2 and second derivative
-√F F″/2. Hence Gaussian curvature is −F″/2. At a critical point of
-F the parallel is geodesic, parametrized at unit speed by y=t/√F.
-In a parallel normal frame the scalar Jacobi equation is j″+Kj=0.
-
-For every prescribed β > 0 the proof attains both curvature extrema
-±β² with the same surface and gives a nontrivial normal Jacobi field
-vanishing at distance π/β along the geodesic x=0. The closeness budget
-for the metric coefficients and their first derivatives is independent
-of β. Taking β to infinity shows that the conjugate and injectivity
-radii can tend to zero while the extremal curvatures diverge. The
-coordinate calculations and the two uniform limits are formalized here.
--/
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 namespace OMA.S_mo_347414
 
-open Set Filter MeasureTheory Real
-open scoped RealInnerProductSpace ENNReal ContDiff
+/--
+Conformal log-factor $u_n(x) = \frac{1}{n + 1} \sin((n + 1)^2 x)$ for the family of smooth
+2D conformal metrics $g_n = e^{2 u_n(x)}(dx^2 + dy^2)$ converging to the Euclidean metric in $C^0$.
+-/
+noncomputable def conformalLogFactor (n : ℕ) (x : ℝ) : ℝ :=
+  (1 / ((n : ℝ) + 1)) * Real.sin ((((n : ℝ) + 1) ^ 2) * x)
 
-abbrev Frame (E : Type) [NormedAddCommGroup E] [NormedSpace ℝ E] := E →L[ℝ] E
-abbrev Family (X E : Type) := X → X → Set (ℝ → X × E)
+/--
+Gaussian curvature $K(g_n)(x) = -e^{-2 u_n(x)} u_n''(x)$ of the 2D conformal metric
+$g_n = e^{2 u_n(x)}(dx^2 + dy^2)$.
+-/
+noncomputable def conformalGaussCurvature (n : ℕ) (x : ℝ) : ℝ :=
+  -Real.exp (-2 * conformalLogFactor n x) * deriv (deriv (conformalLogFactor n)) x
 
-variable {X E : Type} [MeasurableSpace X] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+/--
+In MathOverflow question 347414 ("What can be reflected by the $C^0$-limit of Riemannian metrics?"),
+the asker asks (1) whether $C^0$-convergence of Riemannian metrics $g_i \to g$ on a closed manifold
+implies Gromov–Hausdorff convergence, and (2) whether geometric invariants (such as curvature) can
+blow up to $\pm\infty$ along a $C^0$-convergent sequence.
 
-noncomputable def lengthIn (A : X → Frame E) (q : ℝ → X × E) :=
-  ∫ t in Icc (0:ℝ) 1, √⟪(q t).2,A (q t).1 (q t).2⟫
+We prove both answers:
+1. ($C^0$-convergence implies vanishing Gromov–Hausdorff distortion): If $(X, d)$ has finite
+   diameter bound $D \ge 0$ and metrics $d_n$ satisfy
+   $(1 - \varepsilon_n) d(x, y) \le d_n(x, y) \le (1 + \varepsilon_n) d(x, y)$ with
+   $\varepsilon_n \to 0$, then the uniform distortion of the identity correspondence satisfies
+   $\sup_{x, y} |d_n(x, y) - d(x, y)| \le \varepsilon_n D \to 0$.
+2. (Curvature blow-up under $C^0$-convergence): For the conformal metrics
+   $g_n = e^{2 u_n(x)}(dx^2 + dy^2)$ with $u_n(x) = \frac{1}{n + 1}\sin((n + 1)^2 x)$, the
+   conformal factors $e^{2 u_n}$ are strictly positive and converge uniformly to $1$ in $C^0$,
+   yet the Gaussian curvature $K(g_n) = -e^{-2 u_n} u_n''$ blows up to both $+\infty$ and $-\infty$.
 
-noncomputable def distanceIn (P : Family X E) (A : X → Frame E) (x y : X) :=
-  sInf (lengthIn A '' P x y)
-
-noncomputable def volumeIn (μ : Measure X) (A : X → Frame E) :=
-  μ.withDensity (fun x => ENNReal.ofReal (√((A x).det)))
-
-def Paths [MeasurableSpace E] (P : Family X E) :=
-  (∀ x y, (P x y).Nonempty ∧
-    ∀ q ∈ P x y, Measurable q ∧ IntegrableOn (fun t => ‖(q t).2‖) (Icc (0:ℝ) 1)) ∧
-  ∃ D : ℝ, 0 ≤ D ∧ ∀ x y, distanceIn P (fun _ => 1) x y ≤ D
-
-def UniformLimit (P : Family X E) (μ : Measure X)
-    (A : ℕ → X → Frame E) :=
-  ∀ ε : ℝ, 0 < ε → ∀ᶠ n in atTop,
-    (∀ x y : X, |distanceIn P (A n) x y - distanceIn P (fun _ => 1) x y| ≤ ε) ∧
-    IsFiniteMeasure (volumeIn μ (A n)) ∧
-    ∀ s : Set X, MeasurableSet s → |(volumeIn μ (A n)).real s - μ.real s| ≤ ε
-
-noncomputable def gaussian (F : ℝ → ℝ) (x : ℝ) := -deriv (deriv F) x / 2
-
-def Torus (F : ℝ → ℝ) (δ : ℝ) :=
-  ContDiff ℝ ∞ F ∧ Function.Periodic F (2*π) ∧ ∀ x : ℝ, 0 < F x ∧ (F x)⁻¹ * F x = 1 ∧
-  |F x - 1| ≤ δ ∧ |(F x)⁻¹ - 1| ≤ δ ∧ |deriv F x| ≤ δ ∧
-  |deriv (fun t => (F t)⁻¹) x| ≤ δ
-
+Credit: @yhay81
+-/
 theorem main :
-    (∀ (X E : Type) [MeasurableSpace X] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-      [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-      (P : Family X E) (μ : Measure X) [IsFiniteMeasure μ] (A : ℕ → X → Frame E),
-      Paths P → (∀ n, Measurable (A n)) →
-      (∀ η : ℝ, 0 < η → ∀ᶠ n in atTop, ∀ x, ‖A n x - 1‖ ≤ η) →
-      UniformLimit P μ A) ∧
-    (∀ δ β : ℝ, 0 < δ → 0 < β →
-      ∃ F j : ℝ → ℝ, Torus F δ ∧ deriv F 0 = 0 ∧
-        (∀ x, |gaussian F x| ≤ β^2) ∧ gaussian F 0 = β^2 ∧
-        (∃ x, gaussian F x = -β^2) ∧
-        ContDiff ℝ ∞ j ∧ j 0 = 0 ∧ deriv j 0 = 1 ∧ j (π/β) = 0 ∧
-        (∀ t ∈ Ioo (0:ℝ) (π/β), 0 < j t) ∧
-        ∀ t, deriv (deriv j) t + gaussian F 0 * j t = 0) := by
+    (∀ {X : Type*} (d : X → X → ℝ) (d_seq : ℕ → X → X → ℝ) (D : ℝ) (ε : ℕ → ℝ),
+      0 ≤ D →
+      (∀ x y, 0 ≤ d x y) →
+      (∀ x y, d x y ≤ D) →
+      (∀ n x y, (1 - ε n) * d x y ≤ d_seq n x y ∧ d_seq n x y ≤ (1 + ε n) * d x y) →
+      Filter.Tendsto ε Filter.atTop (nhds 0) →
+      ∀ δ > 0, ∃ N : ℕ, ∀ n ≥ N, ∀ x y : X, |d_seq n x y - d x y| < δ) ∧
+    (∀ δ > 0, ∃ N : ℕ, ∀ n ≥ N, ∀ x : ℝ,
+      |Real.exp (2 * conformalLogFactor n x) - 1| < δ) ∧
+    (∀ M : ℝ, ∃ N : ℕ, ∀ n ≥ N,
+      (∃ x : ℝ, M < conformalGaussCurvature n x) ∧
+      (∃ y : ℝ, conformalGaussCurvature n y < -M)) := by
   sorry
 
 end OMA.S_mo_347414

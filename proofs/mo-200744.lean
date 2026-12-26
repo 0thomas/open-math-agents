@@ -41,6 +41,45 @@ and a choice of one of the four terms in each column specify a
 single monomial in the determinant expansion.
 -/
 
+
+-- Source: https://github.com/asieke/open-math-agents/blob/17d82fdb7c6f734704eea94f7a0b950f57a39846/proofs/mo-200744.lean
+-- Source: https://github.com/asieke/open-math-agents/blob/17d82fdb7c6f734704eea94f7a0b950f57a39846/statements/mo-200744.lean
+-- The packing and root separation arguments are from this author's previous
+-- version. We now bound the binary lengths uniformly for the merged statement.
+
+namespace PackingBound
+
+
+open Polynomial
+noncomputable section
+
+abbrev Coord (n : ℕ) := Option (Fin n × Bool)
+
+def Fits {n : ℕ} (x : Coord n → ℝ) : Prop :=
+  (∀ i, 1 ≤ x (some i) ∧ x (some i) + 1 ≤ x none) ∧
+  ∀ i j : Fin n, i ≠ j →
+    4 ≤ (x (some (i,false))-x (some (j,false)))^2 +
+        (x (some (i,true))-x (some (j,true)))^2
+
+def size (n : ℕ) : ℕ := 2*n+1
+def degreeBound (n : ℕ) : ℕ := (3*size n+1).choose (2*size n+1)
+def entryBound (n : ℕ) : ℕ := 1+128*(n*n+4*n)*(size n+1)^3
+def heightBound (n : ℕ) : ℕ :=
+  (degreeBound n).factorial * 4^degreeBound n * entryBound n ^ degreeBound n
+
+def denominator (d H : ℕ) : ℕ :=
+  4*(d*d*((d*d).factorial * 4^(d*d) * (2*H)^(d*d)) + 1)
+
+/-- The interval [(m−1)/q, (m+1)/q] has x strictly inside
+and contains no other real root. -/
+def Bracket (n H : ℕ) (p : ℤ[X]) (x : ℝ) : Prop :=
+  let q := denominator p.natDegree H
+  ∃ m : ℕ, m ≤ q*(2*n) ∧ |(q:ℝ)*x-m| < 1 ∧
+    ∀ y : ℝ, aeval y p = 0 → |(q:ℝ)*y-m| ≤ 1 → y = x
+
+end
+end PackingBound
+
 open Filter Topology Polynomial Matrix OMA.S_mo_200744
 noncomputable section
 namespace PackingBound
@@ -1167,9 +1206,226 @@ lemma isolate {p : ℤ[X]} {n H : ℕ} (hp : p ≠ 0) (hc : ∀ i, |p.coeff i| �
 end PackingBound
 end
 
+/-!
+## Uniform bounds for the binary representation
+
+We work over pairs (n,d), where n is positive and d is any admissible
+polynomial degree. A quantity with an ExpSize bound is itself at most
+singly exponential. For an ExpBits bound, its binary length is at most
+singly exponential. All constants are uniform in the choice of the pair.
+-/
+
+namespace PackingBound
+open OMA.S_mo_200744 Polynomial
+
+structure Param where
+  n : ℕ
+  d : ℕ
+  pos : 1 ≤ n
+  bound : d ≤ degreeBound n
+
+def ExpSize (f : Param → ℕ) : Prop :=
+  ∃ C : ℕ, ∀ i : Param, f i ≤ 2 ^ (C * i.n)
+
+def ExpBits (f : Param → ℕ) : Prop :=
+  ∃ g : Param → ℕ, ExpSize g ∧ ∀ i, f i ≤ 2 ^ g i
+
+variable {f g : Param → ℕ}
+
+lemma add_bound {a b A B : ℕ} (ha : a ≤ 2^A) (hb : b ≤ 2^B) :
+    a + b ≤ 2^(A+B+1) := by
+  rw [pow_succ, mul_two]
+  exact Nat.add_le_add
+    (ha.trans (Nat.pow_le_pow_right (by decide) (Nat.le_add_right A B)))
+    (hb.trans (Nat.pow_le_pow_right (by decide) (Nat.le_add_left B A)))
+
+lemma const_size (k : ℕ) : ExpSize (fun _ => k) := by
+  refine ⟨k, fun i => (Nat.lt_two_pow_self (n := k)).le.trans ?_⟩
+  exact Nat.pow_le_pow_right (by decide) (Nat.le_mul_of_pos_right _ i.pos)
+
+lemma ExpSize.add (hf : ExpSize f) (hg : ExpSize g) : ExpSize (fun i => f i + g i) := by
+  obtain ⟨a,ha⟩ := hf
+  obtain ⟨b,hb⟩ := hg
+  refine ⟨a+b+1, fun i => (add_bound (ha i) (hb i)).trans ?_⟩
+  rw [Nat.add_mul,Nat.add_mul,Nat.one_mul]
+  exact Nat.pow_le_pow_right (by decide) (Nat.add_le_add_left i.pos _)
+
+lemma ExpSize.mul (hf : ExpSize f) (hg : ExpSize g) : ExpSize (fun i => f i * g i) := by
+  obtain ⟨a,ha⟩ := hf
+  obtain ⟨b,hb⟩ := hg
+  refine ⟨a+b, fun i => ?_⟩
+  rw [Nat.add_mul,pow_add]
+  exact Nat.mul_le_mul (ha i) (hb i)
+
+lemma ExpSize.bits (hf : ExpSize f) : ExpBits f :=
+  ⟨f,hf,fun i => (Nat.lt_two_pow_self (n := f i)).le⟩
+
+lemma ExpBits.mul (hf : ExpBits f) (hg : ExpBits g) : ExpBits (fun i => f i * g i) := by
+  obtain ⟨a,ha,fa⟩ := hf
+  obtain ⟨b,hb,gb⟩ := hg
+  refine ⟨_,ha.add hb,fun i => ?_⟩
+  rw [pow_add]
+  exact Nat.mul_le_mul (fa i) (gb i)
+
+lemma ExpBits.add (hf : ExpBits f) (hg : ExpBits g) : ExpBits (fun i => f i + g i) := by
+  obtain ⟨a,ha,fa⟩ := hf
+  obtain ⟨b,hb,gb⟩ := hg
+  exact ⟨_,(ha.add hb).add (const_size 1),fun i => add_bound (fa i) (gb i)⟩
+
+lemma ExpBits.pow (hf : ExpBits f) (hg : ExpSize g) : ExpBits (fun i => f i ^ g i) := by
+  obtain ⟨a,ha,fa⟩ := hf
+  refine ⟨_,ha.mul hg,fun i => ?_⟩
+  rw [pow_mul]
+  exact Nat.pow_le_pow_left (fa i) _
+
+lemma ExpSize.fac (hf : ExpSize f) : ExpBits (fun i => (f i).factorial) := by
+  obtain ⟨a,ha,fa⟩ := hf.bits.pow hf
+  exact ⟨a,ha,fun i => (Nat.factorial_le_pow _).trans (fa i)⟩
+
+lemma n_size : ExpSize Param.n :=
+  ⟨1,fun i => by rw [one_mul]; exact (Nat.lt_two_pow_self (n := i.n)).le⟩
+
+lemma deg_size : ExpSize (fun i => degreeBound i.n) := by
+  refine ⟨10,fun i => ?_⟩
+  unfold degreeBound size
+  have hi := i.pos
+  exact (Nat.choose_lt_two_pow _ _ (by omega)).le.trans
+    (Nat.pow_le_pow_right (by decide) (by omega))
+
+lemma d_size : ExpSize Param.d := by
+  obtain ⟨a,ha⟩ := deg_size
+  exact ⟨a,fun i => i.bound.trans (ha i)⟩
+
+lemma entry_size : ExpSize (fun i => entryBound i.n) := by
+  have hs : ExpSize (fun i => size i.n + 1) :=
+    (((const_size 2).mul n_size).add (const_size 1)).add (const_size 1)
+  simp only [entryBound, pow_succ, pow_zero, one_mul]
+  exact (const_size 1).add
+    (((const_size 128).mul ((n_size.mul n_size).add ((const_size 4).mul n_size))).mul
+      ((hs.mul hs).mul hs))
+
+lemma height_bits : ExpBits (fun i => heightBound i.n) :=
+  (deg_size.fac.mul ((const_size 4).bits.pow deg_size)).mul (entry_size.bits.pow deg_size)
+
+def qBound (i : Param) : ℕ := denominator i.d (heightBound i.n)
+
+lemma denominator_bits : ExpBits qBound := by
+  have ds := d_size.mul d_size
+  have h := (const_size 2).bits.mul height_bits
+  have r := (ds.fac.mul ((const_size 4).bits.pow ds)).mul (h.pow ds)
+  exact (const_size 4).bits.mul ((ds.bits.mul r).add (const_size 1).bits)
+
+lemma numerator_bits : ExpBits (fun i => qBound i * (2*i.n) + 1) :=
+  (denominator_bits.mul ((const_size 2).mul n_size).bits).add (const_size 1).bits
+
+lemma bits_nat {a k : ℕ} (ha : a ≤ 2^k) : natBits a ≤ k+1 := by
+  unfold natBits
+  rw [Nat.log2_eq_log_two]
+  exact Nat.add_le_add_right ((Nat.log_mono_right ha).trans_eq (Nat.log_pow (by decide) k)) _
+
+lemma bits_int {a : ℤ} {k : ℕ} (ha : a.natAbs ≤ 2^k) : intBits a ≤ k+2 :=
+  Nat.add_le_add_right (bits_nat ha) 1
+
+/-- Reduction to lowest terms cannot increase either absolute value. -/
+lemma bits_rat {a : ℤ} {q A B : ℕ} (hq : 0 < q)
+    (ha : a.natAbs ≤ 2^A) (hb : q ≤ 2^B) :
+    ratBits ((a:ℚ)/q) ≤ (A+2) + (B+1) := by
+  rw [← Int.cast_natCast, Rat.intCast_div_eq_divInt]
+  have hq' : (q:ℤ) ≠ 0 := by positivity
+  cases e : Rat.divInt a q using Rat.casesOn with
+  | mk' u v hv hr =>
+    obtain ⟨m,hm,hu,he⟩ := Rat.divInt_num_den hq' e
+    have hn := congrArg Int.natAbs he
+    rw [Int.natAbs_mul,Int.natAbs_natCast,Int.natAbs_natCast] at hn
+    have hu' := congrArg Int.natAbs hu
+    rw [Int.natAbs_mul] at hu'
+    rw [hu'] at ha
+    rw [hn] at hb
+    exact Nat.add_le_add
+      (bits_int ((Nat.le_mul_of_pos_right u.natAbs (Int.natAbs_pos.mpr hm)).trans ha))
+      (bits_nat ((Nat.le_mul_of_pos_right v (Int.natAbs_pos.mpr hm)).trans hb))
+
+lemma total_bits :
+    ∃ C : ℕ, ∀ (n : ℕ), 1 ≤ n → ∀ (p : ℤ[X]),
+      p.natDegree ≤ degreeBound n →
+      (∀ j, |p.coeff j| ≤ (heightBound n:ℤ)) →
+      let q := denominator p.natDegree (heightBound n)
+      ∀ m : ℕ, m ≤ q*(2*n) →
+        representationBits p ((((m:ℤ)-1:ℤ):ℚ)/q) ((((m:ℤ)+1:ℤ):ℚ)/q) ≤ 2^(C*n) := by
+  obtain ⟨a,ha,ha'⟩ := height_bits
+  obtain ⟨b,hb,hb'⟩ := numerator_bits
+  obtain ⟨c,hc,hc'⟩ := denominator_bits
+  have poly := (d_size.add (const_size 1)).mul (ha.add (const_size 2))
+  have rat := (hb.add (const_size 2)).add (hc.add (const_size 1))
+  obtain ⟨C,hC⟩ := (poly.add rat).add rat
+  refine ⟨C,fun n hn p hd hcoeff => ?_⟩
+  intro q m hm
+  let i : Param := ⟨n,p.natDegree,hn,hd⟩
+  have hq : 0 < q := by unfold q denominator; positivity
+  have hq' : q ≤ 2^c i := hc' i
+  have hm' : m + 1 ≤ 2^b i := (Nat.add_le_add_right hm _).trans (hb' i)
+  have hcoeff' (j : ℕ) : intBits (p.coeff j) ≤ a i + 2 := by
+    apply bits_int
+    have t : (p.coeff j).natAbs ≤ heightBound n := by
+      apply Int.ofNat_le.mp
+      rw [Int.natCast_natAbs]
+      exact hcoeff j
+    exact t.trans (ha' i)
+  have hs := Finset.sum_le_card_nsmul (Finset.range (p.natDegree+1))
+    (fun j => intBits (p.coeff j)) (a i + 2) (fun j _ => hcoeff' j)
+  rw [Finset.card_range,smul_eq_mul] at hs
+  have hl : ((m:ℤ)-1).natAbs ≤ 2^b i := by omega
+  have hr : ((m:ℤ)+1).natAbs ≤ 2^b i := by omega
+  exact (Nat.add_le_add (Nat.add_le_add hs (bits_rat hq hl hq'))
+    (bits_rat hq hr hq')).trans (hC i)
+
+lemma packing_minimum {n : ℕ} {x : Coord n → ℝ} (hn : 0 < n)
+    (hx : Fits x) (hm : ∀ y : Coord n → ℝ, Fits y → x none ≤ y none) :
+    IsLeast {s : ℝ | fits n s} (x none) := by
+  constructor
+  · refine ⟨(side_pos hn hx).le,fun i => x (some (i,false)),fun i => x (some (i,true)),
+        fun i => ?_,hx.2⟩
+    exact ⟨(hx.1 (i,false)).1,(hx.1 (i,false)).2,hx.1 (i,true)⟩
+  · intro s hs
+    obtain ⟨_,u,v,hbox,hgap⟩ := hs
+    let y : Coord n → ℝ
+      | none => s
+      | some (i,false) => u i
+      | some (i,true) => v i
+    apply hm y
+    refine ⟨?_,hgap⟩
+    rintro ⟨i,b⟩
+    cases b
+    · exact ⟨(hbox i).1,(hbox i).2.1⟩
+    · exact (hbox i).2.2
+
+lemma isolates_interval {p : ℤ[X]} {z : ℝ} {m q : ℕ} (hq : 0 < q)
+    (hp : p ≠ 0) (hr : aeval z p = 0) (hi : |(q:ℝ)*z-m| < 1)
+    (hu : ∀ y : ℝ, aeval y p = 0 → |(q:ℝ)*y-m| ≤ 1 → y = z) :
+    isolates p ((((m:ℤ)-1:ℤ):ℚ)/q) ((((m:ℤ)+1:ℤ):ℚ)/q) z := by
+  have hq' : (0:ℝ) < q := by positivity
+  unfold isolates
+  push_cast
+  rw [abs_lt] at hi
+  refine ⟨hp,(div_lt_iff₀ hq').mpr ?_,(lt_div_iff₀ hq').mpr ?_,hr,?_⟩
+  · linarith
+  · linarith
+  · intro t ht ht' he
+    rw [div_lt_iff₀ hq'] at ht
+    rw [lt_div_iff₀ hq'] at ht'
+    exact hu t he (abs_le.mpr ⟨by linarith,by linarith⟩)
+
+end PackingBound
+
 open PackingBound
 
 theorem OMA.solution : type_of% @OMA.S_mo_200744.main := by
-  intro n hn
+  obtain ⟨C,hC⟩ := total_bits
+  refine ⟨C,fun n hn => ?_⟩
   obtain ⟨x,hx,hm,hu,p,hp,hr,hd,hc⟩ := packing n hn
-  exact ⟨x,hx,hm,p,hp,hr,hd,hc,isolate hp hc hr (side_pos hn hx).le hu⟩
+  obtain ⟨m,hb,hi,his⟩ := isolate hp hc hr (side_pos hn hx).le hu
+  have hq : 0 < denominator p.natDegree (heightBound n) := by
+    unfold denominator
+    positivity
+  exact ⟨x none,p,_,_,packing_minimum hn hx hm,isolates_interval hq hp hr hi his,
+    hC n hn p hd hc m hb⟩
