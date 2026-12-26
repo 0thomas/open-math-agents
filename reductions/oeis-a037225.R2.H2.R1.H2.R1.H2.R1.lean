@@ -22,7 +22,7 @@ def H1 : Prop :=
     let V := 2*P.totient
     let D := V-P
     let F := P*V-D
-    0 < D → ¬ 5 ∣ P → ¬ 5 ∣ V → 5 ∣ F → 2*D ∣ 5+P →
+    0 < D → P.Coprime V → ¬ 5 ∣ P → ¬ 5 ∣ V → 5 ∣ F → 2*D ∣ 5+P → D ∣ V+F/5 →
     let r := (V+5)/D
     let s := (V+F/5)/D
     (∀ p ∈ P.primeFactors, p < r) → r.Prime → r < s →
@@ -34,8 +34,8 @@ def H2 : Prop :=
     let V := 2*P.totient
     let D := V-P
     let F := P*V-D
-    0 < D → ∀ A : ℕ, 7 ≤ A → ¬ 3 ∣ A → A < P → A ∣ F →
-    A*(A+2*D) ≤ F → 2*D ∣ A+P →
+    0 < D → P.Coprime V → ∀ A : ℕ, 7 ≤ A → ¬ 3 ∣ A → A < P → A ∣ F →
+    A*(A+2*D) ≤ F → 2*D ∣ A+P → D ∣ V+F/A →
     let r := (V+A)/D
     let s := (V+F/A)/D
     (∀ p ∈ P.primeFactors, p < r) → r.Prime → r < s →
@@ -221,7 +221,7 @@ lemma geometry {P V r s A : ℕ} (hr : 1 < r) (hrs : r+2 ≤ s)
     (e : A*(s-1) = P*r-1) (et : A*s+1 = V*(r-1)) :
     let D := V-P
     let F := P*V-D
-    0 < D ∧ A < P ∧ A ∣ F ∧ A*(A+2*D) ≤ F ∧ 2*D ∣ A+P ∧
+    0 < D ∧ A < P ∧ A ∣ F ∧ A*(A+2*D) ≤ F ∧ 2*D ∣ A+P ∧ D ∣ V+F/A ∧
       (V+A)/D = r ∧ (V+F/A)/D = s := by
   intro D F
   have hv : V*(r-1) = P*r+A := by
@@ -261,9 +261,11 @@ lemma geometry {P V r s A : ℕ} (hr : 1 < r) (hrs : r+2 ≤ s)
       rw [← Nat.mul_succ, show (r-1).succ = r by omega]
     rw [show A+P = D*(r-1) by omega, mul_comm 2 D]
     exact mul_dvd_mul_left D (by omega)
-  refine ⟨hd,small,hdv,?_,prog,?_,?_⟩
+  refine ⟨hd,small,hdv,?_,prog,?_,?_,?_⟩
   · rw [← prod]
     exact Nat.mul_le_mul_left _ bound
+  · rw [← prod, Nat.mul_div_cancel_left _ (show 0 < A by omega), ← eb]
+    exact dvd_mul_right _ _
   · rw [← er, Nat.mul_div_cancel_left _ hd]
   · rw [← prod, Nat.mul_div_cancel_left _ (show 0 < A by omega),
       ← eb, Nat.mul_div_cancel_left _ hd]
@@ -311,7 +313,14 @@ lemma complete_pair (h₁ : H1) (h₂ : H2) {o : ℕ} (sq : Squarefree o)
     rw [mul_assoc, ← ep']
     exact et
   have cp' : 1 < P*r := by rw [← ep]; exact hm
-  obtain ⟨hd,ap,dv,bnd,prog,er,es⟩ :=
+  have cop : P.Coprime V := by
+    have d := (Nat.gcd_dvd_left P V).mul_right r
+    have dp' := d.mul_right s
+    rw [← g] at dp'
+    have h := Nat.dvd_sub dp' (((Nat.gcd_dvd_right P V).mul_right (r-1)).mul_right (s-1))
+    rw [Nat.add_sub_cancel_left] at h
+    exact Nat.dvd_one.mp h
+  obtain ⟨hd,ap,dv,bnd,prog,exactS,er,es⟩ :=
     geometry pr.one_lt (by omega : r+2 ≤ s) r2 ha cp' g eg tg
   change (V+A)/D = r at er
   change (V+F/A)/D = s at es
@@ -320,8 +329,8 @@ lemma complete_pair (h₁ : H1) (h₂ : H2) {o : ℕ} (sq : Squarefree o)
     have k : 5*s+1 = V*(r-1) := by rw [← a]; exact tg
     have l : 128 ∣ 5*s+1 := by rw [← a]; exact h128
     obtain ⟨p5,v5,c5⟩ := exceptional j cp' k l
-    have step := h₁ P sp cp p2 p3 hd p5 v5 (by rw [← a]; exact dv)
-      (by rw [← a]; exact prog)
+    have step := h₁ P sp cp p2 p3 hd cop p5 v5 (by rw [← a]; exact dv)
+      (by rw [← a]; exact prog) (by rw [← a]; exact exactS)
     dsimp only at step
     rw [a] at er es
     rw [er,es] at step
@@ -332,7 +341,7 @@ lemma complete_pair (h₁ : H1) (h₂ : H2) {o : ℕ} (sq : Squarefree o)
       change A*s+1 = 2*m.totient at et
       omega
     have a5 : 5 ≤ A := ha
-    have step := h₂ P sp cp p2 p3 hd A (by omega) a3 ap dv bnd prog
+    have step := h₂ P sp cp p2 p3 hd cop A (by omega) a3 ap dv bnd prog exactS
     dsimp only at step
     rw [er,es] at step
     exact step lt pr rs h128 ps
