@@ -1789,40 +1789,64 @@ theorem known40 : Valid w40 hints40 := by
   · exact bits_valid (by decide) w40 hints40low verified40 19 (3819727,35266542) (by decide) q lo hi
   · exact bits_valid (by decide) w40 hints40low verified40 20 (4550860,35963094) (by decide) q lo hi
   · have hlow := bits_valid (by decide) w40 hints40low verified40 19 (3819727,35266542) (by decide) (40513954-q) (by omega) (by omega)
-    rw [←w40_complement 21 q (by omega) (by omega)]
+    have hcomp := w40_complement 21 q (by omega) (by omega)
+    rw [show 40-21=19 by decide] at hcomp
+    rw [hcomp]
     exact hlow
   · have hlow := bits_valid (by decide) w40 hints40low verified40 18 (3211149,34043492) (by decide) (40513954-q) (by omega) (by omega)
-    rw [←w40_complement 22 q (by omega) (by omega)]
+    have hcomp := w40_complement 22 q (by omega) (by omega)
+    rw [show 40-22=18 by decide] at hcomp
+    rw [hcomp]
     exact hlow
   · have hlow := bits_valid (by decide) w40 hints40low verified40 17 (2625876,32918218) (by decide) (40513954-q) (by omega) (by omega)
-    rw [←w40_complement 23 q (by omega) (by omega)]
+    have hcomp := w40_complement 23 q (by omega) (by omega)
+    rw [show 40-23=17 by decide] at hcomp
+    rw [hcomp]
     exact hlow
   · have hlow := bits_valid (by decide) w40 hints40low verified40 16 (2258117,31676497) (by decide) (40513954-q) (by omega) (by omega)
-    rw [←w40_complement 24 q (by omega) (by omega)]
+    have hcomp := w40_complement 24 q (by omega) (by omega)
+    rw [show 40-24=16 by decide] at hcomp
+    rw [hcomp]
     exact hlow
   · have hlow := bits_valid (by decide) w40 hints40low verified40 15 (2020438,30315431) (by decide) (40513954-q) (by omega) (by omega)
-    rw [←w40_complement 25 q (by omega) (by omega)]
+    have hcomp := w40_complement 25 q (by omega) (by omega)
+    rw [show 40-25=15 by decide] at hcomp
+    rw [hcomp]
     exact hlow
   · have hlow := bits_valid (by decide) w40 hints40low verified40 14 (1737921,28538910) (by decide) (40513954-q) (by omega) (by omega)
-    rw [←w40_complement 26 q (by omega) (by omega)]
+    have hcomp := w40_complement 26 q (by omega) (by omega)
+    rw [show 40-26=14 by decide] at hcomp
+    rw [hcomp]
     exact hlow
   · have hlow := bits_valid (by decide) w40 hints40low verified40 13 (1625470,26421969) (by decide) (40513954-q) (by omega) (by omega)
-    rw [←w40_complement 27 q (by omega) (by omega)]
+    have hcomp := w40_complement 27 q (by omega) (by omega)
+    rw [show 40-27=13 by decide] at hcomp
+    rw [hcomp]
     exact hlow
   · have hlow := bits_valid (by decide) w40 hints40low verified40 12 (1664574,24121802) (by decide) (40513954-q) (by omega) (by omega)
-    rw [←w40_complement 28 q (by omega) (by omega)]
+    have hcomp := w40_complement 28 q (by omega) (by omega)
+    rw [show 40-28=12 by decide] at hcomp
+    rw [hcomp]
     exact hlow
   · have hlow := bits_valid (by decide) w40 hints40low verified40 11 (1796974,21426201) (by decide) (40513954-q) (by omega) (by omega)
-    rw [←w40_complement 29 q (by omega) (by omega)]
+    have hcomp := w40_complement 29 q (by omega) (by omega)
+    rw [show 40-29=11 by decide] at hcomp
+    rw [hcomp]
     exact hlow
   · have hlow := bits_valid (by decide) w40 hints40low verified40 10 (2094317,17676433) (by decide) (40513954-q) (by omega) (by omega)
-    rw [←w40_complement 30 q (by omega) (by omega)]
+    have hcomp := w40_complement 30 q (by omega) (by omega)
+    rw [show 40-30=10 by decide] at hcomp
+    rw [hcomp]
     exact hlow
   · have hlow := bits_valid (by decide) w40 hints40low verified40 9 (4125174,12705559) (by decide) (40513954-q) (by omega) (by omega)
-    rw [←w40_complement 31 q (by omega) (by omega)]
+    have hcomp := w40_complement 31 q (by omega) (by omega)
+    rw [show 40-31=9 by decide] at hcomp
+    rw [hcomp]
     exact hlow
   · have hlow := bits_valid (by decide) w40 hints40low verified40 9 (3570396,3884464) (by decide) (40513954-q) (by omega) (by omega)
-    rw [←w40_complement 31 q (by omega) (by omega)]
+    have hcomp := w40_complement 31 q (by omega) (by omega)
+    rw [show 40-31=9 by decide] at hcomp
+    rw [hcomp]
     exact hlow
 theorem whole_of_set (ps : List ℕ) (nd : ps.Nodup) (k q : ℕ)
     (known : ∃ T ⊆ ps.toFinset, T.card=k ∧ ∑ p∈T, PrimeFourthCover.W p=q) :
