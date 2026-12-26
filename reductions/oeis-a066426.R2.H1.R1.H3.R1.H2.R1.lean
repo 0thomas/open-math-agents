@@ -167,6 +167,7 @@ lemma enough {o : ℕ} (ho : 300 < o) (h3 : ¬ 3 ∣ o) (hp : ((o-21)/2).Prime)
     _ ≤ o := Nat.le_of_dvd (by omega) (Nat.prod_primeFactors_dvd o)
   exact lt_of_lt_of_le (by decide : 1000 < (5:ℕ)^7) hlow
 
+set_option maxRecDepth 4096 in
 set_option maxHeartbeats 800000 in
 lemma with_five {o : ℕ} (ho : 300 < o) (h3 : ¬ 3 ∣ o) (hp : ((o-21)/2).Prime)
     (he : 2 * o.totient = o+1) (hc : 7 ≤ o.primeFactors.card) (h5 : 5 ∣ o) :
@@ -190,6 +191,7 @@ lemma with_five {o : ℕ} (ho : 300 < o) (h3 : ¬ 3 ∣ o) (hp : ((o-21)/2).Prim
   exact ⟨hc', le_trans (by decide : 1381861771003518065853042351506020194400988965 ≤ 167 * ∏ p ∈ S, p) hm⟩
 
 
+set_option maxRecDepth 4096 in
 set_option maxHeartbeats 800000 in
 lemma without_five {o : ℕ} (ho : 300 < o) (h3 : ¬ 3 ∣ o) (hp : ((o-21)/2).Prime)
     (he : 2 * o.totient = o+1) (hc : 7 ≤ o.primeFactors.card) (h5 : ¬ 5 ∣ o) :
