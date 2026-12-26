@@ -1,214 +1,254 @@
 import OMAReductions.R_mo_403116_R3
-import Mathlib
 
-/-
-Certifies `OMA.R_mo_403116_R3.H2`:
-any partial projective resolution `C` of `A = Rep.trivial (ZMod 2) G (ZMod 2)`
-that is projective through degree 6 and exact through degree 5 extends to a full
-`ProjectiveResolution A` agreeing identically with `C` in degrees `0..6`, by
-splicing the standard syzygy resolution `ChainComplex.mk'` starting from `C.d 6 5`.
--/
+-- Step mo-403116.R3.H2: extend a partial projective resolution by resolving the kernel in degree 6
+-- Credit: @longvvy
+
+namespace OMA.R_mo_403116_R3.ProofH2
 
 open CategoryTheory CategoryTheory.Limits
 
-theorem OMA.solution : OMA.R_mo_403116_R3.H2 := by
-  intro G _ _
-  dsimp only
-  intro C a h hEpi hExact0 hProj hExact
-  let A := Rep.trivial (ZMod 2) G (ZMod 2)
-  let succT : ∀ {X₀ X₁ : Rep.{0} (ZMod 2) G} (f : X₁ ⟶ X₀),
-      Σ' (X₂ : Rep.{0} (ZMod 2) G) (d : X₂ ⟶ X₁), d ≫ f = 0 :=
-    fun f => ⟨Projective.over (kernel f), Projective.π (kernel f) ≫ kernel.ι f, by
-      rw [Category.assoc, kernel.condition, comp_zero]⟩
-  let T : ChainComplex (Rep.{0} (ZMod 2) G) ℕ :=
-    ChainComplex.mk' (C.X 5) (C.X 6) (C.d 6 5) succT
-  have hT_d10 : T.d 1 0 = C.d 6 5 :=
-    ChainComplex.mk'_d_1_0 (C.X 5) (C.X 6) (C.d 6 5) succT
-  have hT_proj : ∀ k : ℕ, Projective (T.X (k + 2)) := fun k =>
-    Projective.of_iso (ChainComplex.mk'XIso (C.X 5) (C.X 6) (C.d 6 5) succT k).symm
-      (Projective.projective_over _)
-  have hT_exact : ∀ k : ℕ, T.ExactAt (k + 1) := by
-    intro k
-    rw [HomologicalComplex.exactAt_iff' _ (k + 2) (k + 1) k (by simp) (by simp)]
-    let f := T.d (k + 1) k
-    have hf0 : (Projective.π (kernel f) ≫ kernel.ι f) ≫ f = 0 := by
+section General
+
+variable {𝒞 : Type*} [Category 𝒞] [Abelian 𝒞]
+
+private noncomputable def qπ0 (C : ChainComplex 𝒞 ℕ)
+    (Q : ProjectiveResolution (kernel (C.d 6 5))) : Q.complex.X 0 ⟶ kernel (C.d 6 5) :=
+  Q.π.f 0 ≫ eqToHom (ChainComplex.single₀_obj_zero (kernel (C.d 6 5)))
+
+private lemma qπ0_epi (C : ChainComplex 𝒞 ℕ)
+    (Q : ProjectiveResolution (kernel (C.d 6 5))) : Epi (qπ0 C Q) := by
+  unfold qπ0
+  exact epi_comp _ _
+
+private lemma qπ0_zero (C : ChainComplex 𝒞 ℕ)
+    (Q : ProjectiveResolution (kernel (C.d 6 5))) :
+    Q.complex.d 1 0 ≫ qπ0 C Q = 0 := by
+  rw [qπ0, ← Category.assoc, Q.complex_d_comp_π_f_zero, zero_comp]
+
+private lemma qπ0_exact (C : ChainComplex 𝒞 ℕ)
+    (Q : ProjectiveResolution (kernel (C.d 6 5))) :
+    (ShortComplex.mk (Q.complex.d 1 0) (qπ0 C Q) (qπ0_zero C Q)).Exact := by
+  let e : ShortComplex.mk (Q.complex.d 1 0) (Q.π.f 0) Q.complex_d_comp_π_f_zero ≅
+      ShortComplex.mk (Q.complex.d 1 0) (qπ0 C Q) (qπ0_zero C Q) :=
+    ShortComplex.isoMk (Iso.refl _) (Iso.refl _)
+      (eqToIso (ChainComplex.single₀_obj_zero (kernel (C.d 6 5))))
+      (by simp)
+      (by simp [qπ0, eqToIso])
+  exact (ShortComplex.exact_iff_of_iso e).1 Q.exact₀
+
+private noncomputable def extX (C : ChainComplex 𝒞 ℕ)
+    (Q : ProjectiveResolution (kernel (C.d 6 5))) : ℕ → 𝒞
+  | 0 => C.X 0
+  | 1 => C.X 1
+  | 2 => C.X 2
+  | 3 => C.X 3
+  | 4 => C.X 4
+  | 5 => C.X 5
+  | 6 => C.X 6
+  | n + 7 => Q.complex.X n
+
+private noncomputable def extD (C : ChainComplex 𝒞 ℕ)
+    (Q : ProjectiveResolution (kernel (C.d 6 5))) :
+    ∀ n : ℕ, extX C Q (n + 1) ⟶ extX C Q n
+  | 0 => C.d 1 0
+  | 1 => C.d 2 1
+  | 2 => C.d 3 2
+  | 3 => C.d 4 3
+  | 4 => C.d 5 4
+  | 5 => C.d 6 5
+  | 6 => qπ0 C Q ≫ kernel.ι (C.d 6 5)
+  | n + 7 => Q.complex.d (n + 1) n
+
+private lemma extD_sq (C : ChainComplex 𝒞 ℕ)
+    (Q : ProjectiveResolution (kernel (C.d 6 5))) :
+    ∀ n : ℕ, extD C Q (n + 1) ≫ extD C Q n = 0
+  | 0 => C.d_comp_d 2 1 0
+  | 1 => C.d_comp_d 3 2 1
+  | 2 => C.d_comp_d 4 3 2
+  | 3 => C.d_comp_d 5 4 3
+  | 4 => C.d_comp_d 6 5 4
+  | 5 => by
+    change (qπ0 C Q ≫ kernel.ι (C.d 6 5)) ≫ C.d 6 5 = 0
+    rw [Category.assoc, kernel.condition, comp_zero]
+  | 6 => by
+    change Q.complex.d 1 0 ≫ (qπ0 C Q ≫ kernel.ι (C.d 6 5)) = 0
+    rw [← Category.assoc, qπ0_zero C Q, zero_comp]
+  | n + 7 => Q.complex.d_comp_d (n + 2) (n + 1) n
+
+private noncomputable def extComplex (C : ChainComplex 𝒞 ℕ)
+    (Q : ProjectiveResolution (kernel (C.d 6 5))) : ChainComplex 𝒞 ℕ :=
+  ChainComplex.of (extX C Q) (extD C Q) (extD_sq C Q)
+
+private lemma extComplex_d_eq (C : ChainComplex 𝒞 ℕ)
+    (Q : ProjectiveResolution (kernel (C.d 6 5))) (n : ℕ) :
+    (extComplex C Q).d (n + 1) n = extD C Q n :=
+  ChainComplex.of_d (extX C Q) (extD C Q) n
+
+private lemma extComplex_projective (C : ChainComplex 𝒞 ℕ)
+    (Q : ProjectiveResolution (kernel (C.d 6 5)))
+    (hproj : ∀ i ≤ 6, Projective (C.X i)) (n : ℕ) :
+    Projective ((extComplex C Q).X n) := by
+  match n with
+  | 0 => exact hproj 0 (by decide)
+  | 1 => exact hproj 1 (by decide)
+  | 2 => exact hproj 2 (by decide)
+  | 3 => exact hproj 3 (by decide)
+  | 4 => exact hproj 4 (by decide)
+  | 5 => exact hproj 5 (by decide)
+  | 6 => exact hproj 6 (by decide)
+  | k + 7 => exact Q.projective k
+
+private lemma extComplex_exactAt_succ (C : ChainComplex 𝒞 ℕ)
+    (Q : ProjectiveResolution (kernel (C.d 6 5)))
+    (hC : ∀ i < 5, C.ExactAt (i + 1)) (n : ℕ) :
+    (extComplex C Q).ExactAt (n + 1) := by
+  rw [HomologicalComplex.exactAt_iff' _ (n + 1 + 1) (n + 1) n (by simp) (by simp)]
+  simp only [HomologicalComplex.sc', HomologicalComplex.shortComplexFunctor', extComplex,
+    ChainComplex.of_d]
+  match n with
+  | 0 =>
+    have := hC 0 (by decide)
+    rw [C.exactAt_iff' 2 1 0 (by simp) (by simp)] at this
+    exact this
+  | 1 =>
+    have := hC 1 (by decide)
+    rw [C.exactAt_iff' 3 2 1 (by simp) (by simp)] at this
+    exact this
+  | 2 =>
+    have := hC 2 (by decide)
+    rw [C.exactAt_iff' 4 3 2 (by simp) (by simp)] at this
+    exact this
+  | 3 =>
+    have := hC 3 (by decide)
+    rw [C.exactAt_iff' 5 4 3 (by simp) (by simp)] at this
+    exact this
+  | 4 =>
+    have := hC 4 (by decide)
+    rw [C.exactAt_iff' 6 5 4 (by simp) (by simp)] at this
+    exact this
+  | 5 =>
+    have hz : (qπ0 C Q ≫ kernel.ι (C.d 6 5)) ≫ C.d 6 5 = 0 := by
       rw [Category.assoc, kernel.condition, comp_zero]
-    have hiso : T.sc' (k + 2) (k + 1) k ≅
-        ShortComplex.mk (Projective.π (kernel f) ≫ kernel.ι f) f hf0 := by
-      refine ShortComplex.isoMk
-        (ChainComplex.mk'XIso (C.X 5) (C.X 6) (C.d 6 5) succT k)
-        (Iso.refl _) (Iso.refl _) ?_ ?_
-      · dsimp [HomologicalComplex.sc', HomologicalComplex.shortComplexFunctor', T, f]
-        rw [ChainComplex.mk'_d (C.X 5) (C.X 6) (C.d 6 5) succT k, Category.comp_id]
-      · exact (Category.id_comp f).trans (Category.comp_id f).symm
-    have hker : (ShortComplex.mk (Projective.π (kernel f) ≫ kernel.ι f) f hf0).Exact := by
-      let α : ShortComplex.mk (Projective.π (kernel f) ≫ kernel.ι f) f hf0 ⟶
-          ShortComplex.mk (kernel.ι f) f (kernel.condition f) :=
-        { τ₁ := Projective.π (kernel f)
-          τ₂ := 𝟙 _
-          τ₃ := 𝟙 _ }
-      rw [ShortComplex.exact_iff_of_epi_of_isIso_of_mono α]
-      exact ShortComplex.exact_of_f_is_kernel _ (kernelIsKernel f)
-    exact (ShortComplex.exact_iff_of_iso hiso).2 hker
-  let X : ℕ → Rep.{0} (ZMod 2) G
-    | 0 => C.X 0
-    | 1 => C.X 1
-    | 2 => C.X 2
-    | 3 => C.X 3
-    | 4 => C.X 4
-    | k + 5 => T.X k
-  let d : ∀ n : ℕ, X (n + 1) ⟶ X n
-    | 0 => C.d 1 0
-    | 1 => C.d 2 1
-    | 2 => C.d 3 2
-    | 3 => C.d 4 3
-    | 4 => C.d 5 4
-    | k + 5 => T.d (k + 1) k
-  have hsq : ∀ n : ℕ, d (n + 1) ≫ d n = 0 := by
-    intro n
-    match n with
-    | 0 => exact C.d_comp_d 2 1 0
-    | 1 => exact C.d_comp_d 3 2 1
-    | 2 => exact C.d_comp_d 4 3 2
-    | 3 => exact C.d_comp_d 5 4 3
-    | 4 =>
-      change T.d 1 0 ≫ C.d 5 4 = 0
-      rw [hT_d10]
-      exact C.d_comp_d 6 5 4
-    | k + 5 => exact T.d_comp_d (k + 2) (k + 1) k
-  let K : ChainComplex (Rep.{0} (ZMod 2) G) ℕ := ChainComplex.of X d hsq
-  have hK_d : ∀ n : ℕ, K.d (n + 1) n = d n := fun n => ChainComplex.of_d X d n
-  have hK_proj : ∀ n : ℕ, Projective (K.X n) := by
-    intro n
-    match n with
-    | 0 => exact hProj 0 (by omega)
-    | 1 => exact hProj 1 (by omega)
-    | 2 => exact hProj 2 (by omega)
-    | 3 => exact hProj 3 (by omega)
-    | 4 => exact hProj 4 (by omega)
-    | 5 => exact hProj 5 (by omega)
-    | 6 => exact hProj 6 (by omega)
-    | k + 7 => exact hT_proj k
-  have hK_exact : ∀ n : ℕ, K.ExactAt (n + 1) := by
-    intro n
-    rw [HomologicalComplex.exactAt_iff' _ (n + 2) (n + 1) n (by simp) (by simp)]
-    match n with
-    | 0 =>
-      have hC := (HomologicalComplex.exactAt_iff' C 2 1 0 (by simp) (by simp)).1 (hExact 0 (by omega))
-      have hiso : K.sc' 2 1 0 ≅ C.sc' 2 1 0 :=
-        ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (Iso.refl _)
-          (by dsimp [HomologicalComplex.sc', HomologicalComplex.shortComplexFunctor']; rw [hK_d 1]; simp [d])
-          (by dsimp [HomologicalComplex.sc', HomologicalComplex.shortComplexFunctor']; rw [hK_d 0]; simp [d])
-      exact (ShortComplex.exact_iff_of_iso hiso).2 hC
-    | 1 =>
-      have hC := (HomologicalComplex.exactAt_iff' C 3 2 1 (by simp) (by simp)).1 (hExact 1 (by omega))
-      have hiso : K.sc' 3 2 1 ≅ C.sc' 3 2 1 :=
-        ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (Iso.refl _)
-          (by dsimp [HomologicalComplex.sc', HomologicalComplex.shortComplexFunctor']; rw [hK_d 2]; simp [d])
-          (by dsimp [HomologicalComplex.sc', HomologicalComplex.shortComplexFunctor']; rw [hK_d 1]; simp [d])
-      exact (ShortComplex.exact_iff_of_iso hiso).2 hC
-    | 2 =>
-      have hC := (HomologicalComplex.exactAt_iff' C 4 3 2 (by simp) (by simp)).1 (hExact 2 (by omega))
-      have hiso : K.sc' 4 3 2 ≅ C.sc' 4 3 2 :=
-        ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (Iso.refl _)
-          (by dsimp [HomologicalComplex.sc', HomologicalComplex.shortComplexFunctor']; rw [hK_d 3]; simp [d])
-          (by dsimp [HomologicalComplex.sc', HomologicalComplex.shortComplexFunctor']; rw [hK_d 2]; simp [d])
-      exact (ShortComplex.exact_iff_of_iso hiso).2 hC
-    | 3 =>
-      have hC := (HomologicalComplex.exactAt_iff' C 5 4 3 (by simp) (by simp)).1 (hExact 3 (by omega))
-      have hiso : K.sc' 5 4 3 ≅ C.sc' 5 4 3 :=
-        ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (Iso.refl _)
-          (by
-            exact (congrArg (fun f : C.X 5 ⟶ C.X 4 => f ≫ 𝟙 (C.X 4)) (hK_d 4)).trans
-              ((Category.comp_id (C.d 5 4)).trans (Category.id_comp (C.d 5 4)).symm))
-          (by
-            exact (congrArg (fun f : C.X 4 ⟶ C.X 3 => f ≫ 𝟙 (C.X 3)) (hK_d 3)).trans
-              ((Category.comp_id (C.d 4 3)).trans (Category.id_comp (C.d 4 3)).symm))
-      exact (ShortComplex.exact_iff_of_iso hiso).2 hC
-    | 4 =>
-      have hC := (HomologicalComplex.exactAt_iff' C 6 5 4 (by simp) (by simp)).1 (hExact 4 (by omega))
-      have h5 : (K.d 6 5 : C.X 6 ⟶ C.X 5) = C.d 6 5 := (hK_d 5).trans hT_d10
-      have hiso : K.sc' 6 5 4 ≅ C.sc' 6 5 4 :=
-        ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (Iso.refl _)
-          (by
-            exact (congrArg (fun f : C.X 6 ⟶ C.X 5 => f ≫ 𝟙 (C.X 5)) h5).trans
-              ((Category.comp_id (C.d 6 5)).trans (Category.id_comp (C.d 6 5)).symm))
-          (by
-            exact (congrArg (fun f : C.X 5 ⟶ C.X 4 => f ≫ 𝟙 (C.X 4)) (hK_d 4)).trans
-              ((Category.comp_id (C.d 5 4)).trans (Category.id_comp (C.d 5 4)).symm))
-      exact (ShortComplex.exact_iff_of_iso hiso).2 hC
-    | k + 5 =>
-      have hT := (HomologicalComplex.exactAt_iff' T (k + 2) (k + 1) k (by simp) (by simp)).1 (hT_exact k)
-      have hiso : K.sc' (k + 7) (k + 6) (k + 5) ≅ T.sc' (k + 2) (k + 1) k :=
-        ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (Iso.refl _)
-          (by dsimp [HomologicalComplex.sc', HomologicalComplex.shortComplexFunctor']; rw [hK_d (k + 6)]; simp [d])
-          (by dsimp [HomologicalComplex.sc', HomologicalComplex.shortComplexFunctor']; rw [hK_d (k + 5)]; simp [d])
-      exact (ShortComplex.exact_iff_of_iso hiso).2 hT
-  have ha_sq : K.d 1 0 ≫ a = 0 := by
-    rw [hK_d 0]
+    let α : ShortComplex.mk (qπ0 C Q ≫ kernel.ι (C.d 6 5)) (C.d 6 5) hz ⟶
+        ShortComplex.mk (kernel.ι (C.d 6 5)) (C.d 6 5) (kernel.condition _) :=
+      { τ₁ := qπ0 C Q
+        τ₂ := 𝟙 _
+        τ₃ := 𝟙 _ }
+    have : Epi α.τ₁ := qπ0_epi C Q
+    exact (ShortComplex.exact_iff_of_epi_of_isIso_of_mono α).2
+      (ShortComplex.exact_of_f_is_kernel _ (kernelIsKernel (C.d 6 5)))
+  | 6 =>
+    have hz : Q.complex.d 1 0 ≫ (qπ0 C Q ≫ kernel.ι (C.d 6 5)) = 0 := by
+      rw [← Category.assoc, qπ0_zero C Q, zero_comp]
+    let α : ShortComplex.mk (Q.complex.d 1 0) (qπ0 C Q) (qπ0_zero C Q) ⟶
+        ShortComplex.mk (Q.complex.d 1 0) (qπ0 C Q ≫ kernel.ι (C.d 6 5)) hz :=
+      { τ₁ := 𝟙 _
+        τ₂ := 𝟙 _
+        τ₃ := kernel.ι (C.d 6 5) }
+    have : Mono α.τ₃ := by dsimp [α]; infer_instance
+    exact (ShortComplex.exact_iff_of_epi_of_isIso_of_mono α).1 (qπ0_exact C Q)
+  | k + 7 =>
+    exact Q.exact_succ k
+
+private noncomputable def extResolution {A : 𝒞} (C : ChainComplex 𝒞 ℕ) (a : C.X 0 ⟶ A)
+    (h : C.d 1 0 ≫ a = 0) (ha : Epi a) (h0 : (ShortComplex.mk (C.d 1 0) a h).Exact)
+    (hproj : ∀ i ≤ 6, Projective (C.X i)) (hC : ∀ i < 5, C.ExactAt (i + 1))
+    (Q : ProjectiveResolution (kernel (C.d 6 5))) : ProjectiveResolution A :=
+  let a' : (extComplex C Q).X 0 ⟶ A := a
+  let ha' : (extComplex C Q).d 1 0 ≫ a' = 0 := by
+    rw [extComplex_d_eq C Q 0]
     exact h
-  let πK : K ⟶ (ChainComplex.single₀ (Rep.{0} (ZMod 2) G)).obj A :=
-    (ChainComplex.toSingle₀Equiv K A).symm ⟨a, ha_sq⟩
-  have hqiso : QuasiIso πK := by
-    refine ⟨fun n => ?_⟩
-    cases n with
-    | zero =>
-      rw [ChainComplex.quasiIsoAt₀_iff, ShortComplex.quasiIso_iff_of_zeros']
-      · dsimp [πK]
-        refine (ShortComplex.exact_and_epi_g_iff_of_iso ?_).2 ⟨hExact0, hEpi⟩
-        refine ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ?_
-        · exact (congrArg (fun f : C.X 1 ⟶ C.X 0 => f ≫ 𝟙 (C.X 0)) (hK_d 0)).trans
-            ((Category.comp_id (C.d 1 0)).trans (Category.id_comp (C.d 1 0)).symm)
-        · exact (Category.comp_id a).trans (Category.id_comp a).symm
-      all_goals rfl
-    | succ n =>
-      rw [quasiIsoAt_iff_exactAt' _ (n + 1) (ChainComplex.exactAt_succ_single_obj _ _)]
-      exact hK_exact n
-  let P : ProjectiveResolution A :=
-    { complex := K
-      projective := hK_proj
-      π := πK
-      quasiIso := hqiso }
-  let e : ∀ i : ℕ, P.complex.X i ⟶ C.X i
-    | 0 => 𝟙 (C.X 0)
-    | 1 => 𝟙 (C.X 1)
-    | 2 => 𝟙 (C.X 2)
-    | 3 => 𝟙 (C.X 3)
-    | 4 => 𝟙 (C.X 4)
-    | 5 => 𝟙 (C.X 5)
-    | 6 => 𝟙 (C.X 6)
-    | _ + 7 => 0
-  refine ⟨P, e, ?_, ?_⟩
-  · intro i hi
-    match i with
-    | 0 | 1 | 2 | 3 | 4 => exact inferInstance
-    | 5 => exact ⟨⟨𝟙 (C.X 5), Category.id_comp (𝟙 (C.X 5)), Category.id_comp (𝟙 (C.X 5))⟩⟩
-    | 6 => exact ⟨⟨𝟙 (C.X 6), Category.id_comp (𝟙 (C.X 6)), Category.id_comp (𝟙 (C.X 6))⟩⟩
-    | _ + 7 => omega
-  · intro i hi
-    match i with
-    | 0 =>
-      change K.d 1 0 ≫ 𝟙 (C.X 0) = 𝟙 (C.X 1) ≫ C.d 1 0
-      rw [hK_d 0]
-      exact (Category.comp_id (C.d 1 0)).trans (Category.id_comp (C.d 1 0)).symm
-    | 1 =>
-      change K.d 2 1 ≫ 𝟙 (C.X 1) = 𝟙 (C.X 2) ≫ C.d 2 1
-      rw [hK_d 1]
-      exact (Category.comp_id (C.d 2 1)).trans (Category.id_comp (C.d 2 1)).symm
-    | 2 =>
-      change K.d 3 2 ≫ 𝟙 (C.X 2) = 𝟙 (C.X 3) ≫ C.d 3 2
-      rw [hK_d 2]
-      exact (Category.comp_id (C.d 3 2)).trans (Category.id_comp (C.d 3 2)).symm
-    | 3 =>
-      change K.d 4 3 ≫ 𝟙 (C.X 3) = 𝟙 (C.X 4) ≫ C.d 4 3
-      rw [hK_d 3]
-      exact (Category.comp_id (C.d 4 3)).trans (Category.id_comp (C.d 4 3)).symm
-    | 4 =>
-      change K.d 5 4 ≫ 𝟙 (C.X 4) = 𝟙 (C.X 5) ≫ C.d 5 4
-      rw [hK_d 4]
-      exact (Category.comp_id (C.d 5 4)).trans (Category.id_comp (C.d 5 4)).symm
-    | 5 =>
-      have h5 : (K.d 6 5 : C.X 6 ⟶ C.X 5) = C.d 6 5 := (hK_d 5).trans hT_d10
-      exact (congrArg (fun f : C.X 6 ⟶ C.X 5 => f ≫ 𝟙 (C.X 5)) h5).trans
-        ((Category.comp_id (C.d 6 5)).trans (Category.id_comp (C.d 6 5)).symm)
-    | _ + 6 => omega
+  { complex := extComplex C Q
+    projective := extComplex_projective C Q hproj
+    π := (ChainComplex.toSingle₀Equiv (extComplex C Q) A).symm ⟨a', ha'⟩
+    quasiIso := ⟨fun n => by
+      cases n with
+      | zero =>
+        rw [ChainComplex.quasiIsoAt₀_iff, ShortComplex.quasiIso_iff_of_zeros']
+        · refine (ShortComplex.exact_and_epi_g_iff_of_iso ?_).2 ⟨h0, ha⟩
+          exact ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (Iso.refl _)
+            (by
+              have hd0 : ChainComplex.of.d (extX C Q) (extD C Q) 1 0 = extD C Q 0 :=
+                ChainComplex.of_d (extX C Q) (extD C Q) 0
+              change 𝟙 (extX C Q 1) ≫ extD C Q 0 =
+                ChainComplex.of.d (extX C Q) (extD C Q) 1 0 ≫ 𝟙 (extX C Q 0)
+              rw [hd0, Category.id_comp, Category.comp_id])
+            (by
+              have h0f :
+                  ((ChainComplex.toSingle₀Equiv (extComplex C Q) A).symm ⟨a', ha'⟩).f 0 = a' :=
+                ChainComplex.toSingle₀Equiv_symm_apply_f_zero a' ha'
+              change 𝟙 ((extComplex C Q).X 0) ≫ a' =
+                ((ChainComplex.toSingle₀Equiv (extComplex C Q) A).symm ⟨a', ha'⟩).f 0 ≫ 𝟙 A
+              rw [h0f, Category.id_comp]
+              exact (Category.comp_id a').symm)
+        all_goals rfl
+      | succ m =>
+        rw [quasiIsoAt_iff_exactAt']
+        · exact extComplex_exactAt_succ C Q hC m
+        · exact ChainComplex.exactAt_succ_single_obj _ _⟩ }
+
+private noncomputable def extE (C : ChainComplex 𝒞 ℕ)
+    (Q : ProjectiveResolution (kernel (C.d 6 5))) :
+    ∀ i : ℕ, (extComplex C Q).X i ⟶ C.X i
+  | 0 => 𝟙 (C.X 0)
+  | 1 => 𝟙 (C.X 1)
+  | 2 => 𝟙 (C.X 2)
+  | 3 => 𝟙 (C.X 3)
+  | 4 => 𝟙 (C.X 4)
+  | 5 => 𝟙 (C.X 5)
+  | 6 => 𝟙 (C.X 6)
+  | _ + 7 => 0
+
+private lemma extE_isIso (C : ChainComplex 𝒞 ℕ)
+    (Q : ProjectiveResolution (kernel (C.d 6 5))) :
+    ∀ i ≤ 6, IsIso (extE C Q i)
+  | 0, _ => by change IsIso (𝟙 (C.X 0)); infer_instance
+  | 1, _ => by change IsIso (𝟙 (C.X 1)); infer_instance
+  | 2, _ => by change IsIso (𝟙 (C.X 2)); infer_instance
+  | 3, _ => by change IsIso (𝟙 (C.X 3)); infer_instance
+  | 4, _ => by change IsIso (𝟙 (C.X 4)); infer_instance
+  | 5, _ => by change IsIso (𝟙 (C.X 5)); infer_instance
+  | 6, _ => by change IsIso (𝟙 (C.X 6)); infer_instance
+  | _ + 7, hi => absurd hi (by omega)
+
+private lemma extE_comm (C : ChainComplex 𝒞 ℕ)
+    (Q : ProjectiveResolution (kernel (C.d 6 5))) :
+    ∀ i < 6, (extComplex C Q).d (i + 1) i ≫ extE C Q i = extE C Q (i + 1) ≫ C.d (i + 1) i
+  | 0, _ => by
+    rw [extComplex_d_eq C Q 0]
+    change C.d 1 0 ≫ 𝟙 (C.X 0) = 𝟙 (C.X 1) ≫ C.d 1 0
+    rw [Category.comp_id, Category.id_comp]
+  | 1, _ => by
+    rw [extComplex_d_eq C Q 1]
+    change C.d 2 1 ≫ 𝟙 (C.X 1) = 𝟙 (C.X 2) ≫ C.d 2 1
+    rw [Category.comp_id, Category.id_comp]
+  | 2, _ => by
+    rw [extComplex_d_eq C Q 2]
+    change C.d 3 2 ≫ 𝟙 (C.X 2) = 𝟙 (C.X 3) ≫ C.d 3 2
+    rw [Category.comp_id, Category.id_comp]
+  | 3, _ => by
+    rw [extComplex_d_eq C Q 3]
+    change C.d 4 3 ≫ 𝟙 (C.X 3) = 𝟙 (C.X 4) ≫ C.d 4 3
+    rw [Category.comp_id, Category.id_comp]
+  | 4, _ => by
+    rw [extComplex_d_eq C Q 4]
+    change C.d 5 4 ≫ 𝟙 (C.X 4) = 𝟙 (C.X 5) ≫ C.d 5 4
+    rw [Category.comp_id, Category.id_comp]
+  | 5, _ => by
+    rw [extComplex_d_eq C Q 5]
+    change C.d 6 5 ≫ 𝟙 (C.X 5) = 𝟙 (C.X 6) ≫ C.d 6 5
+    rw [Category.comp_id, Category.id_comp]
+  | _ + 6, hi => absurd hi (by omega)
+
+end General
+
+end OMA.R_mo_403116_R3.ProofH2
+
+theorem OMA.solution : OMA.R_mo_403116_R3.H2 := by
+  intro G _ _ A C a h ha h0 hproj hC
+  let Q : CategoryTheory.ProjectiveResolution (CategoryTheory.Limits.kernel (C.d 6 5)) :=
+    CategoryTheory.ProjectiveResolution.of _
+  exact ⟨OMA.R_mo_403116_R3.ProofH2.extResolution C a h ha h0 hproj hC Q,
+    OMA.R_mo_403116_R3.ProofH2.extE C Q,
+    OMA.R_mo_403116_R3.ProofH2.extE_isIso C Q,
+    OMA.R_mo_403116_R3.ProofH2.extE_comm C Q⟩
