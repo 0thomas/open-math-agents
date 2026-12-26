@@ -1,3 +1,4 @@
+-- Credit: @bigdegenenergy
 import OMAReductions.R_KaplanskyUInvariant_u_invariant_values_variants_karpenko_R3_H3_R1_H3_R2
 
 -- Credit: @longvvy
