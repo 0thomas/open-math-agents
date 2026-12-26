@@ -357,7 +357,7 @@ lemma cover (s w i : ℕ) (hs : 163 ≤ s) (hi : i < w) (hn : s+i < 5^12)
   exact ⟨p,hp,by omega,certificate p x y s w i hp (by omega) hk
     (hn.trans_le (Nat.pow_le_pow_left h5 12)) hi hz⟩
 
-def width : ℕ := 224202
+def width : ℕ := 112101
 def start (j : ℕ) : ℕ := 100442349 + width*j
 def blockOK (j : ℕ) : Prop := sieve (start j) width tables = ones width
 
@@ -873,7 +873,519 @@ set_option maxRecDepth 100000 in
 set_option maxHeartbeats 5000000 in
 def block127 : blockOK 127 := by unfold blockOK; decide +kernel
 
-lemma allBlocks (j : ℕ) (h : j < 128) : blockOK j := by
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block128 : blockOK 128 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block129 : blockOK 129 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block130 : blockOK 130 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block131 : blockOK 131 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block132 : blockOK 132 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block133 : blockOK 133 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block134 : blockOK 134 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block135 : blockOK 135 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block136 : blockOK 136 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block137 : blockOK 137 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block138 : blockOK 138 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block139 : blockOK 139 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block140 : blockOK 140 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block141 : blockOK 141 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block142 : blockOK 142 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block143 : blockOK 143 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block144 : blockOK 144 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block145 : blockOK 145 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block146 : blockOK 146 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block147 : blockOK 147 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block148 : blockOK 148 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block149 : blockOK 149 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block150 : blockOK 150 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block151 : blockOK 151 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block152 : blockOK 152 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block153 : blockOK 153 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block154 : blockOK 154 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block155 : blockOK 155 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block156 : blockOK 156 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block157 : blockOK 157 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block158 : blockOK 158 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block159 : blockOK 159 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block160 : blockOK 160 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block161 : blockOK 161 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block162 : blockOK 162 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block163 : blockOK 163 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block164 : blockOK 164 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block165 : blockOK 165 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block166 : blockOK 166 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block167 : blockOK 167 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block168 : blockOK 168 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block169 : blockOK 169 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block170 : blockOK 170 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block171 : blockOK 171 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block172 : blockOK 172 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block173 : blockOK 173 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block174 : blockOK 174 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block175 : blockOK 175 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block176 : blockOK 176 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block177 : blockOK 177 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block178 : blockOK 178 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block179 : blockOK 179 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block180 : blockOK 180 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block181 : blockOK 181 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block182 : blockOK 182 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block183 : blockOK 183 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block184 : blockOK 184 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block185 : blockOK 185 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block186 : blockOK 186 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block187 : blockOK 187 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block188 : blockOK 188 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block189 : blockOK 189 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block190 : blockOK 190 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block191 : blockOK 191 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block192 : blockOK 192 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block193 : blockOK 193 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block194 : blockOK 194 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block195 : blockOK 195 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block196 : blockOK 196 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block197 : blockOK 197 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block198 : blockOK 198 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block199 : blockOK 199 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block200 : blockOK 200 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block201 : blockOK 201 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block202 : blockOK 202 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block203 : blockOK 203 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block204 : blockOK 204 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block205 : blockOK 205 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block206 : blockOK 206 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block207 : blockOK 207 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block208 : blockOK 208 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block209 : blockOK 209 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block210 : blockOK 210 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block211 : blockOK 211 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block212 : blockOK 212 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block213 : blockOK 213 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block214 : blockOK 214 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block215 : blockOK 215 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block216 : blockOK 216 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block217 : blockOK 217 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block218 : blockOK 218 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block219 : blockOK 219 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block220 : blockOK 220 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block221 : blockOK 221 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block222 : blockOK 222 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block223 : blockOK 223 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block224 : blockOK 224 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block225 : blockOK 225 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block226 : blockOK 226 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block227 : blockOK 227 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block228 : blockOK 228 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block229 : blockOK 229 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block230 : blockOK 230 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block231 : blockOK 231 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block232 : blockOK 232 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block233 : blockOK 233 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block234 : blockOK 234 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block235 : blockOK 235 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block236 : blockOK 236 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block237 : blockOK 237 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block238 : blockOK 238 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block239 : blockOK 239 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block240 : blockOK 240 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block241 : blockOK 241 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block242 : blockOK 242 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block243 : blockOK 243 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block244 : blockOK 244 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block245 : blockOK 245 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block246 : blockOK 246 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block247 : blockOK 247 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block248 : blockOK 248 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block249 : blockOK 249 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block250 : blockOK 250 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block251 : blockOK 251 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block252 : blockOK 252 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block253 : blockOK 253 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block254 : blockOK 254 := by unfold blockOK; decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 5000000 in
+def block255 : blockOK 255 := by unfold blockOK; decide +kernel
+
+lemma allBlocks (j : ℕ) (h : j < 256) : blockOK j := by
   interval_cases j
   · exact block0
   · exact block1
@@ -1003,13 +1515,141 @@ lemma allBlocks (j : ℕ) (h : j < 128) : blockOK j := by
   · exact block125
   · exact block126
   · exact block127
+  · exact block128
+  · exact block129
+  · exact block130
+  · exact block131
+  · exact block132
+  · exact block133
+  · exact block134
+  · exact block135
+  · exact block136
+  · exact block137
+  · exact block138
+  · exact block139
+  · exact block140
+  · exact block141
+  · exact block142
+  · exact block143
+  · exact block144
+  · exact block145
+  · exact block146
+  · exact block147
+  · exact block148
+  · exact block149
+  · exact block150
+  · exact block151
+  · exact block152
+  · exact block153
+  · exact block154
+  · exact block155
+  · exact block156
+  · exact block157
+  · exact block158
+  · exact block159
+  · exact block160
+  · exact block161
+  · exact block162
+  · exact block163
+  · exact block164
+  · exact block165
+  · exact block166
+  · exact block167
+  · exact block168
+  · exact block169
+  · exact block170
+  · exact block171
+  · exact block172
+  · exact block173
+  · exact block174
+  · exact block175
+  · exact block176
+  · exact block177
+  · exact block178
+  · exact block179
+  · exact block180
+  · exact block181
+  · exact block182
+  · exact block183
+  · exact block184
+  · exact block185
+  · exact block186
+  · exact block187
+  · exact block188
+  · exact block189
+  · exact block190
+  · exact block191
+  · exact block192
+  · exact block193
+  · exact block194
+  · exact block195
+  · exact block196
+  · exact block197
+  · exact block198
+  · exact block199
+  · exact block200
+  · exact block201
+  · exact block202
+  · exact block203
+  · exact block204
+  · exact block205
+  · exact block206
+  · exact block207
+  · exact block208
+  · exact block209
+  · exact block210
+  · exact block211
+  · exact block212
+  · exact block213
+  · exact block214
+  · exact block215
+  · exact block216
+  · exact block217
+  · exact block218
+  · exact block219
+  · exact block220
+  · exact block221
+  · exact block222
+  · exact block223
+  · exact block224
+  · exact block225
+  · exact block226
+  · exact block227
+  · exact block228
+  · exact block229
+  · exact block230
+  · exact block231
+  · exact block232
+  · exact block233
+  · exact block234
+  · exact block235
+  · exact block236
+  · exact block237
+  · exact block238
+  · exact block239
+  · exact block240
+  · exact block241
+  · exact block242
+  · exact block243
+  · exact block244
+  · exact block245
+  · exact block246
+  · exact block247
+  · exact block248
+  · exact block249
+  · exact block250
+  · exact block251
+  · exact block252
+  · exact block253
+  · exact block254
+  · exact block255
 
 lemma result (n : ℕ) (hn : 3^16+4*3^15 ≤ n) (hu : n < 3^17) :
     ∃ p : ℕ, p.Prime ∧ p ≤ n ∧
       ∀ t : ZMod p, t^2 ≠ ((((Nat.digits p n).map ct).prod : ℕ) : ZMod p) := by
   let j := (n - 100442349) / width
   let i := (n - 100442349) % width
-  have hj : j < 128 := by dsimp [j,width]; omega
+  have hj : j < 256 := by dsimp [j,width]; omega
   have hi : i < width := Nat.mod_lt _ (by decide)
   have he : start j + i = n := by
     dsimp [start,j,i,width]
