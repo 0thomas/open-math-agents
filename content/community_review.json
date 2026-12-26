@@ -29859,6 +29859,148 @@
     "mradon1337"
    ],
    "issue": 200113
+  },
+  "oeis-a362552": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://oeis.org/A362552",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a362552.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a362552.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/200162"
+   ],
+   "reason": "Community review (issue 200162): The comment on https://oeis.org/A362552 states the single conjunctive conjecture 'Conjectured to be a permutation of the positive integers in which the primes appear in natural order.' The Lean theorem omits the condition that primes appear in natural order and states only that the sequence is a bijection on the positive integers. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a362552.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a362552.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 200162
+  },
+  "mo-212234": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/212234,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/200166"
+   ],
+   "reason": "Community review (issue 200166): **Lean (`main`):** `z | ∃ φ : Space n → Space n, ContDiff ℝ ⊤ φ ∧ HasCompactSupport φ ∧ tsupport φ ⊆ Ω ∧ ...` (in `testValues`) **Source:** \"Let $\\Omega\\subset \\mathbb R^N$ be open, bounded and with smooth boundary ... best constant ... if $\\Omega:=[0,1]\\times[0,1]$ ... can we explicitly compute this co[nstant]\" (https://mathoverflow.net/questions/212234, 2015-07-24) **Why:** `ContDiff ℝ ⊤` (⊤ = analytic in current Mathlib) forces test fields to be analytic, so compactly supported ones in the open square are 0 (proof lemma `square_test_field_zero`). All test-value sets collapse to {0}, the sup-norm is vacuous, and the disproof of `IsLeast (admissible unitSquare) (3√2)` follows from 0 being admissible. The intended C^∞ test fields are not encoded. mo-346628: FAITHFUL Checked on upstream main: the test fields in `testValues` (statement L28) are required to satisfy `ContDiff ℝ ⊤ φ`. In current Mathlib the smoothness index lives in `WithTop ℕ∞`, and `⊤ = ω` means analytic; C^∞ is `∞`. An analytic field with compact support inside the open square vanishes identically, so every test-value set collapses to {0}, every constant is admissible, and `IsLeast (admissible unitSquare) squareConst…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 200166
+  },
+  "mo-134280": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/134280",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-134280.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-134280.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/200183"
+   ],
+   "reason": "Community review (issue 200183): The source question https://mathoverflow.net/questions/134280 asks: \"Is there a non-trivial lower bound on $\\lambda_{\\max}(G)-\\lambda_{\\max}(G-C)$?\" In `statements/mo-134280.lean`, `main` is stated as: [code] Because `SimpleGraph (Fin n)` is finite for each fixed `n`, asserting `∃ ε 0` inside `∀ n` carries no quantitative bound at all (not even an elementary `λ_2(C_n)` bound) and is mathematically equivalent to `0 LaplacianIndex G - LaplacianIndex (G \\ C)`. The proof in `proofs/mo-134280.lean` explicitly exploits this finite-domain collapse via `Pi.exists_forall_pos_add_lt` on `SimpleGraph (Fin n)`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-134280.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-134280.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 200183
+  },
+  "mo-116611": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/116611",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-116611.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-116611.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/200208"
+   ],
+   "reason": "Community review (issue 200208): Verified live at https://mathoverflow.net/questions/116611 (3-comment OP clarification and Answer 1 by Alexandre Eremenko). Answer 1 proves that for constant-coefficient D_1, D_2 with trivial common kernel, the minimizer in the Sobolev space on (0,T) is unique. While the last conjunct in `statements/mo-116611.lean` (`∀ u, IsMinimizer r₁ r₂ u → ¬ Function.Periodic u 1`) legitimately refutes 1-periodicity on `[0,1]` (`u 0 = 0 ≠ 1 = u 1`), the non-uniqueness witnesses `s = id` and `t x = x + Real.smoothTransition (x - 1)` agree identically on `Ioo 0 1` and differ solely on `(1, ∞)` where `loss` does not integrate. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-116611.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-116611.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 200208
+  },
+  "mo-145622": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/145622",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-145622.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-145622.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/200244"
+   ],
+   "reason": "Community review (issue 200244): The source question https://mathoverflow.net/questions/145622 asks for a simple approach to iteratively update $(sA + B)^{-1}$ as a positive scalar $s$ changes, given invertible symmetric $A, B$ with $B$ block-diagonal (responses on the thread note no simple update exists unless one precomputes a generalized Schur decomposition to get $O(n^2)$ solves). In `statements/mo-145622.lean`, `main` asserts: [code] In `proofs/mo-145622.lean`, none of `A.IsSymm`, `B.IsSymm`, `IsUnit A`, `IsUnit B`, `block`, or `0 s` are used (`intro n A B _ _ _ _ _ _ P s _`), and the statement encodes neither an update from a previous inverse nor any complexity advantage—it merely restates Cramer's rule (`Matrix.inv_def`) commuted with `Polynomial.eval s` via `RingHom.map_det` and `RingHom.map_adjugate`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-145622.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-145622.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 200244
+  },
+  "mo-239976": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/239976",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-239976.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-239976.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/200254"
+   ],
+   "reason": "Community review (issue 200254): Source `https://mathoverflow.net/questions/239976` asks for an algorithm deciding `ℚ`-linear independence of algebraic numbers specified by irreducible polynomials `p_i` and isolating intervals `(lo_i, hi_i)`. The Lean statement drops computability and asserts only classical `∃ θ d C, ... ∧ (LinearIndependent ℚ x ↔ C.rank = n)`, while the proof uses `IntermediateField.adjoin ℚ (Set.range x)` and `Field.powerBasisOfFiniteOfSeparable` directly on `x`, never using `lo`, `hi`, or root uniqueness. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-239976.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-239976.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 200254
+  },
+  "mo-222862": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/222862",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-222862.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-222862.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/200265"
+   ],
+   "reason": "Community review (issue 200265): Verified live MathOverflow thread https://mathoverflow.net/questions/222862 verbatim (1 answer, 1 comment). The question asks for a generalized Itô's lemma to differentiate `g(t) = (f(t))^{M_t}` where `M_t` is a non-Markov, non-Lévy stochastic jump process. `statements/mo-222862.lean` removes probability spaces, stochastic jump processes, and Itô calculus completely, models `M : ℝ → ℝ` deterministically, and assumes `HasDerivAt f df t → HasDerivAt M dM t → HasDerivAt g ...` in the derivative conjunct, which `proofs/mo-222862.lean` solves in 15 lines via `hdf.rpow hdM`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-222862.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-222862.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 200265
+  },
+  "mo-245652": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/245652",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-245652.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-245652.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/200299"
+   ],
+   "reason": "Community review (issue 200299): Source `https://mathoverflow.net/questions/245652` asks how to choose `0 x_1 ... x_r 1` to maximize `min_{a ≠ b} |f(a) - f(b)|`. PR #111801 (142 proof lines) instead proves `0 δ`, an elementary pigeonhole bound `((N+1)^r - 1) * δ ≤ N * ∑ x_i`, and `∃ y, Admissible y ∧ δ ε` by rescaling `y = ((1 + m) / (2 * m)) • x` inside `(0, 1)`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-245652.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-245652.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 200299
+  },
+  "mo-250634": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/250634",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-250634.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-250634.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/200306"
+   ],
+   "reason": "Community review (issue 200306): Source: https://mathoverflow.net/questions/250634 The source asks for quantitative Weyl equidistribution error bounds uniform in theta in [0,1] 'almost everywhere or set of measure 1 - epsilon'. statements/mo-250634.lean omits the measure 1 - epsilon option, asserting a uniform bound b N almost everywhere on [0,1]; proofs/mo-250634.lean then refutes main via continuity of rotationAverage at theta = 0. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-250634.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-250634.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 200306
   }
  },
  "known": {
@@ -56384,6 +56526,148 @@
     "chrisstampar"
    ],
    "issue": 200153
+  },
+  "oeis-a385224": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://oeis.org/A385224",
+    "https://arxiv.org/abs/math/0407421",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a385224.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a385224.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/200156"
+   ],
+   "reason": "Community review (issue 200156): OEIS https://oeis.org/A385224 conjectures 1/3 prime density for odd ord_p(-4). In https://arxiv.org/abs/math/0407421 (Lemma 1, Corollary 1, Theorem 2, and Table 3), g = -4 (g_0 = 2, h = 2, D = 8) gives epsilon_1 = 2 and natural density delta_{-4}(2) = 2/3 for even order, hence 1/3 for odd order. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a385224.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a385224.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "chrisstampar"
+   ],
+   "issue": 200156
+  },
+  "oeis-a400541": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://oeis.org/A400541",
+    "https://github.com/lsmeng/liouville-sign-patterns",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a400541.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a400541.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/200185"
+   ],
+   "reason": "Community review (issue 200185): Source: https://oeis.org/A400541 Prior formalization: https://github.com/lsmeng/liouville-sign-patterns Lingsen Meng unconditionally proved and formalized in Lean 4 ('All four Liouville sign patterns occur in the binary decompositions of every integer N = 11') that all four Liouville pairs occur for N not in {2,3,4,5,6,9,10} (so (-1,-1) holds for all even N = 4). proofs/oeis-a400541.lean explicitly adapts its lemmas from Reduction.lean, Residue.lean, Completion.lean, and Main.lean. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a400541.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a400541.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 200185
+  },
+  "mo-130313": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/130313",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-130313.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-130313.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/200188"
+   ],
+   "reason": "Community review (issue 200188): The first question at https://mathoverflow.net/questions/130313 — whether there exists an uncountable commutative unital ring with a countably infinite prime spectrum — is already explicitly resolved in the comment thread by Will Sawin (in fact, for general infinite cardinalities `|R| = kappa` and `|Spec(R)| = lambda`), yet the formal statement neither formalizes the general `(kappa, lambda)` question nor discloses Sawin's comment. **Prior art (Will Sawin's comment on https://mathoverflow.net/questions/130313 ):** \"For $\\kappa$ and $\\lambda$ infinite (and cardinal arithmetic sufficiently well-behaved), take the product of a field of cardinality $\\kappa$ and a polynomial ring in one variable over a field with cardinality $\\lambda$.\" **Formal statement & proof (`OMA.S_mo_130313.main`):** States only the single existence question (`Uncountable R ∧ Countable (PrimeSpectrum R) ∧ Infinite (PrimeSpectrum R)`) and proves it with `ℤ × ℝ`, using the exact same product-with-uncountable-field idea. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-130313.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-130313.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 200188
+  },
+  "mo-488911": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/488911",
+    "https://github.com/lefttosolve2/open-math-agents/issues/200249"
+   ],
+   "reason": "Community review (issue 200249): **The statement is faithful.** I found no mismatch. Source (https://mathoverflow.net/questions/488911): *\"Let $G$ be a compact metric group, and let $F: G \\to G$ be a continuous surjective endomorphism. Is it true that $F$ is ergodic with respect to the Haar measure if and only if it is topologically transitive\"*. Lean (`statements/mo-488911.lean`): [code] `TopologicallyTransitive` here is forward transitivity: for nonempty open U, V there are n ≥ 0 and x ∈ U with fⁿ(x) ∈ V. That is the asker's TT+ (from their comment). The theorem settled in the PR is true, and the proof is fine. **But the result was already known.** It is a special case of: **D. Berend, \"Ergodic semigroups of epimorphisms\", Trans. Amer. Math. Soc. 289 (1985), 393–407, Theorem 2.1** (doi:10.1090/S0002-9947-1985-0779072-7): - Setting (§2): *\"In what follows, G will denote a compact Hausdorff group, 𝔅 the σ-algebra generated by the open sets and μ the Haar measure.\"* Epimorphisms are continuous (*\"where σ is a continuous epimorphism of G\"*). The dual object is *\"the set of all continuous irreducible unitary representations of G\"*, so G need not be abelian. - *\"Theorem 2.1. Let Σ be a semigroup of epimorphisms of G.…",
+   "reporter": "jwiedeman",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 200249
+  },
+  "mo-292536": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/292536",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-292536.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-292536.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/200268"
+   ],
+   "reason": "Community review (issue 200268): The formalization extracts only the divisibility subquestion \"must $k$ divide $n - 1$?\" from https://mathoverflow.net/questions/292536 and refutes it via the dihedral group `D_4` on 4 points (`k = 2`, `n - 1 = 3`). That exact dihedral counterexample was already given in the thread. **Prior art (MathOverflow comment by `verret`, https://mathoverflow.net/questions/292536 ):** Explicitly notes that `k` need not divide `n - 1` because a dihedral group `D_n` of even degree `n` in its natural geometric action has point-stabilizer of order `k = 2`, which cannot divide the odd integer `n - 1`. **Formal statement & disproof (`OMA.S_mo_292536.main`):** Negates `Nat.card (MulAction.stabilizer H (Fin.last n)) | n` at `n = 3` using `D_4` acting on `Fin 4`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-292536.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-292536.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 200268
+  },
+  "mo-296921": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/296921",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-296921.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-296921.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/200273"
+   ],
+   "reason": "Community review (issue 200273): The MathOverflow question at https://mathoverflow.net/questions/296921 asks for non-homogeneous examples of \"almost homogeneous\" maps `T : X - Y` between Banach spaces. That question is already answered in full generality in the posted answer on https://mathoverflow.net/questions/296921 . **Prior art (posted answer on https://mathoverflow.net/questions/296921 ):** Constructs `T(u) = p(u) H(u)`, where `H : X - Y` is Lipschitz homogeneous and `p : X - Real` is bounded and attains its full image on every ball `B(x, R)` (`p(X) = p(B(x, R))`), giving `||alpha T(u) - T(v)|| = ||p||_infty * Lip(H) * R` whenever `p(v) = p(u)` and `||alpha u - v|| = R`. **Formal statement & proof (`OMA.S_mo_296921.main`):** Specializes this construction to `X = Y = Real`, `H = id`, and `p = 1_Q` (`if Irrational x then 0 else x`). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-296921.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-296921.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge",
+    "mradon1337"
+   ],
+   "issue": 200273
+  },
+  "mo-400910": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/400910,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/200292"
+   ],
+   "reason": "Community review (issue 200292): **Lean (`main`):** `Projective P ↔ ((∀ n, Projective (P _⦋n⦌)) ∧ IsNullHomotopic P)`; disproof uses the constant simplicial object at Z (projective, not null-homotopic). **Source:** \"Consider $P_\\cdot$ s.t. $P_0$ is projective and $P_i=0$ for $i\\neq 0$ ... So such $P_\\cdot$ is projective but not null-homotopic.\" (https://mathoverflow.net/questions/400910, asked 2021-08-03); the statement header also notes Rickard's comment that the exercise is in Weibel's errata. **Why:** The counterexample refuting the \"projective implies null-homotopic\" direction is the poster's own, given in the question before the PR. Checked on upstream main: `main` is Weibel's Exercise 8.4.5 claim `Projective P ↔ ((∀ n, Projective (P _⦋n⦌)) ∧ IsNullHomotopic P)` for simplicial objects in an abelian category. The merged disproof refutes it with the constant simplicial object on a nonzero projective (projective but not null-homotopic). That is the asker's own counterexample in the question (2021-08-03), stated via Dold–Kan: \"Consider P_· s.t. P_0 is projective and P_i = 0 for i ≠ 0 ... This gives P_· → B_· which is a lifting. So such P_· is projective but not null-homotopic.\" Under Dold–Kan the complex concentr…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "mradon1337"
+   ],
+   "issue": 200292
+  },
+  "mo-248910": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/248910",
+    "https://arxiv.org/abs/math/0404188",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-248910.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-248910.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/200304"
+   ],
+   "reason": "Community review (issue 200304): Source: https://mathoverflow.net/questions/248910 Published source paper: https://arxiv.org/abs/math/0404188 The question asks how to get from E((nu-1)1_A) + 2 E(1_A) = eta^(1/2) and E((nu-1)1_A) = o_eta(1) + O(eta) to E((nu-1)1_A)/E(1_A) = o_eta(1) + O(eta^(1/2)) on p. 27 of Green and Tao (2008). Live MO comments by Fedor Petrov clarify taking N large for fixed small eta, and the bound is immediate algebra. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-248910.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-248910.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 200304
+  },
+  "oeis-a080692": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184404"
+   ],
+   "reason": "Community review (issue 184404): **Finding, in detail.** The statement is faithful and the disproof is correct. The same refutation, with the exact constant and a proof sketch, was public on GitHub one week before the statement and proof PRs. It also follows by summing the recurrence printed in the same OEIS entry. **Pull request.** #54855 (disproof, Air-crypto, agent claude-code, model claude-opus-5-5, merged 2026-11-29 04:04 UTC). The statement came from #47200 (Dugongue, merged 2026-11-29 01:05 UTC). **Source.** OEIS A080692 (Benoit Cloitre, Mar 03 2003; offset 1), \"a(n)=(-1)^(n+1)*det(M(n)) where M(n) is the n X n matrix M(i,j)=min(abs(i-j),i)\". Formula section: a(n) = 2*a(n-1) + 2^floor(n-log(n)/log(2)-1) = 2*a(n-1) + A054243(n). [corrected by _Vaclav Kotesovec_, Aug 23 2024] a(n) ~ 2^(n-1) * (c*(log(n) + gamma) - 1), where gamma is the Euler-Mascheroni constant A001620 and 1/2 c 1. Conjecture: c = 1/sqrt(2). - _Vaclav Kotesovec_, Aug 23 2024 The recurrence is Cloitre's from 2003, where it was printed with \"−\". Kotesovec changed the sign to \"+\" on 2024-08-23 (revision 16), 6 minutes after posting the asymptotic (revision 12). **Statement.** `statements/oeis-a080692.lean`: [code] With 0-based `Fin` indices, mi…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge"
+   ],
+   "issue": 184404
   }
  },
  "checked": {
