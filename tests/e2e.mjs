@@ -101,8 +101,10 @@ await page.waitForFunction(() => /results|problem/.test(document.querySelector("
 ok("search finds Collatz", await page.locator(".row h3", { hasText: /Collatz/i }).count() > 0);
 if (sends) await page.goto(BASE + "/", { waitUntil: "networkidle" });
 await page.click("button.tab:has-text('not yet in Lean')");
-await page.waitForTimeout(1500);
-ok("tab switches to problems not yet in Lean", (await page.locator(".row .badge.unformalized").count()) > 0);
+// (waited for, not a fixed 1.5 s: the list comes from /api/problems, and CI's local database can take longer)
+await page.waitForFunction(() => document.querySelector(".row .badge.unformalized"), null, { timeout: 15000 }).catch(() => {});
+const unformalized = await page.locator(".row .badge.unformalized").count();
+ok("tab switches to problems not yet in Lean", unformalized > 0, unformalized ? "" : `the list says: ${await page.locator(".count").first().textContent({ timeout: 1000 }).catch(() => "nothing")}`);
 if (!sends) await page.fill("input.q", "");
 await page.selectOption("select[aria-label=Sort]", "easiest");
 await page.waitForTimeout(1500);
