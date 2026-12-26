@@ -234,7 +234,7 @@ private lemma fallVal_eq (m r : ℕ) : fallVal m r = (r.factorial : ℤ) * (m.ch
     | zero => simp [fallVal, fall, eval]
     | succ r ih =>
       rw [fallVal, fall, eval_mul, ih]
-      simp only [eval, mul_zero, add_zero]
+      simp only [eval, mul_zero, add_zero, zero_mul]
   rw [h0]
   simpa using eval_fall_choose 0 m r
 
@@ -248,7 +248,13 @@ private def V_scaled_val (k a c i b : ℕ) : ℤ :=
 private lemma V_scaled_val_eq (k a : ℕ) (c i b : Fin (k + 1)) :
     V_scaled_val k a c.val i.val b.val = (k.factorial : ℤ) * V_nat k a c.val i.val b.val := by
   unfold V_scaled_val V_nat
-  rw [list_range_sum, Fin.sum_univ_eq_sum_range, Finset.mul_sum]
+  rw [list_range_sum]
+  let f (r : ℕ) : ℤ := if r ≤ b.val then
+    (-1 : ℤ) ^ r * (i.val.choose r : ℤ) * ((a - c.val + i.val).choose r : ℤ) * ((k - i.val).choose (b.val - r) : ℤ)
+    else 0
+  change _ = (k.factorial : ℤ) * (∑ r : Fin (k + 1), f r.val)
+  rw [Fin.sum_univ_eq_sum_range f, Finset.mul_sum]
+  unfold f
   apply Finset.sum_congr rfl
   intro r hr
   have hrk : r ≤ k := by simpa using Finset.mem_range.mp hr
