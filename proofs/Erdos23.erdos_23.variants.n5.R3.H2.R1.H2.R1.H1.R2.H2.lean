@@ -3,7 +3,7 @@ import OMAReductions.R_Erdos23_erdos_23_variants_n5_R3_H2_R1_H2_R1_H1_R2
 -- Step Erdos23.erdos_23.variants.n5.R3.H2.R1.H2.R1.H1.R2.H2: hypothesis H2 of reduction Erdos23.erdos_23.variants.n5.R3.H2.R1.H2.R1.H1.R2
 -- Credit: @Handfulhappiness
 
-/-!
+/-
 # Eighteen edges or a pentagon
 
 Consider a triangle-free graph and a 23-element vertex set of internal minimum
@@ -70,51 +70,12 @@ private def seams : ℕ → List ℕ
   | 8 => [0]
   | _ => []
 
-/-- Ordered pairs for those cuts, verified from the definition below. -/
-private def cache : ℕ → List (List (ℕ × ℕ))
-  | 3 =>
-    [[(0,3),(3,0),(4,7),(7,4)],
-     [(1,6),(2,5),(5,2),(6,1)],
-     [(2,7),(3,6),(6,3),(7,2)],
-     [(0,5),(1,4),(4,1),(5,0)]]
-  | 4 =>
-    [[(0,7),(1,7),(1,8),(2,6),(6,2),(7,0),(7,1),(8,1)],
-     [(3,10),(4,8),(4,9),(5,9),(8,4),(9,4),(9,5),(10,3)],
-     [(0,6),(0,7),(1,5),(5,1),(6,0),(6,10),(7,0),(10,6)],
-     [(1,8),(2,6),(2,7),(3,7),(6,2),(7,2),(7,3),(8,1)],
-     [(0,4),(4,0),(5,9),(5,10),(6,10),(9,5),(10,5),(10,6)],
-     [(2,9),(3,7),(3,8),(4,8),(7,3),(8,3),(8,4),(9,2)],
-     [(0,4),(0,5),(1,5),(4,0),(5,0),(5,1),(6,10),(10,6)],
-     [(1,8),(2,8),(2,9),(3,7),(7,3),(8,1),(8,2),(9,2)],
-     [(0,4),(3,10),(4,0),(4,10),(5,9),(9,5),(10,3),(10,4)]]
-  | 5 =>
-    [[(2,11),(3,11),(3,12),(4,9),(4,10),(5,10),(9,4),(10,4),(10,5),(11,2),(11,3),(12,3)],
-     [(0,5),(0,6),(1,6),(5,0),(6,0),(6,1),(7,12),(7,13),(8,13),(12,7),(13,7),(13,8)],
-     [(0,9),(1,9),(1,10),(2,7),(2,8),(3,8),(7,2),(8,2),(8,3),(9,0),(9,1),(10,1)],
-     [(0,5),(4,13),(5,0),(5,13),(6,11),(6,12),(7,12),(11,6),(12,6),(12,7),(13,4),(13,5)],
-     [(1,10),(2,10),(2,11),(3,8),(3,9),(4,9),(8,3),(9,3),(9,4),(10,1),(10,2),(11,2)],
-     [(0,8),(0,9),(1,6),(1,7),(2,7),(6,1),(7,1),(7,2),(8,0),(8,13),(9,0),(13,8)],
-     [(3,12),(4,12),(4,13),(5,10),(5,11),(6,11),(10,5),(11,5),(11,6),(12,3),(12,4),(13,4)]]
-  | 6 =>
-    [[(0,6),(0,7),(1,7),(6,0),(7,0),(7,1),(8,14),(8,15),(8,16),(9,15),(9,16),(10,16),(14,8),(15,8),(15,9),(16,8),(16,9),(16,10)],
-     [(0,11),(1,11),(1,12),(2,11),(2,12),(2,13),(3,9),(3,10),(4,10),(9,3),(10,3),(10,4),(11,0),(11,1),(11,2),(12,1),(12,2),(13,2)],
-     [(3,14),(4,14),(4,15),(5,14),(5,15),(5,16),(6,12),(6,13),(7,13),(12,6),(13,6),(13,7),(14,3),(14,4),(14,5),(15,4),(15,5),(16,5)],
-     [(4,15),(5,15),(5,16),(6,12),(6,13),(6,14),(7,13),(7,14),(8,14),(12,6),(13,6),(13,7),(14,6),(14,7),(14,8),(15,4),(15,5),(16,5)]]
-  | 7 =>
-    [[(4,17),(5,17),(5,18),(6,17),(6,18),(6,19),(7,14),(7,15),(7,16),(8,15),(8,16),(9,16),(14,7),(15,7),(15,8),(16,7),(16,8),(16,9),(17,4),(17,5),(17,6),(18,5),(18,6),(19,6)],
-     [(0,13),(1,13),(1,14),(2,13),(2,14),(2,15),(3,10),(3,11),(3,12),(4,11),(4,12),(5,12),(10,3),(11,3),(11,4),(12,3),(12,4),(12,5),(13,0),(13,1),(13,2),(14,1),(14,2),(15,2)],
-     [(0,7),(0,8),(0,9),(1,8),(1,9),(2,9),(7,0),(8,0),(8,1),(9,0),(9,1),(9,2),(10,17),(10,18),(10,19),(11,18),(11,19),(12,19),(17,10),(18,10),(18,11),(19,10),(19,11),(19,12)]]
-  | 8 =>
-    [[(0,8),(0,9),(0,10),(1,9),(1,10),(2,10),(8,0),(9,0),(9,1),(10,0),(10,1),(10,2),(11,19),(11,20),(11,21),(11,22),(12,20),(12,21),(12,22),(13,21),(13,22),(14,22),(19,11),(20,11),(20,12),(21,11),(21,12),(21,13),(22,11),(22,12),(22,13),(22,14)]]
-  | _ => []
+/-- Compute the charged pairs from each actual cut, so no auxiliary edge table is needed. -/
+private def pool (k : ℕ) := (seams k).map (rowPairs (3*k-1) k)
 
 private def cert (k : ℕ) : Bool :=
   let m := 3*k - 1
-  distribute (fun es => (cache k).any fun ps => decide (bill m k es ps ≤ budget k)) m (8-k) 0
-
-set_option maxRecDepth 14000 in
-set_option maxHeartbeats 3900000 in
-private theorem checkRows3 : cache 3 = (seams 3).map (rowPairs 8 3) := by decide +kernel
+  distribute (fun es => (pool k).any fun ps => decide (bill m k es ps ≤ budget k)) m (8-k) 0
 
 set_option maxRecDepth 14000 in
 set_option maxHeartbeats 3900000 in
@@ -122,15 +83,7 @@ private theorem cert3 : cert 3 = true := by decide +kernel
 
 set_option maxRecDepth 14000 in
 set_option maxHeartbeats 3900000 in
-private theorem checkRows4 : cache 4 = (seams 4).map (rowPairs 11 4) := by decide +kernel
-
-set_option maxRecDepth 14000 in
-set_option maxHeartbeats 3900000 in
 private theorem cert4 : cert 4 = true := by decide +kernel
-
-set_option maxRecDepth 14000 in
-set_option maxHeartbeats 3900000 in
-private theorem checkRows5 : cache 5 = (seams 5).map (rowPairs 14 5) := by decide +kernel
 
 set_option maxRecDepth 14000 in
 set_option maxHeartbeats 3900000 in
@@ -138,23 +91,11 @@ private theorem cert5 : cert 5 = true := by decide +kernel
 
 set_option maxRecDepth 14000 in
 set_option maxHeartbeats 3900000 in
-private theorem checkRows6 : cache 6 = (seams 6).map (rowPairs 17 6) := by decide +kernel
-
-set_option maxRecDepth 14000 in
-set_option maxHeartbeats 3900000 in
 private theorem cert6 : cert 6 = true := by decide +kernel
 
 set_option maxRecDepth 14000 in
 set_option maxHeartbeats 3900000 in
-private theorem checkRows7 : cache 7 = (seams 7).map (rowPairs 20 7) := by decide +kernel
-
-set_option maxRecDepth 14000 in
-set_option maxHeartbeats 3900000 in
 private theorem cert7 : cert 7 = true := by decide +kernel
-
-set_option maxRecDepth 14000 in
-set_option maxHeartbeats 3900000 in
-private theorem checkRows8 : cache 8 = (seams 8).map (rowPairs 23 8) := by decide +kernel
 
 set_option maxRecDepth 14000 in
 set_option maxHeartbeats 3900000 in
@@ -176,7 +117,6 @@ private theorem digit_pack (xs : List ℕ) (hs : xs.sum < 8) (i : ℕ) :
       rw [digit, pack, pow_succ', ← Nat.div_div_eq_div_mul, shift]
       simpa only [digit, List.getElem?_cons_succ] using ih (by omega) i
 
-
 /-- Follow the branch prescribed by the given list, starting at its last entry. -/
 private theorem distribute_sound (p : ℕ → Bool) (xs a : List ℕ)
     (h : distribute p xs.length xs.sum (pack a) = true) : p (pack (xs.reverse ++ a)) = true := by
@@ -192,7 +132,7 @@ private theorem find_seam (k : ℕ) (lo : 3 ≤ k) (hi : k ≤ 8) (es : List ℕ
     (len : es.length = 3*k-1) (total : es.sum = 8-k) :
     ∃ s : ℕ, bill (3*k-1) k (pack es) (rowPairs (3*k-1) k s) ≤ budget k := by
   let m := 3*k-1
-  let p (v : ℕ) := (cache k).any fun ps =>
+  let p (v : ℕ) := (pool k).any fun ps =>
     decide (bill m k v ps ≤ budget k)
   have hk : k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7 ∨ k = 8 := by omega
   have h : cert k = true := by
@@ -209,15 +149,7 @@ private theorem find_seam (k : ℕ) (lo : 3 ≤ k) (hi : k ≤ 8) (es : List ℕ
       exact h
     simpa using distribute_sound p es.reverse [] hd
   obtain ⟨ps, hps, hcost⟩ := List.any_eq_true.mp hp
-  have sound : cache k = (seams k).map (rowPairs (3*k-1) k) := by
-    rcases hk with rfl|rfl|rfl|rfl|rfl|rfl
-    · exact checkRows3
-    · exact checkRows4
-    · exact checkRows5
-    · exact checkRows6
-    · exact checkRows7
-    · exact checkRows8
-  rw [sound] at hps
+  unfold pool at hps
   obtain ⟨s, _, rfl⟩ := List.mem_map.mp hps
   exact ⟨s, of_decide_eq_true hcost⟩
 
@@ -368,7 +300,6 @@ private theorem twice_weighted_sum {α β : Type*} [Fintype β] [DecidableEq β]
 
 end AndrasfaiBridge
 
-
 open Finset SimpleGraph AndrasfaiBridge
 open scoped BigOperators Classical
 
@@ -405,19 +336,6 @@ private lemma degree_eq_sum_ind {V : Type*} [Fintype V] (G : SimpleGraph V) [Dec
   ext x
   simp [SimpleGraph.mem_neighborFinset]
 
--- Source: https://github.com/lefttosolve2/open-math-agents/blob/e6644cad7d149f75998ead5c85fbf1447d2ddba1/proofs/Erdos23.erdos_23.variants.n5.R2.H2.R1.H2.R1.H2.lean#L39-L49 (via LTS Wiki)
-private lemma sum_mul_degree_eq {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    {m : ℕ} (f : Fin m → V) (w : Fin m → ℕ) :
-    ∑ i : Fin m, w i * G.degree (f i) =
-      ∑ x : V, ∑ i : Fin m, if G.Adj (f i) x then w i else 0 := by
-  have h1 : ∀ i : Fin m, w i * G.degree (f i) =
-      ∑ x : V, if G.Adj (f i) x then w i else 0 := fun i => by
-    rw [degree_eq_sum_ind, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun x _ => ?_
-    split_ifs <;> simp
-  simp_rw [h1]
-  exact Finset.sum_comm
-
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/e6644cad7d149f75998ead5c85fbf1447d2ddba1/proofs/Erdos23.erdos_23.variants.n5.R2.H2.R1.H2.R1.H2.lean#L51-L58 (via LTS Wiki)
 private lemma adj_ind_add_le_one {V : Type*} {G : SimpleGraph V} [DecidableRel G.Adj]
     (htf : G.CliqueFree 3) {u v x : V} (huv : G.Adj u v) :
@@ -440,13 +358,10 @@ private def IsIndepFinset {V : Type*} (G : SimpleGraph V) (S : Finset V) : Prop 
 private def HasThreeColoring {V : Type*} (G : SimpleGraph V) : Prop :=
   ∃ c : V → Fin 3, ∀ {u v : V}, G.Adj u v → c u ≠ c v
 
-/-! ### 1. Grotzsch Obstruction and Brandt's 3-Independent-Set Lemma -/
+/- ### 1. Grotzsch Obstruction and Brandt's 3-Independent-Set Lemma -/
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/e6644cad7d149f75998ead5c85fbf1447d2ddba1/proofs/Erdos23.erdos_23.variants.n5.R2.H2.R1.H2.R1.H2.lean#L71-L71 (via LTS Wiki)
 private lemma eq_one_or_zero {a : ℕ} (h : a ≤ 1) : a = 1 ∨ a = 0 := by omega
-
--- Source: https://github.com/lefttosolve2/open-math-agents/blob/e6644cad7d149f75998ead5c85fbf1447d2ddba1/proofs/Erdos23.erdos_23.variants.n5.R2.H2.R1.H2.R1.H2.lean#L73-L73 (via LTS Wiki)
-private lemma eq_zero_of_le_one_ne_one {a : ℕ} (h : a ≤ 1) (hne : a ≠ 1) : a = 0 := by omega
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/e6644cad7d149f75998ead5c85fbf1447d2ddba1/proofs/Erdos23.erdos_23.variants.n5.R2.H2.R1.H2.R1.H2.lean#L75-L75 (via LTS Wiki)
 private lemma zero_of_eq_one_add_le {a b : ℕ} (ha : a = 1) (h : a + b ≤ 1) : b = 0 := by omega
@@ -772,7 +687,7 @@ private lemma no_common_neighbor_three_contradiction {V : Type*} [Fintype V]
       hp2v.symm hp2u.symm hp3v.symm hp3u.symm h32e hq2v.symm hq2u.symm h21e
       hp10v.symm hp10u.symm h13e.symm
 
-/-! ### 2. Jin's Theorem via Helly Property and Pach's 3-Coloring Theorem -/
+/- ### 2. Jin's Theorem via Helly Property and Pach's 3-Coloring Theorem -/
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/e6644cad7d149f75998ead5c85fbf1447d2ddba1/proofs/Erdos23.erdos_23.variants.n5.R2.H2.R1.H2.R1.H2.lean#L390-L392 (via LTS Wiki)
 private lemma zero_of_sum_ge_two {a b c d x y : ℕ}
@@ -1221,7 +1136,7 @@ private lemma jin_three_coloring_of_isMaxTF {V : Type*} [Fintype V] [DecidableEq
   exact pach_three_coloring hmtf.1 fun I hI hind =>
     exists_common_neighbor_of_forall_three hmtf hdeg3 h3 hI hind
 
-/-! ### 3. Andrasfai Graphs, Chen-Jin-Koh Theorem, and Retraction Descent -/
+/- ### 3. Andrasfai Graphs, Chen-Jin-Koh Theorem, and Retraction Descent -/
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/e6644cad7d149f75998ead5c85fbf1447d2ddba1/proofs/Erdos23.erdos_23.variants.n5.R2.H2.R1.H2.R1.H2.lean#L823-L824 (via LTS Wiki)
 private def AndrasfaiAdj (d : ℕ) (u v : Fin (3 * d - 1)) : Prop :=
@@ -1528,7 +1443,7 @@ private lemma chen_jin_koh_fin23 {G : SimpleGraph (Fin 23)} [DecidableRel G.Adj]
     simp only [hcx, hcy', Fin.val_two, Fin.val_zero, zero_mul, zero_add, ite_true] at hstep ⊢
     omega
 
-/-! ### 4. Shift Automorphism and Retraction of Andrasfai Graphs -/
+/- ### 4. Shift Automorphism and Retraction of Andrasfai Graphs -/
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/e6644cad7d149f75998ead5c85fbf1447d2ddba1/proofs/Erdos23.erdos_23.variants.n5.R2.H2.R1.H2.R1.H2.lean#L1120-L1130 (via LTS Wiki)
 private lemma mod_add_cancel {n x y r : ℕ} (hx : x < n) (hy : y < n) (hr : r < n)
