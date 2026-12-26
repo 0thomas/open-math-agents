@@ -585,3 +585,5 @@ theorem OMA.solution : OMA.R_oeis_a284918_R1_H1_R1_H1_R1.H1 := by
   unfold OMA.S_oeis_a284918.a
   rw [seq_eq (n + 1) (by omega), show n + 1 - 1 = n by omega, pre_get (by omega : n < n + 1)]
   exact (column_facts n (by omega)).2.1
+
+-- retrigger CI after GitHub infra fault
