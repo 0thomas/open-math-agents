@@ -2,7 +2,21 @@ import OMAReductions.R_wp_frankl_conjecture_R3
 
 -- Credit: @Amaya12138
 /-!
-# Incomparable nonminimal members of D
+# Width at least three in D
+
+Suppose there is no three-element antichain. The incomparable pair
+constructed below must then lie above a nonseparated minimum W.
+Pick another minimum V and put J = W ∪ V. Every member contains W
+or V. The strict extensions of W missing V form a chain, since each
+is incomparable with V. If any lies below J, the least such extension
+supplies a separator for W. Thus [W,J] consists of its endpoints.
+If V also lacks a separator, each side has an extension incomparable
+with J, giving an antichain of three. Hence V is separated.
+
+On each exclusive cell restricted to subsets of V, union with W is
+injective by profile reflection and takes only the values W and J.
+This permits at most four hits in total, while separation at V
+requires at least m + t hits, a contradiction.
 
 In either height case the nonminimal members cannot form a chain.
 If a minimal W lacks a separator, take a cover P of W and a point in
@@ -289,6 +303,8 @@ def H1 : Prop :=
       ¬ P ⊆ Q ∧ ¬ Q ⊆ P ∧
       ((∃ W ∈ E, W ⊂ P ∧ W ⊂ Q ∧ ¬ ∃ z : α, z ∉ W ∧ ∀ V ∈ D, W ⊂ V → z ∈ V) ∨
        (∃ W ∈ E, ¬ W ⊆ P ∧ ¬ W ⊆ Q ∧ 2 ≤ (N.filter fun C => ¬ C ⊆ W).card))) →
+    (∃ A ∈ D, ∃ B ∈ D, ∃ C ∈ D, ¬ A ⊆ B ∧ ¬ B ⊆ A ∧
+      ¬ A ⊆ C ∧ ¬ C ⊆ A ∧ ¬ B ⊆ C ∧ ¬ C ⊆ B) →
     ∃ z : α, z ≠ x ∧ z ≠ y ∧ 2*m + 2 + t ≤ (F.filter fun A => z ∈ A).card
 
 /-- Height at least four in D. -/
@@ -324,6 +340,8 @@ def H2 : Prop :=
       ¬ P ⊆ Q ∧ ¬ Q ⊆ P ∧
       ((∃ W ∈ E, W ⊂ P ∧ W ⊂ Q ∧ ¬ ∃ z : α, z ∉ W ∧ ∀ V ∈ D, W ⊂ V → z ∈ V) ∨
        (∃ W ∈ E, ¬ W ⊆ P ∧ ¬ W ⊆ Q ∧ 2 ≤ (N.filter fun C => ¬ C ⊆ W).card))) →
+    (∃ A ∈ D, ∃ B ∈ D, ∃ C ∈ D, ¬ A ⊆ B ∧ ¬ B ⊆ A ∧
+      ¬ A ⊆ C ∧ ¬ C ⊆ A ∧ ¬ B ⊆ C ∧ ¬ C ⊆ B) →
     ∃ z : α, z ≠ x ∧ z ≠ y ∧ 2*m + 2 + t ≤ (F.filter fun A => z ∈ A).card
 
 theorem main : H1 → H2 → OMA.R_wp_frankl_conjecture_R3.H1 := by
@@ -521,6 +539,119 @@ theorem main : H1 → H2 → OMA.R_wp_frankl_conjecture_R3.H1 := by
     have pq : ¬ P ⊆ Q := fun h => zq (h zp)
     have qp : ¬ Q ⊆ P := fun h => pq (by rw [minP Q (mem_filter.mpr ⟨dq,wq⟩) h])
     exact none ⟨P,dp,Q,dq,⟨W,dw,wp⟩,⟨W,dw,wq⟩,pq,qp,Or.inl ⟨W,ew,wp,wq,unsep⟩⟩
+  have width : (∃ A ∈ D, ∃ B ∈ D, ∃ C ∈ D, ¬ A ⊆ B ∧ ¬ B ⊆ A ∧
+      ¬ A ⊆ C ∧ ¬ C ⊆ A ∧ ¬ B ⊆ C ∧ ¬ C ⊆ B) := by
+    by_contra no
+    have comp : ∀ A ∈ D, ∀ B ∈ D, ∀ C ∈ D, (¬ A ⊆ C) → (¬ C ⊆ A) →
+        (¬ B ⊆ C) → (¬ C ⊆ B) → A ⊆ B ∨ B ⊆ A := by
+      intro A da B db C dc ac ca bc cb
+      by_cases ab : A ⊆ B
+      · exact Or.inl ab
+      exact Or.inr (by_contra fun ba => no ⟨A,da,B,db,C,dc,ab,ba,ac,ca,bc,cb⟩)
+    have rev : ∀ W ∈ E, ∀ P ∈ D, (¬ W ⊆ P) → ¬ P ⊆ W := by
+      intro W ew P dp wp pw
+      exact wp (by rw [(mem_filter.mp ew).2 P dp pw])
+    obtain ⟨P,dp,Q,dq,_,_,pq,qp,h⟩ := forks
+    rcases h with ⟨W,ew,_,_,ns⟩ | ⟨W,ew,wp,wq,_⟩
+    case inr =>
+      exact no ⟨P,dp,Q,dq,W,(mem_filter.mp ew).1,pq,qp,rev W ew P dp wp,wp,rev W ew Q dq wq,wq⟩
+    have dw := (mem_filter.mp ew).1
+    obtain ⟨H,dh,wh⟩ : ∃ H ∈ D, ¬ W ⊆ H := by
+      by_contra n
+      exact nl W dw (fun H dh => by_contra fun wh => n ⟨H,dh,wh⟩)
+    obtain ⟨V,dv,vh,mv⟩ := descend D H dh
+    have ev : V ∈ E := mem_filter.mpr ⟨dv,mv⟩
+    have wv : ¬ W ⊆ V := fun h => wh (fun _ e => vh (h e))
+    have vw := rev W ew V dv wv
+    let J := W ∪ V
+    have dj : J ∈ D := act W dw V (mem_filter.mp dv).1
+    -- Under width two, a nonseparated minimum has no intermediate
+    -- member on its side of the interval ending at the join.
+    have gap : ∀ A ∈ E, ∀ B ∈ E, A ∪ B = J → (¬ A ⊆ B) →
+        (¬ ∃ z : α, z ∉ A ∧ ∀ R ∈ D, A ⊂ R → z ∈ R) →
+        ∀ K ∈ D, A ⊆ K → K ⊆ J → K = A ∨ K = J := by
+      intro A ea B eb join ab un K dk ak kj
+      by_cases ka : K ⊆ A
+      · exact Or.inl (Set.Subset.antisymm ka ak)
+      right
+      apply Set.Subset.antisymm kj
+      by_contra jk
+      obtain ⟨L,hl,lk,ml⟩ := descend (D.filter fun R => A ⊂ R) K (mem_filter.mpr ⟨dk,ak,ka⟩)
+      obtain ⟨dl,al⟩ := mem_filter.mp hl
+      obtain ⟨z,zl,za⟩ := Set.not_subset.mp al.2
+      apply un
+      refine ⟨z,za,?_⟩
+      intro R dr ar
+      by_cases br : B ⊆ R
+      · have jr : J ⊆ R := join ▸ Set.union_subset_iff.mpr ⟨ar.1,br⟩
+        exact jr (kj (lk zl))
+      have bl : ¬ B ⊆ L := fun h => jk (by
+        rw [← join]
+        exact Set.union_subset_iff.mpr ⟨ak,fun _ e => lk (h e)⟩)
+      rcases comp L dl R dr B (mem_filter.mp eb).1
+          (fun h => ab (fun _ e => h (al.1 e))) bl (fun h => ab (fun _ e => h (ar.1 e))) br with lr|rl
+      · exact lr zl
+      rw [ml R (mem_filter.mpr ⟨dr,ar⟩) rl]
+      exact zl
+    have side : ∀ A ∈ E, ∀ B ∈ E, A ∪ B = J → (¬ A ⊆ B) → (¬ B ⊆ A) →
+        (¬ ∃ z : α, z ∉ A ∧ ∀ R ∈ D, A ⊂ R → z ∈ R) →
+        ∃ K ∈ D, A ⊆ K ∧ ¬ B ⊆ K ∧ ¬ K ⊆ J := by
+      intro A ea B eb join ab ba un
+      obtain ⟨z,zb,za⟩ := Set.not_subset.mp ba
+      by_contra none
+      apply un
+      refine ⟨z,za,?_⟩
+      intro K dk ak
+      by_contra zk
+      have bk : ¬ B ⊆ K := fun h => zk (h zb)
+      refine none ⟨K,dk,ak.1,bk,?_⟩
+      intro kj
+      rcases gap A ea B eb join ab un K dk ak.1 kj with e|e
+      · exact ak.2 (by rw [e])
+      exact bk (by rw [e,← join]; exact Set.subset_union_right)
+    have sepV : ∃ z : α, z ∉ V ∧ ∀ R ∈ D, V ⊂ R → z ∈ R := by
+      by_contra nv
+      obtain ⟨K,dk,wk,vk,kj⟩ := side W ew V ev rfl wv vw ns
+      obtain ⟨L,dl,vl,wl,lj⟩ := side V ev W ew (Set.union_comm V W) vw wv nv
+      rcases comp K dk L dl J dj kj (fun h => vk (fun _ e => h (Or.inr e)))
+          lj (fun h => wl (fun _ e => h (Or.inl e))) with kl|lk
+      · exact wl (fun _ e => kl (wk e))
+      exact vk (fun _ e => lk (vl e))
+    have small : ∀ S : Finset (Set α), S ⊆ F →
+        (∀ L ∈ S, ∀ M ∈ S, (D.filter fun R => M ⊆ R) ⊆ (D.filter fun R => L ⊆ R) → L ⊆ M) →
+        (S.filter fun A => A ⊆ V).card ≤ 2 := by
+      intro S sf reflect
+      have sub : ∀ A ∈ S, ∀ B ∈ S, A ⊆ V → W ∪ A = W ∪ B → A ⊆ B := by
+        intro A ha B hb av eq
+        apply reflect A ha B hb
+        intro R hr
+        obtain ⟨dr,br⟩ := mem_filter.mp hr
+        refine mem_filter.mpr ⟨dr,?_⟩
+        by_cases wr : W ⊆ R
+        · have t : W ∪ A ⊆ R := by rw [eq]; exact Set.union_subset_iff.mpr ⟨wr,br⟩
+          exact fun _ e => t (Or.inr e)
+        have vr : V ⊆ R := by
+          by_contra n
+          exact (comp W dw V dv R dr wr (rev W ew R dr wr) n (rev V ev R dr n)).elim wv vw
+        exact fun _ e => vr (av e)
+      refine le_trans (b := (insert W ({J} : Finset (Set α))).card) ?_ (by
+        have := card_insert_le W ({J} : Finset (Set α))
+        simpa using this)
+      apply card_le_card_of_injOn (fun A => W ∪ A)
+      · intro A ha
+        obtain ⟨sa,av⟩ := mem_filter.mp ha
+        simp only [SetLike.mem_coe,mem_insert,mem_singleton]
+        exact gap W ew V ev rfl wv ns _ (act W dw A (sf sa)) Set.subset_union_left
+          (Set.union_subset_iff.mpr ⟨Set.subset_union_left,fun _ e => Or.inr (av e)⟩)
+      intro A ha B hb eq
+      obtain ⟨sa,av⟩ := mem_filter.mp ha
+      obtain ⟨sb,bv⟩ := mem_filter.mp hb
+      exact Set.Subset.antisymm (sub A sa B sb av eq) (sub B sb A sa bv eq.symm)
+    have := small X (filter_subset _ _) sx
+    have := small Y (filter_subset _ _) sy
+    have := pay V ev sepV
+    have := card_filter_add_card_filter_not (s := X) (fun A => A ⊆ V)
+    omega
   have branch : ∀ K ∈ D, (∃ L ∈ D, L ⊂ K) → (¬ ∃ A ∈ D, ∃ B ∈ D, A ⊂ B ∧ B ⊂ K) →
       ∃ W ∈ D, ¬ W ⊆ K ∧ ¬ K ⊆ W := by
     intro K hk low shallow
@@ -563,12 +694,12 @@ theorem main : H1 → H2 → OMA.R_wp_frankl_conjecture_R3.H1 := by
     rw [e] at h
     exact (mem_filter.mp h).2
   by_cases tall : ∃ U ∈ D, ∃ V ∈ D, ∃ W ∈ D, ∃ Z ∈ D, U ⊂ V ∧ V ⊂ W ∧ W ⊂ Z
-  · exact bad (h₄ α F x y m t hc xy big cn cx cy cd left right nl count sx sy bound tall branch ⟨U,eu,two,pairs⟩ forks)
+  · exact bad (h₄ α F x y m t hc xy big cn cx cy cd left right nl count sx sy bound tall branch ⟨U,eu,two,pairs⟩ forks width)
   obtain ⟨K,hk,low,shallow⟩ := second_level D T ht top nl
   obtain ⟨W,hw,wk,_⟩ := branch K hk low shallow
   obtain ⟨L,hl,lk⟩ := low
   have kt : K ⊂ T := ⟨top K hk,fun tk => wk (fun _ e => tk (top W hw e))⟩
   exact bad (h₃ α F x y m t hc xy big cn cx cy cd left right nl count sx sy bound
-    ⟨L,hl,K,hk,T,ht,lk,kt⟩ tall branch ⟨U,eu,two,pairs⟩ forks)
+    ⟨L,hl,K,hk,T,ht,lk,kt⟩ tall branch ⟨U,eu,two,pairs⟩ forks width)
 
 end OMA.R_wp_frankl_conjecture_R3_H1_R1
