@@ -1,1157 +1,1052 @@
 import OMAStatements.S_mo_489842
 
-namespace OMA.S_mo_489842_Proof
+/-!
+# Proof of `mo-489842`: Weil's classification of maximal tori in `SO(V, q)`
 
-open OMA.S_mo_489842
+We prove both `Soundness` and `Completeness` in `OMA.S_mo_489842.main`.
 
-private lemma algebra_trace_eq_mulLeft {K E : Type} [Field K] [CommRing E] [Algebra K E]
-    (x : E) : Algebra.trace K E x = LinearMap.trace K E (LinearMap.mulLeft K x) := by
-  rw [Algebra.trace_apply]
-  congr 1
+* For `Soundness`, we use the `τ`-invariance of `Algebra.trace K E` to identify the polar
+  bilinear form of `weilQuadForm K E τ lam` with `2 * Tr_{E/K}(lam * x * τ y)`, deduce
+  non-degeneracy from `IsEtaleTrace`, prove `L_t` preserves the form when `t * τ t = 1`,
+  prove `det (L_t) = 1` via the `F`-decomposition `E ≃ F × F` (`e (a, b) = a + b * u`) and the
+  commuting block-matrix determinant identity `det (fromBlocks A B C D) = det (A * D - B * C)`,
+  and show `normOneTorus τ` is commutative and equals the centralizer of `L(E)` in `O(E, q)`.
 
-private lemma weilQuadForm_polarBilin {K E : Type} [Field K] [CommRing E] [Algebra K E]
-    (τ : E ≃ₐ[K] E) (hτ : ∀ x : E, τ (τ x) = x) (lam : E) (hlam : τ lam = lam) (x y : E) :
+* For `Completeness`, we endow the commutative subalgebra `S ⊂ End_K(W)` with its `CommRing`
+  structure, prove `τ` is a `K`-algebra involution on `S`, show `S` is reduced and Artinian so
+  `IsArtinianRing.equivPi` decomposes `S` as a finite product of fields, deduce `W` is a free
+  `S`-module of rank `1` via an explicit isomorphism `φ : S ≃ₗ[K] W`, construct the unique
+  `τ`-invariant unit `lam ∈ S` representing `(2 : K)⁻¹ * B v₀ (· v₀)` via non-degeneracy of the
+  trace form, verify the isometry and `SO(W, q|_W)` correspondence, and handle the odd-dimensional
+  line `V₀`.
+-/
+
+namespace OMA.S_mo_489842.Proof
+
+section Helpers
+
+/-- Trace of left multiplication is invariant under any `K`-algebra automorphism. -/
+private lemma trace_comp_algEquiv {K E : Type} [Field K] [CommRing E] [Algebra K E]
+    (τ : E ≃ₐ[K] E) (x : E) :
+    Algebra.trace K E (τ x) = Algebra.trace K E x := by
+  change LinearMap.trace K E (LinearMap.mulLeft K (τ x)) =
+    LinearMap.trace K E (LinearMap.mulLeft K x)
+  have hconj : τ.toLinearEquiv.conj (LinearMap.mulLeft K x) = LinearMap.mulLeft K (τ x) := by
+    ext y
+    simp [LinearEquiv.conj_apply, map_mul]
+  rw [← hconj, LinearMap.trace_conj']
+
+/-- Polar bilinear form of `weilQuadForm K E τ lam` when `τ lam = lam` and `τ` is involutive. -/
+private lemma weilQuadForm_polarBilin_apply {K E : Type} [Field K] [CommRing E] [Algebra K E]
+    (τ : E ≃ₐ[K] E) (hτ : ∀ x : E, τ (τ x) = x)
+    (lam : E) (hlam : τ lam = lam) (x y : E) :
     (weilQuadForm K E τ lam).polarBilin x y = 2 * Algebra.trace K E (lam * (x * τ y)) := by
-  rw [QuadraticMap.polarBilin_apply_apply, QuadraticMap.polar]
-  change Algebra.trace K E (lam * ((x + y) * τ (x + y))) -
+  change (weilQuadForm K E τ lam) (x + y) - (weilQuadForm K E τ lam) x -
+    (weilQuadForm K E τ lam) y = 2 * Algebra.trace K E (lam * (x * τ y))
+  have h1 : (weilQuadForm K E τ lam) (x + y) - (weilQuadForm K E τ lam) x -
+      (weilQuadForm K E τ lam) y =
+      Algebra.trace K E (lam * (x * τ y)) + Algebra.trace K E (lam * (τ x * y)) := by
+    change Algebra.trace K E (lam * ((x + y) * τ (x + y))) -
       Algebra.trace K E (lam * (x * τ x)) -
-      Algebra.trace K E (lam * (y * τ y)) = 2 * Algebra.trace K E (lam * (x * τ y))
-  have h1 : lam * ((x + y) * τ (x + y)) =
-      lam * (x * τ x) + lam * (y * τ y) + lam * (x * τ y) + lam * (τ x * y) := by
-    rw [map_add]
-    ring
-  rw [h1, map_add, map_add, map_add]
-  have h2 : Algebra.trace K E (lam * (τ x * y)) = Algebra.trace K E (lam * (x * τ y)) := by
-    rw [← Algebra.trace_eq_of_algEquiv τ (lam * (τ x * y))]
+      Algebra.trace K E (lam * (y * τ y)) = _
+    rw [← map_sub, ← map_sub, ← map_add]
     congr 1
-    rw [map_mul, map_mul, hlam, hτ]
+    rw [map_add τ]
+    ring
+  rw [h1]
+  have h2 : Algebra.trace K E (lam * (τ x * y)) = Algebra.trace K E (lam * (x * τ y)) := by
+    have hτeq : τ (lam * (x * τ y)) = lam * (τ x * y) := by
+      rw [map_mul, map_mul, hlam, hτ]
+    rw [← hτeq, trace_comp_algEquiv]
   rw [h2]
   ring
 
-private lemma det_fromBlocks_of_commute {K : Type*} [Field K]
-    {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (A B C D : Matrix ι ι K) (hAC : A * C = C * A) :
-    (Matrix.fromBlocks A B C D).det = (A * D - C * B).det := by
-  let eC : K →+* Polynomial K := Polynomial.C
-  let P : Matrix ι ι (Polynomial K) := (-A).charmatrix
-  let Q : Matrix ι ι (Polynomial K) := eC.mapMatrix B
-  let R : Matrix ι ι (Polynomial K) := eC.mapMatrix C
-  let S : Matrix ι ι (Polynomial K) := (-D).charmatrix
-  have hPR : P * R = R * P := by
-    have h1 : Matrix.scalar ι (Polynomial.X : Polynomial K) * R =
-        R * Matrix.scalar ι (Polynomial.X : Polynomial K) := by
-      apply Matrix.ext
-      intro i j
-      simp only [Matrix.mul_apply, Matrix.scalar_apply, Matrix.diagonal_apply,
-        ite_mul, zero_mul, mul_ite, mul_zero, Finset.sum_ite_eq, Finset.sum_ite_eq',
-        Finset.mem_univ, if_true]
-      exact mul_comm _ _
-    have h2 : eC.mapMatrix (-A) * R = R * eC.mapMatrix (-A) := by
-      ext i j
-      have hij : ((-A) * C) i j = (C * (-A)) i j := by
-        rw [Matrix.neg_mul, Matrix.mul_neg, hAC]
-      have hL : (eC.mapMatrix (-A) * R) i j = eC (((-A) * C) i j) := by
-        simp [R, Matrix.mul_apply, RingHom.mapMatrix_apply, map_sum, map_mul]
-      have hR : (R * eC.mapMatrix (-A)) i j = eC ((C * (-A)) i j) := by
-        simp [R, Matrix.mul_apply, RingHom.mapMatrix_apply, map_sum, map_mul]
-      rw [hL, hR, hij]
-    change (Matrix.scalar ι (Polynomial.X : Polynomial K) - eC.mapMatrix (-A)) * R =
-      R * (Matrix.scalar ι (Polynomial.X : Polynomial K) - eC.mapMatrix (-A))
-    rw [Matrix.sub_mul, Matrix.mul_sub, h1, h2]
-  have hblock :
-      Matrix.fromBlocks (1 : Matrix ι ι (Polynomial K)) 0 (-R) P * Matrix.fromBlocks P Q R S =
-        Matrix.fromBlocks P Q 0 (P * S - R * Q) := by
+/-- Commuting block determinant identity over a field `K`:
+if `C` and `D` commute, then `det (fromBlocks A B C D) = det (A * D - B * C)`. -/
+private lemma det_fromBlocks_of_commute {K m : Type} [Field K] [Fintype m] [DecidableEq m]
+    (A B C D : Matrix m m K) (hCD : C * D = D * C) :
+    (Matrix.fromBlocks A B C D).det = (A * D - B * C).det := by
+  open Polynomial in
+  let A' : Matrix m m K[X] := A.map Polynomial.C
+  let B' : Matrix m m K[X] := B.map Polynomial.C
+  let C' : Matrix m m K[X] := C.map Polynomial.C
+  let D' : Matrix m m K[X] := Matrix.scalar m (Polynomial.X : K[X]) + D.map Polynomial.C
+  have hC'D' : C' * D' = D' * C' := by
+    dsimp [C', D']
+    rw [mul_add, add_mul]
+    have h1 : C.map Polynomial.C * Matrix.scalar m (X : K[X]) =
+        Matrix.scalar m (X : K[X]) * C.map Polynomial.C := by
+      refine Matrix.ext fun i j => ?_
+      rw [Matrix.scalar_apply, Matrix.mul_diagonal, Matrix.diagonal_mul, mul_comm]
+    have h2 : (C.map Polynomial.C) * (D.map Polynomial.C) =
+        (D.map Polynomial.C) * (C.map Polynomial.C) := by
+      rw [← Matrix.map_mul, ← Matrix.map_mul, hCD]
+    exact congrArg₂ (· + ·) h1 h2
+  have hprod :
+      Matrix.fromBlocks A' B' C' D' *
+        Matrix.fromBlocks D' (0 : Matrix m m K[X]) (-C') (1 : Matrix m m K[X]) =
+      Matrix.fromBlocks (A' * D' - B' * C') B' (0 : Matrix m m K[X]) D' := by
     rw [Matrix.fromBlocks_multiply]
-    simp only [Matrix.one_mul, Matrix.zero_mul, add_zero, Matrix.neg_mul, ← hPR, neg_add_cancel]
-    congr 1
-    rw [sub_eq_add_neg, add_comm]
-  have hdet_mul : P.det * (Matrix.fromBlocks P Q R S).det = P.det * (P * S - R * Q).det := by
-    have h := congr_arg Matrix.det hblock
-    rw [Matrix.det_mul, Matrix.det_fromBlocks_zero₁₂, Matrix.det_fromBlocks_zero₂₁,
-      Matrix.det_one, one_mul] at h
-    exact h
-  have hP_ne : P.det ≠ 0 := (Matrix.charpoly_monic (-A)).ne_zero
-  have hdet_poly : (Matrix.fromBlocks P Q R S).det = (P * S - R * Q).det :=
-    mul_left_cancel₀ hP_ne hdet_mul
-  let ev0 : Polynomial K →+* K := Polynomial.evalRingHom 0
-  have heP : ∀ i j : ι, ev0 (P i j) = A i j := by
-    intro i j
-    by_cases hij : i = j
-    · subst hij
-      simp [ev0, P, Matrix.charmatrix_apply_eq]
-    · simp [ev0, P, Matrix.charmatrix_apply_ne _ _ _ hij]
-  have heS : ∀ i j : ι, ev0 (S i j) = D i j := by
-    intro i j
-    by_cases hij : i = j
-    · subst hij
-      simp [ev0, S, Matrix.charmatrix_apply_eq]
-    · simp [ev0, S, Matrix.charmatrix_apply_ne _ _ _ hij]
-  have hev := congr_arg ev0 hdet_poly
-  rw [RingHom.map_det, RingHom.map_det] at hev
-  have hLHS : ev0.mapMatrix (Matrix.fromBlocks P Q R S) = Matrix.fromBlocks A B C D := by
-    ext (i | i) (j | j)
-    · simp [RingHom.mapMatrix_apply, heP]
-    · simp [RingHom.mapMatrix_apply, Q, eC, ev0]
-    · simp [RingHom.mapMatrix_apply, R, eC, ev0]
-    · simp [RingHom.mapMatrix_apply, heS]
-  have hRHS : ev0.mapMatrix (P * S - R * Q) = A * D - C * B := by
-    ext i j
-    simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.sub_apply, Matrix.mul_apply,
-      map_sub, map_sum, map_mul, heP, heS]
-    simp [Q, R, eC, ev0]
-  rw [hLHS, hRHS] at hev
-  exact hev
+    simp [sub_eq_add_neg, hC'D']
+  have hdet_eq : (Matrix.fromBlocks A' B' C' D').det * D'.det =
+      (A' * D' - B' * C').det * D'.det := by
+    have := congrArg Matrix.det hprod
+    rw [Matrix.det_mul, Matrix.det_fromBlocks_zero₁₂, Matrix.det_one, mul_one,
+      Matrix.det_fromBlocks_zero₂₁] at this
+    exact this
+  have hD'_ne : D'.det ≠ 0 := by
+    have hchar : D'.det = (-D).charpoly := by
+      dsimp [D', Matrix.charpoly, Matrix.charmatrix]
+      congr 1
+      ext i j
+      simp [Matrix.scalar_apply, Matrix.diagonal_apply, sub_eq_add_neg]
+    rw [hchar]
+    exact (Matrix.charpoly_monic (-D)).ne_zero
+  have hpoly : (Matrix.fromBlocks A' B' C' D').det = (A' * D' - B' * C').det :=
+    mul_right_cancel₀ hD'_ne hdet_eq
+  have heval := congrArg (Polynomial.eval (0 : K)) hpoly
+  have map_ev : ∀ {n : Type} [Fintype n] [DecidableEq n] (M : Matrix n n K[X]),
+      (Polynomial.evalRingHom (0 : K)) M.det = (M.map (Polynomial.evalRingHom (0 : K))).det := by
+    intro n _ _ M
+    exact RingHom.map_det (Polynomial.evalRingHom (0 : K)) M
+  change (Polynomial.evalRingHom (0 : K)) (Matrix.fromBlocks A' B' C' D').det =
+    (Polynomial.evalRingHom (0 : K)) (A' * D' - B' * C').det at heval
+  rw [map_ev, map_ev] at heval
+  have hL : (Matrix.fromBlocks A' B' C' D').map (Polynomial.evalRingHom (0 : K)) =
+      Matrix.fromBlocks A B C D := by
+    refine Matrix.ext fun i j => ?_
+    cases i <;> cases j <;>
+      simp [A', B', C', D', Matrix.scalar_apply, Matrix.diagonal_apply] <;>
+      split_ifs <;> simp
+  have hR : (A' * D' - B' * C').map (Polynomial.evalRingHom (0 : K)) = A * D - B * C := by
+    have hmap_sub : ∀ (M N : Matrix m m K[X]),
+        (M - N).map (Polynomial.evalRingHom (0 : K)) =
+          M.map (Polynomial.evalRingHom (0 : K)) - N.map (Polynomial.evalRingHom (0 : K)) := by
+      intro M N; refine Matrix.ext fun i j => by simp [map_sub]
+    rw [hmap_sub, Matrix.map_mul, Matrix.map_mul]
+    have hD0 : D'.map (Polynomial.evalRingHom (0 : K)) = D := by
+      refine Matrix.ext fun i j => ?_
+      simp [D', Matrix.scalar_apply, Matrix.diagonal_apply]
+      split_ifs <;> simp
+    have hA0 : A'.map (Polynomial.evalRingHom (0 : K)) = A := by ext i j; simp [A']
+    have hB0 : B'.map (Polynomial.evalRingHom (0 : K)) = B := by ext i j; simp [B']
+    have hC0 : C'.map (Polynomial.evalRingHom (0 : K)) = C := by ext i j; simp [C']
+    rw [hA0, hB0, hC0, hD0]
+  rwa [hL, hR] at heval
 
-private lemma det_mulLeft_eq_one_of_norm_one {K E : Type} [Field K] [NeZero (2 : K)]
+/-- For a finite-dimensional commutative `K`-algebra `E` (`char K ≠ 2`) with an involution `τ`
+and an anti-invariant unit `u`, every element `t : E` with `t * τ t = 1` acts on `E` by left
+multiplication with determinant `1`. -/
+private lemma det_mulLeft_eq_one_of_norm_eq_one {K E : Type} [Field K] [NeZero (2 : K)]
     [CommRing E] [Algebra K E] [Module.Finite K E]
     (τ : E ≃ₐ[K] E) (hτ : ∀ x : E, τ (τ x) = x)
     (u : Eˣ) (hu : τ (u : E) = -(u : E))
     (t : E) (ht : t * τ t = 1) :
     LinearMap.det (LinearMap.mulLeft K t) = 1 := by
-  have h2 : (2 : K) ≠ 0 := NeZero.ne 2
-  have htwo : ∀ y : E, (2 : K)⁻¹ • (y + y) = y := fun y => by
-    have hy : y + y = (2 : K) • y := by
-      rw [show (2 : K) = 1 + 1 by norm_num, add_smul, one_smul]
-    rw [hy, smul_smul, inv_mul_cancel₀ h2, one_smul]
-  have hu_inv : τ ((u⁻¹ : Eˣ) : E) = -((u⁻¹ : Eˣ) : E) := by
-    have h1 : (u : E) * τ ((u⁻¹ : Eˣ) : E) = -1 := by
-      have h0 := congr_arg τ (Units.mul_inv u)
-      rw [map_mul, map_one, hu, neg_mul] at h0
-      exact neg_eq_iff_eq_neg.mp h0
+  have h2 : (2 : K) ≠ 0 := NeZero.ne (2 : K)
+  let F : Subalgebra K E := {
+    carrier := { x : E | τ x = x }
+    mul_mem' := fun {x y} hx hy => by
+      change τ (x * y) = x * y; rw [map_mul, hx, hy]
+    one_mem' := map_one τ
+    add_mem' := fun {x y} hx hy => by
+      change τ (x + y) = x + y; rw [map_add, hx, hy]
+    zero_mem' := map_zero τ
+    algebraMap_mem' := fun c => τ.commutes c
+  }
+  have hτ_uinv : τ ((u⁻¹ : Eˣ) : E) = -((u⁻¹ : Eˣ) : E) := by
+    have hmul : (u : E) * ((u⁻¹ : Eˣ) : E) = 1 := u.mul_inv
+    have := congrArg τ hmul
+    rw [map_mul, hu, map_one] at this
+    have hmul' : (u : E) * τ ((u⁻¹ : Eˣ) : E) = -1 := by linear_combination -this
     calc τ ((u⁻¹ : Eˣ) : E)
         = ((u⁻¹ : Eˣ) : E) * ((u : E) * τ ((u⁻¹ : Eˣ) : E)) := by
-          rw [← mul_assoc, Units.inv_mul, one_mul]
-      _ = ((u⁻¹ : Eˣ) : E) * (-1) := by rw [h1]
+            rw [← mul_assoc, u.inv_mul, one_mul]
+      _ = ((u⁻¹ : Eˣ) : E) * (-1) := by rw [hmul']
       _ = -((u⁻¹ : Eˣ) : E) := by ring
-  let F : Submodule K E :=
-    { carrier := { x : E | τ x = x }
-      add_mem' := fun {x y} hx hy => by
-        simp only [Set.mem_setOf_eq] at hx hy ⊢
-        rw [map_add, hx, hy]
-      zero_mem' := by simp
-      smul_mem' := fun c {x} hx => by
-        simp only [Set.mem_setOf_eq] at hx ⊢
-        rw [map_smul, hx] }
-  have hF_mul : ∀ {x y : E}, x ∈ F → y ∈ F → x * y ∈ F := fun {x y} hx hy => by
-    simp only [F, Submodule.mem_mk, AddSubmonoid.mem_mk, AddSubsemigroup.mem_mk,
-      Set.mem_setOf_eq] at hx hy ⊢
-    rw [map_mul, hx, hy]
-  have hF_one : (1 : E) ∈ F := by
-    simp only [F, Submodule.mem_mk, AddSubmonoid.mem_mk, AddSubsemigroup.mem_mk,
-      Set.mem_setOf_eq, map_one]
-  have hF_u2 : (u : E) * (u : E) ∈ F := by
-    simp only [F, Submodule.mem_mk, AddSubmonoid.mem_mk, AddSubsemigroup.mem_mk,
-      Set.mem_setOf_eq, map_mul, hu, neg_mul, mul_neg, neg_neg]
-  let ψ : (F × F) ≃ₗ[K] E :=
-    { toFun := fun p => (p.1 : E) + (p.2 : E) * (u : E)
-      map_add' := fun p q => by
-        change ((p.1 : E) + (q.1 : E)) + ((p.2 : E) + (q.2 : E)) * (u : E) =
-          ((p.1 : E) + (p.2 : E) * (u : E)) + ((q.1 : E) + (q.2 : E) * (u : E))
-        ring
-      map_smul' := fun c p => by
-        change c • (p.1 : E) + (c • (p.2 : E)) * (u : E) =
-          c • ((p.1 : E) + (p.2 : E) * (u : E))
-        rw [smul_mul_assoc, ← smul_add]
-      invFun := fun x =>
-        (⟨(2 : K)⁻¹ • (x + τ x), by
-            simp only [F, Submodule.mem_mk, AddSubmonoid.mem_mk, AddSubsemigroup.mem_mk,
-              Set.mem_setOf_eq]
-            rw [map_smul, map_add, hτ, add_comm]⟩,
-         ⟨(2 : K)⁻¹ • ((x - τ x) * ((u⁻¹ : Eˣ) : E)), by
-            simp only [F, Submodule.mem_mk, AddSubmonoid.mem_mk, AddSubsemigroup.mem_mk,
-              Set.mem_setOf_eq]
-            rw [map_smul, map_mul, map_sub, hτ, hu_inv]
-            congr 1
-            ring⟩)
-      left_inv := fun ⟨⟨x, hx⟩, ⟨y, hy⟩⟩ => by
-        have hx' : τ x = x := hx
-        have hy' : τ y = y := hy
-        have hτxy : τ (x + y * (u : E)) = x - y * (u : E) := by
-          rw [map_add, map_mul, hx', hy', hu]
-          ring
-        apply Prod.ext <;> apply Subtype.ext
-        · change (2 : K)⁻¹ • ((x + y * (u : E)) + τ (x + y * (u : E))) = x
-          rw [hτxy, show (x + y * (u : E)) + (x - y * (u : E)) = x + x by ring, htwo]
-        · change (2 : K)⁻¹ • (((x + y * (u : E)) - τ (x + y * (u : E))) * ((u⁻¹ : Eˣ) : E)) = y
-          rw [hτxy]
-          have hsub : ((x + y * (u : E)) - (x - y * (u : E))) * ((u⁻¹ : Eˣ) : E) = y + y := by
-            calc ((x + y * (u : E)) - (x - y * (u : E))) * ((u⁻¹ : Eˣ) : E)
-                = (y + y) * ((u : E) * ((u⁻¹ : Eˣ) : E)) := by ring
-              _ = (y + y) * 1 := by rw [Units.mul_inv]
-              _ = y + y := mul_one _
-          rw [hsub, htwo]
-      right_inv := fun x => by
-        change (2 : K)⁻¹ • (x + τ x) +
-          ((2 : K)⁻¹ • ((x - τ x) * ((u⁻¹ : Eˣ) : E))) * (u : E) = x
-        rw [smul_mul_assoc, mul_assoc, Units.inv_mul, mul_one, ← smul_add,
-          show (x + τ x) + (x - τ x) = x + x by ring, htwo] }
-  let a : F := (ψ.symm t).1
-  let b : F := (ψ.symm t).2
-  have ht_eq : t = (a : E) + (b : E) * (u : E) := (ψ.apply_symm_apply t).symm
-  have haτ : τ (a : E) = (a : E) := a.2
-  have hbτ : τ (b : E) = (b : E) := b.2
-  have hτt : τ t = (a : E) - (b : E) * (u : E) := by
-    rw [ht_eq, map_add, map_mul, haτ, hbτ, hu]
-    ring
-  have hnorm : (a : E) * (a : E) - (b : E) * ((b : E) * ((u : E) * (u : E))) = 1 := by
-    calc (a : E) * (a : E) - (b : E) * ((b : E) * ((u : E) * (u : E)))
-        = ((a : E) + (b : E) * (u : E)) * ((a : E) - (b : E) * (u : E)) := by ring
-      _ = t * τ t := by rw [← ht_eq, ← hτt]
-      _ = 1 := ht
-  let mulF : ∀ (c : E), c ∈ F → (F →ₗ[K] F) := fun c hc =>
-    { toFun := fun x => ⟨c * (x : E), hF_mul hc x.2⟩
-      map_add' := fun x y => Subtype.ext (mul_add c (x : E) (y : E))
-      map_smul' := fun k x => Subtype.ext (mul_smul_comm k c (x : E)) }
-  let B := Module.finBasis K F
-  let M : ∀ (c : E), c ∈ F → Matrix (Fin (Module.finrank K F)) (Fin (Module.finrank K F)) K :=
-    fun c hc => LinearMap.toMatrix B B (mulF c hc)
-  have hM_mul : ∀ {c₁ c₂ : E} (hc₁ : c₁ ∈ F) (hc₂ : c₂ ∈ F),
-      M (c₁ * c₂) (hF_mul hc₁ hc₂) = M c₁ hc₁ * M c₂ hc₂ := fun {c₁ c₂} hc₁ hc₂ => by
-    have hcomp : mulF (c₁ * c₂) (hF_mul hc₁ hc₂) = (mulF c₁ hc₁).comp (mulF c₂ hc₂) := by
-      apply LinearMap.ext
-      intro x
-      apply Subtype.ext
-      exact mul_assoc c₁ c₂ (x : E)
-    dsimp only [M]
-    rw [hcomp, LinearMap.toMatrix_comp B B B]
-  have hM_sub : ∀ {c₁ c₂ : E} (hc₁ : c₁ ∈ F) (hc₂ : c₂ ∈ F),
-      M (c₁ - c₂) (F.sub_mem hc₁ hc₂) = M c₁ hc₁ - M c₂ hc₂ := fun {c₁ c₂} hc₁ hc₂ => by
-    have hsub : mulF (c₁ - c₂) (F.sub_mem hc₁ hc₂) = mulF c₁ hc₁ - mulF c₂ hc₂ := by
-      apply LinearMap.ext
-      intro x
-      apply Subtype.ext
-      exact sub_mul c₁ c₂ (x : E)
-    dsimp only [M]
-    rw [hsub]
-    exact map_sub (LinearMap.toMatrix B B) (mulF c₁ hc₁) (mulF c₂ hc₂)
-  have hM_one : M 1 hF_one = 1 := by
-    have hone : mulF 1 hF_one = LinearMap.id := by
-      apply LinearMap.ext
-      intro x
-      apply Subtype.ext
-      exact one_mul (x : E)
-    dsimp only [M]
-    rw [hone, LinearMap.toMatrix_id]
-  have hM_congr : ∀ {c₁ c₂ : E} (hc₁ : c₁ ∈ F) (hc₂ : c₂ ∈ F),
-      c₁ = c₂ → M c₁ hc₁ = M c₂ hc₂ := by
-    intro c₁ c₂ hc₁ hc₂ h
-    subst h
-    rfl
-  let fProd : (F × F) →ₗ[K] (F × F) :=
-    (ψ.symm : E →ₗ[K] F × F) ∘ₗ LinearMap.mulLeft K t ∘ₗ (ψ.symm.symm : F × F →ₗ[K] E)
-  have hfProd_det : LinearMap.det fProd = LinearMap.det (LinearMap.mulLeft K t) :=
-    LinearMap.det_conj (LinearMap.mulLeft K t) ψ.symm
-  have hbu2 : (b : E) * ((u : E) * (u : E)) ∈ F := hF_mul b.2 hF_u2
-  have hfProd_apply : ∀ p : F × F,
-      fProd p = (mulF (a : E) a.2 p.1 + mulF ((b : E) * ((u : E) * (u : E))) hbu2 p.2,
-                 mulF (b : E) b.2 p.1 + mulF (a : E) a.2 p.2) := by
-    intro p
-    apply ψ.injective
-    change ψ (ψ.symm (t * ψ p)) = _
-    rw [ψ.apply_symm_apply]
+  let splitF : F × F →ₗ[K] E := {
+    toFun := fun p => (p.1 : E) + (p.2 : E) * (u : E)
+    map_add' := fun p q => by
+      simp only [Prod.fst_add, Prod.snd_add, Subalgebra.coe_add]
+      ring
+    map_smul' := fun c p => by
+      simp only [Prod.smul_fst, Prod.smul_snd, Subalgebra.coe_smul, RingHom.id_apply, smul_add,
+        smul_mul_assoc]
+  }
+  have hsplit_bij : Function.Bijective splitF := by
+    constructor
+    · intro p q hpq
+      have h1 : ((p.1 : E) - (q.1 : E)) + ((p.2 : E) - (q.2 : E)) * (u : E) = 0 := by
+        dsimp [splitF] at hpq; linear_combination hpq
+      have h2eq : ((p.1 : E) - (q.1 : E)) - ((p.2 : E) - (q.2 : E)) * (u : E) = 0 := by
+        have := congrArg τ h1
+        rw [map_add, map_sub, map_mul, map_sub, p.1.2, q.1.2, p.2.2, q.2.2, hu, map_zero] at this
+        linear_combination this
+      have ha : (2 : K) • ((p.1 : E) - (q.1 : E)) = 0 := by
+        rw [two_smul]; linear_combination h1 + h2eq
+      have hb_u : (2 : K) • (((p.2 : E) - (q.2 : E)) * (u : E)) = 0 := by
+        rw [two_smul]; linear_combination h1 - h2eq
+      have ha' : (p.1 : E) = (q.1 : E) := by
+        have := (smul_eq_zero.mp ha).resolve_left h2
+        exact sub_eq_zero.mp this
+      have hb' : (p.2 : E) = (q.2 : E) := by
+        have hbu0 : ((p.2 : E) - (q.2 : E)) * (u : E) = 0 := (smul_eq_zero.mp hb_u).resolve_left h2
+        have hb0 : (p.2 : E) - (q.2 : E) = 0 := by
+          calc (p.2 : E) - (q.2 : E)
+              = (((p.2 : E) - (q.2 : E)) * (u : E)) * ((u⁻¹ : Eˣ) : E) := by
+                  rw [mul_assoc, u.mul_inv, mul_one]
+            _ = 0 := by rw [hbu0, zero_mul]
+        exact sub_eq_zero.mp hb0
+      exact Prod.ext (Subtype.ext ha') (Subtype.ext hb')
+    · intro x
+      let a : E := (2 : K)⁻¹ • (x + τ x)
+      let b : E := (2 : K)⁻¹ • ((x - τ x) * ((u⁻¹ : Eˣ) : E))
+      have ha : τ a = a := by
+        dsimp [a]; rw [map_smul, map_add, hτ, add_comm]
+      have hb : τ b = b := by
+        dsimp [b]; rw [map_smul, map_mul, map_sub, hτ, hτ_uinv]; congr 1; ring
+      refine ⟨(⟨a, ha⟩, ⟨b, hb⟩), ?_⟩
+      change a + b * (u : E) = x
+      dsimp [a, b]
+      rw [smul_mul_assoc, ← smul_add, mul_assoc, u.inv_mul, mul_one]
+      have hsum : (x + τ x) + (x - τ x) = (2 : K) • x := by rw [two_smul]; ring
+      rw [hsum, smul_smul, inv_mul_cancel₀ h2, one_smul]
+  let e : (F × F) ≃ₗ[K] E := LinearEquiv.ofBijective splitF hsplit_bij
+  obtain ⟨⟨a, b⟩, hab⟩ := hsplit_bij.2 t
+  have ht_eq : t = (a : E) + (b : E) * (u : E) := hab.symm
+  let d : F := ⟨(u : E) * (u : E), by
+    change τ ((u : E) * (u : E)) = (u : E) * (u : E)
+    rw [map_mul, hu]; ring⟩
+  have hnorm_F : a * a - b * b * d = 1 := by
+    apply Subtype.ext
+    change (a : E) * (a : E) - (b : E) * (b : E) * ((u : E) * (u : E)) = 1
+    have hτt : τ t = (a : E) - (b : E) * (u : E) := by
+      rw [ht_eq, map_add, map_mul, a.2, b.2, hu]; ring
+    rw [hτt, ht_eq] at ht
+    linear_combination ht
+  let M : (F × F) →ₗ[K] (F × F) :=
+    { toFun := fun p => (a * p.1 + (b * d) * p.2, b * p.1 + a * p.2)
+      map_add' := fun p q => Prod.ext
+        (by dsimp only [Prod.fst_add, Prod.snd_add]; ring)
+        (by dsimp only [Prod.fst_add, Prod.snd_add]; ring)
+      map_smul' := fun c p => Prod.ext (by simp [mul_add, mul_smul_comm])
+        (by simp [mul_add, mul_smul_comm]) }
+  have hconj : e.symm.conj (LinearMap.mulLeft K t) = M := by
+    refine LinearMap.ext fun p => e.injective ?_
+    change e (e.symm (t * e p)) = e (M p)
+    rw [LinearEquiv.apply_symm_apply]
     change t * ((p.1 : E) + (p.2 : E) * (u : E)) =
       ((a : E) * (p.1 : E) + ((b : E) * ((u : E) * (u : E))) * (p.2 : E)) +
         ((b : E) * (p.1 : E) + (a : E) * (p.2 : E)) * (u : E)
-    rw [ht_eq]
-    ring
-  have hMat : LinearMap.toMatrix (B.prod B) (B.prod B) fProd =
-      Matrix.fromBlocks (M (a : E) a.2) (M ((b : E) * ((u : E) * (u : E))) hbu2)
-        (M (b : E) b.2) (M (a : E) a.2) := by
-    ext (i | i) (j | j)
-    · rw [LinearMap.toMatrix_apply, Matrix.fromBlocks_apply₁₁]
-      simp [Module.Basis.prod_apply, Module.Basis.prod_repr_inl, hfProd_apply, M,
-        LinearMap.toMatrix_apply]
-    · rw [LinearMap.toMatrix_apply, Matrix.fromBlocks_apply₁₂]
-      simp [Module.Basis.prod_apply, Module.Basis.prod_repr_inl, hfProd_apply, M,
-        LinearMap.toMatrix_apply]
-    · rw [LinearMap.toMatrix_apply, Matrix.fromBlocks_apply₂₁]
-      simp [Module.Basis.prod_apply, Module.Basis.prod_repr_inr, hfProd_apply, M,
-        LinearMap.toMatrix_apply]
-    · rw [LinearMap.toMatrix_apply, Matrix.fromBlocks_apply₂₂]
-      simp [Module.Basis.prod_apply, Module.Basis.prod_repr_inr, hfProd_apply, M,
-        LinearMap.toMatrix_apply]
-  have hcomm : M (a : E) a.2 * M (b : E) b.2 = M (b : E) b.2 * M (a : E) a.2 := by
-    rw [← hM_mul a.2 b.2, ← hM_mul b.2 a.2]
-    exact hM_congr (hF_mul a.2 b.2) (hF_mul b.2 a.2) (mul_comm (a : E) (b : E))
-  rw [← hfProd_det, ← LinearMap.det_toMatrix (B.prod B) fProd, hMat,
-    det_fromBlocks_of_commute _ _ _ _ hcomm,
-    ← hM_mul a.2 a.2, ← hM_mul b.2 hbu2, ← hM_sub (hF_mul a.2 a.2) (hF_mul b.2 hbu2),
-    hM_congr (F.sub_mem (hF_mul a.2 a.2) (hF_mul b.2 hbu2)) hF_one hnorm, hM_one, Matrix.det_one]
+    rw [ht_eq]; ring
+  rw [← LinearMap.det_conj (LinearMap.mulLeft K t) e.symm]
+  change LinearMap.det (e.symm.conj (LinearMap.mulLeft K t)) = 1
+  rw [hconj]
+  let bF := Module.finBasis K F
+  let bFF := bF.prod bF
+  rw [← LinearMap.det_toMatrix bFF]
+  let A : Matrix (Fin (Module.finrank K F)) (Fin (Module.finrank K F)) K :=
+    LinearMap.toMatrix bF bF (LinearMap.mulLeft K a)
+  let B : Matrix (Fin (Module.finrank K F)) (Fin (Module.finrank K F)) K :=
+    LinearMap.toMatrix bF bF (LinearMap.mulLeft K (b * d))
+  let C : Matrix (Fin (Module.finrank K F)) (Fin (Module.finrank K F)) K :=
+    LinearMap.toMatrix bF bF (LinearMap.mulLeft K b)
+  let D : Matrix (Fin (Module.finrank K F)) (Fin (Module.finrank K F)) K := A
+  have hmat : LinearMap.toMatrix bFF bFF M = Matrix.fromBlocks A B C D := by
+    refine Matrix.ext fun i j => ?_
+    cases i with
+    | inl i =>
+      cases j with
+      | inl j =>
+        simp [LinearMap.toMatrix_apply, bFF, A, M, Matrix.fromBlocks_apply₁₁,
+          Module.Basis.prod_apply, Module.Basis.prod_repr_inl, Algebra.leftMulMatrix_apply]
+      | inr j =>
+        simp [LinearMap.toMatrix_apply, bFF, B, M, Matrix.fromBlocks_apply₁₂,
+          Module.Basis.prod_apply, Module.Basis.prod_repr_inl, Algebra.leftMulMatrix_apply]
+    | inr i =>
+      cases j with
+      | inl j =>
+        simp [LinearMap.toMatrix_apply, bFF, C, M, Matrix.fromBlocks_apply₂₁,
+          Module.Basis.prod_apply, Module.Basis.prod_repr_inr, Algebra.leftMulMatrix_apply]
+      | inr j =>
+        simp [LinearMap.toMatrix_apply, bFF, D, A, M, Matrix.fromBlocks_apply₂₂,
+          Module.Basis.prod_apply, Module.Basis.prod_repr_inr, Algebra.leftMulMatrix_apply]
+  rw [hmat]
+  have hCD : C * D = D * C := by
+    dsimp [C, D, A]
+    rw [← map_mul, ← map_mul, mul_comm]
+  rw [det_fromBlocks_of_commute A B C D hCD]
+  have hADBC : A * D - B * C = 1 := by
+    dsimp [A, B, C, D]
+    rw [← map_mul, ← map_mul, ← map_sub]
+    have hmul : a * a - b * d * b = 1 := by linear_combination hnorm_F
+    rw [hmul, map_one]
+  rw [hADBC, Matrix.det_one]
 
-private theorem soundness_proof (K : Type) [Field K] [NeZero (2 : K)] (m : ℕ) :
+/-- A finite-dimensional commutative `K`-algebra with non-degenerate trace form is reduced. -/
+private lemma isReduced_of_isEtaleTrace {K E : Type} [Field K] [CommRing E] [Algebra K E]
+    [Module.Finite K E] (hetale : IsEtaleTrace K E) : IsReduced E := by
+  refine ⟨fun x hx => hetale x fun y => ?_⟩
+  obtain ⟨k, hk⟩ := hx
+  have hnil : IsNilpotent (LinearMap.mulLeft K (x * y)) := by
+    refine ⟨k, ?_⟩
+    ext z
+    simp only [Module.End.pow_apply, LinearMap.zero_apply]
+    have hpow : ∀ n : ℕ, (⇑(LinearMap.mulLeft K (x * y)))^[n] z = (x * y) ^ n * z := by
+      intro n
+      induction n with
+      | zero => simp
+      | succ n ih =>
+        rw [Function.iterate_succ_apply', ih, LinearMap.mulLeft_apply, ← mul_assoc, pow_succ']
+    exact (hpow k).trans (by rw [mul_pow, hk, zero_mul, zero_mul])
+  have htr : IsNilpotent (Algebra.trace K E (x * y)) :=
+    LinearMap.isNilpotent_trace_of_isNilpotent hnil
+  exact isNilpotent_iff_eq_zero.mp htr
+
+/-- A finite-dimensional commutative `K`-algebra with non-degenerate trace form acting faithfully
+on a `K`-vector space `W` of the same dimension admits a cyclic generator `v₀ : W`. -/
+private lemma exists_cyclic_generator {K E W : Type} [Field K] [CommRing E] [Algebra K E]
+    [Module.Finite K E] [AddCommGroup W] [Module K W] [Module.Finite K W]
+    [Module E W] [IsScalarTower K E W]
+    (hfaith : ∀ e : E, (∀ w : W, e • w = 0) → e = 0)
+    (hetale : IsEtaleTrace K E)
+    (hdim : Module.finrank K W = Module.finrank K E) :
+    ∃ v₀ : W, Function.Bijective (fun e : E => e • v₀) := by
+  classical
+  haveI : IsReduced E := isReduced_of_isEtaleTrace hetale
+  haveI : IsArtinianRing E := IsArtinianRing.of_finite K E
+  let ι := MaximalSpectrum E
+  haveI : Fintype ι := Fintype.ofFinite ι
+  let equiv := IsArtinianRing.equivPi E
+  let eIdem (I : ι) : E := equiv.symm (Pi.single I (1 : E ⧸ I.asIdeal))
+  have he_mul_self : ∀ I : ι, eIdem I * eIdem I = eIdem I := by
+    intro I; apply equiv.injective; ext J
+    simp only [eIdem, map_mul, AlgEquiv.apply_symm_apply, Pi.mul_apply]
+    by_cases hJI : J = I
+    · subst hJI; simp
+    · simp [hJI]
+  have he_mul_ne : ∀ I J : ι, I ≠ J → eIdem I * eIdem J = 0 := by
+    intro I J hIJ; apply equiv.injective; ext L
+    simp only [eIdem, map_mul, AlgEquiv.apply_symm_apply, Pi.mul_apply, Pi.single_apply, map_zero,
+      Pi.zero_apply]
+    by_cases h1 : L = I
+    · subst h1; simp [hIJ]
+    · simp [h1]
+  have hpick : ∀ I : ι, ∃ v : W, eIdem I • v = v ∧ v ≠ 0 := by
+    intro I
+    have he_ne : eIdem I ≠ 0 := by
+      intro h0
+      have := congrArg (fun x => equiv x I) h0
+      simp [eIdem] at this
+    by_contra hall
+    push_neg at hall
+    exact he_ne (hfaith (eIdem I) fun w => hall (eIdem I • w) (by rw [← mul_smul, he_mul_self]))
+  choose v hv_fix hv_ne using hpick
+  let v₀ : W := ∑ I : ι, v I
+  have hφ_inj : Function.Injective (fun e : E => e • v₀) := by
+    intro x y hxy
+    have hsub : (x - y) • v₀ = 0 := by rwa [sub_smul, sub_eq_zero]
+    have hzero : ∀ I : ι, equiv (x - y) I = 0 := by
+      intro I
+      letI : Field (E ⧸ I.asIdeal) := Ideal.Quotient.field I.asIdeal
+      by_contra hI_ne
+      let inv_elt : E := equiv.symm (Pi.single I (equiv (x - y) I)⁻¹)
+      have hmul_inv : inv_elt * (x - y) = eIdem I := by
+        apply equiv.injective; ext J
+        by_cases hJI : J = I
+        · have h1 : equiv inv_elt I = (equiv (x - y) I)⁻¹ := by simp [inv_elt]
+          have h2 : equiv (eIdem I) I = 1 := by simp [eIdem]
+          have hcancel : (equiv (x - y) I)⁻¹ * equiv (x - y) I = 1 :=
+            (mul_comm _ _).trans (Field.mul_inv_cancel (equiv (x - y) I) hI_ne)
+          rw [hJI, map_mul, Pi.mul_apply, h1, h2]
+          exact hcancel
+        · simp [inv_elt, eIdem, map_mul, hJI]
+      have he_v0 : eIdem I • v₀ = v I := by
+        dsimp [v₀]; rw [Finset.smul_sum]
+        rw [Finset.sum_eq_single I]
+        · exact hv_fix I
+        · intro J _ hJI
+          calc eIdem I • v J = eIdem I • (eIdem J • v J) := by rw [hv_fix J]
+            _ = (eIdem I * eIdem J) • v J := by rw [← mul_smul]
+            _ = 0 := by rw [he_mul_ne I J hJI.symm, zero_smul]
+        · intro h; exact absurd (Finset.mem_univ I) h
+      have hv0 : v I = 0 := by
+        calc v I = eIdem I • v₀ := he_v0.symm
+          _ = (inv_elt * (x - y)) • v₀ := by rw [hmul_inv]
+          _ = inv_elt • ((x - y) • v₀) := mul_smul _ _ _
+          _ = 0 := by rw [hsub, smul_zero]
+      exact hv_ne I hv0
+    have : x - y = 0 := equiv.injective (by ext I; simpa using hzero I)
+    exact sub_eq_zero.mp this
+  let φ : E →ₗ[K] W :=
+    { toFun := fun e => e • v₀
+      map_add' := fun x y => add_smul x y v₀
+      map_smul' := fun c x => smul_assoc c x v₀ }
+  have hφ_bij : Function.Bijective φ :=
+    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim.symm).mp hφ_inj
+      |> fun hsurj => ⟨hφ_inj, hsurj⟩
+  exact ⟨v₀, hφ_bij⟩
+
+/-- Diagonal form `diagForm a` has non-degenerate polar bilinear form when all `a i ≠ 0`
+and `char K ≠ 2`. -/
+private lemma diagForm_polarBilin_nondeg {K : Type} [Field K] [NeZero (2 : K)] {n : ℕ}
+    (a : Fin n → K) (ha : ∀ i, a i ≠ 0) :
+    BilinNondeg (diagForm a).polarBilin := by
+  intro x hx
+  ext i
+  let eᵢ : Fin n → K := Pi.single i (1 : K)
+  have hi := hx eᵢ
+  have hval : (diagForm a).polarBilin x eᵢ = 2 * a i * x i := by
+    change (diagForm a) (x + eᵢ) - (diagForm a) x - (diagForm a) eᵢ = 2 * a i * x i
+    simp only [diagForm, QuadraticMap.weightedSumSquares_apply, smul_eq_mul]
+    have hsum : ∑ j : Fin n, a j * ((x + eᵢ) j * (x + eᵢ) j) -
+        ∑ j : Fin n, a j * (x j * x j) -
+        ∑ j : Fin n, a j * (eᵢ j * eᵢ j) =
+        ∑ j : Fin n, (2 * a j * x j * eᵢ j) := by
+      rw [← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      simp only [Pi.add_apply]; ring
+    rw [hsum, Finset.sum_eq_single i]
+    · simp [eᵢ]
+    · intro j _ hji; simp [eᵢ, Pi.single_eq_of_ne hji]
+    · intro h; exact absurd (Finset.mem_univ i) h
+  rw [hval] at hi
+  have h2a : 2 * a i ≠ 0 := mul_ne_zero (NeZero.ne (2 : K)) (ha i)
+  exact (mul_eq_zero.mp hi).resolve_left h2a
+
+end Helpers
+
+/-- Soundness part of Weil's classification. -/
+private lemma soundness_proof (K : Type) [Field K] [NeZero (2 : K)] (m : ℕ) :
     Soundness K m := by
-  intro E _ _ _ _ het τ hτ ⟨u, hu⟩ lam hlam
-  dsimp only
-  have h2 : (2 : K) ≠ 0 := NeZero.ne 2
+  intro E _ _ _ _ hetale τ hτ hu lam hlam
+  obtain ⟨u, hτu⟩ := hu
+  have h2 : (2 : K) ≠ 0 := NeZero.ne (2 : K)
+  set q := weilQuadForm K E τ (lam : E)
+  set T := normOneTorus (K := K) τ
   refine ⟨?_, ?_, ?_, ?_⟩
-  · intro x hx
-    have hlamx : (lam : E) * x = 0 := by
-      apply het
+  · -- Non-degeneracy of `q.polarBilin`
+    intro x hx
+    have htr0 : ∀ z : E, Algebra.trace K E (((lam : E) * x) * z) = 0 := by
       intro z
-      have hxz := hx (τ z)
-      rw [weilQuadForm_polarBilin τ hτ (lam : E) hlam x (τ z), hτ z, ← mul_assoc] at hxz
-      exact (mul_eq_zero.mp hxz).resolve_left h2
-    calc x = ((lam⁻¹ : Eˣ) : E) * ((lam : E) * x) := by
-            rw [← mul_assoc, Units.inv_mul, one_mul]
-      _ = ((lam⁻¹ : Eˣ) : E) * 0 := by rw [hlamx]
-      _ = 0 := mul_zero _
-  · rintro f ⟨t, ht, rfl⟩
-    refine ⟨?_, det_mulLeft_eq_one_of_norm_one τ hτ u hu t ht⟩
-    intro x
+      have hy := hx (τ z)
+      rw [weilQuadForm_polarBilin_apply τ hτ (lam : E) hlam x (τ z), hτ z] at hy
+      have := (mul_eq_zero.mp hy).resolve_left h2
+      rwa [← mul_assoc] at this
+    have hlamx : (lam : E) * x = 0 := hetale ((lam : E) * x) htr0
+    calc x = ((lam⁻¹ : Eˣ) : E) * ((lam : E) * x) := by rw [← mul_assoc, lam.inv_mul, one_mul]
+      _ = 0 := by rw [hlamx, mul_zero]
+  · -- Every element of `T` preserves `q` and has determinant `1`
+    rintro f ⟨t, ht, rfl⟩
+    refine ⟨fun x => ?_, det_mulLeft_eq_one_of_norm_eq_one τ hτ u hτu t ht⟩
     change Algebra.trace K E ((lam : E) * ((t * x) * τ (t * x))) =
       Algebra.trace K E ((lam : E) * (x * τ x))
     congr 1
     rw [map_mul]
     calc (lam : E) * ((t * x) * (τ t * τ x))
         = (lam : E) * ((t * τ t) * (x * τ x)) := by ring
-      _ = (lam : E) * (1 * (x * τ x)) := by rw [ht]
-      _ = (lam : E) * (x * τ x) := by rw [one_mul]
-  · rintro f ⟨t₁, _, rfl⟩ g ⟨t₂, _, rfl⟩
+      _ = (lam : E) * (x * τ x) := by rw [ht, one_mul]
+  · -- Commutativity of `T`
+    rintro f ⟨t, _, rfl⟩ g ⟨s, _, rfl⟩
     ext x
     simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply]
     ring
-  · intro g hgq hgcomm
+  · -- Centralizer of `L(E)` in `O(E, q)` is contained in `T`
+    intro g hg_q hg_comm
     let t : E := g 1
     have hg_eq : g = LinearMap.mulLeft K t := by
       ext a
-      have h1 := LinearMap.congr_fun (hgcomm a) 1
-      simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, mul_one] at h1
-      rw [h1, mul_comm]
-      rfl
+      have ha := congrArg (fun f : E →ₗ[K] E => f 1) (hg_comm a)
+      simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, mul_one] at ha
+      change g a = t * a
+      rw [ha, mul_comm]
     refine ⟨t, ?_, hg_eq⟩
-    have hq_t : ∀ x : E, (weilQuadForm K E τ (lam : E)) (t * x) =
-        (weilQuadForm K E τ (lam : E)) x := fun x => by
-      have := hgq x
-      rw [hg_eq] at this
-      exact this
-    have hpolar_t : ∀ x y : E,
-        (weilQuadForm K E τ (lam : E)).polarBilin (t * x) (t * y) =
-          (weilQuadForm K E τ (lam : E)).polarBilin x y := by
+    have hg_pol : ∀ x y : E, q.polarBilin (g x) (g y) = q.polarBilin x y := by
       intro x y
-      rw [QuadraticMap.polarBilin_apply_apply, QuadraticMap.polarBilin_apply_apply,
-        QuadraticMap.polar, QuadraticMap.polar, ← mul_add, hq_t (x + y), hq_t x, hq_t y]
-    have hzero : (lam : E) * (t * τ t - 1) = 0 := by
-      apply het
+      change q (g x + g y) - q (g x) - q (g y) = q (x + y) - q x - q y
+      rw [← map_add g, hg_q, hg_q, hg_q]
+    have htr0 : ∀ z : E, Algebra.trace K E (((lam : E) * (t * τ t - 1)) * z) = 0 := by
       intro z
-      have h1 := hpolar_t 1 (τ z)
-      rw [weilQuadForm_polarBilin τ hτ (lam : E) hlam (t * 1) (t * τ z),
-        weilQuadForm_polarBilin τ hτ (lam : E) hlam 1 (τ z)] at h1
-      have h2' : Algebra.trace K E ((lam : E) * ((t * 1) * τ (t * τ z))) =
-          Algebra.trace K E ((lam : E) * (1 * τ (τ z))) :=
-        mul_left_cancel₀ h2 h1
-      have hsub : Algebra.trace K E ((lam : E) * (t * τ t - 1) * z) = 0 := by
-        have hrew : (lam : E) * (t * τ t - 1) * z =
-            (lam : E) * ((t * 1) * τ (t * τ z)) - (lam : E) * (1 * τ (τ z)) := by
-          rw [map_mul, hτ z]
-          ring
-        rw [hrew, map_sub, h2', sub_self]
-      exact hsub
-    have ht1 : t * τ t - 1 = 0 := by
-      calc t * τ t - 1 = ((lam⁻¹ : Eˣ) : E) * ((lam : E) * (t * τ t - 1)) := by
-              rw [← mul_assoc, Units.inv_mul, one_mul]
-        _ = ((lam⁻¹ : Eˣ) : E) * 0 := by rw [hzero]
-        _ = 0 := mul_zero _
-    exact sub_eq_zero.mp ht1
+      have hy := hg_pol 1 (τ z)
+      rw [hg_eq] at hy
+      simp only [LinearMap.mulLeft_apply, mul_one] at hy
+      rw [weilQuadForm_polarBilin_apply τ hτ (lam : E) hlam t (t * τ z),
+        weilQuadForm_polarBilin_apply τ hτ (lam : E) hlam 1 (τ z), map_mul τ, hτ z] at hy
+      have hy' : Algebra.trace K E ((lam : E) * (t * (τ t * z))) =
+          Algebra.trace K E ((lam : E) * (1 * z)) :=
+        mul_left_cancel₀ h2 hy
+      have hsub := sub_eq_zero.mpr hy'
+      rw [← map_sub] at hsub
+      convert hsub using 2
+      ring
+    have hlam0 : (lam : E) * (t * τ t - 1) = 0 := hetale _ htr0
+    have hdiff0 : t * τ t - 1 = 0 := by
+      calc t * τ t - 1
+          = ((lam⁻¹ : Eˣ) : E) * ((lam : E) * (t * τ t - 1)) := by
+              rw [← mul_assoc, lam.inv_mul, one_mul]
+        _ = 0 := by rw [hlam0, mul_zero]
+    exact sub_eq_zero.mp hdiff0
 
-private structure IdemPiece {R : Type} [CommRing R] (e : R) where
-  val : R
-  mul_idem : val * e = val
+/-- In the odd case `n % 2 = 1`, the orthogonal 1-dimensional complement `V₀` is isometric to
+`(K, c * z^2)` for some nonzero `c ∈ K`. -/
+private lemma odd_line_isometry {K : Type} [Field K] [NeZero (2 : K)] {n : ℕ}
+    (a : Fin n → K) (ha : ∀ i, a i ≠ 0)
+    (V₀ W : Submodule K (Fin n → K))
+    (hcompl : IsCompl V₀ W)
+    (horth : ∀ v ∈ V₀, ∀ w ∈ W, (diagForm a).polarBilin v w = 0)
+    (hdimV₀ : Module.finrank K V₀ = n % 2) :
+    n % 2 = 1 →
+      ∃ (c : K) (ψ : K ≃ₗ[K] V₀), c ≠ 0 ∧ ∀ z : K, (diagForm a) (ψ z) = c * z ^ 2 := by
+  intro hr
+  set q := diagForm a
+  set B := q.polarBilin
+  have hdimV₀_eq : Module.finrank K V₀ = 1 := hdimV₀.trans hr
+  let b0 := Module.finBasisOfFinrankEq K V₀ hdimV₀_eq
+  let w₀ : V₀ := b0 0
+  have hw₀_ne : (w₀ : Fin n → K) ≠ 0 := fun h0 => b0.ne_zero 0 (Subtype.ext h0)
+  let c : K := q (w₀ : Fin n → K)
+  have hc_ne : c ≠ 0 := by
+    intro hc0
+    apply hw₀_ne
+    apply diagForm_polarBilin_nondeg a ha
+    intro v
+    have hdecomp : v ∈ V₀ ⊔ W := by rw [hcompl.sup_eq_top]; trivial
+    obtain ⟨v0, hv0, w, hw, rfl⟩ := Submodule.mem_sup.mp hdecomp
+    rw [map_add, horth (w₀ : Fin n → K) w₀.2 w hw, add_zero]
+    have hv0_eq : (⟨v0, hv0⟩ : V₀) = (b0.repr ⟨v0, hv0⟩ 0) • w₀ := by
+      have := b0.sum_repr ⟨v0, hv0⟩
+      simpa [Fin.sum_univ_one] using this.symm
+    have hv0_val : v0 = (b0.repr ⟨v0, hv0⟩ 0) • (w₀ : Fin n → K) :=
+      congrArg Subtype.val hv0_eq
+    rw [hv0_val, map_smul, smul_eq_mul]
+    have hBww : B (w₀ : Fin n → K) (w₀ : Fin n → K) = 0 := by
+      change q ((w₀ : Fin n → K) + (w₀ : Fin n → K)) - q (w₀ : Fin n → K) -
+        q (w₀ : Fin n → K) = 0
+      have h2w : (w₀ : Fin n → K) + (w₀ : Fin n → K) = (2 : K) • (w₀ : Fin n → K) :=
+        (two_smul K _).symm
+      rw [h2w, QuadraticMap.map_smul, smul_eq_mul]
+      change 2 * 2 * c - c - c = 0
+      rw [hc0]; ring
+    rw [hBww, mul_zero]
+  let ψ : K ≃ₗ[K] V₀ := LinearEquiv.ofBijective
+    { toFun := fun z => z • w₀
+      map_add' := fun x y => add_smul x y w₀
+      map_smul' := fun x y => by simp [smul_smul] }
+    (by
+      constructor
+      · intro x y hxy
+        have : (x - y) • (w₀ : Fin n → K) = 0 := by
+          have := congrArg Subtype.val hxy
+          change x • (w₀ : Fin n → K) = y • (w₀ : Fin n → K) at this
+          rwa [sub_smul, sub_eq_zero]
+        exact sub_eq_zero.mp ((smul_eq_zero.mp this).resolve_right hw₀_ne)
+      · intro v
+        refine ⟨b0.repr v 0, ?_⟩
+        have := b0.sum_repr v
+        simpa [Fin.sum_univ_one, w₀] using this)
+  refine ⟨c, ψ, hc_ne, fun z => ?_⟩
+  change q (z • (w₀ : Fin n → K)) = c * z ^ 2
+  rw [QuadraticMap.map_smul, smul_eq_mul]
+  ring
 
-private lemma IdemPiece.ext {R : Type} [CommRing R] {e : R} {a b : IdemPiece e}
-    (h : a.val = b.val) : a = b := by
-  cases a
-  cases b
-  simp only [IdemPiece.mk.injEq]
-  exact h
+/-- Standalone `Module E W` induced by `eES : E ≃ₐ[K] S` for `S ⊂ End_K(W)`. -/
+private def moduleOfAlgEquiv {K E W : Type} [Field K] [CommRing E] [Algebra K E]
+    [AddCommGroup W] [Module K W] (S : Subalgebra K (W →ₗ[K] W)) (eES : E ≃ₐ[K] S) :
+    Module E W :=
+  { smul := fun e w => (eES e).1 w
+    one_smul := fun w => by change (eES 1).1 w = w; rw [map_one]; rfl
+    mul_smul := fun e₁ e₂ w => by change (eES (e₁ * e₂)).1 w = _; rw [map_mul]; rfl
+    smul_zero := fun e => map_zero _
+    smul_add := fun e x y => map_add _ x y
+    add_smul := fun e₁ e₂ w => by change (eES (e₁ + e₂)).1 w = _; rw [map_add]; rfl
+    zero_smul := fun w => by change (eES 0).1 w = 0; rw [map_zero]; rfl }
 
-private lemma exists_cyclic_vector_of_reduced (K : Type) [Field K] :
-    ∀ (d : ℕ) (R : Type) [CommRing R] [Algebra K R] [Module.Finite K R],
-      Module.finrank K R = d →
-      (∀ r : R, r * r = 0 → r = 0) →
-      ∀ (M : Type) [AddCommGroup M] [Module K M] [Module.Finite K M]
-        (ρ : R →ₐ[K] (M →ₗ[K] M)),
-        Function.Injective ρ →
-        Module.finrank K R ≤ Module.finrank K M ∧
-        (Module.finrank K R = Module.finrank K M →
-          ∃ w₀ : M, Function.Bijective (fun r : R => ρ r w₀)) := by
-  intro d
-  induction d using Nat.strong_induction_on with
-  | h d ih =>
-    intro R _ _ _ hdimR hred M _ _ _ ρ hρ
-    by_cases hd0 : d = 0
-    · subst hd0
-      refine ⟨by omega, fun hEq => ?_⟩
-      have hsubR : Subsingleton R := Module.finrank_zero_iff.mp hdimR
-      have hsubM : Subsingleton M := Module.finrank_zero_iff.mp (hEq.symm.trans hdimR)
-      exact ⟨0, fun _ _ _ => Subsingleton.elim _ _, fun m => ⟨0, Subsingleton.elim _ _⟩⟩
-    · have hd_pos : 0 < Module.finrank K R := by omega
-      by_cases hzd : ∃ r : R, r ≠ 0 ∧ ∃ x : R, x ≠ 0 ∧ r * x = 0
-      · obtain ⟨r, hr_ne, x, hx_ne, hrx⟩ := hzd
-        let f : R →ₗ[K] R := LinearMap.mulLeft K r
-        let I : Submodule K R := LinearMap.range f
-        let J : Submodule K R := LinearMap.ker f
-        have hdisjIJ : Disjoint I J := by
-          rw [Submodule.disjoint_def]
-          rintro y ⟨z, hz⟩ hyJ
-          change r * z = y at hz
-          change r * y = 0 at hyJ
-          apply hred
-          calc y * y = y * (r * z) := by rw [hz]
-            _ = (r * y) * z := by ring
-            _ = 0 * z := by rw [hyJ]
-            _ = 0 := zero_mul z
-        have hsumIJ : Module.finrank K I + Module.finrank K J = Module.finrank K R :=
-          LinearMap.finrank_range_add_finrank_ker f
-        have hcomplIJ : IsCompl I J :=
-          (Submodule.isCompl_iff_disjoint I J hsumIJ.ge).mpr hdisjIJ
-        have h1mem : (1 : R) ∈ I ⊔ J := by
-          rw [hcomplIJ.codisjoint.eq_top]
-          trivial
-        obtain ⟨e, heI, e', he'J, hee'_add⟩ := Submodule.mem_sup.mp h1mem
-        have hee'_mul : e * e' = 0 := by
-          obtain ⟨z, hz⟩ := heI
-          change r * z = e at hz
-          change r * e' = 0 at he'J
-          calc e * e' = (r * z) * e' := by rw [hz]
-            _ = (r * e') * z := by ring
-            _ = 0 * z := by rw [he'J]
-            _ = 0 := zero_mul z
-        have he_idem : e * e = e := by
-          calc e * e = e * e + e * e' := by rw [hee'_mul, add_zero]
-            _ = e * (e + e') := by ring
-            _ = e * 1 := by rw [hee'_add]
-            _ = e := mul_one e
-        have he'_idem : e' * e' = e' := by
-          calc e' * e' = e * e' + e' * e' := by rw [hee'_mul, zero_add]
-            _ = (e + e') * e' := by ring
-            _ = 1 * e' := by rw [hee'_add]
-            _ = e' := one_mul e'
-        have hr_idem : r * e = r := by
-          have hr_e' : r * e' = 0 := he'J
-          calc r * e = r * e + r * e' := by rw [hr_e', add_zero]
-            _ = r * (e + e') := by ring
-            _ = r * 1 := by rw [hee'_add]
-            _ = r := mul_one r
-        have hx_idem : x * e' = x := by
-          obtain ⟨z, hz⟩ := heI
-          change r * z = e at hz
-          have hx_e : x * e = 0 := by
-            calc x * e = x * (r * z) := by rw [hz]
-              _ = (r * x) * z := by ring
-              _ = 0 * z := by rw [hrx]
-              _ = 0 := zero_mul z
-          calc x * e' = x * e + x * e' := by rw [hx_e, zero_add]
-            _ = x * (e + e') := by ring
-            _ = x * 1 := by rw [hee'_add]
-            _ = x := mul_one x
-        have hdisj_idem : Disjoint (LinearMap.range (LinearMap.mulLeft K e))
-            (LinearMap.range (LinearMap.mulLeft K e')) := by
-          rw [Submodule.disjoint_def]
-          rintro y ⟨z₁, hz₁⟩ ⟨z₂, hz₂⟩
-          change e * z₁ = y at hz₁
-          change e' * z₂ = y at hz₂
-          calc y = e * z₁ := hz₁.symm
-            _ = (e * e) * z₁ := by rw [he_idem]
-            _ = e * (e * z₁) := by ring
-            _ = e * (e' * z₂) := by rw [hz₁, hz₂]
-            _ = (e * e') * z₂ := by ring
-            _ = 0 * z₂ := by rw [hee'_mul]
-            _ = 0 := zero_mul z₂
-        have hcodisj_idem : Codisjoint (LinearMap.range (LinearMap.mulLeft K e))
-            (LinearMap.range (LinearMap.mulLeft K e')) := by
-          rw [codisjoint_iff, eq_top_iff]
-          intro y _
-          have hy : e * y + e' * y = y := by
-            rw [← add_mul, hee'_add, one_mul]
-          rw [← hy]
-          exact Submodule.add_mem_sup ⟨y, rfl⟩ ⟨y, rfl⟩
-        have hsumR_split :
-            Module.finrank K (LinearMap.range (LinearMap.mulLeft K e)) +
-              Module.finrank K (LinearMap.range (LinearMap.mulLeft K e')) =
-              Module.finrank K R :=
-          Submodule.finrank_add_eq_of_isCompl ⟨hdisj_idem, hcodisj_idem⟩
-        have hpos_e : 0 < Module.finrank K (LinearMap.range (LinearMap.mulLeft K e)) := by
-          apply Module.finrank_pos_iff_exists_ne_zero.mpr
-          refine ⟨⟨r, ⟨r, by change e * r = r; rw [mul_comm, hr_idem]⟩⟩, ?_⟩
-          intro h0
-          exact hr_ne (congr_arg Subtype.val h0)
-        have hpos_e' : 0 < Module.finrank K (LinearMap.range (LinearMap.mulLeft K e')) := by
-          apply Module.finrank_pos_iff_exists_ne_zero.mpr
-          refine ⟨⟨x, ⟨x, by change e' * x = x; rw [mul_comm, hx_idem]⟩⟩, ?_⟩
-          intro h0
-          exact hx_ne (congr_arg Subtype.val h0)
-        have hlt_e : Module.finrank K (LinearMap.range (LinearMap.mulLeft K e)) < d := by omega
-        have hlt_e' : Module.finrank K (LinearMap.range (LinearMap.mulLeft K e')) < d := by omega
-        have hpiece : ∀ (u v : R),
-            u * u = u → v * v = v → u * v = 0 → u + v = 1 →
-            Module.finrank K (LinearMap.range (LinearMap.mulLeft K u)) < d →
-            Module.finrank K (LinearMap.range (LinearMap.mulLeft K u)) ≤
-              Module.finrank K (LinearMap.range (ρ u)) ∧
-            (Module.finrank K (LinearMap.range (LinearMap.mulLeft K u)) =
-              Module.finrank K (LinearMap.range (ρ u)) →
-              ∃ w : M, w ∈ LinearMap.range (ρ u) ∧
-                (∀ y : R, y * u = y → ρ y w = 0 → y = 0) ∧
-                (∀ m : M, m ∈ LinearMap.range (ρ u) → ∃ y : R, y * u = y ∧ ρ y w = m)) := by
-          intro u v hu hv huv hadd hlt
-          letI : CommRing (IdemPiece u) :=
-            { add := fun a b => ⟨a.val + b.val, by rw [add_mul, a.mul_idem, b.mul_idem]⟩
-              add_assoc := fun a b c => IdemPiece.ext (add_assoc a.val b.val c.val)
-              zero := ⟨0, zero_mul u⟩
-              zero_add := fun a => IdemPiece.ext (zero_add a.val)
-              add_zero := fun a => IdemPiece.ext (add_zero a.val)
-              nsmul := fun n a => ⟨n • a.val, by rw [smul_mul_assoc, a.mul_idem]⟩
-              nsmul_zero := fun a => IdemPiece.ext (zero_nsmul a.val)
-              nsmul_succ := fun n a => IdemPiece.ext (by
-                change (n + 1) • a.val = n • a.val + a.val
-                rw [add_nsmul, one_nsmul])
-              neg := fun a => ⟨-a.val, by rw [neg_mul, a.mul_idem]⟩
-              zsmul := fun n a => ⟨n • a.val, by rw [smul_mul_assoc, a.mul_idem]⟩
-              zsmul_zero' := fun a => IdemPiece.ext (zero_zsmul a.val)
-              zsmul_succ' := fun n a => IdemPiece.ext (by
-                change ((n + 1 : ℕ) : ℤ) • a.val = (n : ℤ) • a.val + a.val
-                rw [Nat.cast_add, Nat.cast_one, add_zsmul, one_zsmul])
-              zsmul_neg' := fun n a => IdemPiece.ext (by
-                change Int.negSucc n • a.val = -(((n + 1 : ℕ) : ℤ) • a.val)
-                rw [Int.negSucc_eq, neg_zsmul, Nat.cast_add, Nat.cast_one])
-              neg_add_cancel := fun a => IdemPiece.ext (neg_add_cancel a.val)
-              add_comm := fun a b => IdemPiece.ext (add_comm a.val b.val)
-              mul := fun a b => ⟨a.val * b.val, by rw [mul_assoc, b.mul_idem]⟩
-              left_distrib := fun a b c => IdemPiece.ext (left_distrib a.val b.val c.val)
-              right_distrib := fun a b c => IdemPiece.ext (right_distrib a.val b.val c.val)
-              zero_mul := fun a => IdemPiece.ext (zero_mul a.val)
-              mul_zero := fun a => IdemPiece.ext (mul_zero a.val)
-              mul_assoc := fun a b c => IdemPiece.ext (mul_assoc a.val b.val c.val)
-              one := ⟨u, hu⟩
-              one_mul := fun a => IdemPiece.ext (by show u * a.val = a.val; rw [mul_comm, a.mul_idem])
-              mul_one := fun a => IdemPiece.ext a.mul_idem
-              mul_comm := fun a b => IdemPiece.ext (mul_comm a.val b.val) }
-          letI : Algebra K (IdemPiece u) :=
-            { smul := fun c a => ⟨c • a.val, by rw [smul_mul_assoc, a.mul_idem]⟩
-              algebraMap :=
-                { toFun := fun c => ⟨c • u, by rw [smul_mul_assoc, hu]⟩
-                  map_one' := IdemPiece.ext (one_smul K u)
-                  map_mul' := fun c₁ c₂ => IdemPiece.ext (by
-                    change (c₁ * c₂) • u = (c₁ • u) * (c₂ • u)
-                    rw [smul_mul_smul_comm, hu])
-                  map_zero' := IdemPiece.ext (zero_smul K u)
-                  map_add' := fun c₁ c₂ => IdemPiece.ext (add_smul c₁ c₂ u) }
-              commutes' := fun c a => IdemPiece.ext (mul_comm (c • u) a.val)
-              smul_def' := fun c a => IdemPiece.ext (by
-                change c • a.val = (c • u) * a.val
-                rw [smul_mul_assoc, mul_comm u a.val, a.mul_idem]) }
-          let valLin : IdemPiece u →ₗ[K] R :=
-            { toFun := IdemPiece.val
-              map_add' := fun _ _ => rfl
-              map_smul' := fun _ _ => rfl }
-          haveI : Module.Finite K (IdemPiece u) :=
-            Module.Finite.of_injective valLin (fun _ _ h => IdemPiece.ext h)
-          let eIu : IdemPiece u ≃ₗ[K] LinearMap.range (LinearMap.mulLeft K u) :=
-            { toFun := fun a => ⟨a.val, ⟨a.val, by change u * a.val = a.val; rw [mul_comm, a.mul_idem]⟩⟩
-              map_add' := fun _ _ => rfl
-              map_smul' := fun _ _ => rfl
-              invFun := fun y => ⟨y.1, by
-                obtain ⟨z, hz⟩ := y.2
-                change u * z = y.1 at hz
-                rw [← hz]
-                calc (u * z) * u = (u * u) * z := by ring
-                  _ = u * z := by rw [hu]⟩
-              left_inv := fun _ => IdemPiece.ext rfl
-              right_inv := fun _ => Subtype.ext rfl }
-          have hdim_u : Module.finrank K (IdemPiece u) =
-              Module.finrank K (LinearMap.range (LinearMap.mulLeft K u)) := eIu.finrank_eq
-          have hred_u : ∀ a : IdemPiece u, a * a = 0 → a = 0 := fun a ha =>
-            IdemPiece.ext (hred a.val (congr_arg IdemPiece.val ha))
-          let Mu : Submodule K M := LinearMap.range (ρ u)
-          have hMu_idem : ∀ m : Mu, ρ u m.1 = m.1 := fun m => by
-            obtain ⟨w, hw⟩ := m.2
-            rw [← hw]
-            change (ρ u * ρ u) w = ρ u w
-            rw [← map_mul, hu]
-          let ρu : IdemPiece u →ₐ[K] (Mu →ₗ[K] Mu) :=
-            { toFun := fun a =>
-                { toFun := fun m => ⟨ρ a.val m.1, ⟨ρ a.val m.1, by
-                    change (ρ u * ρ a.val) m.1 = ρ a.val m.1
-                    rw [← map_mul, mul_comm, a.mul_idem]⟩⟩
-                  map_add' := fun m₁ m₂ => Subtype.ext (map_add (ρ a.val) m₁.1 m₂.1)
-                  map_smul' := fun c m => Subtype.ext (map_smul (ρ a.val) c m.1) }
-              map_one' := by
-                apply LinearMap.ext
-                intro m
-                apply Subtype.ext
-                exact hMu_idem m
-              map_mul' := fun a b => by
-                apply LinearMap.ext
-                intro m
-                apply Subtype.ext
-                change ρ (a.val * b.val) m.1 = ρ a.val (ρ b.val m.1)
-                rw [map_mul]
-                rfl
-              map_zero' := by
-                apply LinearMap.ext
-                intro m
-                apply Subtype.ext
-                change ρ 0 m.1 = 0
-                simp
-              map_add' := fun a b => by
-                apply LinearMap.ext
-                intro m
-                apply Subtype.ext
-                change ρ (a.val + b.val) m.1 = ρ a.val m.1 + ρ b.val m.1
-                simp
-              commutes' := fun c => by
-                apply LinearMap.ext
-                intro m
-                apply Subtype.ext
-                change ρ (c • u) m.1 = c • m.1
-                rw [map_smul, LinearMap.smul_apply, hMu_idem m] }
-          have hρu_inj : Function.Injective ρu := by
-            intro a b hab
-            apply IdemPiece.ext
-            apply hρ
-            ext m
-            have hm : m = ρ u m + ρ v m := by
-              have h1 : ρ (u + v) m = m := by rw [hadd, map_one]; rfl
-              rw [map_add, LinearMap.add_apply] at h1
-              exact h1.symm
-            have h1 : ρ a.val (ρ u m) = ρ b.val (ρ u m) :=
-              congr_arg Subtype.val (LinearMap.congr_fun hab ⟨ρ u m, ⟨m, rfl⟩⟩)
-            have h2a : ρ a.val (ρ v m) = 0 := by
-              change (ρ a.val * ρ v) m = 0
-              rw [← map_mul, ← a.mul_idem, mul_assoc, huv, mul_zero, map_zero, LinearMap.zero_apply]
-            have h2b : ρ b.val (ρ v m) = 0 := by
-              change (ρ b.val * ρ v) m = 0
-              rw [← map_mul, ← b.mul_idem, mul_assoc, huv, mul_zero, map_zero, LinearMap.zero_apply]
-            calc ρ a.val m = ρ a.val (ρ u m + ρ v m) := by rw [← hm]
-              _ = ρ a.val (ρ u m) + ρ a.val (ρ v m) := map_add _ _ _
-              _ = ρ b.val (ρ u m) + ρ b.val (ρ v m) := by rw [h1, h2a, h2b]
-              _ = ρ b.val (ρ u m + ρ v m) := (map_add _ _ _).symm
-              _ = ρ b.val m := by rw [← hm]
-          have hIH := ih (Module.finrank K (IdemPiece u)) (hdim_u.symm ▸ hlt)
-            (IdemPiece u) rfl hred_u Mu ρu hρu_inj
-          refine ⟨hdim_u ▸ hIH.1, fun hEq => ?_⟩
-          obtain ⟨w, hw_inj, hw_surj⟩ := hIH.2 (hdim_u.trans hEq)
-          refine ⟨w.1, w.2, ?_, ?_⟩
-          · intro y hyu hy0
-            have h0 : ρu ⟨y, hyu⟩ w = ρu 0 w := by
-              apply Subtype.ext
-              change ρ y w.1 = ρ 0 w.1
-              rw [hy0, map_zero, LinearMap.zero_apply]
-            exact congr_arg IdemPiece.val (hw_inj h0)
-          · intro m hm
-            obtain ⟨a, ha⟩ := hw_surj ⟨m, hm⟩
-            exact ⟨a.val, a.mul_idem, congr_arg Subtype.val ha⟩
-        have hdisjM : Disjoint (LinearMap.range (ρ e)) (LinearMap.range (ρ e')) := by
-          rw [Submodule.disjoint_def]
-          rintro m ⟨w₁, hw₁⟩ ⟨w₂, hw₂⟩
-          calc m = ρ e w₁ := hw₁.symm
-            _ = ρ (e * e) w₁ := by rw [he_idem]
-            _ = ρ e (ρ e w₁) := by rw [map_mul]; rfl
-            _ = ρ e (ρ e' w₂) := by rw [hw₁, hw₂]
-            _ = ρ (e * e') w₂ := by rw [map_mul]; rfl
-            _ = 0 := by rw [hee'_mul, map_zero, LinearMap.zero_apply]
-        have hcodisjM : Codisjoint (LinearMap.range (ρ e)) (LinearMap.range (ρ e')) := by
-          rw [codisjoint_iff, eq_top_iff]
-          intro m _
-          have hm : ρ e m + ρ e' m = m := by
-            have h1 : ρ (e + e') m = m := by rw [hee'_add, map_one]; rfl
-            rw [map_add, LinearMap.add_apply] at h1
-            exact h1
-          rw [← hm]
-          exact Submodule.add_mem_sup ⟨m, rfl⟩ ⟨m, rfl⟩
-        have hsumM_split :
-            Module.finrank K (LinearMap.range (ρ e)) +
-              Module.finrank K (LinearMap.range (ρ e')) = Module.finrank K M :=
-          Submodule.finrank_add_eq_of_isCompl ⟨hdisjM, hcodisjM⟩
-        have hp1 := hpiece e e' he_idem he'_idem hee'_mul hee'_add hlt_e
-        have hp2 := hpiece e' e he'_idem he_idem (by rw [mul_comm, hee'_mul])
-          (by rw [add_comm, hee'_add]) hlt_e'
-        refine ⟨by omega, fun hEq => ?_⟩
-        obtain ⟨w₁, hw₁_mem, hw₁_inj, hw₁_surj⟩ := hp1.2 (by omega)
-        obtain ⟨w₂, hw₂_mem, hw₂_inj, hw₂_surj⟩ := hp2.2 (by omega)
-        have hw₁_e : ρ e w₁ = w₁ := by
-          obtain ⟨m, hm⟩ := hw₁_mem
-          rw [← hm]; change (ρ e * ρ e) m = ρ e m; rw [← map_mul, he_idem]
-        have hw₁_e' : ρ e' w₁ = 0 := by
-          obtain ⟨m, hm⟩ := hw₁_mem
-          rw [← hm]; change (ρ e' * ρ e) m = 0; rw [← map_mul, mul_comm, hee'_mul, map_zero]; rfl
-        have hw₂_e' : ρ e' w₂ = w₂ := by
-          obtain ⟨m, hm⟩ := hw₂_mem
-          rw [← hm]; change (ρ e' * ρ e') m = ρ e' m; rw [← map_mul, he'_idem]
-        have hw₂_e : ρ e w₂ = 0 := by
-          obtain ⟨m, hm⟩ := hw₂_mem
-          rw [← hm]; change (ρ e * ρ e') m = 0; rw [← map_mul, hee'_mul, map_zero]; rfl
-        refine ⟨w₁ + w₂, ?_, ?_⟩
-        · intro y₁ y₂ hy
-          dsimp only at hy
-          have hdiff : ρ (y₁ - y₂) (w₁ + w₂) = 0 := by
-            rw [map_sub, LinearMap.sub_apply, hy, sub_self]
-          have h1 : ρ ((y₁ - y₂) * e) w₁ = 0 := by
-            have h0 := congr_arg (ρ e) hdiff
-            rw [map_zero, map_add, map_add] at h0
-            have ha : ρ e (ρ (y₁ - y₂) w₁) = ρ ((y₁ - y₂) * e) w₁ := by
-              change (ρ e * ρ (y₁ - y₂)) w₁ = _; rw [← map_mul, mul_comm]
-            have hb : ρ e (ρ (y₁ - y₂) w₂) = 0 := by
-              change (ρ e * ρ (y₁ - y₂)) w₂ = 0
-              rw [← map_mul, mul_comm, map_mul]
-              change ρ (y₁ - y₂) (ρ e w₂) = 0
-              rw [hw₂_e, map_zero]
-            rw [ha, hb, add_zero] at h0
-            exact h0
-          have h2 : ρ ((y₁ - y₂) * e') w₂ = 0 := by
-            have h0 := congr_arg (ρ e') hdiff
-            rw [map_zero, map_add, map_add] at h0
-            have ha : ρ e' (ρ (y₁ - y₂) w₁) = 0 := by
-              change (ρ e' * ρ (y₁ - y₂)) w₁ = 0
-              rw [← map_mul, mul_comm, map_mul]
-              change ρ (y₁ - y₂) (ρ e' w₁) = 0
-              rw [hw₁_e', map_zero]
-            have hb : ρ e' (ρ (y₁ - y₂) w₂) = ρ ((y₁ - y₂) * e') w₂ := by
-              change (ρ e' * ρ (y₁ - y₂)) w₂ = _; rw [← map_mul, mul_comm]
-            rw [ha, hb, zero_add] at h0
-            exact h0
-          have hy1 : (y₁ - y₂) * e = 0 := hw₁_inj _ (by rw [mul_assoc, he_idem]) h1
-          have hy2 : (y₁ - y₂) * e' = 0 := hw₂_inj _ (by rw [mul_assoc, he'_idem]) h2
-          apply sub_eq_zero.mp
-          calc y₁ - y₂ = (y₁ - y₂) * (e + e') := by rw [hee'_add, mul_one]
-            _ = (y₁ - y₂) * e + (y₁ - y₂) * e' := mul_add _ _ _
-            _ = 0 := by rw [hy1, hy2, add_zero]
-        · intro m
-          obtain ⟨y₁, hy₁_idem, hy₁_eq⟩ := hw₁_surj (ρ e m) ⟨m, rfl⟩
-          obtain ⟨y₂, hy₂_idem, hy₂_eq⟩ := hw₂_surj (ρ e' m) ⟨m, rfl⟩
-          refine ⟨y₁ + y₂, ?_⟩
-          have hy₂_w₁ : ρ y₂ w₁ = 0 := by
-            rw [← hw₁_e]
-            change (ρ y₂ * ρ e) w₁ = 0
-            rw [← map_mul, ← hy₂_idem, mul_assoc, mul_comm e' e, hee'_mul, mul_zero, map_zero]
-            rfl
-          have hy₁_w₂ : ρ y₁ w₂ = 0 := by
-            rw [← hw₂_e']
-            change (ρ y₁ * ρ e') w₂ = 0
-            rw [← map_mul, ← hy₁_idem, mul_assoc, hee'_mul, mul_zero, map_zero]
-            rfl
-          have hm : ρ e m + ρ e' m = m := by
-            have h1 : ρ (e + e') m = m := by rw [hee'_add, map_one]; rfl
-            rw [map_add, LinearMap.add_apply] at h1
-            exact h1
-          dsimp only
-          rw [map_add ρ y₁ y₂, LinearMap.add_apply, map_add, map_add, hy₁_eq, hy₂_eq, hy₂_w₁,
-            hy₁_w₂, add_zero, zero_add, hm]
-      · push_neg at hzd
-        have hinv : ∀ r : R, r ≠ 0 → ∃ s : R, s * r = 1 := by
-          intro r hr
-          have hinj : Function.Injective (LinearMap.mulLeft K r) := by
-            intro a b hab
-            have h0 : r * (a - b) = 0 := by
-              change r * a = r * b at hab
-              rw [mul_sub, hab, sub_self]
-            exact sub_eq_zero.mp (by_contra fun hne => hzd r hr (a - b) hne h0)
-          have hsurj : Function.Surjective (LinearMap.mulLeft K r) :=
-            (LinearMap.injective_iff_surjective_of_finrank_eq_finrank rfl).mp hinj
-          obtain ⟨s, hs⟩ := hsurj 1
-          exact ⟨s, by rw [mul_comm]; exact hs⟩
-        have hntR : Nontrivial R := Module.finrank_pos_iff.mp hd_pos
-        have hρ10 : ρ 1 ≠ ρ 0 := fun h => one_ne_zero (hρ h)
-        have hw₀_ex : ∃ w₀ : M, w₀ ≠ 0 := by
-          by_contra! hzero
-          apply hρ10
-          ext m
-          simp [hzero m]
-        obtain ⟨w₀, hw₀_ne⟩ := hw₀_ex
-        let ev : R →ₗ[K] M :=
-          { toFun := fun r => ρ r w₀
-            map_add' := fun r₁ r₂ => by simp
-            map_smul' := fun c r => by simp }
-        have hev_inj : Function.Injective ev := by
-          intro r₁ r₂ h
-          by_contra hne
-          have hsub_ne : r₁ - r₂ ≠ 0 := sub_ne_zero.mpr hne
-          obtain ⟨s, hs⟩ := hinv (r₁ - r₂) hsub_ne
-          have h0 : ρ (r₁ - r₂) w₀ = 0 := by
-            rw [map_sub, LinearMap.sub_apply]
-            exact sub_eq_zero.mpr h
-          have hw0 : w₀ = 0 := by
-            calc w₀ = ρ 1 w₀ := by rw [map_one]; rfl
-              _ = ρ (s * (r₁ - r₂)) w₀ := by rw [hs]
-              _ = ρ s (ρ (r₁ - r₂) w₀) := by rw [map_mul]; rfl
-              _ = ρ s 0 := by rw [h0]
-              _ = 0 := map_zero _
-          exact hw₀_ne hw0
-        have hle : Module.finrank K R ≤ Module.finrank K M := by
-          have h1 := LinearMap.finrank_range_add_finrank_ker ev
-          rw [LinearMap.ker_eq_bot.mpr hev_inj, finrank_bot, add_zero] at h1
-          exact h1 ▸ Submodule.finrank_le _
-        refine ⟨hle, fun hEq => ?_⟩
-        have hev_surj : Function.Surjective ev :=
-          (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hEq).mp hev_inj
-        exact ⟨w₀, hev_inj, hev_surj⟩
+/-- Trace of left multiplication is preserved by a `K`-algebra equivalence. -/
+private lemma trace_mulLeft_algEquiv {K E S : Type} [Field K] [CommRing E] [Algebra K E]
+    [Module.Finite K E] [Semiring S] [Algebra K S] (eES : E ≃ₐ[K] S) (x : E) :
+    LinearMap.trace K S (LinearMap.mulLeft K (eES x)) = Algebra.trace K E x := by
+  change LinearMap.trace K S (LinearMap.mulLeft K (eES x)) =
+    LinearMap.trace K E (LinearMap.mulLeft K x)
+  let bE := Module.finBasis K E
+  let bS := bE.map eES.toLinearEquiv
+  rw [LinearMap.trace_eq_matrix_trace K bS, LinearMap.trace_eq_matrix_trace K bE]
+  congr 1
+  refine Matrix.ext fun i j => ?_
+  simp [LinearMap.toMatrix_apply, bS, Module.Basis.map_apply, Module.Basis.map_repr, ← map_mul]
 
-private noncomputable abbrev commRingOfSubalgebra {K : Type} [Field K] {n : ℕ}
-    {W : Submodule K (Fin n → K)} (S : Subalgebra K (W →ₗ[K] W))
-    (hScomm : ∀ s ∈ S, ∀ t ∈ S, s * t = t * s) : CommRing S :=
-  { (inferInstance : Semiring S) with
-    neg := fun x => ⟨-x.1, by rw [← neg_one_smul K x.1]; exact S.smul_mem x.2 (-1)⟩
-    sub := fun x y => ⟨x.1 - y.1, by
-      have h : x.1 - y.1 = x.1 + (-1 : K) • y.1 := by ext w; simp [sub_eq_add_neg]
-      exact h ▸ S.add_mem x.2 (S.smul_mem y.2 (-1))⟩
-    sub_eq_add_neg := fun x y => Subtype.ext (sub_eq_add_neg x.1 y.1)
-    zsmul := fun z x => ⟨z • x.1, by
-      rw [← Int.cast_smul_eq_zsmul K z x.1]
-      exact S.smul_mem x.2 (z : K)⟩
-    zsmul_zero' := fun x => Subtype.ext (zero_zsmul x.1)
-    zsmul_succ' := fun n x => Subtype.ext (by
-      change ((n + 1 : ℕ) : ℤ) • x.1 = (n : ℤ) • x.1 + x.1
-      rw [Nat.cast_add, Nat.cast_one, add_zsmul, one_zsmul])
-    zsmul_neg' := fun n x => Subtype.ext (by
-      change Int.negSucc n • x.1 = -(((n + 1 : ℕ) : ℤ) • x.1)
-      rw [Int.negSucc_eq, Nat.cast_add, Nat.cast_one]
-      exact neg_zsmul x.1 ((n : ℤ) + 1))
-    neg_add_cancel := fun x => Subtype.ext (neg_add_cancel x.1)
-    intCast := fun z => ⟨(z : K) • (1 : W →ₗ[K] W), S.smul_mem S.one_mem (z : K)⟩
-    intCast_ofNat := fun n => Subtype.ext (by
-      change ((n : ℤ) : K) • (1 : W →ₗ[K] W) = (n : W →ₗ[K] W)
-      apply LinearMap.ext; intro w
-      simp only [Int.cast_natCast, LinearMap.smul_apply, Module.End.natCast_apply,
-        Nat.cast_smul_eq_nsmul]
+/-- If `φE : E ≃ₗ[K] W` intertwines left multiplication by `e` with `s` and realizes
+`q (φE t) = Tr(lamE * t * τE t)`, then `s ∈ SO(W, q|_W) ↔ e * τE e = 1`. -/
+private lemma so_iff_norm_eq_one_of_isom {K E W : Type} [Field K] [NeZero (2 : K)]
+    [CommRing E] [Algebra K E] [Module.Finite K E]
+    [AddCommGroup W] [Module K W] [Module.Finite K W]
+    (q : QuadraticForm K W)
+    (hetaleE : IsEtaleTrace K E)
+    (τE : E ≃ₐ[K] E) (hτE_invol : ∀ x : E, τE (τE x) = x)
+    (uE : Eˣ) (hτuE : τE (uE : E) = -(uE : E))
+    (lamE : E) (hτE_lamE : τE lamE = lamE) (lamEU : Eˣ) (hlamEU : (lamEU : E) = lamE)
+    (φE : E ≃ₗ[K] W)
+    (hisomE : ∀ t : E, q (φE t) = Algebra.trace K E (lamE * (t * τE t)))
+    (s : W →ₗ[K] W) (e : E)
+    (hinter : ∀ t : E, s (φE t) = φE (e * t)) :
+    ((∀ w : W, q (s w) = q w) ∧ LinearMap.det s = 1) ↔ e * τE e = 1 := by
+  have h2 : (2 : K) ≠ 0 := NeZero.ne (2 : K)
+  have hdet_eq : LinearMap.det s = LinearMap.det (LinearMap.mulLeft K e) := by
+    have hconj : φE.symm.conj s = LinearMap.mulLeft K e := by
+      refine LinearMap.ext fun t => φE.injective ?_
+      change φE (φE.symm (s (φE t))) = φE (e * t)
+      rw [LinearEquiv.apply_symm_apply, hinter]
+    rw [← hconj]
+    exact (LinearMap.det_conj s φE.symm).symm
+  constructor
+  · rintro ⟨hpres, _⟩
+    have hq_pres : ∀ t : E,
+        weilQuadForm K E τE lamE (e * t) = weilQuadForm K E τE lamE t := by
+      intro t
+      change Algebra.trace K E (lamE * ((e * t) * τE (e * t))) =
+        Algebra.trace K E (lamE * (t * τE t))
+      rw [← hisomE (e * t), ← hisomE t, ← hinter t]
+      exact hpres (φE t)
+    have htr0 : ∀ z : E, Algebra.trace K E ((lamE * (e * τE e - 1)) * z) = 0 := by
+      intro z
+      have hpol : (weilQuadForm K E τE lamE).polarBilin (e * 1) (e * τE z) =
+          (weilQuadForm K E τE lamE).polarBilin 1 (τE z) := by
+        change (weilQuadForm K E τE lamE) (e * 1 + e * τE z) -
+            (weilQuadForm K E τE lamE) (e * 1) -
+            (weilQuadForm K E τE lamE) (e * τE z) =
+          (weilQuadForm K E τE lamE) (1 + τE z) -
+            (weilQuadForm K E τE lamE) 1 -
+            (weilQuadForm K E τE lamE) (τE z)
+        rw [← mul_add, hq_pres, hq_pres, hq_pres]
+      rw [weilQuadForm_polarBilin_apply τE hτE_invol lamE hτE_lamE,
+        weilQuadForm_polarBilin_apply τE hτE_invol lamE hτE_lamE,
+        mul_one, map_mul τE, hτE_invol z] at hpol
+      have hpol' := mul_left_cancel₀ h2 hpol
+      have hsub := sub_eq_zero.mpr hpol'
+      rw [← map_sub] at hsub
+      convert hsub using 2
+      ring
+    have hlam0 : lamE * (e * τE e - 1) = 0 := hetaleE _ htr0
+    have hdiff0 : e * τE e - 1 = 0 := by
+      calc e * τE e - 1
+          = ((lamEU⁻¹ : Eˣ) : E) * ((lamEU : E) * (e * τE e - 1)) := by
+              rw [← mul_assoc, lamEU.inv_mul, one_mul]
+        _ = ((lamEU⁻¹ : Eˣ) : E) * (lamE * (e * τE e - 1)) := by rw [hlamEU]
+        _ = 0 := by rw [hlam0, mul_zero]
+    exact sub_eq_zero.mp hdiff0
+  · intro hnorm
+    refine ⟨fun w => ?_, ?_⟩
+    · obtain ⟨t, rfl⟩ := φE.surjective w
+      rw [hinter t, hisomE (e * t), hisomE t]
+      congr 1
+      rw [map_mul τE]
+      calc lamE * ((e * t) * (τE e * τE t))
+          = lamE * ((e * τE e) * (t * τE t)) := by ring
+        _ = lamE * (t * τE t) := by rw [hnorm, one_mul]
+    · rw [hdet_eq]
+      exact det_mulLeft_eq_one_of_norm_eq_one τE hτE_invol uE hτuE e hnorm
+
+/-- Given a cyclic generator `v₀` for `E` acting on `W` with non-degenerate symmetric bilinear
+form `B`, there exists a unique `τE`-invariant unit `lamE ∈ E` representing `2⁻¹ * B v₀ (· • v₀)`
+via `Algebra.trace K E`. -/
+private lemma exists_weil_multiplier {K E W : Type} [Field K] [NeZero (2 : K)]
+    [CommRing E] [Algebra K E] [Module.Finite K E]
+    [AddCommGroup W] [Module K W] [Module.Finite K W]
+    [Module E W] [IsScalarTower K E W]
+    (B : LinearMap.BilinForm K W)
+    (hB_symm : ∀ x y : W, B x y = B y x)
+    (hB_nd : ∀ w : W, (∀ w' : W, B w w' = 0) → w = 0)
+    (hetaleE : IsEtaleTrace K E)
+    (τE : E ≃ₐ[K] E) (hτE_invol : ∀ x : E, τE (τE x) = x)
+    (hτE_adj : ∀ e : E, ∀ x y : W, B (e • x) y = B x (τE e • y))
+    (v₀ : W) (φE : E ≃ₗ[K] W) (hφE : ∀ e : E, φE e = e • v₀) :
+    ∃ (lamE muE : E),
+      lamE * muE = 1 ∧
+      τE lamE = lamE ∧
+      ∀ e : E, Algebra.trace K E (lamE * e) = (2 : K)⁻¹ * B v₀ (e • v₀) := by
+  have h2 : (2 : K) ≠ 0 := NeZero.ne (2 : K)
+  let ℓ : E →ₗ[K] K := {
+    toFun := fun e => (2 : K)⁻¹ * B v₀ (e • v₀)
+    map_add' := fun x y => by rw [add_smul, map_add, mul_add]
+    map_smul' := fun c x => by
+      simp only [RingHom.id_apply, smul_eq_mul, smul_assoc, map_smul]; ring
+  }
+  let traceMap : E →ₗ[K] Module.Dual K E := {
+    toFun := fun x => {
+      toFun := fun y => Algebra.trace K E (x * y)
+      map_add' := fun y z => by rw [mul_add, map_add]
+      map_smul' := fun c y => by rw [mul_smul_comm, map_smul, RingHom.id_apply]
+    }
+    map_add' := fun x y => by ext z; simp [add_mul, map_add]
+    map_smul' := fun c x => by ext z; simp [map_smul]
+  }
+  have htraceMap_inj : Function.Injective traceMap := by
+    intro x y hxy
+    have hsub : ∀ z : E, Algebra.trace K E ((x - y) * z) = 0 := by
+      intro z
+      have := congrArg (fun f : Module.Dual K E => f z) hxy
+      change Algebra.trace K E (x * z) = Algebra.trace K E (y * z) at this
+      rw [sub_mul, map_sub, this, sub_self]
+    exact sub_eq_zero.mp (hetaleE (x - y) hsub)
+  have htraceMap_surj : Function.Surjective traceMap :=
+    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+      Subspace.dual_finrank_eq.symm).mp htraceMap_inj
+  obtain ⟨lamE, hlamE_spec⟩ := htraceMap_surj ℓ
+  have hlamE_eq : ∀ e : E, Algebra.trace K E (lamE * e) = (2 : K)⁻¹ * B v₀ (e • v₀) :=
+    fun e => congrArg (fun f : Module.Dual K E => f e) hlamE_spec
+  have hτE_lamE : τE lamE = lamE := by
+    apply sub_eq_zero.mp
+    apply hetaleE (τE lamE - lamE)
+    intro e
+    rw [sub_mul, map_sub]
+    have h1 : Algebra.trace K E (τE lamE * e) = Algebra.trace K E (lamE * τE e) := by
+      have : τE (lamE * τE e) = τE lamE * e := by rw [map_mul, hτE_invol]
+      rw [← this, trace_comp_algEquiv]
+    rw [h1, hlamE_eq (τE e), hlamE_eq e]
+    have hB : B v₀ (τE e • v₀) = B v₀ (e • v₀) := by rw [← hτE_adj e v₀ v₀, hB_symm]
+    rw [hB, sub_self]
+  have hlamE_unit : ∃ muE : E, lamE * muE = 1 := by
+    have hmul_inj : Function.Injective (LinearMap.mulLeft K lamE) := by
+      intro x y hxy
+      have hx0 : lamE * (x - y) = 0 := by rw [mul_sub, sub_eq_zero]; exact hxy
+      apply sub_eq_zero.mp
+      apply φE.injective
+      rw [map_zero]
+      apply hB_nd (φE (x - y))
+      intro w
+      obtain ⟨e, he⟩ := φE.surjective w
+      rw [← he, hφE e, hφE (x - y), hτE_adj (x - y) v₀ (e • v₀), ← mul_smul]
+      have h2' := hlamE_eq (τE (x - y) * e)
+      have htr : Algebra.trace K E (lamE * (τE (x - y) * e)) = 0 := by
+        have hτ0 : τE (lamE * (x - y)) = 0 := by rw [hx0, map_zero]
+        rw [map_mul, hτE_lamE] at hτ0
+        rw [← mul_assoc, hτ0, zero_mul, map_zero]
+      rw [htr] at h2'
+      exact (mul_eq_zero.mp h2'.symm).resolve_left (inv_ne_zero h2)
+    exact (LinearMap.injective_iff_surjective.mp hmul_inj) 1
+  obtain ⟨muE, hmuE⟩ := hlamE_unit
+  exact ⟨lamE, muE, hmuE, hτE_lamE, hlamE_eq⟩
+
+/-- The adjoint map `τ : S →ₗ[K] S` of a non-degenerate symmetric bilinear form `B` on `W`
+is an involutive `K`-algebra automorphism of a commutative subalgebra `S ⊂ End_K(W)`. -/
+private def adjAlgEquiv {K : Type} [Field K] {V : Type} [AddCommGroup V] [Module K V]
+    (B : LinearMap.BilinForm K V) (hB_symm : ∀ x y : V, B x y = B y x)
+    (W : Submodule K V) (hB_W_nd : ∀ w ∈ W, (∀ w' ∈ W, B w w' = 0) → w = 0)
+    (S : Subalgebra K (W →ₗ[K] W))
+    (hScomm : ∀ s t : S, s * t = t * s)
+    (τ : S →ₗ[K] S)
+    (hτ_adj : ∀ s : S, ∀ x y : W, B ((s : W →ₗ[K] W) x) y = B x ((τ s : W →ₗ[K] W) y)) :
+    { τAlg : S ≃ₐ[K] S // (∀ s : S, τAlg s = τ s) ∧ (∀ s : S, τAlg (τAlg s) = s) } := by
+  have hS_eq : ∀ s₁ s₂ : S, (∀ w : W, s₁.1 w = s₂.1 w) → s₁ = s₂ :=
+    fun _ _ h => Subtype.ext (LinearMap.ext h)
+  have hτ_invol : ∀ s : S, τ (τ s) = s := by
+    intro s; apply hS_eq; intro x; apply Subtype.ext; apply sub_eq_zero.mp
+    apply hB_W_nd (((τ (τ s)).1 x - s.1 x : W) : V) ((τ (τ s)).1 x - s.1 x : W).2
+    intro y hy
+    rw [Submodule.coe_sub, map_sub, LinearMap.sub_apply]
+    have h1 := hτ_adj (τ s) ⟨y, hy⟩ x
+    have h2' := hτ_adj s x ⟨y, hy⟩
+    rw [hB_symm ((τ (τ s)).1 x) y, ← h1, hB_symm ((τ s).1 ⟨y, hy⟩) x, h2',
+      hB_symm x ((τ s).1 ⟨y, hy⟩), sub_self]
+  have hτ_one : τ 1 = 1 := by
+    apply hS_eq; intro x; apply Subtype.ext; apply sub_eq_zero.mp
+    apply hB_W_nd (((τ 1).1 x - x : W) : V) ((τ 1).1 x - x : W).2
+    intro y hy
+    rw [Submodule.coe_sub, map_sub, LinearMap.sub_apply, hB_symm ((τ 1).1 x) y,
+      ← hτ_adj 1 ⟨y, hy⟩ x]
+    change B y x - B x y = 0
+    rw [hB_symm y x, sub_self]
+  have hτ_mul : ∀ s t : S, τ (s * t) = τ s * τ t := by
+    intro s t; apply hS_eq; intro x; apply Subtype.ext; apply sub_eq_zero.mp
+    apply hB_W_nd (((τ (s * t)).1 x - (τ s * τ t).1 x : W) : V)
+      ((τ (s * t)).1 x - (τ s * τ t).1 x : W).2
+    intro y hy
+    rw [Submodule.coe_sub, map_sub, LinearMap.sub_apply, hB_symm ((τ (s * t)).1 x) y,
+      ← hτ_adj (s * t) ⟨y, hy⟩ x]
+    have hst : B ((s * t).1 ⟨y, hy⟩) x = B ((τ s * τ t).1 x) y := by
+      calc B ((s * t).1 ⟨y, hy⟩) x
+          = B ((t.1 ⟨y, hy⟩ : W) : V) ((τ s).1 x) := hτ_adj s (t.1 ⟨y, hy⟩) x
+        _ = B y (((τ t).1 ((τ s).1 x) : W) : V) := hτ_adj t ⟨y, hy⟩ ((τ s).1 x)
+        _ = B ((τ t * τ s).1 x) y := hB_symm _ _
+        _ = B ((τ s * τ t).1 x) y := by rw [hScomm (τ t) (τ s)]
+    rw [hst, sub_self]
+  exact ⟨{
+    toFun := τ
+    invFun := τ
+    left_inv := hτ_invol
+    right_inv := hτ_invol
+    map_mul' := hτ_mul
+    map_add' := map_add τ
+    commutes' := fun c => by rw [Algebra.algebraMap_eq_smul_one, map_smul, hτ_one]
+  }, fun _ => rfl, hτ_invol⟩
+
+/-- Wrapper around `so_iff_norm_eq_one_of_isom` tailored to `eES : E ≃ₐ[K] S` acting on `W`. -/
+private lemma so_iff_of_algEquiv {K E : Type} [Field K] [NeZero (2 : K)]
+    [CommRing E] [Algebra K E] [Module.Finite K E] {n : ℕ}
+    (q : QuadraticForm K (Fin n → K))
+    (W : Submodule K (Fin n → K))
+    [Module E W]
+    (S : Subalgebra K (W →ₗ[K] W))
+    (eES : E ≃ₐ[K] S)
+    (hsmul : ∀ (e : E) (w : W), e • w = (eES e).1 w)
+    (hetaleE : IsEtaleTrace K E)
+    (τAlg : S ≃ₐ[K] S) (τE : E ≃ₐ[K] E)
+    (hτE_invol : ∀ x : E, τE (τE x) = x)
+    (hτE_to_S : ∀ s : S, eES (τE (eES.symm s)) = τAlg s)
+    (uE : Eˣ) (hτuE : τE (uE : E) = -(uE : E))
+    (lamE : E) (hτE_lamE : τE lamE = lamE) (lamEU : Eˣ) (hlamEU : (lamEU : E) = lamE)
+    (v₀ : W) (φE : E ≃ₗ[K] W) (hφE : ∀ e : E, φE e = e • v₀)
+    (hisomE : ∀ e : E, q (φE e) = Algebra.trace K E (lamE * (e * τE e))) :
+    ∀ s : S,
+      ((∀ w : W, q ((s : W →ₗ[K] W) w) = q w) ∧ LinearMap.det (s : W →ₗ[K] W) = 1) ↔
+        s * τAlg s = 1 := by
+  intro s
+  let e : E := eES.symm s
+  have hnorm_iff : s * τAlg s = 1 ↔ e * τE e = 1 := by
+    have hmul : eES (e * τE e) = s * τAlg s :=
+      (eES.map_mul e (τE e)).trans (congrArg₂ (· * ·) (eES.apply_symm_apply s) (hτE_to_S s))
+    constructor
+    · intro h; apply eES.injective; exact hmul.trans (h.trans eES.map_one.symm)
+    · intro h; exact hmul.symm.trans ((congrArg eES h).trans eES.map_one)
+  rw [hnorm_iff]
+  let qW : QuadraticForm K W := q.comp W.subtype
+  exact so_iff_norm_eq_one_of_isom qW hetaleE τE hτE_invol uE hτuE lamE hτE_lamE lamEU hlamEU
+    φE hisomE (s : W →ₗ[K] W) e (fun t => by
+      rw [hφE t, hφE (e * t), hsmul (e * t) v₀, hsmul t v₀, map_mul eES e t,
+        show eES e = s from eES.apply_symm_apply s]
       rfl)
-    intCast_negSucc := fun n => Subtype.ext (by
-      change ((Int.negSucc n : ℤ) : K) • (1 : W →ₗ[K] W) = -((n + 1 : ℕ) : W →ₗ[K] W)
-      apply LinearMap.ext; intro w
-      have hcast : ((Int.negSucc n : ℤ) : K) = -((n + 1 : ℕ) : K) := by
-        rw [Int.negSucc_eq, Int.cast_neg, Int.cast_add, Int.cast_natCast, Int.cast_one,
-          Nat.cast_add, Nat.cast_one]
-      simp only [hcast, LinearMap.smul_apply, LinearMap.neg_apply, Module.End.natCast_apply,
-        neg_smul, Nat.cast_smul_eq_nsmul]
-      rfl)
-    mul_comm := fun x y => Subtype.ext (hScomm x.1 x.2 y.1 y.2) }
 
-set_option maxHeartbeats 800000 in
-private theorem completeness_proof (K : Type) [Field K] [NeZero (2 : K)] (n : ℕ) (hn : 5 ≤ n)
+/-- Completeness helper with a diamond-free commutative algebra `E` isomorphic to `S` and an
+explicit `Module E W` parameter so the kernel never unfolds a `letI` instance. -/
+private lemma completeness_of_commRing_mod {K E : Type} [Field K] [NeZero (2 : K)]
+    [CommRing E] [Algebra K E] [Module.Finite K E] {n : ℕ}
+    (a : Fin n → K) (ha : ∀ i, a i ≠ 0)
+    (V₀ W : Submodule K (Fin n → K))
+    [Module E W] [IsScalarTower K E W]
+    (hcompl : IsCompl V₀ W)
+    (horth : ∀ v ∈ V₀, ∀ w ∈ W, (diagForm a).polarBilin v w = 0)
+    (hdimV₀ : Module.finrank K V₀ = n % 2)
+    (hdimW : Module.finrank K W = 2 * (n / 2))
+    (hB_W_nd : ∀ w ∈ W, (∀ w' ∈ W, (diagForm a).polarBilin w w' = 0) → w = 0)
+    (S : Subalgebra K (W →ₗ[K] W))
+    (eES : E ≃ₐ[K] S)
+    (hsmul : ∀ (e : E) (w : W), e • w = (eES e).1 w)
+    (hdimE : Module.finrank K E = 2 * (n / 2))
+    (hetaleE : IsEtaleTrace K E)
+    (τ : S →ₗ[K] S)
+    (hτ_adj : ∀ s : S, ∀ x y : W,
+      (diagForm a).polarBilin ((s : W →ₗ[K] W) x) y =
+      (diagForm a).polarBilin x ((τ s : W →ₗ[K] W) y))
+    (huS : ∃ u : S, (∃ v : S, u * v = 1) ∧ τ u + u = 0) :
+    ∃ (τAlg : S ≃ₐ[K] S) (lam : S) (φ : S ≃ₗ[K] W),
+      (∀ s : S, τAlg s = τ s) ∧
+      (∀ s : S, τAlg (τAlg s) = s) ∧
+      (∃ mu : S, lam * mu = 1) ∧
+      τAlg lam = lam ∧
+      (∀ s : S, (diagForm a) (φ s) = LinearMap.trace K S (LinearMap.mulLeft K (lam * (s * τAlg s)))) ∧
+      (∀ s t : S, φ (s * t) = (s : W →ₗ[K] W) (φ t)) ∧
+      (∀ s : S,
+        ((∀ w : W, (diagForm a) ((s : W →ₗ[K] W) w) = (diagForm a) w) ∧
+          LinearMap.det (s : W →ₗ[K] W) = 1) ↔
+          s * τAlg s = 1) ∧
+      (n % 2 = 1 → ∃ (c : K) (ψ : K ≃ₗ[K] V₀), c ≠ 0 ∧ ∀ z : K, (diagForm a) (ψ z) = c * z ^ 2) := by
+  have h2 : (2 : K) ≠ 0 := NeZero.ne (2 : K)
+  set q := diagForm a
+  set B := q.polarBilin
+  have hB_symm : ∀ x y : Fin n → K, B x y = B y x := fun x y => by
+    change q (x + y) - q x - q y = q (y + x) - q y - q x
+    rw [add_comm x y]; ring
+  have hq_eq_half_B : ∀ x : Fin n → K, q x = (2 : K)⁻¹ * B x x := by
+    intro x
+    have hxx : B x x = (2 : K) * q x := by
+      change q (x + x) - q x - q x = 2 * q x
+      have h2x : x + x = (2 : K) • x := (two_smul K x).symm
+      rw [h2x, QuadraticMap.map_smul, smul_eq_mul]
+      ring
+    rw [hxx, ← mul_assoc, inv_mul_cancel₀ h2, one_mul]
+  have hS_eq : ∀ s₁ s₂ : S, (∀ w : W, (s₁ : W →ₗ[K] W) w = (s₂ : W →ₗ[K] W) w) → s₁ = s₂ :=
+    fun _ _ h => Subtype.ext (LinearMap.ext h)
+  have hE_faith : ∀ e : E, (∀ w : W, e • w = 0) → e = 0 := by
+    intro e he
+    apply eES.injective
+    rw [map_zero]
+    exact hS_eq (eES e) 0 fun w => (hsmul e w).symm.trans (he w)
+  -- `τ` is an involutive `K`-algebra automorphism of `S`.
+  have hScomm_pair : ∀ s t : S, s * t = t * s := fun s t => by
+    apply eES.symm.injective; rw [map_mul, map_mul, mul_comm]
+  obtain ⟨τAlg, hτAlg_eq, hτ_invol⟩ := adjAlgEquiv B hB_symm W hB_W_nd S hScomm_pair τ hτ_adj
+  let τE : E ≃ₐ[K] E := (eES.trans τAlg).trans eES.symm
+  have hτE_invol : ∀ x : E, τE (τE x) = x := fun x => by
+    change eES.symm (τAlg (eES (eES.symm (τAlg (eES x))))) = x
+    rw [eES.apply_symm_apply, hτ_invol, eES.symm_apply_apply]
+  have hτE_adj : ∀ e : E, ∀ x y : W, B ((e • x : W) : Fin n → K) y = B x ((τE e • y : W) : Fin n → K) :=
+    fun e x y => by
+      rw [hsmul e x, hsmul (τE e) y]
+      have hτEe : eES (τE e) = τ (eES e) := by
+        change eES (eES.symm (τAlg (eES e))) = τ (eES e)
+        rw [eES.apply_symm_apply, hτAlg_eq]
+      rw [hτEe]
+      exact hτ_adj (eES e) x y
+  -- Obtain a cyclic generator `v₀ : W` for `E`.
+  obtain ⟨v₀, hv₀_bij⟩ := exists_cyclic_generator hE_faith hetaleE (hdimW.trans hdimE.symm)
+  let φE : E ≃ₗ[K] W := LinearEquiv.ofBijective
+    { toFun := fun e => e • v₀
+      map_add' := fun x y => add_smul x y v₀
+      map_smul' := fun c x => smul_assoc c x v₀ } hv₀_bij
+  let φ : S ≃ₗ[K] W := eES.symm.toLinearEquiv.trans φE
+  -- Represent `ℓ e = 2⁻¹ * B v₀ (e • v₀)` by a unique `τE`-invariant unit `lamE ∈ E`.
+  let BW : LinearMap.BilinForm K W := B.compl₁₂ W.subtype W.subtype
+  obtain ⟨lamE, muE, hmuE, hτE_lamE, hlamE_eq⟩ := exists_weil_multiplier BW
+    (fun x y => hB_symm x y)
+    (fun w hw => Subtype.ext (hB_W_nd w w.2 fun w' hw' => hw ⟨w', hw'⟩))
+    hetaleE τE hτE_invol hτE_adj v₀ φE (fun _ => rfl)
+  let lamEU : Eˣ := ⟨lamE, muE, hmuE, by rw [mul_comm]; exact hmuE⟩
+  obtain ⟨u0, ⟨v0, huv0⟩, hτu0⟩ := huS
+  have huE_mul : eES.symm u0 * eES.symm v0 = 1 :=
+    ((eES.symm.map_mul u0 v0).symm).trans ((congrArg eES.symm huv0).trans eES.symm.map_one)
+  let uE : Eˣ := ⟨eES.symm u0, eES.symm v0, huE_mul, by rw [mul_comm]; exact huE_mul⟩
+  have hτuE : τE (uE : E) = -(uE : E) := eq_neg_of_add_eq_zero_left (by
+    change eES.symm (τAlg (eES (eES.symm u0))) + eES.symm u0 = 0
+    rw [eES.apply_symm_apply, hτAlg_eq, ← map_add eES.symm, hτu0, map_zero])
+  let lam : S := eES lamE
+  have hτ_lam : τAlg lam = lam := by
+    have h1 := congrArg eES hτE_lamE
+    change eES (eES.symm (τAlg (eES lamE))) = eES lamE at h1
+    rwa [eES.apply_symm_apply] at h1
+  have hlam_unit : ∃ mu : S, lam * mu = 1 :=
+    ⟨eES muE, (eES.map_mul lamE muE).symm.trans ((congrArg eES hmuE).trans eES.map_one)⟩
+  have hisomE : ∀ e : E, q (φE e) = Algebra.trace K E (lamE * (e * τE e)) := by
+    intro e
+    change q ((e • v₀ : W) : Fin n → K) = Algebra.trace K E (lamE * (e * τE e))
+    rw [hq_eq_half_B, hτE_adj e v₀ (e • v₀)]
+    have hmul : (τE e • (e • v₀) : W) = (e * τE e) • v₀ := by
+      rw [← mul_smul, mul_comm]
+    rw [hmul]
+    exact (hlamE_eq (e * τE e)).symm
+  have hτE_to_S : ∀ s : S, eES (τE (eES.symm s)) = τAlg s := fun s => by
+    change eES (eES.symm (τAlg (eES (eES.symm s)))) = τAlg s
+    rw [eES.apply_symm_apply, eES.apply_symm_apply]
+  have hisom : ∀ s : S,
+      q (φ s) = LinearMap.trace K S (LinearMap.mulLeft K (lam * (s * τAlg s))) := by
+    intro s
+    have hs : lam * (s * τAlg s) = eES (lamE * (eES.symm s * τE (eES.symm s))) :=
+      ((eES.map_mul lamE _).trans (congrArg (lam * ·)
+        ((eES.map_mul (eES.symm s) _).trans
+          (congrArg₂ (· * ·) (eES.apply_symm_apply s) (hτE_to_S s))))).symm
+    have htr := trace_mulLeft_algEquiv eES (lamE * (eES.symm s * τE (eES.symm s)))
+    rw [hs]
+    exact (hisomE (eES.symm s)).trans htr.symm
+  have hintertwine : ∀ s t : S, φ (s * t) = (s : W →ₗ[K] W) (φ t) := by
+    intro s t
+    change eES.symm (s * t) • v₀ = (s : W →ₗ[K] W) (eES.symm t • v₀)
+    rw [hsmul (eES.symm (s * t)) v₀, hsmul (eES.symm t) v₀, eES.apply_symm_apply,
+      eES.apply_symm_apply]
+    rfl
+  have hSO_iff := so_iff_of_algEquiv q W S eES hsmul hetaleE τAlg τE hτE_invol hτE_to_S
+    uE hτuE lamE hτE_lamE lamEU rfl v₀ φE (fun _ => rfl) hisomE
+  exact ⟨τAlg, lam, φ, hτAlg_eq, hτ_invol, hlam_unit, hτ_lam, hisom, hintertwine, hSO_iff,
+    odd_line_isometry a ha V₀ W hcompl horth hdimV₀⟩
+
+/-- A lightweight type wrapper so we can attach a `CommRing` instance to a commutative
+`Subalgebra` without creating a typeclass diamond with its inherited `Ring` instance. -/
+private structure CommCopy (α : Type) where
+  val : α
+
+/-- Standalone `CommRing` structure on `CommCopy S` to keep `completeness_proof` fast. -/
+private def commCopyCommRing {K : Type} [Field K] {W : Type} [AddCommGroup W] [Module K W]
+    (S : Subalgebra K (W →ₗ[K] W)) (hScomm : ∀ s ∈ S, ∀ t ∈ S, s * t = t * s) :
+    CommRing (CommCopy S) :=
+  { add := fun x y => ⟨x.val + y.val⟩
+    zero := ⟨0⟩
+    neg := fun x => ⟨⟨-x.val.1, S.neg_mem x.val.2⟩⟩
+    sub := fun x y => ⟨⟨x.val.1 - y.val.1, S.sub_mem x.val.2 y.val.2⟩⟩
+    nsmul := fun k x => ⟨k • x.val⟩
+    zsmul := fun k x => ⟨⟨k • x.val.1, S.zsmul_mem x.val.2 k⟩⟩
+    mul := fun x y => ⟨x.val * y.val⟩
+    one := ⟨1⟩
+    npow := fun k x => ⟨x.val ^ k⟩
+    natCast := fun k => ⟨k⟩
+    intCast := fun k => ⟨⟨(k : W →ₗ[K] W), S.intCast_mem k⟩⟩
+    add_assoc := fun x y z => congrArg CommCopy.mk (add_assoc x.val y.val z.val)
+    zero_add := fun x => congrArg CommCopy.mk (zero_add x.val)
+    add_zero := fun x => congrArg CommCopy.mk (add_zero x.val)
+    nsmul_zero := fun x => congrArg CommCopy.mk (zero_smul ℕ x.val)
+    nsmul_succ := fun k x => congrArg CommCopy.mk (succ_nsmul x.val k)
+    zsmul_zero' := fun x => congrArg CommCopy.mk (Subtype.ext (zero_smul ℤ x.val.1))
+    zsmul_succ' := fun k x => congrArg CommCopy.mk (Subtype.ext (SubNegMonoid.zsmul_succ' k x.val.1))
+    zsmul_neg' := fun k x => congrArg CommCopy.mk (Subtype.ext (SubNegMonoid.zsmul_neg' k x.val.1))
+    neg_add_cancel := fun x => congrArg CommCopy.mk (Subtype.ext (neg_add_cancel x.val.1))
+    add_comm := fun x y => congrArg CommCopy.mk (add_comm x.val y.val)
+    sub_eq_add_neg := fun x y => congrArg CommCopy.mk (Subtype.ext (sub_eq_add_neg x.val.1 y.val.1))
+    left_distrib := fun x y z => congrArg CommCopy.mk (mul_add x.val y.val z.val)
+    right_distrib := fun x y z => congrArg CommCopy.mk (add_mul x.val y.val z.val)
+    zero_mul := fun x => congrArg CommCopy.mk (zero_mul x.val)
+    mul_zero := fun x => congrArg CommCopy.mk (mul_zero x.val)
+    mul_assoc := fun x y z => congrArg CommCopy.mk (mul_assoc x.val y.val z.val)
+    one_mul := fun x => congrArg CommCopy.mk (one_mul x.val)
+    mul_one := fun x => congrArg CommCopy.mk (mul_one x.val)
+    npow_zero := fun x => congrArg CommCopy.mk (pow_zero x.val)
+    npow_succ := fun k x => congrArg CommCopy.mk (pow_succ x.val k)
+    natCast_zero := congrArg CommCopy.mk Nat.cast_zero
+    natCast_succ := fun k => congrArg CommCopy.mk (Nat.cast_succ k)
+    intCast_ofNat := fun k => congrArg CommCopy.mk (Subtype.ext (Int.cast_natCast k))
+    intCast_negSucc := fun k => congrArg CommCopy.mk (Subtype.ext (Int.cast_negSucc k))
+    mul_comm := fun x y => congrArg CommCopy.mk (Subtype.ext (hScomm x.val.1 x.val.2 y.val.1 y.val.2)) }
+
+/-- Standalone `Algebra` structure on `CommCopy S`. -/
+private def commCopyAlgebra {K : Type} [Field K] {W : Type} [AddCommGroup W] [Module K W]
+    (S : Subalgebra K (W →ₗ[K] W)) (hScomm : ∀ s ∈ S, ∀ t ∈ S, s * t = t * s) :
+    @Algebra K (CommCopy S) _ (commCopyCommRing S hScomm).toSemiring :=
+  letI : CommRing (CommCopy S) := commCopyCommRing S hScomm
+  { algebraMap := {
+      toFun := fun c => ⟨algebraMap K S c⟩
+      map_one' := congrArg CommCopy.mk (map_one _)
+      map_mul' := fun c d => congrArg CommCopy.mk (map_mul _ c d)
+      map_zero' := congrArg CommCopy.mk (map_zero _)
+      map_add' := fun c d => congrArg CommCopy.mk (map_add _ c d)
+    }
+    smul := fun c x => ⟨c • x.val⟩
+    commutes' := fun c x => congrArg CommCopy.mk (Algebra.commutes c x.val)
+    smul_def' := fun c x => congrArg CommCopy.mk (Algebra.smul_def c x.val) }
+
+/-- Completeness part of Weil's classification. -/
+private lemma completeness_proof (K : Type) [Field K] [NeZero (2 : K)] {n : ℕ}
     (a : Fin n → K) (ha : ∀ i, a i ≠ 0) :
     Completeness K a := by
-  intro V₀ W hcompl hortho hdimV₀ hdimW hnondegW S hScomm hdimS hStrace τ hτadj hu_ex
-  have h2 : (2 : K) ≠ 0 := NeZero.ne 2
+  intro V₀ W hcompl horth hdimV₀ hdimW hB_W_nd S hScomm hdimS hetaleS τ hτ_adj huS
+  letI : CommRing (CommCopy S) := commCopyCommRing S hScomm
+  letI : Algebra K (CommCopy S) := commCopyAlgebra S hScomm
+  let eES : CommCopy S ≃ₐ[K] S := {
+    toFun := CommCopy.val
+    invFun := CommCopy.mk
+    left_inv := fun _ => rfl
+    right_inv := fun _ => rfl
+    map_mul' := fun _ _ => rfl
+    map_add' := fun _ _ => rfl
+    commutes' := fun c => by dsimp [algebraMap, Algebra.algebraMap, commCopyAlgebra]; rfl
+  }
   haveI : Module.Finite K S :=
     Module.Finite.of_injective S.val.toLinearMap Subtype.val_injective
-  letI : CommRing S := commRingOfSubalgebra S hScomm
-  have hB_symm : ∀ x y : Fin n → K, (diagForm a).polarBilin x y = (diagForm a).polarBilin y x :=
-    fun x y => QuadraticMap.polar_comm (diagForm a) x y
-  have hB_diag : ∀ x : Fin n → K, (diagForm a).polarBilin x x = 2 * diagForm a x := fun x => by
-    rw [QuadraticMap.polarBilin_apply_apply, QuadraticMap.polar_self, nsmul_eq_mul, Nat.cast_ofNat]
-  have hS_ext : ∀ s t : S,
-      (∀ x y : W, (diagForm a).polarBilin ((s : W →ₗ[K] W) x : Fin n → K) (y : Fin n → K) =
-        (diagForm a).polarBilin ((t : W →ₗ[K] W) x : Fin n → K) (y : Fin n → K)) → s = t := by
-    intro s t h
-    apply Subtype.ext
-    apply LinearMap.ext
-    intro x
-    have hsub : ((s : W →ₗ[K] W) x - (t : W →ₗ[K] W) x : W) = 0 := by
-      apply Subtype.ext
-      apply hnondegW (((s : W →ₗ[K] W) x - (t : W →ₗ[K] W) x : W) : Fin n → K)
-        (((s : W →ₗ[K] W) x - (t : W →ₗ[K] W) x : W).2)
-      intro w' hw'
-      have h0 := h x ⟨w', hw'⟩
-      change (diagForm a).polarBilin (((s : W →ₗ[K] W) x : Fin n → K) - ((t : W →ₗ[K] W) x : Fin n → K)) w' = 0
-      rw [map_sub, LinearMap.sub_apply, h0, sub_self]
-    exact sub_eq_zero.mp hsub
-  have hτ_inv : ∀ s : S, τ (τ s) = s := by
-    intro s
-    apply hS_ext
-    intro x y
-    calc (diagForm a).polarBilin ((τ (τ s) : W →ₗ[K] W) x : Fin n → K) (y : Fin n → K)
-        = (diagForm a).polarBilin (y : Fin n → K) ((τ (τ s) : W →ₗ[K] W) x : Fin n → K) :=
-          hB_symm _ _
-      _ = (diagForm a).polarBilin ((τ s : W →ₗ[K] W) y : Fin n → K) (x : Fin n → K) :=
-          (hτadj (τ s) y x).symm
-      _ = (diagForm a).polarBilin (x : Fin n → K) ((τ s : W →ₗ[K] W) y : Fin n → K) :=
-          hB_symm _ _
-      _ = (diagForm a).polarBilin ((s : W →ₗ[K] W) x : Fin n → K) (y : Fin n → K) :=
-          (hτadj s x y).symm
-  have hτ_mul : ∀ s t : S, τ (s * t) = τ s * τ t := by
-    intro s t
-    apply hS_ext
-    intro x y
-    calc (diagForm a).polarBilin ((τ (s * t) : W →ₗ[K] W) x : Fin n → K) (y : Fin n → K)
-        = (diagForm a).polarBilin (y : Fin n → K) ((τ (s * t) : W →ₗ[K] W) x : Fin n → K) :=
-          hB_symm _ _
-      _ = (diagForm a).polarBilin (((s * t : S) : W →ₗ[K] W) y : Fin n → K) (x : Fin n → K) :=
-          (hτadj (s * t) y x).symm
-      _ = (diagForm a).polarBilin ((s : W →ₗ[K] W) ((t : W →ₗ[K] W) y) : Fin n → K) (x : Fin n → K) :=
-          rfl
-      _ = (diagForm a).polarBilin ((t : W →ₗ[K] W) y : Fin n → K) ((τ s : W →ₗ[K] W) x : Fin n → K) :=
-          hτadj s ((t : W →ₗ[K] W) y) x
-      _ = (diagForm a).polarBilin (y : Fin n → K) ((τ t : W →ₗ[K] W) ((τ s : W →ₗ[K] W) x) : Fin n → K) :=
-          hτadj t y ((τ s : W →ₗ[K] W) x)
-      _ = (diagForm a).polarBilin (y : Fin n → K) (((τ t * τ s : S) : W →ₗ[K] W) x : Fin n → K) :=
-          rfl
-      _ = (diagForm a).polarBilin (((τ s * τ t : S) : W →ₗ[K] W) x : Fin n → K) (y : Fin n → K) := by
-          rw [mul_comm (τ t) (τ s), hB_symm]
-  have hτ_one : τ 1 = 1 := by
-    apply hS_ext
-    intro x y
-    calc (diagForm a).polarBilin ((τ 1 : W →ₗ[K] W) x : Fin n → K) (y : Fin n → K)
-        = (diagForm a).polarBilin (y : Fin n → K) ((τ 1 : W →ₗ[K] W) x : Fin n → K) :=
-          hB_symm _ _
-      _ = (diagForm a).polarBilin (((1 : S) : W →ₗ[K] W) y : Fin n → K) (x : Fin n → K) :=
-          (hτadj 1 y x).symm
-      _ = (diagForm a).polarBilin (y : Fin n → K) (x : Fin n → K) := rfl
-      _ = (diagForm a).polarBilin (((1 : S) : W →ₗ[K] W) x : Fin n → K) (y : Fin n → K) :=
-          hB_symm _ _
-  have hτ_commutes : ∀ c : K, τ (algebraMap K S c) = algebraMap K S c := fun c => by
-    rw [Algebra.algebraMap_eq_smul_one, map_smul, hτ_one]
-  let τAlg : S ≃ₐ[K] S :=
-    { toFun := τ
-      invFun := τ
-      left_inv := hτ_inv
-      right_inv := hτ_inv
-      map_mul' := hτ_mul
-      map_add' := τ.map_add
-      commutes' := hτ_commutes }
-  have hSred : ∀ s : S, s * s = 0 → s = 0 := by
-    intro s hs
-    apply hStrace
+  haveI : Module.Finite K (CommCopy S) :=
+    Module.Finite.equiv eES.symm.toLinearEquiv
+  have hdimE : Module.finrank K (CommCopy S) = 2 * (n / 2) := by
+    rw [eES.toLinearEquiv.finrank_eq, hdimS]
+  have hetaleE : IsEtaleTrace K (CommCopy S) := by
+    intro x hx
+    apply eES.injective; rw [map_zero]
+    apply hetaleS x.val
     intro t
-    have hnil : IsNilpotent (LinearMap.mulLeft K (s * t)) := by
-      refine ⟨2, ?_⟩
-      rw [LinearMap.pow_mulLeft]
-      have h0 : (s * t) ^ 2 = 0 := by
-        calc (s * t) ^ 2 = (s * s) * (t * t) := by ring
-          _ = 0 * (t * t) := by rw [hs]
-          _ = 0 := zero_mul _
-      rw [h0]
-      apply LinearMap.ext
-      intro z
-      simp
-    exact isNilpotent_iff_eq_zero.mp (LinearMap.isNilpotent_trace_of_isNilpotent hnil)
-  obtain ⟨w₀, hw₀_bij⟩ :=
-    (exists_cyclic_vector_of_reduced K (Module.finrank K S) S rfl hSred W S.val
-      Subtype.val_injective).2 (hdimS.trans hdimW.symm)
-  let φLin : S →ₗ[K] W :=
-    { toFun := fun s => (s : W →ₗ[K] W) w₀
-      map_add' := fun s t => by simp
-      map_smul' := fun c s => by simp }
-  let φ : S ≃ₗ[K] W := LinearEquiv.ofBijective φLin hw₀_bij
-  have hφ_mul : ∀ s t : S, φ (s * t) = (s : W →ₗ[K] W) (φ t) := fun s t => rfl
-  let trForm : S →ₗ[K] (S →ₗ[K] K) :=
-    { toFun := fun x =>
-        { toFun := fun y => Algebra.trace K S (x * y)
-          map_add' := fun y z => by rw [mul_add, map_add]
-          map_smul' := fun c y => by
-            rw [mul_smul_comm, map_smul, RingHom.id_apply] }
-      map_add' := fun x₁ x₂ => by
-        ext y
-        simp [add_mul]
-      map_smul' := fun c x => by
-        ext y
-        simp [smul_mul_assoc] }
-  have htrForm_inj : Function.Injective trForm := by
-    intro x₁ x₂ h
-    apply sub_eq_zero.mp
-    apply hStrace
-    intro y
-    have hy : trForm x₁ y = trForm x₂ y := LinearMap.congr_fun h y
-    rw [← algebra_trace_eq_mulLeft, sub_mul, map_sub]
-    exact sub_eq_zero.mpr hy
-  let bS := Module.finBasis K S
-  haveI : Module.Finite K (S →ₗ[K] K) := Module.Finite.of_basis bS.dualBasis
-  have hdimDual : Module.finrank K S = Module.finrank K (S →ₗ[K] K) := bS.toDualEquiv.finrank_eq
-  have htrForm_surj : Function.Surjective trForm :=
-    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdimDual).mp htrForm_inj
-  let ell : S →ₗ[K] K :=
-    { toFun := fun s => (2 : K)⁻¹ * (diagForm a).polarBilin (φ s : Fin n → K) (φ 1 : Fin n → K)
-      map_add' := fun s t => by
-        simp only [map_add, Submodule.coe_add, LinearMap.add_apply, mul_add]
-      map_smul' := fun c s => by
-        simp only [map_smul, Submodule.coe_smul, LinearMap.smul_apply, smul_eq_mul, RingHom.id_apply]
-        ring }
-  obtain ⟨lam, hlam_eq⟩ := htrForm_surj ell
-  have hlam_tr : ∀ s : S, LinearMap.trace K S (LinearMap.mulLeft K (lam * s)) =
-      (2 : K)⁻¹ * (diagForm a).polarBilin (φ s : Fin n → K) (φ 1 : Fin n → K) := fun s => by
-    rw [← algebra_trace_eq_mulLeft]
-    exact LinearMap.congr_fun hlam_eq s
-  have hB_eq : ∀ s t : S,
-      (diagForm a).polarBilin (φ s : Fin n → K) (φ t : Fin n → K) =
-        2 * LinearMap.trace K S (LinearMap.mulLeft K (lam * (s * τAlg t))) := by
-    intro s t
-    have h1 : (diagForm a).polarBilin (φ s : Fin n → K) (φ t : Fin n → K) =
-        (diagForm a).polarBilin (φ (s * τAlg t) : Fin n → K) (φ 1 : Fin n → K) := by
-      calc (diagForm a).polarBilin (φ s : Fin n → K) (φ t : Fin n → K)
-          = (diagForm a).polarBilin (φ s : Fin n → K) (((t : S) : W →ₗ[K] W) (φ 1) : Fin n → K) := by
-            rw [← hφ_mul t 1, mul_one]
-        _ = (diagForm a).polarBilin (φ s : Fin n → K) (((τ (τ t) : S) : W →ₗ[K] W) (φ 1) : Fin n → K) := by
-            rw [hτ_inv t]
-        _ = (diagForm a).polarBilin (((τ t : S) : W →ₗ[K] W) (φ s) : Fin n → K) (φ 1 : Fin n → K) :=
-            (hτadj (τ t) (φ s) (φ 1)).symm
-        _ = (diagForm a).polarBilin (φ (τAlg t * s) : Fin n → K) (φ 1 : Fin n → K) := by
-            rw [← hφ_mul (τ t) s]
-            rfl
-        _ = (diagForm a).polarBilin (φ (s * τAlg t) : Fin n → K) (φ 1 : Fin n → K) := by
-            rw [mul_comm]
-    rw [h1, hlam_tr (s * τAlg t), ← mul_assoc, mul_inv_cancel₀ h2, one_mul]
-  have hq_eq : ∀ s : S,
-      diagForm a (φ s : Fin n → K) =
-        LinearMap.trace K S (LinearMap.mulLeft K (lam * (s * τAlg s))) := by
-    intro s
-    apply mul_left_cancel₀ h2
-    rw [← hB_diag (φ s : Fin n → K)]
-    exact hB_eq s s
-  have hτ_lam : τAlg lam = lam := by
-    apply sub_eq_zero.mp
-    apply hStrace
-    intro y
-    rw [← algebra_trace_eq_mulLeft, sub_mul, map_sub]
-    apply sub_eq_zero.mpr
-    have htr_inv : Algebra.trace K S (τAlg lam * y) = Algebra.trace K S (lam * τAlg y) := by
-      rw [← Algebra.trace_eq_of_algEquiv τAlg (lam * τAlg y)]
-      congr 1
-      rw [map_mul]
-      exact congr_arg (τAlg lam * ·) (hτ_inv y).symm
-    have htr_eq : Algebra.trace K S (lam * τAlg y) = Algebra.trace K S (lam * y) := by
-      rw [algebra_trace_eq_mulLeft, algebra_trace_eq_mulLeft]
-      apply mul_left_cancel₀ h2
-      calc 2 * LinearMap.trace K S (LinearMap.mulLeft K (lam * τAlg y))
-          = 2 * LinearMap.trace K S (LinearMap.mulLeft K (lam * (1 * τAlg y))) := by rw [one_mul]
-        _ = (diagForm a).polarBilin (φ 1 : Fin n → K) (φ y : Fin n → K) := (hB_eq 1 y).symm
-        _ = (diagForm a).polarBilin (φ y : Fin n → K) (φ 1 : Fin n → K) := hB_symm _ _
-        _ = 2 * LinearMap.trace K S (LinearMap.mulLeft K (lam * (y * τAlg 1))) := hB_eq y 1
-        _ = 2 * LinearMap.trace K S (LinearMap.mulLeft K (lam * y)) := by
-            rw [show τAlg 1 = 1 from hτ_one, mul_one]
-    exact htr_inv.trans htr_eq
-  have hlam_unit : ∃ mu : S, lam * mu = 1 := by
-    have hinj : Function.Injective (LinearMap.mulLeft K lam) := by
-      intro s₁ s₂ h
-      have h0 : lam * (s₁ - s₂) = 0 := by
-        change lam * s₁ = lam * s₂ at h
-        rw [mul_sub, h, sub_self]
-      have hφ0 : φ (s₁ - s₂) = 0 := by
-        apply Subtype.ext
-        apply hnondegW (φ (s₁ - s₂) : Fin n → K) (φ (s₁ - s₂)).2
-        intro w' hw'
-        let t : S := φ.symm ⟨w', hw'⟩
-        have ht : (φ t : Fin n → K) = w' := congr_arg Subtype.val (φ.apply_symm_apply ⟨w', hw'⟩)
-        rw [← ht, hB_eq (s₁ - s₂) t, ← algebra_trace_eq_mulLeft, ← mul_assoc, h0, zero_mul,
-          map_zero, mul_zero]
-      exact sub_eq_zero.mp (φ.injective (hφ0.trans (map_zero φ).symm))
-    exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank rfl).mp hinj 1
-  obtain ⟨mu, hlam_mu⟩ := hlam_unit
-  let lamUnit : Sˣ := ⟨lam, mu, hlam_mu, by rw [mul_comm, hlam_mu]⟩
-  obtain ⟨u, ⟨v, huv⟩, hu_anti⟩ := hu_ex
-  let uUnit : Sˣ := ⟨u, v, huv, by rw [mul_comm, huv]⟩
-  have hu_neg : τAlg (uUnit : S) = -(uUnit : S) := eq_neg_of_add_eq_zero_left hu_anti
-  have hetS : IsEtaleTrace K S := fun s hs =>
-    hStrace s (fun t => by rw [← algebra_trace_eq_mulLeft]; exact hs t)
-  have hSound := soundness_proof K (n / 2) S hdimS hetS τAlg hτ_inv ⟨uUnit, hu_neg⟩ lamUnit hτ_lam
-  have hqS_eq : ∀ s : S, diagForm a (φ s : Fin n → K) =
-      weilQuadForm K S τAlg (lamUnit : S) s := fun s => by
-    rw [hq_eq s, ← algebra_trace_eq_mulLeft]
-    rfl
-  refine ⟨τAlg, lam, φ, fun _ => rfl, hτ_inv, ⟨mu, hlam_mu⟩, hτ_lam, hq_eq, hφ_mul, ?_, ?_⟩
-  · intro s
-    have hs_conj : (s : W →ₗ[K] W) =
-        (φ : S →ₗ[K] W) ∘ₗ LinearMap.mulLeft K s ∘ₗ (φ.symm : W →ₗ[K] S) := by
-      apply LinearMap.ext
-      intro w
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.mulLeft_apply]
-      rw [hφ_mul s (φ.symm w), φ.apply_symm_apply]
-    have hdet_eq : LinearMap.det (s : W →ₗ[K] W) = LinearMap.det (LinearMap.mulLeft K s) := by
-      rw [hs_conj, LinearMap.det_conj]
-    have hq_iff : (∀ w : W, diagForm a ((s : W →ₗ[K] W) w : Fin n → K) = diagForm a (w : Fin n → K)) ↔
-        (∀ x : S, weilQuadForm K S τAlg (lamUnit : S) (LinearMap.mulLeft K s x) =
-          weilQuadForm K S τAlg (lamUnit : S) x) := by
-      constructor
-      · intro h x
-        rw [← hqS_eq, ← hqS_eq, LinearMap.mulLeft_apply, hφ_mul s x]
-        exact h (φ x)
-      · intro h w
-        let x : S := φ.symm w
-        have hx : φ x = w := φ.apply_symm_apply w
-        rw [← hx, ← hφ_mul s x, hqS_eq, hqS_eq]
-        exact h x
-    constructor
-    · rintro ⟨hq_s, _⟩
-      have hg_in : LinearMap.mulLeft K s ∈ normOneTorus (K := K) τAlg := by
-        apply hSound.2.2.2 (LinearMap.mulLeft K s) (hq_iff.mp hq_s)
-        intro b
-        apply LinearMap.ext
-        intro x
-        simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply]
-        ring
-      obtain ⟨t, ht, hst⟩ := hg_in
-      have heq : s = t := by
-        have h1 := LinearMap.congr_fun hst 1
-        simp only [LinearMap.mulLeft_apply, mul_one] at h1
-        exact h1
-      rw [heq]
-      exact ht
-    · intro hs_norm
-      have hmem : LinearMap.mulLeft K s ∈ normOneTorus (K := K) τAlg := ⟨s, hs_norm, rfl⟩
-      have hres := hSound.2.1 (LinearMap.mulLeft K s) hmem
-      exact ⟨hq_iff.mpr hres.1, hdet_eq.trans hres.2⟩
-  · intro hr
-    have hV₀1 : Module.finrank K V₀ = 1 := hdimV₀.trans hr
-    obtain ⟨v₀, hv₀_ne⟩ : ∃ v₀ : V₀, v₀ ≠ 0 :=
-      Module.finrank_pos_iff_exists_ne_zero.mp (by rw [hV₀1]; norm_num)
-    let ψLin : K →ₗ[K] V₀ :=
-      { toFun := fun z => z • v₀
-        map_add' := fun z₁ z₂ => add_smul z₁ z₂ v₀
-        map_smul' := fun c z => by simp [smul_smul] }
-    have hψ_inj : Function.Injective ψLin := by
-      intro z₁ z₂ h
-      have h0 : (z₁ - z₂) • v₀ = 0 := by
-        have h' : z₁ • (v₀ : Fin n → K) = z₂ • (v₀ : Fin n → K) := congr_arg Subtype.val h
-        apply Subtype.ext
-        change (z₁ - z₂) • (v₀ : Fin n → K) = 0
-        rw [sub_smul, h', sub_self]
-      exact sub_eq_zero.mp ((smul_eq_zero.mp h0).resolve_right hv₀_ne)
-    have hψ_dim : Module.finrank K K = Module.finrank K V₀ := by
-      rw [Module.finrank_self, hV₀1]
-    let ψ : K ≃ₗ[K] V₀ := LinearMap.linearEquivOfInjective ψLin hψ_inj hψ_dim
-    have hdiag_polar : ∀ x y : Fin n → K,
-        (diagForm a).polarBilin x y = ∑ i : Fin n, 2 * a i * x i * y i := by
-      intro x y
-      rw [QuadraticMap.polarBilin_apply_apply, QuadraticMap.polar]
-      simp only [diagForm, QuadraticMap.weightedSumSquares_apply, Pi.add_apply, smul_eq_mul]
-      rw [← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      ring
-    have hdiag_single : ∀ (x : Fin n → K) (j : Fin n),
-        (diagForm a).polarBilin x (Pi.single j 1) = 2 * a j * x j := by
-      intro x j
-      rw [hdiag_polar, Finset.sum_eq_single j]
-      · simp
-      · intro i _ hij
-        simp [Pi.single_eq_of_ne hij]
-      · intro hj
-        exact (hj (Finset.mem_univ j)).elim
-    have hqv₀_ne : diagForm a (v₀ : Fin n → K) ≠ 0 := by
-      intro hq0
-      have hBv₀ : (diagForm a).polarBilin (v₀ : Fin n → K) (v₀ : Fin n → K) = 0 := by
-        rw [hB_diag, hq0, mul_zero]
-      have hBall : ∀ x : Fin n → K, (diagForm a).polarBilin (v₀ : Fin n → K) x = 0 := by
-        intro x
-        have hxmem : x ∈ V₀ ⊔ W := by
-          rw [hcompl.codisjoint.eq_top]
-          trivial
-        obtain ⟨v, hv, w, hw, hvw⟩ := Submodule.mem_sup.mp hxmem
-        let c : K := ψ.symm ⟨v, hv⟩
-        have hv_eq : v = c • (v₀ : Fin n → K) :=
-          (congr_arg Subtype.val (ψ.apply_symm_apply ⟨v, hv⟩)).symm
-        rw [← hvw, map_add, hv_eq, map_smul, smul_eq_mul, hBv₀, mul_zero,
-          hortho (v₀ : Fin n → K) v₀.2 w hw, add_zero]
-      have hv₀_val : (v₀ : Fin n → K) = 0 := by
-        ext j
-        have hj := hBall (Pi.single j 1)
-        rw [hdiag_single] at hj
-        have h2a : 2 * a j ≠ 0 := mul_ne_zero h2 (ha j)
-        exact (mul_eq_zero.mp hj).resolve_left h2a
-      exact hv₀_ne (Subtype.ext hv₀_val)
-    refine ⟨diagForm a (v₀ : Fin n → K), ψ, hqv₀_ne, fun z => ?_⟩
-    change diagForm a (z • (v₀ : Fin n → K)) = diagForm a (v₀ : Fin n → K) * z ^ 2
-    rw [(diagForm a).map_smul, smul_eq_mul]
-    ring
+    have htr := hx ⟨t⟩
+    exact (trace_mulLeft_algEquiv eES (x * ⟨t⟩)).trans htr
+  letI : Module (CommCopy S) W := moduleOfAlgEquiv S eES
+  haveI : IsScalarTower K (CommCopy S) W := ⟨fun c e w => by
+    change (eES (c • e)).1 w = c • (eES e).1 w
+    rw [map_smul eES]; rfl⟩
+  exact completeness_of_commRing_mod a ha V₀ W hcompl horth hdimV₀ hdimW hB_W_nd S eES
+    (fun _ _ => rfl) hdimE hetaleE τ hτ_adj huS
 
-end OMA.S_mo_489842_Proof
+end OMA.S_mo_489842.Proof
 
-theorem OMA.solution : type_of% @OMA.S_mo_489842.main :=
-  fun K _ _ n hn a ha =>
-    ⟨OMA.S_mo_489842_Proof.soundness_proof K (n / 2),
-     OMA.S_mo_489842_Proof.completeness_proof K n hn a ha⟩
+theorem OMA.solution : type_of% @OMA.S_mo_489842.main := by
+  intro K _ _ n _ a ha
+  exact ⟨OMA.S_mo_489842.Proof.soundness_proof K (n / 2),
+    OMA.S_mo_489842.Proof.completeness_proof K a ha⟩
