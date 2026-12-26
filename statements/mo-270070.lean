@@ -1,137 +1,80 @@
 import Mathlib
 
-/-!
-# Sections for permutation polytopes, polygon dissections and partitions
-
-Source: https://mathoverflow.net/questions/270070 (Tom Copeland)
-Credit: @asieke
-
-We supply a geometric structure for the question, including its ancillary question.
-Take a finite linearly ordered ground set S. Use the cone of nonnegative weights
-on clades of S whose positive clades are laminar. Add the common height of each
-pair of clades as a coordinate. The lift is linear on each cone of the subdivision
-by the order of the weights. The original weights are its diagonal. Thus the
-sections below use ordinary linear equations, with affine leaf masses for partitions.
-
-We represent the two polytopes by their dual face complexes, as in the standard
-tubing model of Carr and Devadoss (graph associahedra of the complete graph
-and path). The closure relations of the strata recover face incidence. For partitions,
-coordinatewise comparison of pair masses recovers refinement. The empty tubing
-stands for the entire polytope. For S empty we use the empty family convention.
-
-The earlier answer on MathOverflow uses cube truncations for the first two
-objects. Here the same cone also contains the noncrossing partition section.
-Moreover the first section itself gives a complex for inversion in two ways.
-We give the signed face weights explicitly over any characteristic-zero field.
-Write the input for composition as X f(X) with f(0) nonzero, and for multiplication
-as f(X). Factorials convert between ordinary and divided-power coordinates.
+/-! Use the order complex of the Boolean lattice of directed graphs (loops allowed).
+Its vertices are coordinate unit vectors. We represent polytopes by the
+barycentric subdivision of the whole polytope, including its top face.
+For an N-gon the associahedron has dimension N-3, and for N letters the
+permutohedron has dimension N-1. Only the polygon model needs N ≥ 3.
 -/
-
 namespace OMA.S_mo_270070
+noncomputable section
+open PowerSeries
+namespace SectionsMO
+abbrev Graph (N : ℕ) := Set (Fin N × Fin N)
+variable {N : ℕ}
 
-open Finset PowerSeries
-open scoped Classical
+/-- Standard nonempty-face model of the permutohedron: ordered set
+partitions, encoded by the weak order of the blocks, ordered by merging. -/
+def weakOrder (R : Graph N) : Prop :=
+  (∀ i j, (i,j) ∈ R ∨ (j,i) ∈ R) ∧
+  (∀ i j k, (i,j) ∈ R → (j,k) ∈ R → (i,k) ∈ R)
 
-abbrev Clade := Finset ℕ
-abbrev Family := Finset Clade
-abbrev Point := Clade → Clade → ℝ
+/-- Polygon dissection model. Inclusion reverses the nonempty face order
+of the associahedron, which leaves all flags unchanged. -/
+def dissection (R : Graph N) : Prop :=
+  (∀ i j, (i,j) ∈ R → i.val + 1 < j.val ∧ (i.val ≠ 0 ∨ j.val + 1 ≠ N)) ∧
+  (∀ a b c d, a < b → b < c → c < d → (a,c) ∈ R → (b,d) ∉ R)
 
-/-- The lifted cone of laminar weights. Only the coordinates indexed by pairs
-of subsets of S can be nonzero. -/
-def Fan (S : Clade) (z : Point) : Prop :=
-  (∀ A, 0 ≤ z A A) ∧
-  (∀ A, 0 < z A A → A.Nonempty ∧ A ⊆ S) ∧
-  (∀ A B, z A B = min (z A A) (z B B)) ∧
-  ∀ A B, 0 < z A B → A ⊆ B ∨ B ⊆ A ∨ Disjoint A B
+def nc (R : Graph N) : Prop :=
+  Equivalence (fun i j => (i,j) ∈ R) ∧
+  (∀ a b c d, a < b → b < c → c < d → (a,c) ∈ R → (b,d) ∈ R → (a,b) ∈ R)
 
-def Stratum (S : Clade) (F : Family) (z : Point) : Prop :=
-  Fan S z ∧ ∀ A, A ∈ F ↔ 0 < z A A
+/-- Merge the first k letters, leaving the other letters single. -/
+def block (N k : ℕ) : Graph N :=
+  {p | p.1 = p.2 ∨ (p.1.val < k ∧ p.2.val < k)}
 
-def IntervalIn (S A : Clade) : Prop :=
-  ∀ a ∈ A, ∀ b ∈ A, ∀ c ∈ S, a < c → c < b → c ∈ A
+def spine (R : Graph N) : Prop := ∃ k, 0 < k ∧ k ≤ N ∧ R = block N k
 
-def Alternating (A B : Clade) : Prop :=
-  A ≠ B ∧ ∃ a ∈ A, ∃ b ∈ B, ∃ c ∈ A, ∃ d ∈ B, a < b ∧ b < c ∧ c < d
+/-- Standard geometric realization of the order complex on selected vertices. -/
+def flags (P : Graph N → Prop) : Set (Graph N → ℝ) :=
+  {x | (∀ R, 0 ≤ x R) ∧ (∑ R, x R) = 1 ∧
+    (∀ R S, x R ≠ 0 → x S ≠ 0 → R ⊆ S ∨ S ⊆ R) ∧
+    (∀ R, x R ≠ 0 → P R)}
 
-/-- Kill all simultaneous positive heights of disjoint clades. -/
-def First (S : Clade) (z : Point) : Prop :=
-  z S S = 0 ∧ ∀ A B, Disjoint A B → z A B = 0
+def ambient (N : ℕ) := flags (N := N) (fun _ => True)
 
-/-- Keep intervals, and forbid joining adjacent disjoint intervals. -/
-def Second (S : Clade) (z : Point) : Prop :=
-  z S S = 0 ∧ (∀ A, ¬ IntervalIn S A → z A A = 0) ∧
-  ∀ A B, Disjoint A B → IntervalIn S (A ∪ B) → z A B = 0
+open Classical in
+def cut (P : Graph N → Prop) : Set (Graph N → ℝ) :=
+  {x ∈ ambient N | ∑ R ∈ Finset.univ.filter (fun R => ¬ P R), x R = 0}
 
-/-- Impose unit leaf masses, remove nested pairs, and forbid crossings. -/
-def Third (S : Clade) (z : Point) : Prop :=
-  (∀ i ∈ S, ∑ A ∈ S.powerset with i ∈ A, z A A = 1) ∧
-  (∀ A B, A ≠ B → A ⊆ B → z A B = 0) ∧
-  ∀ A B, Alternating A B → z A B = 0
+open Classical in
+/-- Signed path sum on the spine, in divided-power coordinates.
+A path starts at block 1 with weight 1/a, a = f'(0). Group paths by
+last edge k → n. Each edge contributes -n! [X^n] f^k / (k! a^n).
+Strict paths are precisely flags with the prescribed endpoints. -/
+def paths (N : ℕ) (f : PowerSeries ℚ) (n : ℕ) : ℚ :=
+  ((if n = 1 then 1 else 0) -
+   ∑ k ∈ Finset.range n, if _h : k < n then
+     if 0 < k ∧ block N k ⊂ block N n then
+       (paths N f k / (k.factorial : ℚ)) * coeff n (f ^ k) * n.factorial
+     else 0 else 0) / (coeff 1 f) ^ n
+termination_by n
 
-def Proper (S : Clade) (F : Family) : Prop :=
-  ∀ A ∈ F, A.Nonempty ∧ A ⊂ S
+end SectionsMO
+open SectionsMO
 
-def TotallyNested (F : Family) : Prop :=
-  ∀ A ∈ F, ∀ B ∈ F, A ⊆ B ∨ B ⊆ A
+theorem main : ∀ N : ℕ,
+    cut (weakOrder (N := N)) = flags weakOrder ∧
+    cut (dissection (N := N)) = flags dissection ∧
+    cut (nc (N := N)) = flags nc ∧
+    cut (spine (N := N)) = flags spine ∧
+    cut (spine (N := N)) ⊆ cut nc ∧
+    (∀ k n : ℕ, 0 < k → k ≤ N → 0 < n → n ≤ N →
+      (block N k ⊂ block N n ↔ k < n)) ∧
+    ∀ f : PowerSeries ℚ, constantCoeff f = 0 → coeff 1 f ≠ 0 →
+      ∃ g : PowerSeries ℚ, constantCoeff g = 0 ∧
+        g.subst f = X ∧ f.subst g = X ∧
+        ∀ n : ℕ, n ≤ N → (n.factorial : ℚ) * coeff n g = paths N f n := by sorry
 
-/-- The dual face complex of the permutohedron. -/
-def PermFace (S : Clade) (F : Family) : Prop :=
-  Proper S F ∧ TotallyNested F
-
-/-- The dual face complex of the associahedron. -/
-def AssocFace (S : Clade) (F : Family) : Prop :=
-  Proper S F ∧ (∀ A ∈ F, IntervalIn S A) ∧
-  ∀ A ∈ F, ∀ B ∈ F, A ⊆ B ∨ B ⊆ A ∨
-    (Disjoint A B ∧ ¬ IntervalIn S (A ∪ B))
-
-def NC (S : Clade) (F : Family) : Prop :=
-  (∀ A ∈ F, A.Nonempty ∧ A ⊆ S) ∧
-  (∀ i ∈ S, ∃ A ∈ F, i ∈ A) ∧
-  (∀ A ∈ F, ∀ B ∈ F, A ≠ B → Disjoint A B) ∧
-  ∀ A ∈ F, ∀ B ∈ F, ¬ Alternating A B
-
-/-- Adjoin the endpoints to each face of the first section. -/
-noncomputable def flags (S : Clade) : Finset Family :=
-  S.powerset.powerset.filter fun F => ∅ ∈ F ∧ S ∈ F ∧ TotallyNested F
-
-def predecessorSize (F : Family) (B : Clade) : ℕ :=
-  (F.filter fun A => A ⊂ B).sup card
-
-variable {R : Type} [Field R]
-
-/-- Use one local weight per step from size k to size n.
-The binomial denominator shares that weight among the possible k-subsets. -/
-noncomputable def step (d : ℕ) (rows : ℕ → PowerSeries R) (n k : ℕ) : R :=
-  -(((n + d).factorial : R) * coeff (n - k) (rows k)) /
-    (((k + d).factorial : R) * (n.choose k : R) * constantCoeff (rows n))
-
-noncomputable def weight (w : ℕ → ℕ → R) (F : Family) : R :=
-  ∏ B ∈ F.erase ∅, w B.card (predecessorSize F B)
-
-noncomputable def series (d : ℕ) (rows : ℕ → PowerSeries R) : PowerSeries R :=
-  PowerSeries.mk fun n =>
-    (∑ F ∈ flags (range n), weight (step d rows) F) /
-      (constantCoeff (rows 0) * ((n + d).factorial : R))
-
-theorem main :
-    (∀ S F, ((∃ z, Stratum S F z ∧ First S z) ↔ PermFace S F) ∧
-      ((∃ z, Stratum S F z ∧ Second S z) ↔ AssocFace S F) ∧
-      ((∃ z, Stratum S F z ∧ Third S z) ↔ NC S F) ∧
-      (∀ z z', Stratum S F z → Third S z → Stratum S F z' → Third S z' → z = z')) ∧
-    (∀ S F G z u (P : Point → Prop), (P = First S ∨ P = Second S) →
-      Stratum S F z → Stratum S G u → P u →
-      (z ∈ closure {v | Stratum S G v ∧ P v} ↔ F ⊆ G)) ∧
-    (∀ S F G z u, Stratum S F z → Third S z → Stratum S G u → Third S u →
-      ((∀ A ∈ F, ∃ B ∈ G, A ⊆ B) ↔
-        ∀ i ∈ S, ∀ j ∈ S, (∑ B ∈ S.powerset with i ∈ B ∧ j ∈ B, z B B) ≤
-          ∑ B ∈ S.powerset with i ∈ B ∧ j ∈ B, u B B)) ∧
-    (∀ S, (flags S : Set Family) =
-      (fun F => insert ∅ (insert S F)) '' {F | ∃ z, Stratum S F z ∧ First S z}) ∧
-    ∀ (K : Type) [Field K] [CharZero K] (f : PowerSeries K), constantCoeff f ≠ 0 →
-      let r : PowerSeries K := (X : PowerSeries K) * series 1 (fun k => f ^ (k + 1))
-      ((X : PowerSeries K) * f).subst r = (X : PowerSeries K) ∧
-        r.subst ((X : PowerSeries K) * f) = (X : PowerSeries K) ∧
-        series 0 (fun _ => f) * f = 1 := by
-  sorry
-
+end
 end OMA.S_mo_270070
