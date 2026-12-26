@@ -26448,6 +26448,534 @@
     "mradon1337"
    ],
    "issue": 198758
+  },
+  "mo-447278": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/447278",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-447278.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-447278.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198760"
+   ],
+   "reason": "Community review (issue 198760): The statement in statements/mo-447278.lean artificially weakens the universal claim in MathOverflow 447278 to a finite prefix `n = 30`. Verified verbatim against the full post, the Construction asserts the alternating row-sum formula for `bernoulli' n` for all `n = 0` (asking conceptually about combinatorial triangles for the Bernoulli numbers), whereas `main` adds `n = 30 -`, reducing it to a 31-case finite check. Source: https://mathoverflow.net/questions/447278 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-447278.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-447278.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198760
+  },
+  "mo-447455": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/447455",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-447455.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-447455.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198761"
+   ],
+   "reason": "Community review (issue 198761): The statement in statements/mo-447455.lean formalizes only three explicit polynomial identities already found in the post setup rather than the question asked on MathOverflow 447455. Verified verbatim against the full post, the closing questions ask whether more solutions exist for `a != 1` and a larger search radius and why only finitely many might occur, whereas `main` checks only that the three given polynomials `alpha`, `beta`, and `gamma` satisfy their recurrences. Source: https://mathoverflow.net/questions/447455 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-447455.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-447455.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 198761
+  },
+  "mo-454369": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/454369",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-454369.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-454369.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198765"
+   ],
+   "reason": "Community review (issue 198765): The statement in statements/mo-454369.lean omits the questions and patterns in MathOverflow 454369 and tests only the single `n = 1` entry `Q_1(x) = x - 1` from the setup table. Verified verbatim against the full post, the author observes structural patterns across `P_n`, `Q_n`, and `R_n` for `n = 1` and asks whether these polynomials arise elsewhere or have sequences of coefficients, whereas `main` checks only `theta4(exp(-pi)) / theta2(exp(-pi)) - 1 = 0`. Source: https://mathoverflow.net/questions/454369 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-454369.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-454369.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 198765
+  },
+  "mo-507706": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/507706",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-507706.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-507706.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198767"
+   ],
+   "reason": "Community review (issue 198767): `statements/mo-507706.lean` formalizes only the elementary polynomial encoding equivalence over characteristic-3 fields that the questioner already states as setup (`\"The solution of this polynomial system is equivalent to graph 3 coloring\"`), completely omitting the actual MathOverflow question regarding degree-bounded Gröbner bases (`slimgb`, `deg_bound=4`). Source: https://mathoverflow.net/questions/507706 - **Source quote:** \"For $(u,v) \\in E$, add the equation $(x_u-x_v-1)(x_u-x_v-2)$. ... For all vertices add the field equation $x_v^3-x_v$ ... The solution of this polynomial system is equivalent to graph 3 coloring.\" followed by benchmarks for `gb=Ideal(J).groebner_basis(algorithm=\"libsingular:slimgb\",deg_bound=4)`. - **Lean (`statements/mo-507706.lean`):** `theorem main : ∀ (V : Type) [Fintype V] (G : SimpleGraph V) (K : Type) [Field K] [CharP K 3], (∃ x : V → K, (∀ u v, G.Adj u v → (x u - x v - 1) * (x u - x v - 2) = 0) ∧ ∀ v, x v ^ 3 - x v = 0) ↔ G.Colorable 3` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-507706.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-507706.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 198767
+  },
+  "mo-235052": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/235052",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-235052.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-235052.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198773"
+   ],
+   "reason": "Community review (issue 198773): The MathOverflow post defines `∂_{w_0}` and the operator `alpha(A)` for arbitrary `n` (`S_n`), yet `statements/mo-235052.lean` restricts `main` to the single hardcoded case `n = 3` (`3 × 3` matrices), as noted explicitly in the statement's own header (\"This states the case n = 3 (so m = 3) of properties 3 and 4\"). Evaluating a general-`n` algebraic identity at `n = 3` reduces it to a finite check over the two reduced words of `S_3`. **Lean (`statements/mo-235052.lean`):** `theorem main : ∀ A : Matrix (Fin (3 * (3 - 1) / 2)) (Fin 3) ℤ, (∀ k l : Fin (3 * (3 - 1) / 2), alpha 3 (A.submatrix (Equiv.swap k l) id) = alpha 3 A) ∧ (∀ i j : Fin 3, i ≠ j → alpha 3 (A.submatrix id (Equiv.swap i j)) = - alpha 3 A)` Source URL: https://mathoverflow.net/questions/235052 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-235052.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-235052.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 198773
+  },
+  "mo-244317": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/244317",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-244317.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-244317.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198776"
+   ],
+   "reason": "Community review (issue 198776): The formal statement in `statements/mo-244317.lean` formalizes only a routine quadratic-reciprocity lemma from the background outline of Chowla's construction, omitting both Chowla's theorem on primes with large least quadratic non-residue and the MathOverflow question itself. Source: https://mathoverflow.net/questions/244317 Verbatim source excerpts: - Background step formalized: \"Note that for this prime all numbers less than $y$ are quadratic residue, since p $\\equiv 1 \\bmod 8 \\implies \\big(\\frac{a}{p} \\big) = \\big( \\frac{p}{a} \\big) $.\" - Question: \"I want to know is this just what Chowla proved or there is a better argument for this.\" Formal target in `statements/mo-244317.lean`: [code] This states only the elementary Legendre-symbol congruence step rather than Chowla's theorem or the question. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-244317.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-244317.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 198776
+  },
+  "mo-251511": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/251511",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-251511.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-251511.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198777"
+   ],
+   "reason": "Community review (issue 198777): The formal statement in `statements/mo-251511.lean` formalizes only the given cumulative distribution formula `P(log chi^2 = x) = 2 * Phi(exp(x/2)) - 1`, completely omitting the order-statistic spacing `X_{(n)} - X_{(n-1)}` that the MathOverflow question asks about. Source: https://mathoverflow.net/questions/251511 Verbatim source excerpts: - Given setup: \"Suppose $X_i$ are i.i.d.~$\\log \\chi^2$ where $\\chi\\sim N(0,1)$ distribution, in which case $F(x) = \\mathbb{P}\\left( \\log \\chi^2 \\le x \\right) = 2\\Phi(e^{x/2}) - 1$\" - Question: \"How do we compute/estimate the following probability? $\\mathbb{P}\\left( X_{(n)} - X_{(n-1)} \\le \\frac{t}{n} \\right)$\" Formal target in `statements/mo-251511.lean`: [code] Neither `X_{(n)}` nor `X_{(n-1)}` appears in the statement. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-251511.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-251511.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198777
+  },
+  "mo-257043": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/257043",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-257043.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-257043.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198778"
+   ],
+   "reason": "Community review (issue 198778): The formal statement in `statements/mo-257043.lean` formalizes only the asker's baseline deterministic rank-and-LP criterion for solution uniqueness, completely omitting the MathOverflow question's actual request for a faster randomized algorithm. Source: https://mathoverflow.net/questions/257043 Verbatim source title and opening: - Title: \"Randomized algorithm to verify the uniqueness of non-negative solution to a linear system\" - Baseline introduced: \"I know the following (hopefully correct) deterministic algorithm to solve the problem:\" Web verification confirms the post presents the LP formulation only as a slow baseline when asking for faster randomized verification methods, which `statements/mo-257043.lean` does not address. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-257043.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-257043.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198778
+  },
+  "mo-277662": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/277662",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-277662.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-277662.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198779"
+   ],
+   "reason": "Community review (issue 198779): The formal statement in `statements/mo-277662.lean` formalizes only the `N = 2, T = ∞` entropy identity that the author already computed in the post, omitting the actual question about a general formula or approximation for `E(N, T, p)`. Source: https://mathoverflow.net/questions/277662 Verbatim source excerpts: - Already computed by asker: \"For $N=2$ and $T=\\infty$, my calculation (not shown) is a lot uglier, but simplifies down to: $E(N=2, T=\\infty, p=p) = \\frac{2-2p}{2-p}\\ln(2) + 2\\ln(p) + \\frac{2-2p}{p} \\ln(1-p)$\" - Question: \"Is the formula for $E(N, T, p)$ known? I'm particularly interested in the $T=\\infty$ case. A good approximation is almost as useful to me as an exact formula, but I'm interested in both small and large values of $N$.\" Formal target in `statements/mo-277662.lean`: [code] Only the `N = 2` special case is stated. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-277662.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-277662.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198779
+  },
+  "mo-28124": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/28124",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-28124.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-28124.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198782"
+   ],
+   "reason": "Community review (issue 198782): `statements/mo-28124.lean` formalizes only the four baseline trigonometric identities `f0, f1, f2, f3` that the questioner already wrote on nLab, completely omitting the MathOverflow post's actual question asking whether these four are the beginning of a sequence that continues (`f_4, ...`). Source: https://mathoverflow.net/questions/28124 - **Source quotes:** \"In the rant I wrote at http://ncatlab.org/nlab/show/trigonometric+identities+and+the+irrationality+of+pi I asked: Are these four identities the first four terms in a sequence that continues?\" and \"While we're at it, is there any intuitive geometric interpretation of the identity involving $f_2$?\" - **Lean (`statements/mo-28124.lean`):** `theorem main : ∀ (m : ℕ) (θ : Fin m → ℝ), f0 θ = Real.cos (∑ i, θ i) ∧ f1 θ = Real.sin (∑ i, θ i) ∧ ((∑ i, θ i) = π → f2 θ = ∑ i, Real.sin (θ i) ^ 2 ∧ f3 θ = (1 / 2) * ∑ i, Real.sin (2 * θ i))` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-28124.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-28124.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198782
+  },
+  "mo-171442": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/171442",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-171442.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-171442.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198784"
+   ],
+   "reason": "Community review (issue 198784): The statement in statements/mo-171442.lean omits the PDE problem asked on MathOverflow 171442 and captures only a parenthetical 1D calculus note from the setup. The untruncated post defines `Psi` and `Psi*`, notes in passing that `Psi*(b(s)) + Psi(s) = s * b(s)`, and then asks for a non-time-discretized proof of the PDE identity `db(v)/dt, v = d/dt int_Omega Psi*(b(v))`, whereas `main` states only the 1D Legendre equality. Source: https://mathoverflow.net/questions/171442 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-171442.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-171442.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198784
+  },
+  "mo-184838": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/184838",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-184838.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-184838.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198785"
+   ],
+   "reason": "Community review (issue 198785): The statement in statements/mo-184838.lean omits every question asked on MathOverflow 184838. Verified verbatim against the full post, the author asks four questions about the Gilbreath ratio `alpha = lim #G_n / #E_n` and `#G_n` (`alpha 1/2?`, `alpha = 4/5?`, the first five digits of `alpha`, and a formula for `#G_n`), whereas `main` states only the background remark for `#E_n` and six tabulated values of `#G_n` for `5 = n = 10`. Source: https://mathoverflow.net/questions/184838 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-184838.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-184838.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198785
+  },
+  "mo-185330": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/185330",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-185330.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-185330.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198786"
+   ],
+   "reason": "Community review (issue 198786): https://mathoverflow.net/questions/185330 recalls as straightforward background that `sigma_k(x) = sigma_{k+1}(x) = 0` iff at least `n - k + 1` coordinates vanish, and asks quantitatively how small the coordinates must be on the sphere when `|sigma_k(x)| epsilon_1` and `|sigma_{k+1}(x)| epsilon_2`. Instead, statements/mo-185330.lean formalizes only the qualitative zero-set equivalence restricted to `n ≤ 4` (`∀ n : ℕ, n ≤ 4 → ∀ k : ℕ, 1 ≤ k → k + 1 ≤ n → ∀ x : Fin n → ℝ, (sigma n k x = 0 ∧ sigma n (k + 1) x = 0 ↔ n - k + 1 ≤ zeros n x)`), omitting the quantitative question completely. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-185330.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-185330.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198786
+  },
+  "mo-191932": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/191932",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-191932.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-191932.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198788"
+   ],
+   "reason": "Community review (issue 198788): https://mathoverflow.net/questions/191932 cites Choudhry and Wroblewski's `k = 1, 3, 7` parametric equal-power identity as background and asks whether the resulting quartic condition can be split as an intersection of two quadric surfaces using Elkies's method. statements/mo-191932.lean omits that geometric question entirely and formalizes only the background polynomial implication `(a * b * c = d * e * f → Q a b c = Q d e f → S 3 a b c = S 3 d e f ∧ S 7 a b c = S 7 d e f)` together with seven concrete tuples in `table`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-191932.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-191932.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198788
+  },
+  "mo-203462": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/203462",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-203462.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-203462.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198789"
+   ],
+   "reason": "Community review (issue 198789): https://mathoverflow.net/questions/203462 opens by noting that `m = d + 1` arbitrary points in `P^2` are already known to impose independent conditions on degree-`d` curves, and then asks how large `m` can be when mixing `m` general points with `n` arbitrary points (conjecturing `m = chi(O(d)) - 3n`). statements/mo-203462.lean drops the mixed-points question completely and formalizes only the known `m ≤ d + 1` background fact. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-203462.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-203462.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198789
+  },
+  "mo-229254": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/229254",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-229254.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-229254.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198791"
+   ],
+   "reason": "Community review (issue 198791): This formalization omits the MathOverflow question asking for the general condition on `(n, k)` under which the implicit equation `P` has a nonzero linear term (i.e., `V(P)` is smooth at the origin). Instead, `main` checks only two fixed algebraic identities (`P5 = 0` and `P6 = 0`) from the asker's worked examples for `(k=2, n=5)` and `(k=3, n=6)`. **Lean (`statements/mo-229254.lean`):** `theorem main : (∀ a1 a2 a3 a4 p q r : ℂ, ... → P5 a1 a2 a3 a4 = 0) ∧ (∀ a1 a2 a3 a4 a5 p q r s : ℂ, ... → P6 a1 a2 a3 a4 a5 = 0)` **Source:** \"Question: Under what condition does $P$ has nonzero linear term? Equivalently, I am asking for condition under which the affine hypersurface $V(P)\\subset \\mathbb{A}^{n-1}$ is smooth at the point $(0, 0, \\cdots, 0)$. The following are some easy examples I have worked out.\" Source URL: https://mathoverflow.net/questions/229254 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-229254.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-229254.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198791
+  },
+  "mo-91672": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/91672",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-91672.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-91672.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198793"
+   ],
+   "reason": "Community review (issue 198793): The statement in statements/mo-91672.lean omits the problem asked on MathOverflow 91672 and checks only a finite coefficient prefix of three already-known examples. Verified verbatim against the full post, the author quotes Somos's identities `I_60`, `I_210`, and `I_30` as setup and asks why they have four factors and how many linear eta-product identities exist, whereas `main` checks only the first `N = 60` Taylor coefficients of those three identities. Source: https://mathoverflow.net/questions/91672 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-91672.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-91672.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198793
+  },
+  "mo-373147": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/373147",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-373147.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-373147.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198800"
+   ],
+   "reason": "Community review (issue 198800): https://mathoverflow.net/questions/373147 starts from the known premise that for odd `n`, `K_n` is list-edge-`n`-choosable and has total chromatic number `n`, and asks whether the list total chromatic number of `K_n` can be lowered to `n + 1` or `n` (or bounded in general by `max(ch', chi'') + 1`). statements/mo-373147.lean omits list coloring altogether and states only the background premise `∀ n : ℕ, Odd n → IsLeast {k : ℕ | TotalColorable n k} n`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-373147.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-373147.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198800
+  },
+  "mo-373299": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/373299",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-373299.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-373299.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198802"
+   ],
+   "reason": "Community review (issue 198802): https://mathoverflow.net/questions/373299 asks for the maximum number of edge-disjoint perfect-matching steps needed to infect `K_{2n}` for general `2n` (discussing constructions for `N^2` and `2p` vertices). Instead, statements/mo-373299.lean specializes `2n` to the single finite instance `Fin 6` (`2n = 6`), proving only that any three disjoint matchings on `K_6` infect all 6 vertices while some two matchings do not. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-373299.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-373299.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198802
+  },
+  "mo-378880": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/378880",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-378880.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-378880.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198804"
+   ],
+   "reason": "Community review (issue 198804): This formalization drops the general family of `n`-dimensional midway simplex sections `P_n` investigated in the MathOverflow question and states only the single hardcoded `n = 2` example `P_2` whose four vertices are already listed in the post. **Lean (`statements/mo-378880.lean`):** `theorem main : P2 = convexHull ℝ {![-1, 0, 1], ![-1, 1 / 2, 1 / 2], ![-1 / 2, -1 / 2, 1], ![0, 0, 0]}` Source URL: https://mathoverflow.net/questions/378880 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-378880.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-378880.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198804
+  },
+  "mo-385665": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/385665",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-385665.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-385665.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198808"
+   ],
+   "reason": "Community review (issue 198808): This formalization drops the general graph-energy question about how `E(G)` changes under edge additions or deletions and checks only the six hardcoded `4 × 4` subgraph examples on `K_4` that the asker listed as motivational observations. **Lean (`statements/mo-385665.lean`):** `theorem main : energy G0 = 6 ∧ energy G1 = 1 + Real.sqrt 17 ∧ energy G2 = 4 ∧ energy G3 = 2 * Real.sqrt 5 ∧ energy G4 = 2 * Real.sqrt 2 ∧ energy G5 = 2` Source URL: https://mathoverflow.net/questions/385665 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-385665.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-385665.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198808
+  },
+  "mo-420673": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/420673",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198809"
+   ],
+   "reason": "Community review (issue 198809): **Lean (`main`):** `lifetimeTail (a+s) / lifetimeTail a = survival a s` and further calculus identities on `survival` **Source:** \"Is $X_t$ a Markov process?\" https://mathoverflow.net/questions/420673 (asked 2022-04-19, no answers). **Why:** Lean checks Lévy-tail/hazard identities and a generator limit; the Markov property of (M_t, age) is never stated. Checked on upstream main: `main` is a conjunction of six analytic facts about the auxiliary functions `lifetimeTail` and `survival` (a tail ratio, a semigroup-type identity, a derivative, two monotonicity facts) and a one-step generator limit for `oneStep`. No process X_t, filtration or Markov property appears in `main`; the question's only question, \"Is X_t a Markov process?\", is neither stated nor answered by it. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198809
+  },
+  "mo-387216": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/387216",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-387216.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-387216.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198810"
+   ],
+   "reason": "Community review (issue 198810): statements/mo-387216.lean formalizes only three hardcoded 8x8 matrix multiplications for 3-qubit Pauli strings, omitting general n-qubit strings and any phase formula. In the MathOverflow post, those three 3-qubit calculations appear solely as concrete illustrations of the general phase-determination question. Source: https://mathoverflow.net/questions/387216 Source question: \"Given a Pauli string $P_i \\in \\{ I,X,Y,Z\\}^{\\otimes n}$ ... How would you multiply $P_i \\cdot P_j$? Actually, the question is more about how to determine the phase factor\" Lean (`statements/mo-387216.lean`): `str3 PY PX PZ * str3 PX PZ PZ = -str3 PZ PY PI ∧ str3 PX PY PZ * str3 PY PZ PZ = -str3 PZ PX PI ∧ str3 PX PX PY * str3 PY PI PY = Complex.I • str3 PZ PX PI` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-387216.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-387216.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198810
+  },
+  "mo-390480": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/390480",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-390480.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-390480.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198811"
+   ],
+   "reason": "Community review (issue 198811): statements/mo-390480.lean formalizes only the elementary background property that a(n) = (g^n mod p)^(p-1) mod p^2 has period dividing p - 1 (an immediate corollary of Fermat's Little Theorem). All three actual questions Q1-Q3 about discrete logarithms D(n) and functional relations are omitted. Source: https://mathoverflow.net/questions/390480 Source quote: \"Some properties of a(n): a(n) is periodic with period divisor of p-1. ... Q1 Are there other functional relations between g, n, a(n), D(n)? ... Q2 ... Q3 ...\" Lean (`statements/mo-390480.lean`): `theorem main : ∀ p g : ℕ, p.Prime → ¬ p ∣ g → ∀ n : ℕ, a p g (n + (p - 1)) = a p g n` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-390480.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-390480.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198811
+  },
+  "mo-127229": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/127229",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-127229.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-127229.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198824"
+   ],
+   "reason": "Community review (issue 198824): The formal statement in `statements/mo-127229.lean` (PR #175891) formalizes only the introductory background fact that stable sets satisfy the odd anti-hole inequality `x(H) = 2`, rather than the computational complexity question of separating anti-hole inequalities. Source: https://mathoverflow.net/questions/127229 Verbatim source excerpts: - Background: \"Identifying any stable set with its characteristic 0/1-vector, all such vectors $x$ satisfy the anti hole inequality $x(H)\\leq 2$ for each antihole $H$.\" - Question: \"So far I've found that as in 2007, the question whether this separation belongs to $P$ was an open problem. I want to know if there has been any advances with this problem or whether there are any papers related to why it is difficult to prove either way.\" The header of `statements/mo-127229.lean` explicitly concedes: \"The separation question is not addressed.\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-127229.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-127229.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198824
+  },
+  "mo-513649": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/513649",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-513649.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-513649.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198825"
+   ],
+   "reason": "Community review (issue 198825): The formal statement in `statements/mo-513649.lean` formalizes only the algebraic weight enumerator formula for an auxiliary deterministic code family `[A_m, I_m]`, completely omitting roots near `x = i` and random binary codes. Source: https://mathoverflow.net/questions/513649 Verbatim source question: - \"Question: How to explain the apparent absence of roots near $x=i$?\" The statement's own header admits: \"The source's further assertion about a root near i is not part of this statement.\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-513649.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-513649.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198825
+  },
+  "mo-515546": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/515546",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-515546.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-515546.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198826"
+   ],
+   "reason": "Community review (issue 198826): The formal statement in `statements/mo-515546.lean` formalizes only the elementary textbook constructions `n! + k` and `n# + k` (`2 = k = n`) recalled as background in the MathOverflow post, omitting the actual question about explicit lower bounds for prime gaps `G(x)`. Source: https://mathoverflow.net/questions/515546 Verbatim source excerpts: - Background: \"The classical construction showing that prime gaps can be unbounded is considering the numbers $n!+2,\\cdots,n!+n$, this outputs $n-1$ consecutive composite numbers\" - Question: \"My question is what's the best known explicit lower bound?\" Formal target in `statements/mo-515546.lean`: [code] Neither `G(x)` nor polynomial-time constructions beyond `n# + k` appear. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-515546.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-515546.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198826
+  },
+  "mo-66796": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/66796",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-66796.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-66796.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198827"
+   ],
+   "reason": "Community review (issue 198827): The formal statement in `statements/mo-66796.lean` formalizes only the already-published Lemma from M. Mignotte's 2000 paper 'Petho's Cubics', omitting both the cubic family `Phi_n(x, y)` and the question of how the Lemma is applied in Section 4. Source: https://mathoverflow.net/questions/66796 Verbatim source excerpts: - Published source quoted: \"I have been reading the paper \"Petho's Cubics\" by M. Mignotte (appeared in Publ. Math. Debrecen, 56/3-4 (2000)) unfortunately I don't understand section 4 of the paper... in section 4 (at the very end of the paper) the author uses the following Lemma:\" - Question: \"in order to show that for small values of $n$ with $n \\geqslant 10$ the cubic has no non-trivial solutions. What I don't understand is that how this Lemma could be\" Web verification confirms the question asks how Mignotte's lemma is applied to the Thue cubics `Phi_n(x, y)`, which does not appear in `statements/mo-66796.lean`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-66796.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-66796.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198827
+  },
+  "mo-70345": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/70345",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-70345.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-70345.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198828"
+   ],
+   "reason": "Community review (issue 198828): This statement formalizes only the exact algebraic recurrence over the reals (`S x (n + 1) = S x n + ((n : ℝ) / (n + 1)) * (x (n + 1) - mean x n) ^ 2`), which the MathOverflow post states upfront as known background. The actual question asks why floating-point rounding error does not destroy significant digits in the second term as n grows (numerical stability of Welford's online variance algorithm), which is completely omitted from `statements/mo-70345.lean`. Source: https://mathoverflow.net/questions/70345 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-70345.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-70345.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "drdedge",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198828
+  },
+  "mo-72255": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/72255",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-72255.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-72255.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198829"
+   ],
+   "reason": "Community review (issue 198829): This statement captures only step 1 of the post, rewriting Wilson's theorem in terms of `Real.Gamma` and `Real.cos` (`P (s : ℝ) = 0 ↔ s.Prime` for `1 ≤ s`). It omits the central mathematical questions in parts 2 and 3 concerning the Mellin transform, Hadamard product, and potential links to the non-trivial zeros of the Riemann zeta function. Source: https://mathoverflow.net/questions/72255 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-72255.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-72255.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198829
+  },
+  "mo-74976": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/74976",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-74976.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-74976.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198830"
+   ],
+   "reason": "Community review (issue 198830): This statement formalizes only the author's inline remark giving an algebraic expression for the integral `F t = ∫ s in (0 : ℝ)..t, f s`. It leaves out the post's actual questions visible before the numbered continuation: asymptotic estimates for `f(n) - γ` and `F(n)/n - γ` and literature references for this convergence-acceleration smoothing method. Source: https://mathoverflow.net/questions/74976 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-74976.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-74976.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198830
+  },
+  "mo-304776": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/304776",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-304776.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-304776.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198859"
+   ],
+   "reason": "Community review (issue 198859): The statement in statements/mo-304776.lean omits the question asked on MathOverflow 304776 and formalizes only the classical textbook identity cited as known background. The post explicitly notes 'it is known that tr(A^n) gives the number of non-simple cycles of length n' before asking for a polynomial-size cycle representation or efficient bijection between closed walks of two digraphs, whereas `main` states only `Matrix.trace (adjMat adj ^ n) = (closedWalks adj n).card`. Source: https://mathoverflow.net/questions/304776 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-304776.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-304776.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198859
+  },
+  "mo-309500": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/309500",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-309500.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-309500.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198861"
+   ],
+   "reason": "Community review (issue 198861): The statement in statements/mo-309500.lean does not capture the general symmetry stated in MathOverflow 309500 because it restricts all six highest weights `a, b, c, d, e, f` to be at most `4`. Verified verbatim against the full post, Regge symmetry is stated for arbitrary `SU(2)` highest weights and asks for a conceptual mathematical proof, whereas bounding all weights by `4` reduces `main` to a finite bounded check. Source: https://mathoverflow.net/questions/309500 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-309500.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-309500.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198861
   }
  },
  "known": {
@@ -50750,6 +51278,198 @@
     "mradon1337"
    ],
    "issue": 198745
+  },
+  "mo-463464": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/463464",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-463464.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-463464.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198766"
+   ],
+   "reason": "Community review (issue 198766): This entry formalizes only the known `L^2`-normalization constant for the Mexican hat wavelet cited in the MathOverflow post from Addison's *The Illustrated Wavelet Transform Handbook* (Equation 2.10), which the asker already computed and verified before asking about computing the admissibility constant `C_g`. **Lean (`statements/mo-463464.lean`):** `theorem main : ∫ t : ℝ, (normConst * mexicanHat t) ^ 2 = 1` **Source:** \"on page 10 (Equation 2.10) the author found a normalization constant to asseverates unitary energy of this wavelet that is the same that I computed using my code below\" Source URL: https://mathoverflow.net/questions/463464 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-463464.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-463464.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 198766
+  },
+  "mo-237817": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/237817",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-237817.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-237817.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198774"
+   ],
+   "reason": "Community review (issue 198774): This entry formalizes only specializations to `sl_n` of Kostant's 1959 characteristic-0 bounds `(ad e)^{2h-1} = 0`, `(ad e)^{2h-2} ≠ 0` and Jantzen's prime-characteristic bound `(ad e)^p = 0` (`p ≥ h`), which the MathOverflow post recites explicitly as already-known background before asking for a uniform explanation of the discrepancy between characteristic 0 and characteristic `p`. **Lean (`statements/mo-237817.lean`):** `(∀ n : ℕ, 2 ≤ n → (∀ X : Matrix (Fin n) (Fin n) ℚ, X.trace = 0 → (ad (shift ℚ n))^[2 * n - 1] X = 0) ∧ (∃ X : Matrix (Fin n) (Fin n) ℚ, X.trace = 0 ∧ (ad (shift ℚ n))^[2 * n - 2] X ≠ 0)) ∧ (∀ n p : ℕ, 2 ≤ n → p.Prime → n ≤ p → ∀ X : Matrix (Fin n) (Fin n) (ZMod p), X.trace = 0 → (ad (shift (ZMod p) n))^[p] X = 0)` Source URL: https://mathoverflow.net/questions/237817 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-237817.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-237817.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 198774
+  },
+  "mo-222508": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/222508",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-222508.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-222508.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198790"
+   ],
+   "reason": "Community review (issue 198790): This entry formalizes only Lemma 2.5.8 from Sagan's *The Symmetric Group* generalized to arbitrary partial orders, which the MathOverflow post quotes as already-known motivation before asking whether any other interesting partial orders on tabloids exist besides the dominance order. As the post itself notes, Sagan's lemma immediately holds for any partial order. **Lean (`statements/mo-222508.lean`):** `∀ (P : PartialOrder (Tab n l μ)) (m : ℕ) (v : Fin m → (Tab n l μ → ℂ)) (t : Fin m → Tab n l μ), (∀ i, v i (t i) ≠ 0) → (∀ i s, v i s ≠ 0 → @LE.le (Tab n l μ) P.toLE s (t i)) → Function.Injective t → LinearIndependent ℂ v` **Source:** \"Question: besides the dominance order, are there any other interesting partial orders on the set of tabloids? ... In the lemma, the dominance order on the set of tabloids is used. However, it remains true for any partial order on tabloids.\" Source URL: https://mathoverflow.net/questions/222508 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-222508.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-222508.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198790
+  },
+  "mo-383467": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/383467",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-383467.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-383467.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198805"
+   ],
+   "reason": "Community review (issue 198805): This entry formalizes only the elementary background remark that `sin(π Γ(n) / (2n))^2 = 0` for composite `n 5` (since `2n` divides `(n - 1)!`), which the MathOverflow post explicitly notes as immediate at the outset rather than the question asking why Abel–Plana summation on `S(t)` fails to yield practical prime-distribution results. **Lean (`statements/mo-383467.lean`):** `theorem main : ∀ n : ℕ, 5 n → ¬ n.Prime → Real.sin (Real.pi * Real.Gamma n / (2 * n)) ^ 2 = 0` **Source:** \"As we can see, the summand is zero for non-primes greater than 5 and finite non-decreasing for primes (see Alain Connes paper on Wilson's theorem.)\" Source URL: https://mathoverflow.net/questions/383467 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-383467.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-383467.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198805
+  },
+  "mo-88524": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/88524",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-88524.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-88524.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198832"
+   ],
+   "reason": "Community review (issue 198832): This statement formalizes the introductory univariate `ℤ[X]` Bézout degree lower-bound example `(1 - pX, p^d X)`, which the MathOverflow post explicitly attributes to Matthias Aschenbrenner's 2004 J. Amer. Math. Soc. paper \"Ideal Membership in Polynomial Rings over the Integers\". Because the example is already solved in that published paper and cited verbatim as background in the post, it is settled prior art. Source: https://mathoverflow.net/questions/88524 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-88524.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-88524.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198832
+  },
+  "mo-315973": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/315973",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-315973.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-315973.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198848"
+   ],
+   "reason": "Community review (issue 198848): The formal statement in `statements/mo-315973.lean` (PR #180751) formalizes only the two baseline facts already stated and proved inside the MathOverflow question itself, omitting the actual question about upper bounds on `N(p, n)` and sharpness of `(p - 1)n`. Source: https://mathoverflow.net/questions/315973 Verbatim source excerpt: - \"Denoting the largest possible value of $N$ by $N(p,n)$, one has $N(p,1)=p-1$. In general, $N(p,n)\\ge(p-1)n$, as follows by taking $(v_j)$ to be the sequence containing $p-1$ instances of every basis vector; how sharp is this bound?\" Formal target in `statements/mo-315973.lean`: [code] This settles only the baseline observations already established in the source post. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-315973.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-315973.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 198848
+  },
+  "mo-288505": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/288505",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-288505.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-288505.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198850"
+   ],
+   "reason": "Community review (issue 198850): `statements/mo-288505.lean` formalizes only the elementary finite-field monomial vanishing identity (`min m n q - 1 → ∑ x, ∑ y, x^m * y^n = 0`), which is standard textbook algebra cited inside the post's background recap of a \"well-known\" `2q - 1` blocking-set bound before posing the actual question on almost blocking sets. Source: https://mathoverflow.net/questions/288505 - **Source quote:** \"A union of two non-parallel lines is a blocking set of size $2q-1$, and it is well-known that this is the smallest possible size of a blocking set in $\\F_q^2$. A very simple proof goes as follows. ... $\\sum_{x,y\\in\\F_q} x^my^n=0$\" - **Lean (`statements/mo-288505.lean`):** `theorem main : ∀ (K : Type) [Field K] [Fintype K] (m n : ℕ), min m n Fintype.card K - 1 → ∑ x : K, ∑ y : K, x ^ m * y ^ n = 0` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-288505.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-288505.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198850
+  },
+  "mo-293357": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/293357",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-293357.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-293357.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198851"
+   ],
+   "reason": "Community review (issue 198851): `statements/mo-293357.lean` formalizes only the classical Bambah–Chowla (1947) `O(s^(1/4))` upper bound on gaps between consecutive sums of two squares, which the MathOverflow post explicitly states as known background before asking about gaps for general prime-factor sets `S(P)`. Source: https://mathoverflow.net/questions/293357 - **Source quote:** \"It is know that the gap between consecutive sums of two squares, say $s, s'$, is at most $O(s^{1/4})$.\" (followed by the actual question asking about gaps `s_{n+1} - s_n` in `S(P)` for general prime subsets `P` of positive density). - **Lean (`statements/mo-293357.lean`):** `theorem main : ∃ C : ℝ, ∀ s s' : ℕ, 1 ≤ s → IsSumTwoSq s → IsSumTwoSq s' → s s' → (∀ u : ℕ, s u → u s' → ¬ IsSumTwoSq u) → ((s' - s : ℕ) : ℝ) ≤ C * (s : ℝ) ^ ((1 : ℝ) / 4)` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-293357.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-293357.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 198851
+  },
+  "mo-294898": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/294898",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-294898.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-294898.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198853"
+   ],
+   "reason": "Community review (issue 198853): statements/mo-294898.lean formalizes only the finite projective plane incidence-vector properties that the MathOverflow asker cites explicitly as already known background ('I know for example...'). Neither the fixed-angle sphere graph G(n, theta) nor any chromatic number bound is formalized. Source: https://mathoverflow.net/questions/294898 Source quote: \"I know for example that ... If you set $n = N^2 + N + 1$ and $\\theta = \\arccos{\\frac{1}{N+1}}$, then you can get $K_n$ by having the dimensions correspond to the points in a projective plane of size $n$\" Lean (`statements/mo-294898.lean`): `Fintype.card P = ProjectivePlane.order P L ^ 2 + ProjectivePlane.order P L + 1 ∧ ... ∧ ∀ l l' : L, l ≠ l' → ∑ p, vec P L l p * vec P L l' p = 1 / ((ProjectivePlane.order P L : ℝ) + 1)` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-294898.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-294898.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 198853
+  },
+  "mo-296987": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/296987",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-296987.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-296987.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198855"
+   ],
+   "reason": "Community review (issue 198855): statements/mo-296987.lean formalizes only the two routine one-dimensional moment calculations for rho(z) that the MathOverflow post explicitly notes it 'readily' obtains while setting up its test statistic S_n. Nothing concerning the rate of convergence to a Gaussian or Berry-Esseen behavior is formalized. Source: https://mathoverflow.net/questions/296987 Source quote: \"From this we readily get the moments: $E[f^{-1}(X)] = \\frac{3}{2} e$\" Lean (`statements/mo-296987.lean`): `(∫ z in Set.Ioi (Real.exp 1), z * ρ z) = 3 / 2 * Real.exp 1 ∧ ¬ MeasureTheory.IntegrableOn (fun z = z ^ 2 * ρ z) (Set.Ioi (Real.exp 1))` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-296987.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-296987.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198855
+  },
+  "mo-300316": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/300316",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-300316.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-300316.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198856"
+   ],
+   "reason": "Community review (issue 198856): statements/mo-300316.lean formalizes only elementary matrix-algebra properties of the symmetric product X o Y = XY + YX - (2/(n+1)) Tr(XY) Id on sl(n+1), which the MathOverflow post itself presents as known background and 'easy to write'. The post's actual questions asking for a conceptual explanation and Vogel-plane interpretation are not addressed. Source: https://mathoverflow.net/questions/300316 Source quote: \"The corresponding symmetric product in type $A_n$ is easy to write: $X\\circ Y = XY+YX-\\frac{2}{n+1} {\\mathrm{Tr}}(XY)Id.$ ... Question: is there a scientific explanation of the fact?\" Lean (`statements/mo-300316.lean`): `Matrix.trace (sprod X Y) = 0 ∧ sprod X Y = sprod Y X` and `Z * sprod X Y - sprod X Y * Z = sprod (Z * X - X * Z) Y + sprod X (Z * Y - Y * Z)` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-300316.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-300316.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198856
+  },
+  "mo-301448": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/301448",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-301448.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-301448.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198857"
+   ],
+   "reason": "Community review (issue 198857): statements/mo-301448.lean formalizes only the k = 2 lower bound of 2p - 2 nonzero-weight points, which the MathOverflow post explicitly notes is 'quite easy to see' as background before posing the general problem for k p/2 directions. The general k p/2 question is not stated. Source: https://mathoverflow.net/questions/301448 Source quote: \"Also, it is quite easy to see that for $k=2$ there are at least $2p-2$ such points.\" Lean (`statements/mo-301448.lean`): `theorem main : ∀ (p : ℕ) [Fact p.Prime], 4 p → ∀ d₁ d₂ : ZMod p × ZMod p, ... → 2 * p - 2 ≤ (Finset.univ.filter (fun x : ZMod p × ZMod p = w₁ (lineIdx p d₁ x) + w₂ (lineIdx p d₂ x) ≠ 0)).card` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-301448.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-301448.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198857
   }
  },
  "checked": {
@@ -53896,6 +54616,21 @@
     "mradon1337"
    ],
    "issue": 198682
+  },
+  "Erdos881.erdos_881": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://www.erdosproblems.com/881,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/197502"
+   ],
+   "reason": "Community review (issue 197502): **Source** (https://www.erdosproblems.com/881, [Er98]): \"Let A ⊂ ℕ be an additive basis of order k which is minimal, in the sense that if B ⊂ A is any infinite set then A∖B is not a basis of order k. Must there exist an infinite B ⊂ A such that A∖B is a basis of order k+1?\" **Statement** (`FormalConjectures/ErdosProblems/881.lean`): [code] `IsAsymptoticAddBasisOfOrder A n` (`FormalConjecturesForMathlib/Combinatorics/Additive/Basis.lean`, additive form of `IsAsymptoticMulBasisOfOrder`) is `∀ᶠ a in cofinite, a ∈ n • A`: all large integers are sums of **exactly** n elements of A. The quantifiers match the source line by line; the PR proves `¬ erdos_881`, i.e. the answer is **no**. **Convention check.** Erdős's \"basis of order k\" usually means sums of *at most* k elements. The disproof is robust to that: its witness comes from `ResidueTrap k`, which requires `0 ∈ A`, so exactly-k sums from A are at-most-k sums. Its key lemma `not_basis_of_private` shows that for every infinite `B ⊆ A` some (in fact infinitely many) private targets `t a` with `a ∈ B ∖ {0}` are not sums of exactly k+1 elements of `A ∖ {a}`. As `0 ∈ A ∖ {a}`, they are not sums of at most k+1 (hence not of at most k) eleme…",
+   "reporter": "asefal",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 197502
   }
  }
 }
