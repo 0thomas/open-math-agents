@@ -1,108 +1,74 @@
 # Bounds on the square-lattice XY transition temperature
 
-For the free infinite-volume limit with one term
-$`-\cos(\phi_x-\phi_y)`$ per undirected nearest-neighbour edge, the
-claimed enclosure is
+For the free-box infinite-volume limit with a single $`-\cos(\phi_x-\phi_y)`$ per undirected nearest-neighbour edge, the claimed enclosure is
 ```math
-\boxed{\displaystyle\frac{57}{100}\ \le\ T_c\ \le\ \frac{5000}{5473}}.
+ \boxed{\displaystyle \frac{72}{125}\ \le\ T_c\ \le\ \frac{125}{137}}.
 ```
-In decimals, rounded outwards, this is $`[0.57,0.9135757355]`$.
-Here $`\beta_c`$ is the supremum of inverse temperatures with exponential
-two-point decay and $`T_c=1/\beta_c`$, as in the
-[problem statement](https://lefttosolve.com/physics/p/planar-xy-model-bkt-temperature).
-The exact value remains open.
+In decimals, rounded outwards, it is $`[0.576,0.9124087592]`$. Here $`\beta_c`$ is the supremum of inverse temperatures with exponential decay of the spin two-point function, as in the [problem statement](https://lefttosolve.com/physics/p/planar-xy-model-bkt-temperature), and $`T_c=1/\beta_c`$. This is a submission for review under the certified-computation contract. It does not settle the exact value.
 
-The arguments for the two endpoints are independent.
+The two endpoints use independent arguments.
 
-* **Part I** rules out exponential decay at every $`\beta>100/57`$.
-  The main change is a comparison of connection probabilities after
-  averaging over one height. The numerical inequalities use only
-  integer arithmetic with directed rounding.
-* **Part II** rules out $`\beta_c\le 5473/5000`$. The new estimates use a
-  resolvent of the symmetric strip matrix to control a boundary overlap
-  and a three-by-three Gram matrix to test every possible tilted
-  eigenvalue. The trial vectors are numerical. Verified norm enclosures
-  under the arithmetic assumptions of Section 14 determine the result.
+* **Part I** excludes exponential decay at every $`\beta\ge125/72`$. Sections 1–3 connect decay to a planar connectivity problem. Sections 4–6 give a comparison by varying the height at the zero end of a triangle with a negative neighbour. Section 7 proves that two resulting colours of long paths cannot coexist. Section 8 explains the rational verification.
+* **Part II** excludes $`\beta_c\le137/125`$. Sections 9–13 use a height variance at criticality and an inequality for the Perron roots of two transfer matrices. A resolvent controls a boundary overlap. A single three-by-three Gram enclosure tests the full range of the tilted eigenvalue. The trial vectors are numerical. Section 14 gives the error analysis and arithmetic assumptions for the proof using those vectors. An appendix derives the critical coefficient inequality.
 
-The program prints the rational endpoints only after both sets of
-checks succeed. There is no simulation input, fitted scaling assumption
-or extrapolation of numerical finite-size trends.
+The program prints its rational interval only if both sets of checks succeed. The conclusions use no sampled configurations, scaling fits or numerical extrapolation in the size of the system.
 
-## Part I. A pivotal comparison for the lower endpoint
+# Part I. A comparison of planar connections
 
-The starting point is the triangular reflection construction of
-[PRabahy, #335607](https://github.com/lefttosolve2/open-math-agents/pull/335607).
-Its two tight tests concern heights $`(0,0,0)`$ and $`(0,0,1)`$, in corner-first order.
-The new step is to **decrease** one linking probability at $`(0,0,1)`$.
-A pointwise comparison with the reflection partitions would fail. Instead,
-interpolate the probabilities and compare the derivatives of a connection
-event. The cost at height 1 is covered by gains at heights $`-1,0,2`$ and,
-when needed, by the derivative from a neighbouring cell. This uses all
-three cells incident to the site whose height changes.
+The aim is to rule out exponential decay for all inverse temperatures at least $`125/72`$. Assume such decay. It would give a bound on the height variance, and then a high probability of long connections for each of two colours. We change the probabilities of bonds in such a way that these connections survive and the two colours can be drawn without crossings. The last step is to show that this is impossible.
 
-Sections 1–3 and 7 give the probabilistic framework. Sections 4–6 give
-the changed rule, its local tests and the pivotal comparison. The checker
-uses only rational arithmetic for this bound. Details of the error bounds
-and attributions are at the end.
+The starting points are [#335607](https://github.com/lefttosolve2/open-math-agents/pull/335607), the original version of [#352652](https://github.com/lefttosolve2/open-math-agents/pull/352652) and [#352762](https://github.com/lefttosolve2/open-math-agents/pull/352762). The latter introduced a flexible choice of the diagonal interaction, and a joint estimate when two cells share a site. Here the diagonal weights are eventually geometric. The main change is to put the required loss of connectivity on a triangle with one **negative** end. The loss is then restricted to a configuration where both corner pairs would separately make the desired connection. This allows a local comparison by changing the other end's height. It is enough to enumerate ordinary partitions of six sites with two terminals. Conditional on the heights the new marginal laws still use independent triangles.
 
 ## 1. Triangles and heights
 
-Fix $`\beta=100/57`$ and $`J=557/125`$. Suppose that at some
-$`\beta'>\beta`$ the two-point function of the problem is bounded by
-$`C\exp(-c|x-y|)`$, with positive $`C,c`$. We derive a contradiction.
+Fix $`\beta=125/72`$. Suppose that at this $`\beta`$ the two-point function of the question is bounded by $`C\exp(-c|x-y|)`$ with positive $`C,c`$. The same bound holds on finite square-lattice subgraphs with bond strengths in $`[0,\beta]`$. Indeed, complete a finite box, increase strengths to $`\beta`$ using Ginibre monotonicity and pass to the free limit.
 
-Split each vertex of the square spin graph into a pair joined by a bond
-of strength $`J`$. Attach the left and lower bonds to one vertex and the
-right and upper bonds to the other, keeping their strength $`\beta`$.
-On any finite subgraph with square-bond strengths at most $`\beta'`$ and
-arbitrary finite nonnegative split-bond strengths, the correlation between
-vertices above $`x,y`$ is at most the free infinite-volume square-lattice
-correlation at $`\beta'`$. Indeed, complete a finite split box, increase
-the square strengths to $`\beta'`$ and send the split strengths to infinity.
-Ginibre monotonicity applies throughout and the last limit identifies
-each split pair. Then increase the free box.
-
-The dual is triangular. Its cells are
-$`(C,N,E)=(v,v+e_2,v+e_1)`$ for $`v\in\mathbb Z^2`$.
-Each dual edge belongs to one cell. Each dual site is the corner of one
-cell and an end of two. Put
+On the dual square lattice use cells $`(C,N,E)=(v,v+e_2,v+e_1)`$, including the diagonal from $`N`$ to $`E`$. Each edge belongs to one cell. Each site is the corner of one and an end of two. Put
 
 ```math
-u(j)=I_{|j|}(\beta)/I_0(\beta),\qquad s(j)=I_{|j|}(J)/I_0(J),\qquad
+u(j)=\frac{I_{|j|}(\beta)}{I_0(\beta)},\qquad
+s(j)=\prod_{i=0}^{|j|-1}\tau_i,\qquad
 F(h)=u(h_C-h_N)u(h_C-h_E)s(h_N-h_E).
 ```
 
-In a finite square $`H`$ take integer heights, zero off $`H`$, with density
-proportional to $`\prod_c F(h_c)`$, denoted by $`\mu_H`$.
-Equivalently take the finite spin graph consisting of bonds whose dual
-edges meet $`H`$. Fourier expansion of $`\exp(K\cos\theta)`$ and integration
-over the spins give integer currents with zero divergence. These are
-exactly oriented differences of face heights, with the outside face at
-zero. Indeed, the heights can be recovered by integrating the current
-across a dual path, with path independence from the divergence constraint.
-All exterior sites belong to the same face since the complement of the
-square is connected. Normalising edge weights at zero gives the stated law.
+The parameters are
+```math
+\begin{aligned}
+\rho_j&=u(j+1)/u(j), & r&=\rho_0, & f&=r^2,\\
+s_1=\tau_0&=1/r-r, & g&=rs_1=1-f,&
+(\tau_1,\tau_2,\tau_3)&=(0.71798,0.60612,0.5582).
+\end{aligned}
+```
+Use $`\tau_j=\tau_3`$ for all $`j\ge3`$. All terminating decimals in Part I are exact.
 
-Write $`\rho_j=u(j+1)/u(j)`$, $`\tau_j=s(j+1)/s(j)`$ for $`j\ge0`$, and put
-$`r=\rho_0`$, $`s_1=\tau_0`$, $`f=r^2`$, $`g=rs_1`$.
-For either ratio sequence $`\omega`$ we use
+On a finite square $`H`$ take integer heights, zero off $`H`$. Let $`\mu_H`$ have density proportional to $`\prod_c F(h_c)`$ over all triangles meeting $`H`$. Let $`\nu_H`$ be the law obtained by omitting the diagonals. The latter is the law of face heights in the current expansion on the graph of spin bonds dual to the square edges meeting $`H`$. Indeed, the Fourier expansion of $`\exp(\beta\cos\theta)`$ and integration over spins give integer currents with zero divergence. These are precisely oriented differences of integer heights. To recover the heights, integrate across a dual path from outside. Zero divergence gives path independence, and the exterior is connected. Normalising edge weights at zero gives $`\nu_H`$.
+
+### 1.1. Properties of the weights
+
+For both sequences $`\omega=\rho,\tau`$ we use
 
 ```math
 0<\omega_0<1,\qquad
-\frac{j}{j+1}\omega_{j-1}\le\omega_j<\omega_{j-1}\quad(j\ge1),
-\qquad
-\rho_j\le\tau_j\le (J/\beta)\rho_j .
+\frac{j}{j+1}\omega_{j-1}\le\omega_j\le\omega_{j-1}\quad (j\ge1),
+\qquad \rho_j\le\tau_j.
 ```
 
-The first inequality follows from the integral and series for $`I_j`$.
-For the second, compare the coefficients of $`(x/2)^{2j+2k}`$ in
-$`I_{j-1}I_{j+1}`$ and $`I_j^2`$. The ratio is $`(j+k)/(j+k+1)`$ by the
-binomial convolution of the two series. For the last inequalities
-$`R(x)=I_{j+1}(x)/I_j(x)`$ satisfies $`R'=1-R^2-(2j+1)R/x`$.
-Its derivative starts positive and cannot first vanish since at a zero
-of $`R'`$ we have $`R''=(2j+1)R/x^2>0`$. Also
-$`R(x)/x=1/(2(j+1)+xI_{j+2}(x)/I_{j+1}(x))`$ decreases. In particular
-the ratios tend to zero as $`j\to\infty`$ at fixed argument.
+For $`\rho`$ the first assertion follows from the integral and series. For the second, the coefficient of $`(\beta/2)^{2j+2k}`$ in $`I_{j-1}I_{j+1}`$ divided by that in $`I_j^2`$ is $`(j+k)/(j+k+1)`$ by binomial convolution. We also use the Bessel recurrence
+
+```math
+\rho_j=\beta/(2(j+1)+\beta\rho_{j+1}).
+```
+
+The assertions for $`\tau`$ and the comparison of the two sequences follow from the first ratios, since $`\rho_1<\tau_3`$.
+
+We need the even sequence $`s`$ to be positive definite on the integers. Write $`a,b,c,t`$ for its first four ratios. With $`x=\cos\theta`$, multiplying $`1+2\sum_{j\ge1}s(j)\cos(j\theta)`$ by $`1-2tx+t^2`$ gives the cubic
+
+```math
+(1-2tx+t^2)\big[1+2ax+2ab(2x^2-1)\big]
+ +2abc\big[4x^3-3x-t(2x^2-1)\big].
+```
+
+This follows by summing the geometric series starting at index three. The function **check_diagonal** proves strict positivity throughout $`[-1,1]`$. At every multiple of $`1/32768`$ it checks by rational intervals that the cubic exceeds $`1/65536`$ times the sum of absolute coefficients of the derivative. This covers the interval by the mean value theorem. The multiplier is positive. Thus $`s(j)`$ is the characteristic function at integer $`j`$ of a probability measure on the circle, with density given by the Fourier series relative to normalised Haar measure.
 
 ## 2. What exponential decay implies
 
@@ -111,62 +77,53 @@ We need the uniform bound
 \mathbb E_H\left(\sum_{a\in A} h_a\right)^2\le K|A|
 \tag{1}
 ```
-for finite $`A`$. Here is the two-current argument from
-[#334926](https://github.com/lefttosolve2/open-math-agents/pull/334926)
-and #335607, including the margin in the coupling strength.
+for finite $`A\subset H`$ under $`\mu_H`$, with $`K`$ independent of both sets. We first prove the bound for $`\nu_H`$ using the two signs of each planar spin. This works at the stated coupling itself.
 
-For each of two copies, expand the exponentials on a bond $`e`$ of
-strength $`K_e`$ in directed arrows, with weight
-$`(K_e/2)^{p+q}/(p!q!)`$ for $`p,q`$ arrows in opposite directions.
-Each copy balances at every spin vertex. Number the combined $`N_e`$
-arrows on each bond, giving a numbered configuration weight
-$`(K_e/2)^{N_e}/N_e!`$ there. Counting assignments of directions and
-copy labels restores the original weights.
-
-At each vertex match the $`d`$ incoming to the $`d`$ outgoing arrows by a
-uniform bijection ignoring copy labels. The resulting loops can be
-flipped independently by reversing the arrows of a loop and exchanging
-their copy labels. An incoming label $`i`$ and outgoing label $`j`$ at a
-passage contribute $`1_{j=1}-1_{i=1}`$ to the first divergence, unchanged
-by this operation. The same holds for the second divergence. The weight
-and matching counts are unchanged. Averaging the flips cancels products
-of arrow signs on distinct loops.
-
-For distinct bonds $`e,e'`$ and incident vertices $`a,b`$ respectively with
-$`a\ne b`$, let $`V`$ count pairs of passages at $`a,b`$ on one loop.
-Each passage accounts for at most two arrows on the specified bond.
-Independence and centring of the two currents thus give
-$`2|\mathbb E(n_e n_{e'})|\le4\mathbb E V`$ for one current $`n`$.
-Flip only the segment from the marked passage at $`b`$ to that at $`a`$,
-leaving the two arrows at each cut unmatched. This creates a source at
-$`a`$ and sink at $`b`$ in both copies. Write $`G(a,b)`$ for the finite spin
-correlation and $`\mathbb E_{ab}`$ for expectation with these sources.
-With $`D_a=d_a+1`$ outgoing at $`a`$ and $`D_b=d_b+1`$ incoming at $`b`$,
+Orient the spin bonds, write $`\theta_e=\theta_i-\theta_j`$ for $`e=ij`$, and insert angles $`a_e`$ by replacing $`\cos\theta_e`$ by $`\cos(\theta_e+a_e)`$. The ratio of partition functions is the characteristic function of the currents $`n_e`$. By differentiation at zero and reflection symmetry,
 ```math
-\mathbb E V=\tfrac12 G(a,b)^2\mathbb E_{ab}(D_aD_b).
+\begin{aligned}
+ \mathbb E(n_e n_f)&=-\beta^2\langle\sin\theta_e\sin\theta_f\rangle
+                      && (e\ne f),\\
+ \mathbb E n_e^2&=\beta\langle\cos\theta_e\rangle
+            -\beta^2\langle\sin^2\theta_e\rangle\le\beta .
+\end{aligned}
 ```
-Indeed the two open paths join $`a`$ to $`b`$. Choosing the flipped path
-gives two inverse reconstructions. The partial matching counts at the
-cuts are $`D_a!/2,D_b!/2`$, against the original denominators
-$`(D_a-1)!,(D_b-1)!`$. The source-to-centred partition ratio is $`G(a,b)`$
-per copy by Fourier expansion.
+Here the spin expectations are on the finite graph of Section 1 with free boundary. The Fourier sums admit all these derivatives, for instance by the factorial decay of their coefficients.
 
-For $`\kappa=\beta'/\beta>1`$, let $`N`$ count all arrows on bonds incident
-to $`a`$ or $`b`$. Bound $`D_aD_b\le N^2\le C_\kappa\kappa^N`$.
-This multiplies those bond strengths by $`\kappa`$. The centred partition
-ratio per copy is at most $`\exp(6(\kappa-1)J)`$ by pointwise comparison
-of spin densities. The new correlation is still bounded by the
-exponentially decaying one on the square graph by Section 1. This gives
-exponential decay of $`|\mathbb E n_en_{e'}|`$ in bond distance, and the
-same exponential moment estimate without sources bounds $`\mathbb E n_e^2`$.
+Write $`(\cos\theta_i,\sin\theta_i)=(\epsilon_i x_i,\sigma_i y_i)`$ with $`x_i,y_i\ge0`$. Conditional on the magnitudes, the signs $`\epsilon`$ and $`\sigma`$ form independent zero-field ferromagnetic Ising systems with respective couplings $`\beta x_i x_j,\beta y_i y_j`$. This follows by expanding the scalar products and using the four equiprobable quadrants under Haar measure. For any one of the four terms in the product of the sine differences, let $`p,q`$ denote the sine endpoints and $`r,s`$ the cosine endpoints. Its conditional expectation in absolute value is
+```math
+ y_p y_q\,\mathbb E(\sigma_p\sigma_q\mid x)\,
+ x_r x_s\,|\mathbb E(\epsilon_r\epsilon_s\mid x)|
+ \le y_p y_q\,\mathbb E(\sigma_p\sigma_q\mid x).
+```
+We used nonnegativity of the Ising pair correlation. The mean of the right side is $`\langle\sin\theta_p\sin\theta_q\rangle`$, half the finite-volume spin correlation by rotation invariance. This holds for repeated endpoints too. Section 1 therefore gives exponential decay of $`|\mathbb E n_e n_f|`$ in the distance between the bonds, uniformly in the square.
 
-Express each of $`h_a,h_b`$ as a sum of increments out to zero along
-opposite rays in the regular triangular embedding. Take the direction at
-$`a`$ within 30 degrees of $`a-b`$ (any direction if equal). The distances
-between the crossed bonds at steps $`i,j`$ are bounded below by
-$`c_0(|a-b|+i+j)-C_0`$ with $`c_0>0`$, also in the projected square
-coordinates up to a change of constants. Summing yields exponential
-decay of $`|\mathbb E_H h_a h_b|`$, which gives (1).
+For $`a,b\in H`$ write each height as a sum of increments on a coordinate ray to the exterior. Use a coordinate of maximal separation and send the rays away from each other. When $`a=b`$ use either coordinate. The distance between crossed bonds at steps $`i,j`$ is at least $`\|a-b\|_\infty+i+j-O(1)`$. Summing the exponential bounds gives a uniform exponential bound on $`|\mathbb E_{\nu_H}h_a h_b|`$, hence (1) for $`\nu_H`$.
+
+### 2.1. Inserting the diagonals
+
+We give the characteristic-function argument of [#352762](https://github.com/lefttosolve2/open-math-agents/pull/352762). For $`\chi(t)=\mathbb E_{\nu_H}\cos(t\cdot h)`$ we have
+```math
+2\chi(t)\chi(z)\ \le\ \chi(t+z)+\chi(t-z).
+```
+
+First consider weights $`\exp(-Q(x)/2)`$ on a subgroup $`M`$ of an integer lattice, with $`Q`$ a positive definite quadratic form. In the product of two unnormalised Fourier transforms change variables to $`p=x+y`$ and $`q=x-y`$. They vary independently within the same class $`\gamma`$ of $`M/2M`$. Write
+
+```math
+B_\gamma(w)=\sum_{p\in\gamma}\exp(-Q(p)/4+iw\cdot p/2).
+```
+
+The product is $`\sum_\gamma B_\gamma(t+z)B_\gamma(t-z)`$. Each term uses real factors since the classes are invariant under negation. Twice the product is at most the sum of squares. Taking the second frequency zero in the same identity evaluates each sum of squares, proving the inequality upon normalisation.
+
+To recover $`\nu_H`$, replace each increment by a sum of $`n`$ independent integer variables of weight $`(\beta/(2n))^{j^2}`$. Requiring the sums to be gradients of heights with exterior value zero defines a subgroup. The heights are linear tests on it. Before conditioning, the characteristic functions of the sums tend to $`\exp(\beta(\cos\theta-1))`$ by taking the $`n`$th power of the one-variable transform. Fourier inversion gives pointwise convergence of the mass functions, hence total variation convergence since the limit has mass one. The number of edges is fixed. The probability of the conditioning event stays bounded away from zero by considering the all-zero sums. Thus the inequality persists in the limit.
+
+The entire product $`W(h)`$ of the diagonal factors is an average of $`\cos(z\cdot h)`$ with a random frequency $`z`$ obtained from independent circle variables, one for each diagonal, by Section 1.1. Average the inequality over $`z`$ and use the cosine addition formula. This gives
+```math
+\mathbb E_{\nu_H}[W(h)\cos(t\cdot h)]\ \ge\
+\mathbb E_{\nu_H}W(h)\,\chi(t).
+```
+Divide by the positive mean weight. The two sides agree at zero. Comparing second derivatives along a line gives
+$`\mathbb E_{\mu_H}(v\cdot h)^2\le\mathbb E_{\nu_H}(v\cdot h)^2`$ for every real $`v`$. All moments exist in finite volume, for instance by retaining only a tree of square edges to the boundary. This proves (1).
 
 ## 3. Reflection partitions
 
@@ -216,642 +173,381 @@ $`\sum_A h`$ is $`|A|/2`$. Consequently
 ```
 by (1).
 
-## 4. A changed law of minus links
+## 4. An interpolation on a triangle with one negative end
+
+A second colour will use the reflected heights $`-h`$. The two colours should have disjoint links except for certain simultaneous uses of the corner at all zeros. This motivates an extra probability of **emptiness** in a nonpositive cell. Here are the marginal laws that deliver this probability.
+
+Use the partition order given by inclusion of the equivalence relations. We label its five elements by $`0,1,2,3,4`$ in the order empty, $`NE,CE,CN`$, all. For a mixed triple with exactly one positive site, write $`q`$ for its probability of linking the two nonpositive sites. With at least two positive sites the law is always empty. Everywhere in the construction one may exchange the roles of the two ends.
 
 Set
 ```math
-\begin{aligned}
-\delta&=(f+g-1)/2,\quad D=\delta/2,\quad t=g(1-u(2))-f,\\
-p_2&=\rho_2\tau_2,\qquad
-z=u(2)s(2)(1-\theta)\big[p_2-(1-r/\tau_1)\big],\\
-b_*&=gr(\tau_1-\rho_1),\qquad
-\epsilon=1/20,\quad\theta=1/25,\quad\eta=3/4 .
-\end{aligned}
+ Q_1=1-r/s_1,\qquad Q_2=1-r/\tau_1,\qquad
+ H_*=Q_1-u(2)>0.
 ```
-Here $`D,t,z,b_*>0`$. Given the heights use the following changes to
-$`L^\circ`$, independently in each cell, with $`0\le\alpha\le1`$.
-Both end orders are included.
+With a zero corner and one zero end, a positive height $`n`$ on the other end gives $`q^\circ=Q_1,Q_2,0`$ according as $`n=1,2,\ge3`$, by (2). The reflected law at $`(0,-1,0)`$ initially has empty probability only $`u(2)`$. We need the extra $`H_*`$ to cover $`Q_1`$.
 
-1. For $`(0,0,0)`$ transfer $`\alpha\delta`$ of probability from empty to all.
-2. For $`(0,0,1)`$ decrease the probability of the pair of zeros from
-   $`1-r/s_1`$ to $`1-r/s_1-\alpha t/g`$. At time 1 it is $`u(2)`$.
-3. For $`(0,0,2)`$ interpolate from $`q^\circ+\theta(p_2-q^\circ)`$ to $`p_2`$
-   linearly, where $`q^\circ=1-r/\tau_1`$.
-4. For one height 1 and two nonpositive heights with at least one strictly
-   negative, use $`q^\circ+\alpha\epsilon q^\circ(1-q^\circ)`$.
-5. For one height 2 and two nonpositive heights with at least one strictly
-   negative, use $`\max(q^\circ,\eta q^\circ_{[1]})`$ throughout, where
-   $`q^\circ_{[1]}`$ replaces the 2 by 1.
-6. For $`(0,0,-1)`$ transfer a fraction $`\alpha`$ of the probability of
-   the pair joining the corner to the negative end into all-together.
+### 4.1. The target and the interpolation time
 
-Only item 2 decreases a link. The initial law dominates $`L^\circ`$.
-For (3) we omit item 2 when the site of height 1 belongs to $`A`$.
-Section 5 proves that the connection probability is nondecreasing through
-this interpolation. For the final infinite-volume construction take
-all six changes everywhere at $`\alpha=1`$ and use a monotone enlargement
-described in Section 6. This only has to dominate the interpolated law
-in cells disjoint from $`A`$. A path from $`A`$ to the exterior still gives a
-path from $`A`$ together with all its neighbours to the exterior after
-deleting all edges in cells meeting $`A`$ (start after the last such edge).
-This is why the omission does not weaken the needed percolation conclusion.
+The common time is $`\alpha\in[0,1]`$. A probability with displayed endpoints $`a\to b`$ takes the value $`(1-\eta)a+\eta b`$. Normally $`\eta=\alpha`$. Four triples, and their images by exchanging ends, use the following clocks. For the indicated row, put $`h_0=0`$, $`h_9=1`$ and take $`h_1,\ldots,h_8`$ to be the displayed integers divided by $`10000`$.
 
-## 5. Pivotal comparison
-
-Work in finite volume, including all cells that meet $`H`$. Given the
-heights the connection probability is a polynomial in $`\alpha`$.
-Differentiate one cell at a time. This also differentiates the average
-since the number of cells is finite and their probability slopes are
-uniformly bounded. A pair is pivotal when opening it makes the event
-true from false. Its contribution is the slope times the pivotal
-probability in the other cells. For an empty-to-all change use the
-corresponding difference of the two event indicators.
-
-### 5.1. Allocation of positive derivatives
-
-Take a target cell $`c`$ with corner and one end both zero. Write $`v`$ for
-its remaining end, and $`j`$ for the variable height at $`v`$.
-A loss occurs only for $`j=1`$ and $`v\in H\setminus A`$.
-Freeze all other heights and all partitions except in the three
-cells containing $`v`$. Besides $`c`$, these are a cell $`Y`$ with corner $`v`$
-and a cell $`Z`$ with end $`v`$. The conditional comparison uses unnormalised
-weights, with each side-cell weight divided by its own value at $`j=1`$.
-All the remaining factors of the height density, including the common
-normalisation, are unchanged as $`j`$ varies.
-
-* At $`j=1`$ the weighted loss coefficient in $`c`$ is $`t`$ since $`F_c=g`$.
-* At $`j=0`$ allocate half the empty-to-all derivative in $`c`$, giving $`D`$.
-  There are at most two choices of the varied end.
-* At $`j=2`$ allocate the full derivative in $`c`$, giving $`z`$. Its positive
-  end is unique.
-* At $`j=-1`$ allocate the full item 6 derivative in $`c`$, giving $`b_*`$.
-  The negative end is unique, its original pair with the corner has
-  mass $`r(\tau_1-\rho_1)`$, and $`F_c=g`$.
-* At $`j=1`$ allocate half of each item 4 derivative in $`Y,Z`$. The site
-  of height 1 in an item 4 cell is unique, and it has just two other
-  incident cells. Thus each derivative is allocated at most once in total.
-
-This accounting is valid after summing over the frozen data. For example,
-the item 4 term uses the random target partition, whereas the target
-term uses the side partitions. Both are exactly single-cell terms of
-the product-rule derivative averaged over the other cells. The height
-restriction and pivotal conditions may discard some positive terms.
-They never discard a negative term.
-
-### 5.2. Two binary statuses per pair of side cells
-
-In each side cell record whether the two sites **other than** $`v`$ are
-linked in the cell, with statuses $`0,1`$. At $`j=1,2`$ there is no minus
-link incident to $`v`$. For side statuses $`(i,k)`$ let $`L_{ik}`$ and $`H_{ik}`$
-be the indicators of $`\mathcal A`$ with the target pair respectively
-closed and open. These are increasing Boolean tables and $`L\le H`$.
-They are the same at both heights. Write $`P=H-L`$.
-
-For either side let $`p_i`$ be the status probabilities at $`j=1`$, and
-$`b_i`$ the probabilities at $`j=2`$ times $`F(2)/F(1)`$, where only the
-height at $`v`$ is varied in $`F`$. At $`j=0`$ use the same weighting by
-$`F(0)/F(1)`$ and split the mass of status $`i`$ into $`I_i`$ with $`v`$
-isolated and $`R_i`$ with $`v`$ attached. Write $`A_i=I_i+R_i`$ in this section.
-For $`j=-1`$ let $`N_i`$ denote the mass of status $`i`$ with $`v`$ isolated,
-weighted by $`F(-1)/F(1)`$. Let $`e`$ be the nonnegative item 4 probability slope at $`j=1`$ (zero
-otherwise). Use primes for the second side.
-
-If at least one side isolates $`v`$ at $`j=0`$, the side links induce
-exactly their two statuses on the other sites. Indeed $`v`$ has no
-further incident cell and belongs to neither terminal set. With the
-target empty it cannot create a bypass, and with the target all linked
-it supplies at least the target pair. Thus when $`P_{ik}=1`$ we can count
-at least $`I_i A'_k+R_i I'_k`$ as pivotal mass at height 0. This
-argument permits arbitrary frozen connections, including wired sets.
-
-At $`j=-1`$ require that **both** sides isolate $`v`$. Before the item 6
-transfer, the target links the corner to $`v`$ only. This is equivalent
-to the empty target for the event since $`v`$ is then a leaf outside
-the terminal sets. After the transfer the two target zeros are linked.
-Thus $`N_i N'_k`$ is a lower bound on the corresponding pivotal mass when
-$`P_{ik}=1`$.
-
-For the side derivative, let $`q`$ denote the target pair probability
-at height 1. Its closed and open weights including the factor $`1/2`$
-are bounded below by
 ```math
-g(1-q)/2\ge c_0=f/2,\qquad gq/2\ge c_1=g u(2)/2.
+\begin{array}{c|rrrrrrrr}
+(C,N,E)&1&2&3&4&5&6&7&8\\ \hline
+(0,-1,-1)&943&1708&2507&3284&4640&4685&6451&6811\\
+(0,-1,1)&921&1846&3061&3260&5713&5769&7930&7986\\
+(0,-2,-1)&1702&3891&6009&7352&7827&7883&8375&9734\\
+(0,-1,2)&1331&4566&8378&9722&9778&9833&9889&9944
+\end{array}
 ```
-For $`M=c_0L+c_1H`$ it therefore suffices to check
+
+Use the Bernstein polynomial
+```math
+ \eta=\sum_{i=0}^9 h_i\binom9i\alpha^i(1-\alpha)^{9-i}.
+```
+The ordinary clock uses $`h_i=i/9`$. Each list increases strictly from zero to one. The distinct clocks let us move gains between the beginning and the end of the interpolation. The residual probability at a nonpositive triple always goes to all-together.
+
+**Target $`(0,-1,0)`$.** Its empty, $`CE`$ and $`CN`$ probabilities are
+```math
+\begin{array}{c|ccc}
+ & 0\text{ (empty)} & CE & CN\\ \hline
+ \alpha=0&u(2)&0.02664&0.21421\\
+ \alpha=1&Q_1&0.00534&0.02900
+\end{array}                                                        \tag{4}
+```
+The $`NE`$ probability is zero. Reserve a transfer of $`0.006`$ from $`CN`$ to all-together for the **negative end**. If the **zero end** belongs to either of our terminal sets $`A`$ and $`H^c`$, run only the reserved transfer. Thus for this boundary law the empty and $`CE`$ probabilities stay at their time-zero values while $`CN`$ decreases by $`0.006`$. This convention applies only to (4).
+
+Write $`F_i`$ for an increasing indicator evaluated at partition $`i`$ of this triangle, with everything else fixed. The rest of the derivative in (4), assigned to the zero end when it lies outside the terminals, is
+```math
+ -H_*(F_4-F_0)+0.02130(F_4-F_2)+0.17921(F_4-F_3).                 \tag{5}
+```
+Indeed $`0.21421-0.02900-0.006=0.17921`$. Both positive coefficients in (5) exceed $`H_*`$. Thus a negative contribution is possible only when $`F_0=0`$ and $`F_2=F_3=1`$. The two corner pairs must **each** suffice. This is the reason for the choice of cell and of transfer in (4).
+
+### 4.2. The remaining laws
+
+All rules allow exchange of the ends. Unmarked probabilities are constant in time.
+
+**Nonpositive triples.** At all zeros use Section 3. At zero corner and one strictly negative end, other than the target, use only empty and all-together. The empty mass at $`(0,-m,0)`$ changes as $`0.1653\to0.156`$ if $`m=2`$, changes as $`0.91\rho_m\tau_m\to0`$ if $`3\le m\le16`$, and is zero if $`m\ge17`$.
+
+At $`(0,-m,-1)`$ with $`m\ge1`$ use only empty and all-together, except for $`m=2`$. Let $`d(h)`$ be the empty probability in Section 3, and write $`d_*=d(0,-1,-1)`$. Use the following empty masses.
+
+| $`m`$ | Empty mass |
+| --- | --- |
+| $`1`$ | $`d_*\to0.01677`$ |
+| $`2`$ | $`0.0662\to0.0014`$ |
+| $`3\le m\le16`$ | $`3d(h)/4\to7d(h)/20`$ |
+| $`m\ge17`$ | $`0`$ |
+
+At $`(0,-2,-1)`$ also retain each proper pair mass from Section 3, then decrease those masses to zero. At $`(0,-2,-2)`$ take half of each Section 3 mass other than all-together, then decrease those masses to zero. At other nonpositive triples apply only the first matching rule.
+
+1. With any height at most $`-3`$, use all-together.
+2. At $`(-1,-2,0)`$ move the fraction $`0.976`$ of the Section 3 mass of $`CN`$ to all-together.
+3. Otherwise use Section 3.
+
+**Mixed triples.** Denote the unique positive height by $`n`$ and write $`-m`$ for the minimum. With two zeros use the probabilities $`Q_1,Q_2,0`$ above for a positive end. For a positive corner set $`q`$ to $`0.11\to0.149`$ if $`n=1`$, and zero otherwise.
+
+With one zero and $`m,n\ge1`$ put
 ```math
 \begin{aligned}
-0\le{}&
-\sum_{ik}P_{ik}
-\left[D(I_i A'_k+R_i I'_k)+z b_i b'_k+b_* N_i N'_k-t p_i p'_k\right]\\
-&+e\sum_k p'_k(M_{1k}-M_{0k})
- +e'\sum_i p_i(M_{i1}-M_{i0}).
+ (J_1,J_2,J_{\ge3})&=(0.12,0.14,0.19),\\
+ (U_1,U_2,U_{\ge3})&=(0.435,0.530,0.600),\\
+ (D_1,D_2,D_{\ge3})&=(0.565,0.465,0.400).
 \end{aligned}
-\tag{4}
 ```
-All differences of $`L`$ and $`H`$ here are nonnegative. They account in
-particular for a side pair whose opening would destroy target pivotality
-by connecting the terminal sets without that target.
+Here and below the subscript $`\ge3`$ denotes a constant tail. The rules are as follows.
 
-### 5.3. Finite tests
-
-A side is finite for this check when both fixed heights have magnitude
-less than $`M=20`$. `profile` computes the preceding quantities from the
-weights and partitions. The two fixed sites are interchangeable for
-$`Y`$, giving 780 possibilities, and ordered for $`Z`$, giving 1521.
-The function `finite_checks` covers all 1,186,380 pairs.
-It first checks if every bracket in (4) is nonnegative. Otherwise
-`cuts` checks all nested increasing tables with $`P`$ nonempty.
-
-All status probabilities and slopes are bounded uniformly for the
-whole interpolation. In particular at $`j=0`$ we can drop all the mass
-being transferred in item 6 from both the old and new positions in the
-table, since these terms can only help in (4). When $`j=-1`$ this transfer
-does not affect the isolation of $`v`$ since the original pair already
-touches $`v`$.
-
-At $`j=0`$ with one fixed height positive, the two sites besides $`v`$
-cannot be linked. If the sole status has weight $`x=F(0)/F(1)`$, use
-$`I=x(1-q_{\max})`$ and $`R=xq_{\max}`$ for the largest possible attachment
-probability of $`v`$. This is conservative since the expression
-$`I A'+R I'=x I'+I R'`$ increases with isolation at fixed total.
-It covers the omitted item 2 as well. If status 1 has identically zero
-probability at height 1, dropping it only omits nonnegative terms,
-and its own item 4 slope is zero.
-
-### 5.4. Large sides with a positive fixed height
-
-For any side put $`x=F(0)/F(1)`$, $`y=F(2)/F(1)`$ and $`w=F(-1)/F(1)`$.
-A fixed height $`h`$ on an edge with weight function $`W`$ and consecutive
-ratios $`\omega`$ contributes to $`xy`$ the factor
+* At $`(n,0,-m)`$ take $`J_m\to U_m`$ if $`n=1`$ and zero otherwise.
+* At $`(-m,0,n)`$ use $`q^\circ`$ when $`\max(m,n)\le2`$. Outside this range take $`D_{\ge3}`$ for $`m=1`$ and one for $`m\ge2`$.
+* At $`(0,-m,n)`$ with $`m=n=1`$ take $`q^\circ\to1/2`$. For $`(m,n)=(1,2)`$ take $`0.0122\to0.42`$, for $`(2,1)`$ take $`q^\circ\to0.58`$, and for $`(2,2)`$ use $`q^\circ`$. Outside this range take zero for $`m<n`$ and $`1/2`$ for $`m=n`$. For $`m>n`$, $`m\ge3`$, take $`1-A(x)\to1`$, where
 ```math
-\frac{W(h)W(h-2)}{W(h-1)^2}=
-\begin{cases}
-\omega_0^2,&h=1,\\
-\omega_\ell/\omega_{\ell-1},&\ell=|h-1|\ge1 .
-\end{cases}
+ x=\rho_n/\rho_{m-1},\qquad
+ A(x)=\begin{cases}
+ 0.15&1\le x\le2.9,\\
+ 0.045&2.9<x\le10,\\
+ 0&x>10 .
+ \end{cases}
 ```
-It is at least $`f`$ in either case. The factor for $`w/x^2`$ is the same
-with $`\ell=|h|`$ and the exceptional case $`h=0`$. If $`|h|\ge M`$ both
-factors are at least $`(M-1)/M`$.
 
-Suppose at least one fixed height is positive and at least one has
-magnitude at least $`M`$, possibly the other one. There is only status 0.
-Put $`k=0.949,\ c=0.405`$. We will use
+With two strictly negative sites and $`\max(m,n)\le2`$ use $`q^\circ`$ except when the corner is $`1`$. For corner $`1`$ take $`0.25\to0.92`$ if both ends are $`-1`$, and $`q^\circ\to0.76`$ otherwise. For $`\max(m,n)\ge3`$ use the following list.
+
+* With positive corner and one negative end equal to $`-1`$, set $`q=0.69`$ if $`n=1`$ and zero otherwise. With positive corner and both ends at most $`-2`$, set $`q=1`$ if $`n=1,2`$, and use $`q^\circ`$ otherwise.
+* With corner $`-1`$ and ends $`-m,n`$ take $`1`$ for $`m>n`$, $`0.913`$ for $`m=n`$, $`0.76`$ for $`1=m<n`$ and $`0.86`$ for $`2\le m<n`$.
+* With corner at most $`-2`$ take $`1`$.
+
+The kernels at time zero all dominate $`L^\circ`$. We verify that fact next before using the interpolation.
+
+
+### 4.3. Checks of the starting law
+
+Probabilities and inequalities on bounded sets stated here are checked in **first_checks**. In the nonpositive region, all changes at time zero are upward transfers from Section 3. In particular at the target the Section 3 empty mass is $`u(2)`$, with $`CE`$ and $`CN`$ masses
+$`\rho_1(\tau_1-r)`$ and $`r(\tau_1-\rho_1)`$ respectively. These cover the first row of (4). At $`(0,-1,-1)`$ move all the original pairs to all-together. At $`(0,0,-2)`$ the original empty mass is at least $`0.1653`$. At $`(0,-m,-1)`$ with $`m=2`$ it is at least $`0.0662`$. At $`(0,-m,0)`$ for $`3\le m\le16`$ it is at least $`0.91\rho_m\tau_m`$. The other nonpositive rules plainly move mass upwards at the start. All displayed residual masses are nonnegative. At two zeros the only new mixed case is a positive corner, for which $`q^\circ=0`$.
+
+Here are details of the unbounded comparisons for the mixed cases. The finite one-zero comparisons through $`m,n\le2`$ use (2) directly. With one zero and $`\max(m,n)\ge3`$ consider the three possible positions of the corner.
+
+1. For $`(0,-m,n)`$ and $`m<n`$, the two ratios competing with $`\rho_m`$ in (2) are $`\rho_{n-1}`$ and $`s(n+m)/s(n-1-m)`$. The first is at most $`\rho_m`$. For $`m=1`$ the second is at most $`s(4)/s_1\le\rho_1`$ since $`n\ge3`$. For $`m\ge2`$ it is at most $`s(2m+1)\le\rho_m`$. The last bound starts at $`m=2`$ and propagates since the left ratio is $`\tau_3^2`$ while the right ratio is at least $`m/(m+1)`$ for the step to $`m+1`$. Thus $`q^\circ=0`$. For $`m=n\ge3`$ the competitors are $`\rho_{m-1}`$ and $`s(2m)/s_1`$. Both are at most $`2\rho_m`$ by Section 1.1 and the same induction starting at three. This gives $`q^\circ\le1/2`$.
+   For $`m>n`$, $`m\ge3`$, the larger competing ratio is $`\rho_{n-1}`$. In fact $`s(n+m)/s(m-n+1)\le\rho_{n-1}`$. For $`n=1`$ the left side is $`\tau_m\le r`$. For $`n\ge2`$ its maximum over $`m>n`$ occurs at $`m=n+1`$, giving $`\tau_2\tau_3^{2n-2}`$. Start at $`\tau_2\tau_3^2\le\rho_1`$ and use $`\tau_3^2\le n/(n+1)`$. Write $`c_i=\rho_i/\rho_{i-1}`$, nondecreasing as shown in Section 5.2. Then
 ```math
-A_0=x,\quad I_0\ge k\min(x,1),\quad b_0=y\ge c/x,\qquad
-N_0\ge k\min(w,y)\ge kc\min(x^2,1/x).
-\tag{5}
+ 1-q^\circ=\rho_m/\rho_{n-1}=c_mc_n/x\ge c_3c_1/x\ge A(x)
 ```
-The curvature estimates prove the ratio bounds. With both fixed heights
-positive there is no attachment, so suppose they are $`-m,n`$ with
-$`m\ge0,n\ge1`$. Write $`W_a,W_b,W_d`$ for the functions on edges from
-$`v`$ to $`-m`$, from $`v`$ to $`n`$ and between the two fixed sites respectively.
-Let $`a,b`$ be the ratios of $`W_a,W_b`$ at $`m,n-1`$ respectively, and write
+   by the two breakpoint tests. This proves initial domination throughout the three ranges.
+2. At $`(n,0,-m)`$ the link ratio in the numerator of (2) is $`\tau_m`$, compared against $`\rho_{n-1}`$ and $`u(n+m)/u(|n-1-m|)`$. For $`n\ge2`$ the latter is a product of at least three consecutive ratios, at most $`u(3)`$. Both competitors are smaller than $`\tau_3`$. For $`n=1`$ we have $`m\ge3`$, and the competitors are at most $`r`$. So $`q^\circ\le1-\tau_3/r\le J_{\ge3}`$.
+3. At $`(-m,0,n)`$ it suffices to check $`m=1,n\ge3`$. The competing ratios for $`\rho_1`$ are $`\tau_{n-1}`$ and $`u(n+1)/u(n-2)`$, at most $`\tau_2`$. Thus $`q^\circ\le 1-\rho_1/\tau_2\le D_{\ge3}`$.
+
+With two strictly negative sites we only have to consider the larger range. At $`(n,-1,-k)`$ the numerator ratio is $`s(k+2)/s(k-1)\ge\tau_3^3`$. For $`n\ge2`$ each competitor is a product of at least three consecutive $`\rho`$'s so is at most $`u(3)<\tau_3^3`$. For $`n=1`$ each competitor is at most $`\rho_1`$, and $`\tau_3^3\ge0.31\rho_1`$ suffices.
+
+Finally at $`(-1,-m,n)`$ it remains to consider $`n\ge m`$ and $`n\ge3`$. Now the numerator and its competitors are
 ```math
-a_*=\frac{W_a(m+2)}{W_a(m-1)},\qquad
-b_*'=\frac{W_b(n+1)}{W_b(n-2)},\qquad
-d_*=\frac{W_d(m+n)}{W_d(m+1-n)}.
+ L_m=\frac{u(m+2)}{u(m-1)},\qquad
+ \frac{u(n+1)}{u(n-2)},\qquad \frac{s(n+m)}{s(|n-1-m|)}.
 ```
-These are the relevant reflection ratios at $`j=-1`$, while at $`j=0`$
-they are $`a,b,d_*`$. We have
+For $`n>m`$ the first competitor is at most $`L_m`$. For $`m=1`$, the second is at most $`s(4)/s_1`$, and $`L_1\ge 0.24\,s(4)/s_1`$. For $`m\ge2`$ it is at most $`s(2m+1)`$ and $`L_m\ge0.14\,s(2m+1)`$. The latter starts at two and propagates since $`L_{m+1}/L_m=\rho_{m+2}/\rho_{m-1}\ge m/(m+3)\ge2/5>\tau_3^2`$. For $`m=n\ge3`$, the ratio to the first competitor is $`\rho_{m+1}/\rho_{m-2}\ge\rho_4/\rho_1\ge0.087`$, by the increasing consecutive ratios proved below. Against the second competitor use $`L_m\ge0.087\,s(2m)/s_1`$, starting at three and propagating as before. This completes the checks.
+
+## 5. The pivotal comparison
+
+Take nested lattice squares $`A\subset H`$. Identify each of $`A`$ and the exterior of $`H`$ to a terminal. We show the probability of connecting the terminals is nondecreasing during the interpolation. Given the heights, partition choices are independent. Differentiating gives a sum over cells of derivatives acting on their own law with the other laws held at their current values. This is a finite polynomial calculation after conditioning on heights. Differentiation commutes with the height average since finitely many cells and bounded slopes give a uniform bound.
+
+### 5.1. Grouping contributions at a single site
+
+Fix $`v\in H\setminus A`$ and all heights except $`j=h_v`$. Call a cell containing $`v`$ as an end eligible if its corner has height zero and its other end has height $`-1`$. There are at most two such cells. If neither is eligible we assign no contribution to $`v`$.
+
+To specify the groups, split the derivative in each changing triangle among its three sites. The split uses the actual heights. At the target $`(0,-1,0)`$ assign the reserved transfer to the negative end and (5) to the zero end. If the zero end belongs to a terminal, (5) is absent by definition. For other triangles use the fractions below. Apply the same fraction to every changing entry of the law. Coordinates always follow the displayed order, with an exchange of ends allowed.
+
+| Heights | Corner | First end | Second end |
+| --- | --- | --- | --- |
+| $`(0,-1,-1)`$ | $`0`$ | $`1/2`$ | $`1/2`$ |
+| $`(0,-2,-1)`$ | $`0.11`$ | $`0.88`$ | $`0.01`$ |
+| $`(0,-m,-1),\ 3\le m\le16`$ | $`0.88`$ | $`0`$ | $`0.12`$ |
+| $`(0,-2,0)`$ | $`0.30`$ | $`0`$ | $`0.70`$ |
+| $`(0,-m,0),\ 3\le m\le16`$ | $`0.88`$ | $`0`$ | $`0.12`$ |
+| $`(0,-1,n),\ n=1,2`$ | $`0`$ | $`0`$ | $`1`$ |
+| $`(0,-2,1)`$ | $`1/4`$ | $`0`$ | $`3/4`$ |
+| All other changes | $`1`$ | $`0`$ | $`0`$ |
+
+In the last line the varying triples are $`(0,-2,-2)`$, $`(0,-m,n)`$ with $`m>n>0`$ and $`m\ge3`$ in the two nonzero bands, and those with a positive corner of height one. Every assigned site in the table has height in $`[-2,2]`$.
+
+When at least one cell is eligible, the group at $`v`$ takes the indicated fractions from **all three incident cells**, including both eligible cells if present. A transfer assigned to a site in either terminal or to a site with no eligible cell may be discarded, since every possibly adverse term (5) is assigned to a nonterminal site with an eligible cell. We can also discard any part at $`|j|=2`$, for the same reason. No derivative is used twice, since each row sums to one. The choice of whether to use the terms with $`|j|=2`$ will depend only on the other heights at this stage. We prove that the sum for each remaining group, averaged over $`j`$, is nonnegative.
+
+Exchange axes as needed to call an eligible cell $`C`$ with $`v`$ its east end. Label its sites and those of the two remaining cells containing $`v`$ as
 ```math
-d_*\le\max(a_*,b_*')\le\max(a,b).
+ C=(0,1,6),\qquad Y=(6,2,3),\qquad Z=(4,6,5).
 ```
-Indeed put $`h=\min(m,n-1)`$ and $`L=\max(m,n-1)\ge M-1`$. The product
-for $`d_*`$ runs from index $`L-h`$ to $`L+h`$. For $`h=0,1,2`$ compare the
-product of $`\tau`$ on these indices at $`L=M-1`$ with $`\rho_1,u(3)`$ and
-$`\rho_1\rho_2\rho_3`$ respectively. For $`h\ge3`$ use
-$`s(2h+1)\le\rho_{h-1}\rho_h\rho_{h+1}`$. This is checked at 3 and
-propagates since the right side changes by a factor at least
-$`(h/(h+3))\ge1/2`$ each step and the left by at most $`\tau_7\tau_8`$.
+Site $`6`$ is $`v`$ and the fixed heights at sites $`0,1`$ are $`0,-1`$ respectively. Write $`y_1,y_2`$ for the heights at $`2,3`$ and $`z_1,z_2`$ for those at $`4,5`$. Thus $`Z`$ is eligible exactly when $`(z_1,z_2)=(0,-1)`$.
 
-By (2), before modification the weighted isolated masses at $`j=0,-1`$
-are $`\min(x,1)`$ and $`\min(w,y)`$ respectively. This follows by using
-$`x=b/a`$ and $`w a_*/b_*'=y`$ in the no-link probabilities.
-The boost for $`n=1`$ leaves at least a fraction $`1-\epsilon`$.
-For $`n=2`$ we have $`m\ge M`$. If the second option in item 5 is used at
-$`j=0`$, let $`b_1`$ be the index-zero ratio of $`W_b`$. At $`n=1`$ the original
-no-link probability is $`a/b_1`$ since $`a\le\tau_M<r`$. Hence the
-weighted isolation at $`n=2`$ is at least
+Freeze the partitions of all cells outside $`C,Y,Z`$. Their conditional probabilities are independent of $`j`$. Together with the terminal identifications they give an equivalence relation, or wiring, on $`0,\ldots,5,7,8`$, where $`7,8`$ label the two terminals. Site $`6`$ is free since it has no other incident cells and is in neither terminal. If the terminals are already joined all contributions vanish.
+
+**Planarity of the wiring.** The six sites around $`v`$ are a hexagon with cyclic order $`0,1,2,3,5,4`$. All the links of the frozen cells are in its closed exterior. To implement each terminal identification we may add all square-lattice edges within that terminal set, since both sets are nearest-neighbour connected. These added edges are also in the closed exterior. In fact no square-lattice edge enters the open hexagon without having $`v`$ as an endpoint. This follows directly by drawing the six incident edges of the triangulation. Thus two distinct classes of the wiring cannot alternate at four positions around this ring. Otherwise they would give disjoint paths joining alternating pairs in a closed disc on the sphere, contrary to planar separation. Paths on the boundary can be moved slightly into the disc while keeping different classes disjoint. Only finitely many edges are needed to witness either connection, including through the exterior terminal.
+
+The function **planar** tests this necessary condition, also allowing the exchange $`2\leftrightarrow3`$ so that the two end heights in $`Y`$ may be sorted. It imposes no restrictions on where a terminal may occur.
+
+**The local calculation.** For a fixed wiring let $`F(i,k,l)`$ be the indicator of a terminal connection when the partitions of $`C,Y,Z`$ are $`i,k,l`$. Adjoin those partitions to the wiring and take the equivalence relation they generate. For a transfer $`a\to b`$ in cell $`D`$ write $`\Delta_D^{ab}F`$ for the difference between $`F`$ at $`b`$ and at $`a`$, keeping the other two arguments fixed. This is always zero or one for transfers under consideration.
+
+Let $`p_D(j)`$ be the vector of the five current probabilities in cell $`D`$ at height $`j`$. For any of the three cells define
 ```math
-(1-\eta)b/a+\eta b/b_1
-\ge (1-\eta)\rho_1/\tau_M+\eta/2\ge 1 .
+ r_D(j)=F(h_D(j))/F(h_D(0)),\qquad D_j=r_D(j)p_D(j).
 ```
-At $`j=-1`$ the second option leaves at least $`(1-\eta)w\ge ky`$ since
-$`a_*/b_*'\le \tau_{M-1}\tau_M\tau_{M+1}/u(3)`$. This proves (5).
+Here $`F`$ on height triples denotes the weight in Section 1. Dividing by the common conditional weight at zero leaves the ratio $`r_C(j)r_Y(j)r_Z(j)`$. In particular $`C`$ contributes $`r/s_1`$ at $`-1`$ and $`r\tau_1`$ at $`1`$.
 
-With one side satisfying (5) and the other finite, restrict the latter
-to the set $`S`$ of statuses with $`P=1`$ against status 0. Denote sums over
-$`S`$ on that side by $`I_S,R_S,b_S,N_S,p_S`$. The guaranteed side-derivative
-payment $`W`$ is $`c_0 e`$ for $`S=\{0\}`$, $`c_1e`$ for $`S=\{1\}`$, and zero
-for $`S=\{0,1\}`$. In the first case opening the side changes $`L`$ from
-zero to one and in the second it changes $`H`$ from zero to one.
-The empty set costs nothing. With
-$`u=D I_S,\ v=D k R_S,\ z'=zc b_S,\ n'=b_* kc N_S`$, it suffices to have
+Write $`\lambda_D^{ab}(j)`$ for the signed rate of the assigned transfer $`a\to b`$, before multiplying by $`\eta'`$. A decreasing empty mass going to all-together is represented by its drop as $`\lambda_D^{04}`$. At $`(0,-2,-1)`$ and $`(0,-2,-2)`$ also move each decreasing pair to all-together. All changes of mixed pairs are from empty to that pair. For (5) take rates $`-H_*,0.02130,0.17921`$ from $`0,2,3`$ to $`4`$, with the end exchange if appropriate. Use the stated fractions of the full rates. In the half assignment the rate is $`(d_*-0.01677)/2`$. The reserved rate is $`0.006`$. Thus **transfers** is specified directly by Section 4 and the grouping rule.
+
+Put $`R_D^{ab}(j)=r_D(j)\lambda_D^{ab}(j)\eta'_D(\alpha)`$, using the interpolation clock of $`D`$ at height $`j`$. The assertion for the group is
 ```math
-u x+v\min(x,1)+z'/x+n'\min(x^2,1/x)+W\ge t p_S .
+ \sum_{j\in J}\sum_{D}\sum_{a\to b} R_D^{ab}(j)
+ \sum_{k,l=0}^4 (D'_j)_k (D''_j)_l\,\Delta_D^{ab}F(k,l)\ \ge\ 0.       \tag{6}
 ```
-For $`x\le1`$ replace $`x^2`$ by $`2a x-a^2`$ at some $`a\in\{0,1/16,\ldots,1\}`$,
-then use AM–GM for the linear and reciprocal terms. For $`x\ge1`$ use
-$`2\sqrt{u(z'+n')}+v+W`$. `free_tests` verifies these by squaring
-the positive part of the required difference.
+In each term $`D',D''`$ are the other two cells in their order of appearance in $`(C,Y,Z)`$. The inner sum is just expectation over their independent partitions, times their two weight ratios. All terms at nonzero $`j`$ are nonnegative. We use $`J=\{0,-1,1,-2,2\}`$ when both side profiles below are exact and $`J=\{0,-1,1\}`$ otherwise. The uncounted transfers are nonnegative.
 
-When both sides satisfy (5), write $`x,x'`$ for their ratios.
-If either is at most one the height-zero gain is at least $`Dkxx'`$.
-Add $`zc^2/(xx')`$ and apply AM–GM. Otherwise the height-zero gain is at
-least $`Dk\max(x,x')\ge Dk\sqrt{xx'}`$. The other two gains together
-give at least $`(z+b_*k^2)c^2/(xx')`$. AM–GM with the first term
-split in half gives the lower bound
-$`3((Dk)^2(z+b_* k^2)c^2/4)^{1/3}`$.
-
-### 5.5. Large sides with both fixed heights nonpositive
-
-Let the fixed heights be $`-m,-n`$ with $`L=\max(m,n)\ge M`$ and
-$`h=\min(m,n)`$. We use the following bounds, where the subscript
-on $`q^\circ`$ indicates the positive value at $`v`$:
+If neither eligible cell can have a loss in (5), the group is nonnegative. Otherwise choose the axes so an eligible cell allowing that loss is $`C`$. Exchanging the axes and relabelling the two ends of each cell respects the geometry, all laws and the transfer rules. Thus **masks** need only keep tables in which for some $`k,l`$
 ```math
-q^\circ_1\ge S_*=0.83,\qquad q^\circ_2\ge B_*=0.729 .
+ F(0,k,l)=0,\qquad F(2,k,l)=F(3,k,l)=1 .
 ```
-For $`q^\circ_1`$ the opposite ratio is at most $`\tau_L`$ if $`h=0`$,
-or $`\tau_{L-1}\tau_L\tau_{L+1}`$ if $`h\ge1`$. The larger of the two
-incident ratios is at least $`r`$ in the first case and $`\rho_L`$ in
-the second. Thus the quotient in (2) is at most $`\tau_M/r`$ or
-$`(J/\beta)\tau_{M-1}\tau_{M+1}`$ respectively.
+If both cells can lose, both derivatives are included in (6). From 3,263 initial wirings, removing crossings, applying the loss condition and keeping one copy of each full table gives 145 cases.
 
-For $`q^\circ_2`$ with $`h=0,1`$ the larger incident ratio is at least
-$`\rho_1,u(3)`$ respectively and the preceding opposite bounds still
-apply. For $`h\ge2`$ the opposite ratio is at most
-$`\prod_{i=L-2}^{L+2}\tau_i`$, while an incident ratio is at least
-$`\rho_{L-1}\rho_L\rho_{L+1}`$. Use
-$`(J/\beta)^3\tau_{M-2}\tau_{M+2}`$ as quotient bound.
+### 5.2. Profiles for arbitrary heights
 
-At $`j=0`$ the probability of **no** link between the two fixed sites
-in the original table is the opposite ratio times the larger incident
-ratio. Indeed, writing $`i=v`$ and $`x_j`$ for that larger incident ratio,
-we have $`d=B_j`$ and $`B_j+B_l-d=x_i x_j`$.
-Here $`x_i\le\tau_L`$ and $`x_j\le s_1`$. Thus the linking probability
-is at least $`1-\tau_M s_1`$. At $`j=-1`$, reflecting $`v`$ to height 2
-shows that $`N_1=y q^\circ_2`$ exactly. Indeed the pair mass for the
-two fixed sites is $`B_v-d`$ and $`w B_v=y`$. Similarly the isolated
-masses at $`j=0`$ are the original status probabilities at $`j=1`$.
-Together we have
+Each profile records the probabilities and signed rates in a side cell $`D=Y,Z`$ for the required choices of $`j`$, together with the factors $`w_0=1,w_-,w_+`$ and a range for a **positive** number $`x`$. To cover an actual choice of heights we require the recorded probabilities and rates to agree and
 ```math
-x\ge X=10.6,\quad A_1\ge A_*x,\quad
-b_1,N_1\ge B_* y,\quad xy\ge C_*=0.569,\qquad A_*=0.90.
-\tag{6}
+ r_D(-1)\ge x w_-,\qquad r_D(1)\ge w_+/x .                           \tag{7}
 ```
-Here $`x\ge1/(\tau_M s_1)`$ and the curvature factors are at least
-$`M/(M+1)`$ and $`\min(\rho_1/r,\tau_1/s_1,2/3)`$.
+These are the correct directions because all terms at nonzero $`j`$ in (6) are nonnegative. An exact row uses $`x=1`$ and the actual ratios at all five heights, including $`-2,2`$. Use exact rows for both fixed heights in $`[-2,2]`$. Sort the end heights in $`Y`$ since transposing those sites just permutes the wiring labels already allowed. Include a second version for $`Y`$ at $`(-1,0)`$ and $`Z`$ at $`(0,0)`$ for the boundary law in (4). These are the only cases in a side cell in which the zero end of (4) can be in a terminal, since $`v`$ is in neither.
 
-Fix a status $`l`$ on the other side. If $`P_{0l}=1`$ and $`P_{1l}=0`$,
-then $`L_{1l}-L_{0l}=1`$. The available derivative
-$`c_0\epsilon q^\circ_1(1-q^\circ_1)p'_l`$ covers the entire cost
-$`t p_0p'_l`$, since $`p_0\le 1-q^\circ_1`$ and
-$`c_0\epsilon S_*\ge t`$. For all remaining costs we can use just
-status 1 on the large side, paying $`t p'_l`$ when $`P_{1l}=1`$.
+In $`Y`$ also use exact rows for $`(-m,0)`$ and $`(-m,-1)`$ with $`3\le m\le16`$. In $`Z`$ take exact rows when $`|z_1|\le2`$, $`z_2=\pm3,\pm4,\pm5`$. For $`z_1=0`$ add $`z_2=-6,\ldots,-36`$. The last magnitude for each sign and fixed $`z_1`$ covers all larger magnitudes of that sign. Here is why.
 
-For a finite other side take $`S=\{l:P_{1l}=1\}`$ there and $`W`$ as
-in Section 5.4. The other side's derivative in this row gives at
-least $`S_* W`$. With $`u=D A_* I_S`$ and
-$`z'=B_* C_*(z b_S+b_* N_S)`$ it suffices to check
+* At $`|z_2|\ge5`$ the diagonal weight ratios from height zero to any of the four other heights are constant, since all the factors have index at least three. The square bond used in the ratio has other height $`z_1`$.
+* For $`z_1=0,z_2=-m`$, the $`j=0,-1,-2`$ laws stabilise by $`m=17`$. For $`j=1,2`$ the parameter $`\rho_j/\rho_{m-1}`$ of Section 4.2 exceeds ten when $`m\ge36`$, since $`\rho_2>10\rho_{35}`$. All assigned rates have then stabilised too.
+* In the remaining cases the larger magnitude beats both $`|j|`$ and $`|z_1|`$. For $`z_1=1,2`$ with negative $`z_2`$, a negative $`j`$ selects the large positive-corner rule, including $`q=1`$ for $`j=-2`$. For $`z_1=-1,-2`$ with positive $`z_2`$, a negative $`j`$ selects the large negative-corner rule with positive height larger than both negative magnitudes. Other cases follow from the one-zero, same-sign and at-least-two-positive rules. No other comparison with the large magnitude affects the law or the assignment.
+
+For the other profiles write $`c_i=\rho_i/\rho_{i-1}`$ for $`i\ge1`$. The product of the two ratios of an edge weight from zero to $`-1,1`$ is $`c_i`$ if the other height has magnitude $`i\ge1`$, and $`f`$ for magnitude zero, on a square edge. On a diagonal these quantities are $`\tau_i/\tau_{i-1}`$ and $`s_1^2`$. Both lists are nondecreasing. To see this for the diagonal use $`\tau_1\ge\tau_0^3`$, $`\tau_1^2\le\tau_0\tau_2`$, $`\tau_2^2\le\tau_1\tau_3`$. For the Bessel list the first three steps are checked directly. For $`i\ge3`$, Section 1.1 and $`\beta^2/4<4/5`$ give
 ```math
-u x+z'/x+S_* W\ge t p_S.
+ c_i=\rho_i(2i+\beta\rho_i)/\beta\le
+ \frac{i}{i+1}+\frac{\beta^2}{4(i+1)^2}
+ \le\frac{i+1}{i+2}\le c_{i+1}.
 ```
-`free_tests` uses the better of $`u X`$ and $`2\sqrt{u z'}`$ for the
-first two terms.
 
-For a second large side of this same type, $`I'_l\ge p'_l/(1+\epsilon)`$
-by the reflected masses above and item 4. Thus it suffices that
-$`D A_* X/(1+\epsilon)\ge t`$. For a second side satisfying (5),
-with ratio $`x'`$, if $`x'\ge1`$ then $`D A_* Xk\ge t`$ suffices. For
-$`x'\le1`$ use AM–GM on $`D A_* kxx'+z B_* C_* c/(xx')`$.
-All the constant inequalities used here and in Section 5.4 are in
-`tail_checks`. This completes (4) and hence the derivative comparison.
-In particular (3) holds with the changed law and the omission specified
-in Section 4.
+In the next two tables choose $`x=r_D(-1)`$ and a lower bound $`K`$ on $`r_D(-1)r_D(1)`$. Take
+```math
+ w_0=1,\qquad w_-=1,\qquad w_+=K.
+```
+The representative in a row gives the probabilities and assigned transfers throughout its class by the rules in Section 4. In particular at $`(j,-m,n)`$ with $`m,n\ge1`$ and $`\max(m,n)\ge3`$, the large mixed laws distinguish the two orders, equality and, for $`m<n`$, the case $`m=1`$. At $`m>n`$, the $`x`$ of (7) is exactly the ratio selecting $`A(x)`$ in Section 4.2. The table keeps these cases separate.
 
-## 6. Monotonicity and coupling tests
+In $`Y`$ let $`m,n`$ be positive, and apply the following rows only when the larger fixed magnitude is at least three. Unlisted endpoints for $`x`$ are zero or infinity.
 
-Use the full rule at time 1, with two enlargements.
+| Fixed heights | Representative | Range for $`x`$ | $`K`$ |
+| --- | --- | --- | --- |
+| $`(-m,0)`$, $`m\ge17`$ | $`(-17,0)`$ | $`x\ge r/\rho_{16}`$ | $`c_3f`$ |
+| $`(-m,-1)`$, $`m\ge17`$ | $`(-17,-1)`$ | $`x\ge 1/(r\rho_{16})`$ | $`c_3c_1`$ |
+| $`(-m,-n)`$, $`m\ge n\ge2`$ | $`(-3,-2)`$ | $`x\ge1/(\rho_1\rho_2)`$ | $`c_3c_2`$ |
+| $`(0,n)`$ | $`(0,3)`$ | $`x\le r\rho_3`$ | $`c_3f`$ |
+| $`(m,n)`$, $`1\le m\le n`$ | $`(1,3)`$ | $`x\le\rho_1\rho_3`$ | $`c_3c_1`$ |
+| $`(-m,n)`$, $`m>n`$, $`A=0.15`$ | $`(-3,1)`$ | $`1\le x\le2.9`$ | $`c_3c_1`$ |
+| $`(-m,n)`$, $`m>n`$, $`A=0.045`$ | $`(-7,1)`$ | $`2.9\le x\le10`$ | $`c_3c_1`$ |
+| $`(-m,n)`$, $`m>n`$, $`A=0`$ | $`(-30,1)`$ | $`x\ge10`$ | $`c_3c_1`$ |
+| $`(-1,n)`$ | $`(-1,3)`$ | $`x\le\rho_3/r`$ | $`c_3c_1`$ |
+| $`(-m,n)`$, $`2\le m<n`$ | $`(-2,3)`$ | $`x\le1`$ | $`c_3c_2`$ |
 
-* At an all-nonpositive triple other than $`(0,0,0)`$ turn every pair
-  partition into all-together. Thus the law has empty mass $`d`$ and
-  all-together mass $`1-d`$.
-* When exactly one height is positive, say $`n`$ at $`i`$, and the other
-  two are $`-m,-l`$, replace the link probability by its maximum over
-  $`0\le m'\le m,\ 0\le l'\le l`$ at that same $`n`$.
+For example at $`(-m,n)`$ the actual $`x`$ is $`\rho_n/\rho_{m-1}`$, giving the last five ranges. At $`(-m,m)`$ for $`m\ge3`$ both actual ratios equal $`c_m\ge c_3`$. In this case use representative $`(-3,3)`$, taking $`w_-=w_+=c_3`$ and taking the parameter in (7) to be one.
 
-Call the result $`L^-(h)`$, and put $`L^+(h)=L^-(-h)`$.
+For $`Z`$ it remains to consider $`|z_1|\ge3`$. The diagonal contributes a factor between $`\tau_3`$ and $`1/\tau_3`$ to $`r_Z(-1)`$. Use $`K=c_3s_1^2`$ throughout.
+
+| Fixed heights | Representative | Range for $`x`$ |
+| --- | --- | --- |
+| $`z_1\ge3`$ | $`(3,0)`$ | $`x\le\rho_3/\tau_3`$ |
+| $`z_1\le-3`$, $`z_2\le0`$ | $`(-3,0)`$ | $`x\ge\tau_3/\rho_2`$ |
+| $`z_1\le-3`$, $`z_2>0`$ | $`(-3,1)`$ | $`x\ge\tau_3/\rho_2`$ |
+
+In the first row $`Z`$ is empty for all three choices of $`j`$. In the second it is all-together at $`0,-1`$ and links the fixed sites at $`1`$. In the third it links the first site to $`v`$ at $`0,-1`$ and is empty at $`1`$.
+
+### 5.3. Completing the comparison
+
+The two lists in **profiles** have 55 and 90 entries. Set $`X=1-\alpha`$ and $`Y'=\alpha`$. Write a probability interpolated from $`a`$ to $`b`$ as the homogeneous binary form
+```math
+ \sum_{i=0}^9 \binom{9}{i}[(1-h_i)a+h_i b]X^{9-i}(Y')^i.
+```
+Use the list $`h_i`$ for the triple in Section 4.1. Write the derivative of the clock in degree eight with coefficients $`9(h_{i+1}-h_i)`$ before the binomial multipliers. These are all positive, checked also by **layer**. Thus every summand of (6) is homogeneous of degree $`D=26`$. Nonnegativity of the 27 coefficients of the sum is sufficient for the entire time interval. All three cells are evaluated at the same time.
+
+With two exact rows we sum the contributions of all five heights using the actual ratios. For other rows we use only $`j=0,-1,1`$. Exchanging the eligible cells when both are eligible does not change this choice, since the other eligible cell always has an exact row. With the substitutions (7), the coefficient of $`X^{D-i}(Y')^i`$ has the form
+```math
+ C_i+A_i t+B_i/t,\qquad t=x_Y x_Z>0,\quad 0\le i\le D .
+```
+Here $`A_i,B_i\ge0`$ come from $`j=-1,1`$ respectively and $`C_i`$ from $`j=0`$.
+
+For each coefficient take lower bounds on $`C_i,A_i,B_i`$ and an outer interval for $`t`$. Write $`d=-C_i`$. If $`d\le0`$ or $`4A_iB_i\ge d^2`$ we are done. Otherwise test the left endpoint if positive with nonnegative derivative, or the right endpoint if finite with nonpositive derivative. These tests are sufficient by convexity. A zero middle polynomial can be skipped because the two other polynomials have nonnegative coefficients.
+
+If this first test leaves a sign undecided, subdivide both for exact rows and for ratio tests. In a homogeneous form substitute $`(2X+Y',Y')`$ and $`(X,X+2Y')`$ for $`(X,Y')`$. These substitutions cover the two halves of the interval up to the positive multiplier $`2^D`$. The first takes raw coefficients $`p_j`$ to
+```math
+ 2^{D-i}\sum_{j=0}^i \binom{D-j}{i-j}p_j .
+```
+Reversing the list before and after the transform gives the second substitution. The multipliers are nonnegative, so lower bounds remain valid. Repeat the same sign test in both halves, using at most seven subdivisions along any branch. **pivotal** covers $`55\cdot90\cdot145=717{,}750`$ combinations. Failure to resolve any required test stops the program.
+
+
+Thus (6) holds and the sum of derivatives is nonnegative. The probability in (3) for the time-one law still satisfies that lower bound.
+
+## 6. The final marginal and the two colours
+
+The final minus kernels will be used everywhere without a boundary convention. They dominate the active time-one kernels. Given heights they are again sampled independently.
 
 ### 6.1. Order and association
 
-The partition order is by adding connections. The law $`L^-`$ is
-stochastically decreasing in heights, and positively associated at fixed
-heights. Here are the details.
+At all zeros keep the original law. Otherwise at nonpositive triples use only empty and all-together. The empty mass is zero except when there are two zeros, in which case it equals the time-one $`q`$ at the reflected triple. For one positive height keep the time-one rule with these enlargements.
 
-* For all three heights nonpositive, an edge ratio
-  $`W(1+m+l)/W(m-l)`$ decreases when either magnitude increases.
-  In the product of consecutive ratios, increasing the smaller
-  magnitude extends the product at both ends and increasing the
-  larger slides it one step to the right. Thus $`d`$ decreases as
-  magnitudes increase. The only other comparison needed here is
-  from $`(0,0,0)`$ to $`(-1,0,0),(0,-1,0)`$, where $`d\le f-\delta`$ is
-  checked directly.
-* The conditional support is totally ordered except at $`(0,0,0)`$.
-  There the only incomparable proper increasing events on the support
-  consist of the top and different single pair atoms. If the all,
-  empty and two pair masses are $`a,b,p,q`$ respectively, association is
-  equivalent to $`ab\ge pq`$, checked by `first_checks`.
-* At fixed nonpositive heights, (2) decreases as the positive height $`n`$
-  increases. The incident ratios $`W(n+m)/W(n-1-m)`$ decrease by the
-  consecutive-ratio property. The changes preserve this ordering.
-  In items 4–5 the new probability at 2 lies between the old probabilities
-  at 1 and 2. At two zeros the only changed sequence is $`u(2),p_2,0,\ldots`$,
-  since $`\tau_2<r`$ and the original value at $`n`$ for a positive end is
-  $`(1-r/\tau_{n-1})_+`$. A positive corner with two zero ends gives zero.
-* For the step from 0 to 1 at $`i`$, the magnitudes stay fixed. If the
-  other two heights are nonpositive with one strictly negative, the
-  available linking probability at 0 is $`1-d`$. By (2) the increase
-  over $`q^\circ`$ is $`(1-B_i)(1-q^\circ)`$, enough for item 4 since
-  $`B_i\le s_1^2`$ and $`\epsilon\le1-s_1^2`$. For the step out of
-  $`(0,0,0)`$ the original table already connects $`j,l`$ with probability
-  at least $`q^\circ`$. Indeed if $`q^\circ>0`$ then $`d=B_j`$ or $`B_l`$,
-  say $`B_j`$, so the no-link probability there is
-  $`B_j+B_l-d=B_l=x_j^2(1-q^\circ)`$. Items 1 and 2 preserve the comparison.
-  Thus in all cases the mixed probability is at most the previous
-  probability of connecting $`j,l`$. The same follows for the maximum over
-  smaller magnitudes by the all-nonpositive order proved above.
+* With two strictly negative sites always join them.
+* At $`(0,-m,n)`$ with $`m,n\ge1`$ put $`q=1/2`$ at equality. For $`(1,2)`$ and $`(2,1)`$ as values of $`(m,n)`$ take $`0.42`$ and $`0.58`$, respectively. Elsewhere take one if $`m>n`$, zero if $`m<n`$.
+* At $`(-m,0,n)`$ with $`m,n\ge1`$ take one if $`m\ge2`$ and $`D_n`$ if $`m=1`$.
 
-These facts and the definition of the maximum give the claimed order
-also at all remaining steps. Empty always has positive mass. The all
-block has positive mass whenever all heights are nonpositive. With one
-positive height fixed, a pair of nonpositive sites has positive linking
-probability when one of the two heights is sufficiently negative and
-the other is fixed. Indeed its opposite ratio in (2) tends to zero
-while the ratio on the edge between the two fixed sites stays positive.
+Two or more positive sites still give empty. To check domination, at nonpositive triples other than all zeros the change has only to respect the empty mass. In particular at $`(-1,0,0)`$ the original empty mass is $`\rho_1^2\ge0.149`$, at $`(0,-1,0)`$ the two masses are both $`Q_1`$, and at $`(0,-2,0)`$ we have $`Q_2\le0.156`$. The finite mixed comparisons needed for domination are verified by **first_checks**.
 
-### 6.2. Noncrossing in one triangle
+The law decreases in stochastic order when any height increases. Among nonpositive triples outside all zeros this follows from the empty masses. All such neighbours of the all-zero triple have empty mass at most $`f`$, so their laws dominate the all-zero law as well. In the mixed region the displayed tables decrease as the positive height is increased or a negative height is increased towards zero. For instance $`D_1\ge D_2\ge D_{\ge3}`$ and $`U_1\le U_2\le U_{\ge3}`$. At a step through zero compare with the positive-end values $`Q_1,Q_2,0`$ or the positive-corner values $`0.149,0`$. In particular $`0.42\ge Q_2`$ and $`1/2\ge Q_1`$.
 
-For each $`h`$, the two laws can be coupled with the following properties.
+For a step from zero to one with the other heights nonpositive, the old probability of linking the other two must dominate the new mixed probability. If both others are negative it is one. With one negative $`-m`$ and one zero the nontrivial old probabilities are $`1-Q_1`$, $`1-Q_2`$ or $`1-0.149`$. With a negative end of magnitude one the new probability is either $`1/2`$ or $`U_1`$. With a negative end of magnitude two it is $`0.58`$ or $`U_2`$. With corner $`-1`$ it is $`D_1`$. Each is covered. At all zeros the all-together mass $`1-f-2(g-f)`$ covers $`0.149`$, and adding the relevant pair also covers $`Q_1`$. This proves the order.
 
-* An end participates in at most one colour's nontrivial block.
-* If the corner participates in both, the minus block is $`CE`$ and the
-  plus block is $`CN`$. We may instead prescribe the reverse orientation.
+Every kernel is associated. Only the all-zero support is not totally ordered. Its two incomparable nontrivial increasing events are the top together with one proper pair and the top together with the other. Their covariance is the product of the empty and top masses minus $`(g-f)^2`$, checked nonnegative. One can use the order and association for joint increasing functions by conditioning on each independent cell in turn.
 
-At $`(0,0,0)`$ each law has empty mass $`f-\delta`$ and each of the two
-corner pairs has mass $`g-f`$. Match the chosen oppositely coloured
-pairs with their full common mass. The remaining nonempty outcomes can
-be made disjoint because $`2(f-\delta)+(g-f)=1`$. This construction
-works for either orientation. Otherwise it suffices to make the nonempty
-outcomes disjoint when the two colours share an eligible site. Such a
-site must be zero.
+### 6.2. A local coupling
 
-For two zeros take the third height positive by exchanging colours.
-A positive corner gives no minus link. At a positive end of height
-$`n=1,2`$ the plus empty mass is
-$`\rho_n\min(r,\tau_n)`$, since the three edge ratios are $`r,\rho_n,\tau_n`$.
-These are exactly $`u(2)`$ and $`p_2`$ respectively by
-$`\tau_1>r>\tau_2`$. They pay for the modified minus links. At $`n\ge3`$
-the minus probability is zero.
+Use the plus kernel obtained by replacing $`h`$ with $`-h`$. At triples other than all zeros, couple the two colours so they are never both nonempty. If any site is used by both it must be zero. At two zeros the stipulated empty mass exactly pays the opposite pair probability. With one zero and the other sites of opposite signs, the two nonempty probabilities sum to at most one by the symmetric table at a zero corner and by $`D_i+U_i\le1`$ at a zero end (the other sum is one when the corner magnitude is at least two). At all other triples at least one law is empty.
 
-For one zero we only need opposite remaining signs $`-m,n`$, with
-$`m,n\ge1`$. For $`m,n\le7`$, `first_checks` verifies the two probabilities
-sum to at most one, including the maxima. To handle the rest we use
+At all zeros both laws have empty mass $`f`$ and two corner pairs of equal mass $`g-f`$. Match one pair of one colour to the other pair of the other colour with mass $`g-f`$, choosing **either** orientation. All other nonempty outcomes can be matched against emptiness since
 ```math
-\rho_l\ge s(2l+1),\qquad \rho_l s_1\ge s(2l)/2\qquad(l\ge1).
-\tag{7}
+ 2f+(g-f)=f+g=1 .
 ```
-At 1 these are checked. The ratio of successive left sides is at least
-$`2/3`$, and for the right sides at most $`\tau_2\tau_3\le2/3`$.
-
-**Zero corner.** Take $`h=(0,-m,n)`$ and $`n\ge m`$ by symmetry, so $`n\ge8`$
-in the remaining cases. For any $`0\le l\le m`$ the two ratios whose
-minimum with 1 gives the original no-link probability in (2) are
-```math
-\rho_l/\rho_{n-1},\qquad \rho_l s(n-1-l)/s(n+l).
-```
-For $`l<n`$ both are at least one, by monotonicity and (7), with
-$`r/\tau_{n-1}\ge1`$ for $`l=0`$. Thus $`n>m`$ leaves no minus link.
-If $`l=m=n`$, both ratios are at least $`1/2`$ by Section 1 and (7).
-Then both colours have probability at most $`1/2`$.
-
-**Zero end.** Write $`h=(-m,0,n)`$. When $`n\ge3`$ the minus probability
-is $`(1-\rho_m/\tau_{n-1})_+`$. When $`m\ge3`$ the plus probability
-is $`(1-\tau_n/\rho_{m-1})_+`$. To verify the first formula, the
-other ratio in the minimum for $`0\le l\le m`$ is
-$`\rho_l u(n-1-l)/u(n+l)\ge1`$. Indeed the product for
-$`u(n+l)/u(n-1-l)`$ contains index $`l`$ if $`n\le l`$, and for $`n>l`$
-is at most $`u(2l+1)\le\rho_l`$. For the second formula exchange $`m,n`$
-and use $`\tau_l\ge\rho_l`$. In both cases the stated maximum is attained
-at the largest allowed magnitude. When both formulas apply and both
-link probabilities are positive, the product of their complements is
-at least $`mn/((m+1)(n+1))\ge1/4`$, so the complements sum to at least one.
-For $`n\ge8,m\le2`$ the minus probability vanishes by
-$`\rho_2\ge\tau_7`$, and for $`m\ge8,n\le2`$ the plus probability vanishes by
-$`\tau_2\ge\rho_2`$. This finishes the local coupling.
+Thus the only simultaneous use is at a corner, with one colour on $`CE`$ and the other on $`CN`$. We will choose the orientation using the earlier triangles at that site. Each orientation has the same two marginals.
 
 ## 7. The infinite-volume contradiction
 
-### 7.1. Limit and percolation
+### 7.1. Limit, association and long connections
 
-Under the exponential-decay hypothesis, (1) gives tight finite-dimensional
-height laws. Their limits are unique, translation invariant and symmetric
-under $`h\mapsto-h`$. For completeness, a test
-$`\mathbb E_H\exp(i\sum t_fh_f)`$ can be written as $`Z(\theta)/Z(0)`$,
-where $`Z(\theta)`$ is the spin partition function with phases added to
-the bond angle differences. Indeed express the finitely many heights by
-rays of increments and use the Fourier expansion. This ratio is positive
-and nonincreasing in each bond strength. To see the sign, compare the
-mean cosine of a chosen bond in the two ensembles. In the double integral
-for the untilted minus the tilted value put
-$`\phi=v-w,\ \phi'=v+w`$ with $`v,w`$ independent Haar angles at the
-vertices. This map preserves normalised Haar measure by surjectivity.
-For each bond put $`a=\nabla v+\theta/2,\ b=\nabla w+\theta/2`$.
-The density factors become $`\exp(2K_e\cos a\cos b)`$, and the difference
-at the chosen bond becomes $`2\sin a\sin b`$. Expansion yields a sum of
-nonnegative multiples of squares of integrals, giving the desired
-logarithmic derivative sign. For nested boxes choose the test on the
-larger graph and set the added strengths to zero to recover the smaller
-test. Thus the characteristic functions converge, and comparing translated
-exhaustions yields translation invariance.
+We need a translation-invariant limit of the heights under the exponential-decay assumption. We detail the absolute-height argument of [Lammers and Ott](https://arxiv.org/abs/2101.05139) and #352762 to specify what is needed of the diagonal.
 
-Write $`\mu`$ for the limit. The conditional specifications on finite
-sets pass to the limit because they depend on a finite boundary with
-discrete heights. Their normalising sums are finite, for example by
-retaining a tree of $`u`$-edges to a fixed boundary and bounding other
-weights by one. Every assignment on a finite set has positive conditional
-probability. Log-concavity of $`u,s`$ gives the FKG lattice condition.
-Apply the FKG inequality on finite height intervals and then let the
-intervals and boxes increase.
+For $`w=u`$ or $`s`$ set $`V=-\log w`$ and $`D_w(j)=V(j+1)+V(j-1)-2V(j)`$. This is an even nonnegative function, nonincreasing at nonnegative indices. Indeed $`D_w(0)`$ is minus the logarithm of the square of the first ratio, and $`D_w(j)`$ for $`j>0`$ is minus the logarithm of the corresponding consecutive ratio in Section 5.2.
 
-Under $`\mathbb P^-`$ sample $`h`$ with law $`\mu`$ and independently given
-$`h`$ the partitions $`L^-(h)`$ in all cells. Define $`\mathbb P^+`$ by
-reflection. Each family of partitions is positively associated, first
-by conditional product association, then by the height FKG inequality
-and the order of the conditional expectations in Section 6. The same
-holds for the limits of the local events used below.
-
-For a finite set $`A`$, let $`A^*`$ include it and its triangular neighbours.
-By (3) and Sections 4–5, in a large finite box the probability of a
-minus connection from $`A^*`$ to the exterior is at least $`1-4K/|A|`$.
-For any intermediate box the connection to its exterior is a local
-event with at least this probability. First send the large box to infinity,
-then increase the intermediate box. Consequently
+Now write the heights as $`\sigma_i x_i`$ with $`x_i`$ nonnegative integers and signs $`\sigma_i=\pm1`$, with an additional factor $`1/2`$ at each zero to give it a fair sign. For an edge joining magnitudes $`x,y`$ its weight is $`\exp(C+L\sigma_i\sigma_j)`$ where
 ```math
-\mathbb P^-(A^*\text{ meets an infinite cluster})\ge 1-4K/|A|.
-\tag{8}
+ C=-[V(x-y)+V(x+y)]/2,\qquad
+ L=[V(x+y)-V(x-y)]/2 .
 ```
-In particular there is an infinite minus cluster almost surely.
+Their mixed forward differences are $`[D_w(x-y)-D_w(x+y+1)]/2`$ and $`[D_w(x-y)+D_w(x+y+1)]/2`$, respectively. Both are nonnegative. By evenness and convexity $`L`$ is nonnegative and increases with each argument. The signs given the magnitudes therefore form a ferromagnetic zero-field Ising model.
+
+By the Griffiths–Kelly–Sherman inequalities all first and second partial derivatives of the logarithm of its partition function in these couplings are nonnegative. The composition with $`L`$ has nonnegative mixed differences. In fact, for a unit square of two magnitudes, the coupling vector at the top corner dominates the bottom vector plus both separate increments. Use monotonicity and integrate the second derivatives along the two increments. The $`C`$ terms and the one-site factors preserve the resulting log-supermodularity, so the magnitude law is associated by FKG. The use of FKG here and below can first be made in bounded height ranges, then passed to the limit by summability using a tree of square edges to the boundary.
+
+Conditioning the exterior of a smaller box to have zero magnitudes is a decreasing event and recovers its pinned law. Thus magnitudes increase stochastically with the box. Consider any product of lower-threshold indicators $`1_{x_i\ge l_i}`$ times a product of signs at a finite set. The conditional mean of the sign product given magnitudes is nonnegative and increasing, by the same Ising inequalities, and is unchanged by padding the box with zero magnitudes. These expectations thus have limits. Taking differences in the thresholds fixes exact magnitudes, then expanding sign indicators in the signs gives all finite joint masses. The variance bound (1) gives tightness. This proves convergence along increasing squares and translation invariance by cofinality. The limiting law $`\mu`$ is symmetric in height. The finite-set conditional specifications pass to the limit because they are functions of finitely many discrete boundary variables and their defining sums are finite. Every finite height assignment has positive conditional probability. The signed heights themselves are associated too, by the FKG lattice condition from log-concavity of $`u,s`$.
+
+Given the limiting heights, the independent final cells of Section 6 give a translation-invariant minus law. It is associated. Indeed at fixed heights association holds by the product construction. The conditional mean of any increasing local test of links is decreasing in the heights, so the signed-height association proves the assertion after averaging. The argument extends to the arm events below by finite connection approximations.
+
+For $`A=[-m,m]^2`$ in $`H=[-n,n]^2`$, a time-one connection in (3) gives a path from $`[-m-2,m+2]^2`$ to distance $`n-2`$ using only cells disjoint from both terminal sets. To see this, stop at the first visit to distance $`n-2`$ and take the portion after the last visit to distance $`m+2`$ before that time. Every cell containing a bond of this portion has maximum-norm diameter one and so avoids the terminals. On those cells the final kernels dominate the time-one kernels. Consequently the final law in $`H`$ satisfies the same probability bound for this shorter crossing. For each fixed outer radius greater than $`m+2`$, first pass to the limit in $`n`$ on the finite crossing event to that radius, then let the radius tend to infinity. By local finiteness,
+```math
+ \Pr\big([-m-2,m+2]^2\text{ meets an infinite minus component}\big)
+ \ge1-\frac{4K}{(2m+1)^2}.                                        \tag{8}
+```
+In particular there is an infinite minus component almost surely.
 
 ### 7.2. Uniqueness for the marginal law
 
-Here are details of the Burton–Keane argument in this setting.
-One can merge all clusters meeting a finite square $`B`$ by a change
-of positive conditional probability. Keep the outside heights and the
-partitions of cells disjoint from $`B`$. Set the heights in $`B`$ sufficiently
-negative and require in every incident cell that all sites of nonpositive
-height be linked. Section 6.1 allows this, including when a cell has one
-site in $`B`$ and two outside of different signs. With two inside and one
-positive outside, first choose one inside height, then decrease the
-other as needed, using monotonicity to preserve earlier requirements.
-All sites of $`B`$ now belong to one cluster and all old connections are
-retained.
+We detail the finite changes used in the Burton–Keane argument. We may prescribe new heights on a finite square $`B`$ and supported partitions on its incident cells while keeping everything else unchanged. Conditional on the exterior heights and the nonincident partitions this has strictly positive probability. The nonincident cells depend only on exterior heights, the conditional height specification has full support, and at fixed heights all cell choices are independent. A finite prescription can also depend on the old data, since the finite set of coordinates has countably many possible values and the new prescription uses only conditional atoms of positive mass. These changes give laws absolutely continuous with respect to the old one.
 
-If at least three infinite clusters had positive probability, some square
-would meet three with positive probability. The change just described
-would produce with positive probability a square joined internally whose
-cluster splits into at least three infinite branches on deleting the
-square and all edges of its incident cells. Indeed deleting finitely
-many edges and vertices leaves an infinite part in each of the three
-original clusters, still distinguished outside the incident cells.
-Call such a square a fork, requiring also the full local linking in the
-preceding paragraph.
+Decrease the heights on $`B`$ until they are all strictly negative. In every incident cell we can retain every old edge by the order in Section 6. More explicitly take all-together if all three heights are nonpositive. If precisely two are nonpositive take their pair whenever possible, otherwise empty. If both other heights are positive take empty. This preserves all previous edges and connects $`B`$ internally since every pair of strictly negative sites in a cell can be joined. Moreover if an incident cell contains a link between two outside sites, the third site is in $`B`$ and the three are nonpositive. The link can therefore be replaced by a path through $`B`$.
 
-Place disjoint translates with disjoint incident cells on a spaced grid
-in a square of side $`L`$. The expected number of forks is of order $`L^2`$
-by translation invariance. Contract each fork to a vertex. In its
-incident cells drop edges between outside sites, since any such edge
-is replaced by a path through the contracted vertex. Deleting that
-vertex now gives the specified split. Restrict to a slightly larger
-finite square. Each fork separates at least three sets of boundary
-vertices of its component, by following the infinite branches to their
-first exits. In a spanning tree of the component pruned to the minimal
-subtree containing its boundary vertices, each such fork has degree
-at least three. Their number is bounded by the number of boundary
-vertices, hence $`O(L)`$ altogether, a contradiction.
 
-If exactly two infinite clusters had positive probability, a fixed
-square would meet both with positive probability. Merging would then
-make the conditional probability of exactly two strictly between zero
-and one on a positive-measure set of exterior data. But this event is
-translation invariant and measurable up to a null set from those data.
-Indeed approximate it in probability by cylinder events with summable
-errors and translate each cylinder far from the square. Invariance
-keeps the errors summable, so their limiting indicator equals the
-given one almost surely. This proves uniqueness.
+If three or more infinite components coexist with positive probability, a fixed square meets at least three with positive probability. The change just made gives positive probability to an internally connected square whose component splits into at least three infinite pieces when deleting that square and all links of its incident cells. Indeed each original infinite component meeting it has an infinite remnant, and outside those incident cells distinct remnants belonging to distinct original components cannot join. Call this a fork, including the internal connection and the replacement property for outside edges.
+
+Count translates of this square on a spaced grid with disjoint incident cells in a box of side $`L`$. By translation invariance their expected fork count grows as $`L^2`$. Contract all forks to vertices and drop each edge of an incident cell between sites outside its fork, replacing it by its connection through the contracted vertex. Deleting any one fork vertex now gives the specified split. Restrict to a slightly larger box. Each fork vertex separates at least three sets of boundary vertices of its component, following the infinite pieces to their first exits. Take a spanning tree in each finite component and prune it to the minimal subtree containing its boundary vertices. Each fork in it has degree at least three, and all leaves are on the boundary. The total fork count is at most the number of boundary vertices, of order $`L`$, a contradiction.
+
+If exactly two infinite components coexist with positive probability, a fixed square meets both with positive probability. The same change then merges them into one, preserving all links and creating no other infinite component by a finite change. The event of exactly two is translation invariant and measurable up to a null set from the data outside that square and its incident cells. To see this, approximate the event by cylinders in probability with summable errors, translating each cylinder out of the square and away from its incident cells. The errors stay summable, so their limiting indicator equals the given one almost surely. The local change preserves these outside data and gives an absolutely continuous law, which contradicts changing this indicator with positive probability. This proves uniqueness.
 
 ### 7.3. Simultaneous construction and arms
 
-Around $`v`$ the six edges in order are in the directions
-$`e_1,e_2,e_2-e_1,-e_1,-e_2,e_1-e_2`$. They form three consecutive
-sectors, of the cells at $`v,v-e_1,v-e_2`$. In each of the last two,
-$`v`$ is an end and sees at most one colour. Given $`h`$, first couple
-the cells with coordinate sum of the corner below $`-M`$ independently
-by Section 6.2. Then treat successive levels, independently within each.
-When processing the cell at $`v`$, let $`w,t`$ be the colours already seen
-at $`v`$ from $`v-e_1,v-e_2`$, with a blank allowed. Choose the orientation
-minus on $`CE`$, plus on $`CN`$ for any simultaneous corner use, except
-when $`(w,t)=(-,+)`$, in which case reverse it.
+Around $`v`$ the six edges in cyclic order are in the directions
+```math
+ e_1,\ e_2,\ e_2-e_1,\ -e_1,\ -e_2,\ e_1-e_2.
+```
+They lie in three successive sectors from the cells at $`v,v-e_1,v-e_2`$. In each of the last two sectors $`v`$ is an end and sees at most one colour. Use the sum of the two coordinates of the corner as the level. Given the heights, begin with a blank past below level $`-M'`$ and proceed level by level using Section 6.2. At $`v`$ denote the colours in the west and south sectors by $`w,t`$, allowing blanks. At all zeros use minus on $`CE`$ and plus on $`CN`$ for any simultaneous corner use, except when $`(w,t)=(-,+)`$, in which case reverse it.
 
-Each marginal at the next cell is fixed given the heights and all
-previous choices, so this gives the required conditional product laws.
-No edge can have both colours. At a processed vertex alternation of four
-edges would require colours $`\sigma,-\sigma,w,t`$ with $`w=\sigma`$ and
-$`t=-\sigma`$ in that order. The chosen orientation excludes this.
-Take a subsequential limit as $`M`$ increases, using tightness from the
-fixed marginals. Both exclusions are local so they hold everywhere.
+If the simultaneous colours on $`CE,CN`$ are $`\sigma,-\sigma`$, alternation would require $`w=\sigma,t=-\sigma`$. The rule excludes this possibility. If the current cell uses just one colour, all three sectors are individually monochromatic or blank. Thus no edge is shared and the colours never alternate around a site. Conditional on the joint past and the heights, the current choices at a level are independent with each colour having its prescribed marginal. It follows by induction that each marginal above the cutoff has the required product law given heights. By taking a subsequence on countably many finite sets as $`M'\to\infty`$ we obtain the simultaneous construction. The fixed height law gives tightness, and both exclusions pass to the limit since they are local.
 
-Let $`B=[-m,m]^2`$ and let $`R`$ be its lattice boundary circuit. An arm
-from $`I\subset R`$ is an infinite simple path starting on $`I`$ and staying
-off $`B`$ after its first site. By the last exit from $`B`$ and (8) with
-$`A=[-m+1,m-1]^2`$, the probability of no minus arm from $`R`$ is at
-most $`\varepsilon=4K/|A|`$. The no-arm events are decreasing in links
-and positively associated. At each single site the no-minus-arm
-probability is at least $`b=\mu(h_0>0)>0`$ by finite energy.
+Take $`B=[-m,m]^2`$ and its boundary circuit $`R`$. An arm from $`I\subset R`$ is an infinite simple path starting on $`I`$ and staying off $`B`$ after its first site. By taking the last exit and using (8) at a smaller radius tending to infinity, the probability of no minus arm from $`R`$ is at most some $`\varepsilon_m\to0`$, chosen positive. At each single site the no-minus-arm probability is at least $`b=\mu(h_0>0)>0`$ by full conditional support.
 
-Set $`\xi=2(\varepsilon/b^3)^{1/4}`$, taking $`m`$ large enough that
-$`4\xi<1`$. Cut the circuit in order into three successive shortest
-arcs having no-minus-arm probability at most $`\xi`$, and a remainder.
-Each shortest arc has no-arm probability at least $`b\xi`$ by removing
-its last site and using association. If the construction stopped early
-or the remainder had no-arm probability greater than $`\xi`$, the entire
-circuit would have no-arm probability at least
-$`(b\xi)^3\xi=16\varepsilon`$, impossible. Thus the four arcs all have
-no-arm probability at most $`\xi`$. By reflection the same is true
-for plus arms.
+Put $`\gamma=2(\varepsilon_m/b^3)^{1/4}`$, taking $`m`$ large enough that $`4\gamma<1`$. Cut the circuit in order into three successive shortest arcs having no-minus-arm probability at most $`\gamma`$, then a remainder. Each shortest arc has no-arm probability at least $`b\gamma`$ by removing its last site and using association. If the construction stopped early or the remainder had no-arm probability greater than $`\gamma`$, the whole circuit would have no-arm probability at least $`(b\gamma)^3\gamma=16\varepsilon_m`$ by association. Thus all four arcs have no-arm probability at most $`\gamma`$. The same holds for plus by height reflection.
 
-By the union bound there is positive probability in the joint construction
-of minus arms from arcs 1 and 3 and plus arms from arcs 2 and 4.
-The two minus tails outside $`B`$ cannot belong to the same component
-using only edges with both endpoints off $`B`$. Otherwise there would be
-a simple finite minus arc between their starting sites, off $`B`$ except
-at those ends. In the closed disc exterior to the boundary polygon on
-the sphere, perturb this arc off the two plus arms. This is possible
-locally at each of its finitely many common sites since edges are never
-shared and all incident plus edges lie on one side of the two arc edges.
-It separates the two plus starting sites, which the plus arms together
-with infinity connect. This contradiction proves the assertion about
-the minus tails.
+With positive probability minus arms start on arcs 1 and 3 and plus arms on arcs 2 and 4. The two minus tails cannot be in the same component using only edges with both endpoints off $`B`$. Otherwise there would be a simple finite minus arc between their starting sites, off $`B`$ except at those ends. In the closed disc exterior to the boundary polygon on the sphere, perturb this arc off the two plus arms. This is possible locally at its finitely many common sites since edges are never shared and all incident plus edges there lie on one side of the two arc edges. The perturbed arc separates the plus starting sites, which the plus arms together with infinity connect. This is impossible.
 
-The event of at least two infinite minus components off $`B`$ concerns
-only the minus law. With positive probability one can set every height
-in $`B`$ to 1 and close all incident cells, conditioning on the exterior
-data as before. Deleting the finitely many further edges off $`B`$ cannot
-eliminate the infinite remnants of two distinct components. This gives
-two infinite clusters in the full minus law, contrary to uniqueness.
+Thus in the minus marginal with positive probability there are two infinite components off $`B`$. Increase all heights in $`B`$ until strictly positive. By the order in Section 6, for every old supported partition we can choose a supported new one contained in it. Indeed the complement of the downward set of that partition is an increasing event whose probability under the old law is strictly less than one. This change destroys all minus edges touching sites of $`B`$ and adds no new edge, including in cells with two outside sites. Deleting finitely many edges leaves an infinite remnant of each of the two outside components. The finite-change argument now contradicts uniqueness. This rules out exponential decay at every $`\beta\ge125/72`$ and gives $`T_c\ge72/125`$.
 
-The exponential hypothesis is therefore false at every $`\beta'>\beta`$.
-In the notation of the problem $`\beta_c\le100/57`$, as required.
+## 8. Arithmetic and sources for the lower endpoint
 
-## 8. Arithmetic and sources
+All Part I computations use integers or fractions of integers. **Box** encloses values between integer multiples of $`10^{-28}`$ by outward rounding. Only strictly positive denominators are used. Start the Bessel recurrence with $`0\le\rho_{100}\le1`$ and iterate downwards. Products then enclose the required $`u,s`$. In **all_nonpositive**, if $`x_i`$ is greatest, $`B_i=d`$ and the corresponding proper pair has probability exactly zero. The test can recognise a tie of $`x_N,x_E`$ at equal ends by symmetry. In remaining cases one may intersect the probability interval obtained by subtraction with the nonnegative axis.
 
-`Box` stores lower and upper integer multiples of $`10^{-96}`$ and rounds
-outwards by integer floor and ceiling. All divisors have strictly positive
-lower bounds, checked by the program. For the Bessel ratios start with
-$`[0,1]`$ at index 100 and propagate down using the exact recurrence in
-Section 1. This is an interval enclosure even before taking account of
-the rapid convergence. Products give $`u,s`$. No numerical special-function
-library or floating-point comparison is used for this bound.
+In **layer** we scale each probability and each signed rate by the weight ratio, or by the profile factor in (7). For each of the resulting homogeneous polynomials we enclose its coefficients at the same precision. We store the absolute rate for the one adverse transfer. **pivotal** multiplies lower endpoints of all three factors for favourable terms in (6), and subtracts products of upper endpoints for adverse terms. The common omitted denominator is $`10^{84}`$. The function **indices** selects exactly the contributions with $`\Delta_D^{ab}F=1`$.
 
-In (4) lower endpoints are used for all helpful products, upper endpoints
-for the cost. Known nonnegative lower bounds can be clipped at zero.
-`values` and both terms built from `slopes` have the common omitted
-denominator `GRID**3`. All integers have arbitrary precision.
-The checks abort on any failed inequality. The side-cell cutoff separates
-two proofs covering all integers.
+Here is why the integer packing in that calculation is exact. Use base $`L=2^{384}`$, representing the coefficients with powers $`0,\ldots,26`$ of $`Y'`$ by the corresponding powers of $`L`$. Multiplication of integers then gives the convolution of coefficient lists. Every input digit is checked to be nonnegative and smaller than $`10^7\cdot10^{28}`$. At any fixed height and wiring there are at most four transfers per cell, 25 pairs of states of the other cells, and at most $`9\cdot10\cdot10=900`$ products of digits per term. Thus even summing over all five heights gives an absolute bound on each output coefficient of
+```math
+ 5\cdot12\cdot25\cdot900\cdot(10^{35})^3 < L/2 .
+```
+Consecutive centred residues and exact divisions recover the 27 signed coefficients. As a shortcut, **positive_digits** accepts a nonnegative packed integer with at most 27 base digits if every digit is below $`L/2`$. These digits are already centred, so all coefficients are nonnegative by uniqueness. For a profile with a tail it is enough to pass that test on the central term since both other contributions are nonnegative. For each action, **project** groups wirings selecting identical lists of indices to reuse their sum. In particular a packed zero represents only zero coefficients. The endpoints of the product interval for $`t`$ are rounded outwards. **on_range** clears the remaining denominators by integer multiplication. Any unresolved sign test needed for the conclusion stops the certificate.
 
-The framework is adapted from Apache-2.0 contributions in this repository,
-especially [PRabahy #335607](https://github.com/lefttosolve2/open-math-agents/pull/335607)
-at `6c94cc95` (triangles, two marginal laws, orientation and four arcs)
-and [qadmium #334926](https://github.com/lefttosolve2/open-math-agents/pull/334926)
-at `52a5070a` (two-copy variance and cluster arguments). The latter
-credits [#330616](https://github.com/lefttosolve2/open-math-agents/pull/330616),
-[#297655](https://github.com/lefttosolve2/open-math-agents/pull/297655),
-[#226161](https://github.com/lefttosolve2/open-math-agents/pull/226161)
-and [#283494](https://github.com/lefttosolve2/open-math-agents/pull/283494).
-The pivotal interpolation, the side-cell tests and the associated program
-are new here. The other submissions need not be executed or assumed correct.
+The framework is adapted from Apache-2.0 contributions in this repository. [PRabahy #335607](https://github.com/lefttosolve2/open-math-agents/pull/335607) at `6c94cc95` gave the reflection triangles, two marginal laws, orientation and four arcs. [qadmium #334926](https://github.com/lefttosolve2/open-math-agents/pull/334926) at `52a5070a` gave the two-copy variance and cluster arguments, with earlier work in [#330616](https://github.com/lefttosolve2/open-math-agents/pull/330616), [#297655](https://github.com/lefttosolve2/open-math-agents/pull/297655), [#226161](https://github.com/lefttosolve2/open-math-agents/pull/226161) and [#283494](https://github.com/lefttosolve2/open-math-agents/pull/283494). The earlier version of this submission at `4b44ec39` introduced pivotal interpolation with tests on the two side cells. [pavel-voronin #352762](https://github.com/lefttosolve2/open-math-agents/pull/352762) at `8093ae8c` supplied the positive definite diagonal comparison, interpolation changes, joint series argument and convergence proof used and modified here. The grouping at the zero end, shared derivatives and the four additional polynomial clocks in (6), geometric diagonal, planar wiring test and reduction (7) extend these arguments. No other submission needs to be executed or assumed correct.
 
-Background on the height representation and the transition is in
-[van Engelenburg and Lis](https://arxiv.org/abs/2110.09465),
-[Aizenman, Harel, Peled and Shapiro](https://arxiv.org/abs/2110.09498)
-and [Lammers](https://arxiv.org/abs/2012.09687). The spin comparison
-uses Ginibre's correlation inequality, the association step the FKG
-inequality, and the planar arguments the ideas of Burton–Keane and Zhang.
+For background see [van Engelenburg and Lis](https://arxiv.org/abs/2110.09465), [Aizenman, Harel, Peled and Shapiro](https://arxiv.org/abs/2110.09498) and [Lammers](https://arxiv.org/abs/2012.09687). The spin comparison uses Ginibre's correlation inequality, the association step FKG and the Ising correlation inequalities, and the planar arguments the ideas of Burton–Keane and Zhang.
 
 # Part II. An upper endpoint from strip fluctuations
 
-Throughout this part let $`B=5473/5000`$ and let $`b`$ denote a variable inverse
+Throughout this part let $`B=137/125`$ and let $`b`$ denote a variable inverse
 temperature. The aim is to rule out $`\beta_c\le B`$.
 
 ## 9. Critical input and comparison rules
@@ -874,12 +570,12 @@ a(\beta_c)=\lim_{m\to\infty}\frac{1}{m^2}
 ```
 This is the lower-bound part of the free coefficient identification
 in [OpenAI, *The critical correlation exponent of the planar XY model*,
-24 September 2026](https://github.com/openai/math/tree/main/preprints/The-critical-correlation-exponent-of-the-planar-XY-model-September-24-2026).
-In [Section 2](https://github.com/openai/math/blob/main/preprints/The-critical-correlation-exponent-of-the-planar-XY-model-September-24-2026/critical_sections/20-heights.tex)
+24 September 2026](https://github.com/openai/math/tree/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/The-critical-correlation-exponent-of-the-planar-XY-model-September-24-2026).
+In [Section 2](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/The-critical-correlation-exponent-of-the-planar-XY-model-September-24-2026/build/sections/20-heights.tex)
 the box is $`\{0,\ldots,m-1\}^2`$ and the test $`g_m(x)=x_1/m`$.
 With their height $`2\pi h`$, the Laplacian pairing is $`2\pi X/m`$,
 so the coefficient in that paper is $`4\pi^2 a`$.
-[Section 6](https://github.com/openai/math/blob/main/preprints/The-critical-correlation-exponent-of-the-planar-XY-model-September-24-2026/critical_sections/60-critical.tex)
+[Section 6](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/The-critical-correlation-exponent-of-the-planar-XY-model-September-24-2026/build/sections/60-critical.tex)
 gives the critical lower bound $`8\pi`$ in this convention.
 The first zero of the horizontal mass agrees with the threshold in
 the question by the free-limit exponential/polynomial dichotomy of
@@ -944,7 +640,7 @@ $`\operatorname{Var} S_m=2\operatorname{Var} X`$.
 If $`\beta_c\le B`$, then at $`B`$ we have
 $`\liminf_m m^{-2}\operatorname{Var} S_m\ge 4/\pi`$ by (8a).
 
-Set $`K=192`$, $`D=2K+1`$, $`Q=8`$ and $`\exp(t)=101/100`$.
+Set $`K=202`$, $`D=2K+1`$, $`Q=8`$ and $`\exp(t)=20147/20000`$.
 In coordinates $`(x+y,x-y)`$ every edge advances the second coordinate
 by one and moves the first by $`\pm1`$. Partition the bonds of the first
 coordinate axis into successive intervals of $`D`$ unit bonds, using
@@ -979,12 +675,11 @@ The input and output differences $`x,y`$ satisfy
 x_i=l_i-r_i,\qquad y_{K-1-i}=r_i-l_{i+1}\qquad(0\le i<K)
 \tag{11}
 ```
-modulo $`Q`$. This matching of differences is necessary and sufficient:
-given the old heights up to a common shift, the next heights are
+modulo $`Q`$. To see why this matching is necessary and sufficient, note that given the old heights up to a common shift, the next heights are
 obtained by adding $`l_i`$. There is no degeneracy factor for a matching
 between two transitions.
 
-Set $`C=697/1000`$. For $`s=0,t,-t`$ let
+Set $`C=69641/100000`$. For $`s=0,t,-t`$ let
 ```math
 w_s(d)=C\sum_{n\equiv d\bmod Q} I_{|n|}(B)e^{sn}.
 ```
@@ -1022,7 +717,7 @@ vector.
 Two comparisons from the strip method of [#270384](https://github.com/lefttosolve2/open-math-agents/pull/270384),
 [#302858](https://github.com/lefttosolve2/open-math-agents/pull/302858)
 and [#314618](https://github.com/lefttosolve2/open-math-agents/pull/314618)
-are important here:
+will be used below.
 ```math
 \frac{p_0(x)}{p_0(0)}\ \le\ \frac{(T_0^j f)_x}{C_j},
 \qquad \langle p,f\rangle\ge\langle p_0,f\rangle .
@@ -1095,7 +790,7 @@ Thus `c_low` bounds $`C_{a+b}`$ below by $`S_a S_b q`$.
 
 ### 11.3. First bounds for the untilted root
 
-For the upper cap start with $`C_7/C_6`$ by (14). For a succession of
+For the upper cap start with $`C_{10}/C_9`$ by (14). For a succession of
 indices $`j`$ take a positive lower bound $`c`$ for $`C_j`$ by direct
 contraction or (16). Equations (14) and (15) imply
 $`p_0(0)\ge c/(S_j(U+d_j))`$ using `db`. At a proposed $`l`$ below the
@@ -1130,18 +825,41 @@ This is useful because $`A`$ and $`B_f`$ approach the same Perron direction
 from a pinned and a free boundary. The argument needs no estimate
 of the spectral gap.
 
-First, taking $`n=0`$, both overlaps are positive, so their sum is
-at least $`2\sqrt{q}`$ when $`q>0`$ in (16). For $`\kappa=13/8`$ take
-$`d_z\ge\|a_0+b_0-\kappa z\|`$. We have
-```math
-\langle p_0,z\rangle\ge
-             (2\sqrt{q}-d_z-e_a-e_b)/\kappa.
-```
-For any positive lower bound $`g`$ so obtained,
-$`\lambda_0\le\eta+\Delta/g`$ by pairing the defect of $`z`$ with $`p_0`$.
-`shrink_cap` iterates this, recomputing the two error bounds.
+### 12.1. A weighted sum and the angle of the trial vector
 
-Second, for $`m>0`$ define
+Write $`a_p=\langle p_0,A\rangle`$, $`b_p=\langle p_0,B_f\rangle`$ and $`g_z=\langle p_0,z\rangle`$. By (18) at $`n=0`$, $`a_p b_p\ge q`$. Both factors are positive. Take positive $`k,c_z`$ and compute
+```math
+ d_z\ge\|b_0+k a_0-c_z z\|.
+```
+Here $`k=25/32`$ and $`c_z=37/32`$. The arithmetic-geometric mean inequality for $`b_p+k a_p`$, then the triangle inequality, give for $`q>0`$
+```math
+ g_z\ \ge\ g_*=(2\sqrt{kq}-d_z-k e_a-e_b)/c_z.
+\tag{18a}
+```
+
+To constrain $`g_z`$ in the other direction, take upper bounds $`Y_+\ge\|T_0z\|^2`$, $`Z\ge\|z\|^2`$, a positive lower bound $`Z_-\le\|z\|^2`$ and $`\rho\ge\sqrt{Y_+/Z_-}`$. By Cauchy–Schwarz, $`\rho`$ bounds the Rayleigh quotient of $`z`$ from above. Decompose the unit eigenvector $`p_0`$ into its projection onto $`z`$ and the orthogonal remainder. In pairing the latter with $`T_0z`$ one can subtract $`\eta z`$. For $`g_z>0`$ this gives
+```math
+ (\lambda_0-\rho)g_z
+ \le \Delta\sqrt{1-g_z^2/\|z\|^2}
+ \le \Delta\sqrt{1-g_z^2/Z}.
+```
+Hence a positive lower bound $`g_*`$ from (18a) yields the new cap $`\rho+\Delta\sqrt{1-g_*^2/Z}/g_*`$. The expression decreases with $`g_*`$ in the allowed range. The function **shrink_cap** repeats this step, updating the power errors. All square roots on the helpful side of a lower estimate are rounded down and on the adverse side up.
+
+On a slice $`[l,r]`$ containing $`\lambda_0`$ the same comparison gives
+```math
+ g_z\le g^*=
+ \sqrt{\frac{\Delta^2 Z}{\Delta^2+(l-\rho)_+^2 Z}} ,
+```
+also valid if $`g_z\le0`$. Use a strictly positive upper bound $`\Delta`$ as in the code. Put $`v=d_z+c_z g^*+k e_a+e_b`$. Then $`b_p+k a_p\le v`$ and $`b_p(v-b_p)\ge kq`$. Thus
+```math
+ b_p\ge \frac{v-\sqrt{\max(0,v^2-4kq)}}{2}.
+\tag{18b}
+```
+The discriminant must be nonnegative for a possible slice. If the bound is negative it can be replaced by zero. The procedure **projected** takes the better of this estimate and a resolvent bound derived next.
+
+### 12.2. A resolvent inequality
+
+For $`m>0`$ define
 $`H=m(I-T)`$ and $`R_m=(I+H)^{-1}`$. The latter is a geometric mixture
 of the $`T^n`$, with weights $`m^n/(1+m)^{n+1}`$.
 By symmetry and contraction, $`0\le\Pi\le R_m\le I`$ in the order of
@@ -1178,16 +896,23 @@ For the other term the elementary inequality
 ```
 holds for every $`y`$. Indeed the difference equals the quadratic form
 of $`H(I+H)`$ at $`y-R_mD_f`$. Use $`y=\lambda_0 u/m`$ for an arbitrary
-trial $`u`$, so $`Hy=(\lambda_0 I-T_0)u`$. Choose a verified bound
+trial $`u`$, so $`Hy=(\lambda_0 I-T_0)u`$. Take
 ```math
-\begin{aligned}
-e&\ge\|b_0-\theta a_0-(\eta I-T_0)u\|
-     +\max(|l-\eta|,|r-\eta|)\|u\|,\\
-W&\ge\|u\|\left(\sqrt{(1+\theta^2)U^2-2\theta d}+e\right).
-\end{aligned}
+ e\ge\max_{s\in\{l,r\}}\|b_0-\theta a_0-(s I-T_0)u\| .
 ```
+By convexity of the norm of an affine function, this also bounds the defect at $`\lambda_0`$. We need an upper bound $`W`$ on $`\langle u,(\lambda_0 I-T_0)u\rangle`$. With $`\omega=3/100`$, the program takes the lesser of the following two upper estimates.
+```math
+ \|u\|\left(\sqrt{(1+\theta^2)U^2-2\theta d}+e\right),
+ \qquad
+ \frac{\|((r+\omega)I-T_0)u\|^2}{4\omega}.
+```
+For the first use the triangle inequality and Cauchy–Schwarz. For the second, replace $`\lambda_0`$ in the quadratic form by $`r`$. Subtracting $`\langle u,(rI-T_0)u\rangle`$ from the second expression leaves the nonnegative square $`\|((r-\omega)I-T_0)u\|^2/(4\omega)`$. One upper Gram matrix of
+$`(T_0u,-\eta u,-\theta a_0,b_0)`$
+suffices both for the defects in $`e`$ and the latter estimate, by using coefficients $`(1,s/\eta,1,1)`$ at each endpoint and $`(1,(r+\omega)/\eta,0,0)`$ respectively. This is a quadratic-form bound, so no sign assumption on any mixed entry is needed.
+
 Then the right side of (20) is at most
 $`(e+e_b+\theta e_a)^2+rW/m`$ since $`\langle u,Hy\rangle\le W`$.
+
 Taking the supremum over $`m>0`$ in the resulting lower bound uses
 ```math
 \sup_{m>0}\left(\frac{c^2}{1+m(1-\gamma/r)}-\frac{rW}{m}\right)
@@ -1210,15 +935,15 @@ of the convergence of those iterations.
 
 ## 13. A quadratic test for the full range of the tilted root
 
-Partition $`[\mathrm{low},\mathrm{cap}]`$ into 64 closed adjacent slices
-with quadratic spacing. If $`\lambda_0\in[l,r]`$, take the better of
-(21) and the last bound in (14) rearranged as
+Partition $`[\mathrm{low},\mathrm{cap}]`$ into 176 closed adjacent slices
+with quadratic spacing. If $`\lambda_0\in[l,r]`$, take the largest of
+(21), (18b) multiplied by $`S_b/r^b`$, and the last bound in (14) rearranged as
 ```math
 \langle p_0,f\rangle\ge
   C_{a+b}^{\rm lower}/(r^{a+b}p_0(0)^{\rm upper}).
 ```
 Use (16) with cap $`r`$ for the numerator and `start_above(da,l)`
-for the upper estimate of $`p_0(0)`$. Denote the better lower bound
+for the upper estimate of $`p_0(0)`$. Denote the largest lower bound
 by $`f_0`$. By (13) this also bounds $`\langle p,f\rangle`$ from below.
 
 Suppose $`\lambda_t\ge E\lambda_0`$. For every $`x`$ with $`El\le x\le\lambda_t`$,
@@ -1279,7 +1004,7 @@ singular value decompositions, Chebyshev shifts, random perturbations,
 and the approximate linear solves. No discarded singular value is
 assumed small. The selected vectors must pass the tests afresh.
 
-For these contractions we assume IEEE 754 binary64 round-to-nearest
+For the numerical contractions that carry the proof we assume IEEE 754 binary64 round-to-nearest
 with ordinary full-precision dot products, arbitrary binary summation
 trees and optional fused multiply-add. The error model excludes
 reduced-precision arithmetic and fast matrix multiplication based on
@@ -1318,7 +1043,7 @@ global factor $`\sum_d w_s(d)`$. This follows by summing the old
 differences freely, which leaves independent pairs of edge residues
 with fixed difference. This is `first`.
 
-The vectors $`T_0^2\delta`$ and $`T_0^3 f`$ used to compute $`C_6,C_7`$
+The vectors $`T_0^2\delta`$, $`T_0^3 f`$ and $`T_t^3 f`$ in the chains
 are built with nonnegative cores of dimensions at most 64. In the
 initial positive part of each chain we also allow up to three divisions
 per core by stored numbers in $`(0.05,10)`$, counting each stored divisor
@@ -1338,21 +1063,90 @@ using the checked upper bound $`U`$ on its norm. This accounts for
 the single $`10^{-9}`$ error at the end of the combined step in (15).
 Intermediate zero errors in the program record just its factors.
 
-For $`a=T_0^2\delta`$ and $`b=T_0^3 f`$, `pos_ip_t` and `pos_ip_tt`
-contract $`\langle a,T_0 b\rangle=C_6`$ and
-$`\langle T_0a,T_0b\rangle=C_7`$. Both follow (11), with the latter
-matching the output residue in two copies. All operations before padding
-are sums of products of nonnegative terms. With the checked inner
-dimensions at most 512, there are at most $`2\cdot512+76`$ rounding
-nodes along a term at each site, allowing also the weight errors.
-Thus the relative error for an exact incoming array is at most
-$`(1+10^{-12})^2/(1-1100u)-1<2.2\cdot10^{-12}`$.
-The factors $`1\pm10^{-11}`$ with absolute padding $`\pm10^{-150}`$
-cover this and their own rounding, including the initial weights.
-Clipping a negative lower bound to zero is valid.
-The positive maps preserve these componentwise bounds at the next
-step. The last sums use exact fractions. `pos_ip_tt` includes a final
-factor $`1\pm10^{-13}`$ for the two terminal weights.
+### 14.1a. A second direction of contraction
+
+For the initial Perron cap we use the short quantities $`C_9,C_{10}`$.
+Computing these across the strip needs only five residues at a time
+in the state between columns. The scale of the strip, the common
+factor $`C`$ in the weights, and the factor $`2^{-K}`$ in $`f`$ are all
+included.
+
+To compute $`C_j`$ use symmetry and start the strip at $`\delta`$,
+ending at $`f`$. Lift its first word to a constant row of zero residues.
+Then every matched transition determines the next row uniquely by
+(11). In the reverse direction such a residue array gives all the
+words and edge residues, including the choice of the first edge
+residue of each transition. The initial common translation has
+already been fixed. Thus $`C_j`$ is $`2^{-K}`$ times a sum over all
+remaining height residues on the length-$`j`$ strip. Write a site as
+$`(c,r)`$ with $`0\le c\le2K+1`$, $`0\le r\le j`$ and $`c+r`$ even.
+Neighboring sites have differences of modulus one in **both**
+coordinates. Since the untilted weights are even, use
+$`W_{a b}=w_0(a-b)`$ for a pair of adjacent heights in either order.
+
+Put $`h=\lfloor j/2\rfloor`$. The even columns have free residues
+$`E_i`$ at time $`2i`$ for $`1\le i\le h`$, stored in descending order.
+They also have $`E_0=0`$. The odd columns have residues $`O_i`$ at time
+$`2i-1`$, for $`1\le i\le\lceil j/2\rceil`$, also in descending order.
+Let $`B`$ send a vector on the even columns to one on the odd columns.
+Its entries are
+```math
+ B(O,E)=w_0(O_1)
+  \prod_{i=1}^{h} W_{E_i O_i}
+  \prod_{i=1}^{\lceil j/2\rceil-1} W_{E_i O_{i+1}}.
+```
+This is precisely the product over the edges between two adjacent
+columns. The reverse transition is $`B^T`$. Starting at the left with
+all ones, crossing $`K`$ pairs of columns, and summing the final
+column gives
+```math
+ C_j=\mathbf 1^T B (B^T B/2)^K\mathbf 1.
+```
+
+In forward order, the extra index $`O_{h+1}`$, if present, starts as
+a repeated copy of the input. For $`i=h,h-1,\ldots,1`$ multiply by
+$`W_{E_i O_{i+1}}`$ when the second index exists, sum $`E_i`$ against
+$`W_{E_i O_i}`$ and place the new index last. This keeps the next
+$`E_i`$ first and the previously generated odd index last. Finish with
+$`w_0(O_1)`$. The reverse procedure first multiplies by $`w_0(O_1)`$
+in the caller. It removes $`O_i`$ from the last position and adds $`E_i`$
+at the front in increasing order of $`i`$, multiplying by the second
+edge weight if present, and finally sums away the extra index if
+needed. These are the two operations in the function **short**.
+
+Here is a common forward-error bound for both lengths. The proof
+uses the same binary64 arithmetic assumptions as the other
+contractions. Between consecutive pairs, all computed entries
+are checked in $`(10^{-160},10^{100})`$, starting with ones.
+In a pair, every product path has at most 20 weights strictly
+between $`10^{-3}`$ and one, and one factor $`1/2`$. Each sum has
+length at most eight, with at most eleven successive sums on any
+path. No intermediate nonzero entry can leave
+$`(10^{-225},10^{120})`$. Indeed the lower bound follows even
+from just one term with all factors minimized, and for the upper
+bound one can multiply by $`8^{11}`$ and allow a further factor
+$`2\cdot8^5`$ for rounding and the final total. This argument also
+applies to prefixes of operations and to the one extra forward
+transition.
+
+Taking the initial relative weight errors into account, an
+absolute bound on the number of unit roundoff factors per pair
+on a path is $`500`$. For example, each of ten matrix steps uses
+at most eight additions, two multiplications, and two weight
+errors of at most $`4u`$ each. The two boundary weights, the
+possible final sum over one extra index and division by two
+fit in the remaining allowance. Each weight error can itself be
+bounded between $`(1-u)^5`$ and $`(1+u)^5`$ multiplicatively, also
+when comparing in the reverse direction. Because every term
+is positive the path bounds pass to the sum. Even at $`K=512`$,
+including the final forward map and a sequential sum of at
+most $`8^5`$ entries, there are fewer than $`300000`$ factors.
+Hence the true value is between $`1\pm10^{-9}`$ times the
+computed value, since $`(1+u)^{300000}<1+10^{-9}`$ and
+$`(1-u)^{300000}>1-10^{-9}`$. We use the lower multiplier
+$`1-10^{-7}`$ on $`C_{10}`$, and the upper multiplier $`1+10^{-7}`$
+on the quotient $`C_{10}/C_9`$. The two calculated values are
+converted to their exact dyadic rationals before these operations.
 
 ### 14.2. Enclosing a Gram matrix
 
@@ -1445,8 +1239,11 @@ by the indicated rounding factors. They use stored inputs, even when
 those have already received diagonal allowances.
 
 1. Initially the leading row bound is $`32u'\sum_d C_d`$ for the eight
-   weight correlations. This includes the weight enclosures. Initial
-   mixed coefficients are exact. Initial extra products have one
+   weight correlations. This includes the weight enclosures. The exact
+   correlations at $`d`$ and $`-d`$ agree by reindexing. Copy the stored
+   values for $`d=1,2,3`$ to $`8-d`$ before the first correction, so the
+   initial block is symmetric even if summation order affects rounding.
+   Initial mixed coefficients are exact. Initial extra products have one
    rounding, included in the first extra update.
 2. For (24) with incoming dimension $`r`$ the bound by rows is
    ```math
@@ -1502,69 +1299,41 @@ those have already received diagonal allowances.
    the factor eight. The shorter first and last steps use the same
    rule with the missing core removed.
 
+6. On the final large product only, **conv_two** splits $`x^8-1`$ into $`x^4-1`$ and $`x^4+1`$. On inputs $`A_i,B_i`$ reduce the indices to $`0,\ldots,3`$ by using $`A_i\pm A_{i+4}`$ and $`B_i\pm B_{i+4}`$. Multiply the two positive-sign inputs cyclically and the two negative-sign inputs negacyclically. If their products are $`c,d`$, the result is $`(c+d)/2`$ on the first four indices and $`(c-d)/2`$ on the last four. The cyclic matrix with row $`i`$ and column $`j`$ uses block $`B_{j-i}`$ of the reduced input, with a sign change on a wrap in the negacyclic case. This implements the convolutions in the original matrix order even for rectangular blocks.
+
+   Put $`\nu_4(r)=\nu(4r)`$ using the internal chunk length 128 for this formula. A single convolution of common bond dimension $`r`$ costs at most $`(\nu_4(r)+16)u'`$ times
+   ```math
+        \sum_{i+j\equiv s\pmod4}|A_i||B_j|
+   ```
+   at residue $`s`$. Indeed an original pair occurs at most once in each branch, the absolute recombination weights sum to one, and the two input additions, recombination and scaling fit within the allowance.
+
+   For the two successive convolutions of item 3, replace the condition $`s=b+t+a\bmod 8`$ in the majorant by congruence modulo four and replace $`w_{b+t}`$ by
+   $`w_{b+t}+w_{b+t+4}`$. These changes include **every** term of the expanded absolute paths. Given $`b,t`$ there are two possible intermediate residues, and the input to the second convolution at either residue is multiplied by its own weight. The resulting total bound uses $`(\nu_4(r)+\nu_4(e_k)+64)u'`$. In forming the row majorants, summing **wt3** with its translates by four in both the output and first input index implements exactly these changes. For column sums use the new sum of weights in **left_maj** and count two possible final outputs for each triple. Initially there is no previous image core, so enlarge only the output congruence. At the end, for the single convolution and final weight, use the sum of the two weights without a further output multiplicity. The terminal factor is $`(\nu_4(r)+64)u'`$. The leading block and the extra-to-extra blocks continue to use their original formulas.
+
 Add the leading row bounds and the maximum mixed row bound over
 residues, so the first diagonal remains block circulant. Each extra
 diagonal receives its own row sums. At the terminal contraction the
 remaining error of the first square only needs the last `r0`.
 For a mixed entry its last error, bounded with `left_maj` and
-$`(\nu(r)+64)u'`$ or $`(4r+64)u'`$, is added on **both** corresponding
+$`(\nu(r)+64)u'`$ or its variant in item 5 or 6, is added on **both** corresponding
 diagonals. This protects all real linear combinations by
 $`2|ab|\le a^2+b^2`$.
 
 ### 14.5. Magnitudes, underflow and second-order terms
 
-The checks bound train entries and scalar multipliers by $`10^{15}`$
-and bond dimensions by 2400. The stored blocks are bounded by $`10^{100}`$
-before reuse, with a negligible enlargement for the local diagonal
-correction (even $`10^{150}`$ is sufficient for that intermediate).
-The next update uses at most two more core factors. Thus overflow
-cannot occur within an update, and the code also checks finiteness.
-For clarity, the potentially enlarged leading diagonal is computed
-from the **previous** blocks with at most two core factors and a row
-sum. Even ignoring the small rounding factor, a bound is
-$`10^{100}(10^{15})^2\,8^4(2400)^3<10^{145}`$ per local row
-before allowing a factor for the fast convolutions. On the extra
-diagonal the code checks the magnitude after padding.
+The checks bound train entries and scalar multipliers by $`10^{15}`$ and bond dimensions by 2400. In **gram_plain** the inputs to each step have magnitude less than $`10^{100}`$. In **gram_circ** this bound holds for the padded leading and extra blocks and for the mixed blocks just before diagonal correction. The mixed blocks receive no correction themselves. For estimates group the computation into local maps from one such matrix to the next, including the computation of $`Y_k`$ as an intermediate. Each entry is a sum of products containing a single matrix entry, at most two cores and weights of modulus at most one. For instance the intermediate $`Y_k`$ has only one core and at most $`8\cdot2400`$ summands per entry. The signed splitting algorithms only introduce small integer multiplicities and factors at most one. Starting from the checked input bounds, even a sum of $`10^{18}`$ products with two core factors has magnitude below $`10^{150}`$ including rounding. All intermediate products and local majorants are therefore safely below overflow.
 
-For a local product sum the usual multiplicative allowance for $`n`$
-roundings is $`nu/(1-nu)`$. The absolute majorants are themselves
-nonnegative contractions. Even a budget of $`10^6`$ rounding nodes along
-one term of these bounds is sufficient: the inner products have lengths
-at most $`8\cdot2400`$, and each bound has fewer than 40 such stages
-along a path. Thus $`u'=1.02u`$ covers rounding in the majorants,
-higher-order products of errors and the reuse of approximate weights
-in them. In particular in the second fast convolution the sum of
-eight absolute intermediate errors adds at most
-$`8(4\cdot2400+16)u'`$ times the input majorant. Before internal
-diagonal addition there is a further factor $`1+10^{-9}`$, and the
-terminal allowances use $`1+10^{-6}`$.
+Here are explicit loose counts for these estimates. For a fixed output row of (24) including its row sum, expand the four residue indices $`e,d,m,q`$ and at most three bond sums. This gives at most $`8^4(2400)^3`$ products. In a split convolution a pair of angular inputs can reach each residue through at most four branches. For two successive convolutions choose the three original angular indices, an intermediate and a final residue, and two branches. Even with all those choices and three bond sums this gives at most $`8^5\cdot16\cdot2400^3<10^{16}`$ products. The plain updates and the mixed and extra row majorants fit within these same bounds. Allowing for the direct-sum blocks, both sides of symmetrisation and the final additions, $`10^{18}`$ products per row suffices.
 
-For the additive charges, local underflows in weighted products cannot
-be amplified by the large stored matrix if they occur in a product
-of weights only, since these nonzero products are normal. In a product
-containing a matrix or a core, a conservative upper bound on the
-remaining factors is $`10^{100}(10^{15})^2`$, with one matrix and two
-cores. The only possible matrix of larger size in magnitude is the
-newly padded leading block in the next leading update. In that update
-the first matrix product already contains that block, so its roundoff
-has at most one more core factor to go. For a fixed output row the
-expanded number of terms is bounded by $`8^4(2400)^3`$ for (24)
-and the two leading matrix products. Mixed and extra updates need
-at most three bond sums and three residue sums, with at most four
-pieces per fast convolution. Even charging $`10^{19}`$ additive errors
-of $`10^{-300}`$ times the above bound gives less than $`10^{-150}`$
-per row. This is covered by the $`10^{-135}`$ internal and $`10^{-130}`$
-terminal diagonal allowances. The positive-product code has smaller
-bounds ($`10^{10}`$ cores, dimensions at most 512), sufficient for its
-$`10^{-150}`$ allowances. Each step absorbs its local errors, so no
-estimate on cancellation or conditioning across the full strip is
-required.
+For a fixed product path the multiplicative error for $`n`$ roundings is at most $`nu/(1-nu)`$. The absolute majorants are themselves nonnegative contractions. Even a budget of $`10^6`$ rounding nodes along one term of these bounds suffices since the inner products have lengths at most $`8\cdot2400`$ and each bound has fewer than 40 such stages along a path. Thus $`u'=1.02u`$ covers rounding in the majorants, higher-order products of errors and reuse of approximate weights. In particular, in the second fast convolution the sum of eight absolute intermediate errors adds at most $`8(4\cdot2400+16)u'`$ times the input majorant. Before internal diagonal addition there is a further factor $`1+10^{-9}`$, and the terminal allowances use $`1+10^{-6}`$.
+
+An additive charge of $`10^{-300}`$ at one node can be carried to the end of each of its expanded product paths with at most one stored matrix and two core factors remaining. This includes errors in the row bounds and the mixed intermediate. Weight-only nonzero products are normal. Counting even $`10^{18}\cdot10^6`$ charges and a further factor ten for propagation gives less than $`10^{-144}`$ per row since the stored factors cost at most $`10^{100}(10^{15})^2`$. The $`10^{-135}`$ internal and $`10^{-130}`$ terminal allowances absorb these charges. Each local error is covered before applying the next order-preserving map, so this estimate requires no control of conditioning across the full strip.
 
 ## 15. Reproduction and credits for Part II
 
 Run `python -I run.py` in the specified Python 3.12 environment with
 NumPy 2.2.6. There are no input files. Multiplication is single-threaded.
-The first count is for the finite cases of (4). In Part II the first
+The first count is the number of cases in Section 5.3. In Part II the first
 cap and the lower bound on $`\lambda_0`$ are followed by bounds for the
 overlaps, the ranks of the search and a final projection check.
 The displayed diagnostics are rounded. Only the exact comparisons
@@ -1573,20 +1342,11 @@ the largest of
 $`1+D_P(w)/(wG_{12}-G_{02})^2`$ at the tested points.
 A failed inequality stops the program before the JSON line.
 
-I also used two independent tests while developing the certificate.
-They are cross-checks and are not assumptions in the proof.
+I used additional independent tests in development. These help identify transcription errors and are separate from the proof.
 
-* For the lower endpoint I computed the local partition probabilities
-  directly by sign flips using Bessel values. I checked the order and
-  coupling on triples of heights from $`-20`$ to 20 and tested the
-  derivative allocation on 90,000 sample boundary wirings and height
-  choices with explicit local connectivity.
-* For the cyclic contraction I enumerated all input and output words
-  and all zigzag assignments for small strips of lengths one to three,
-  with dyadic cores and weights perturbed to the boundaries of their
-  enclosures. I tested both modes, zero to three extra vectors, both
-  signs and two blocking choices. All 416 matrix bounds passed exact
-  principal-minor comparisons.
+* For the lower endpoint I computed the sign weights by reflecting the triples with 120-digit Bessel arithmetic. I checked the local order, association, coupling and allocation of derivatives on bounded cubes, and sampled the profile bounds at heights up to 149 in magnitude. A separate reachability algorithm reconstructed the 145 relevant tables from 3,263 exterior equivalence relations, with a separate noncrossing test.
+* For the short positive products I compared the algorithm with direct integer matrix multiplication by enumerating the word constraints for one, two and three differences. I tested different symmetric weights and also used constant-weight strips up to fourteen differences, where every entry can be computed without enumeration.
+* For the cyclic contraction I enumerated all input and output words and all zigzag assignments for small strips with one to three differences. I used dyadic cores and weights perturbed to the boundaries of their enclosures, both convolution modes, zero to three extra vectors, both signs and six blocking choices. All 1,248 matrix bounds passed exact principal-minor comparisons. Dense real matrices on small strips served as an additional check of the spectral formulas.
 
 The strip and the code build on Apache-2.0 contributions in this
 repository. In particular I adapted
@@ -1600,9 +1360,9 @@ at `d633dd25`,
 and [#262656](https://github.com/lefttosolve2/open-math-agents/pull/262656),
 as well as [magnusbjorklof #323860](https://github.com/lefttosolve2/open-math-agents/pull/323860)
 for the slice partition and positive initial cap. My changes include
-the resolvent estimate and cap refinement in Section 12, the full
+the resolvent estimate and cap refinement and the weighted angle and product bounds in Section 12, the full
 terminal matrix and quadratic exclusion in Sections 13–14 and the
-nonuniform bond dimensions of the large trial vectors.
+nonuniform bond dimensions of the large trial vectors. This revision also contracts the two short products across the time layers, uses the energy estimate of Section 12.2, splits the large mixed contractions modulo four and changes the iteration schedules.
 
 ## Appendix. Why the critical coefficient is at least $`2/\pi`$
 
@@ -1708,7 +1468,7 @@ Maximising it gives
 ```
 In particular $`\sqrt{-\log\chi}`$ changes along a segment by at most
 $`\sqrt{\operatorname{Var}(v)/2}`$ for segment vector $`v`$.
-A subgroup restriction increases $`\chi`$: average $`\chi(s+v)`$ over
+To see that a subgroup restriction increases $`\chi`$, average $`\chi(s+v)`$ over
 characters trivial on the subgroup, and divide by the average of
 $`\chi(v)`$. Pair $`v,-v`$ and apply (A1) and AM–GM.
 All these conclusions pass to the fixed-graph limit of subdivision,
@@ -1855,7 +1615,7 @@ The sum of squared face coefficients counts each internal edge flow
 twice and the $`4G`$ boundary coefficients once. Therefore
 $`\sum L_{ik}^2\le E_j+1/(8G)`$, with
 $`E_j=(e_j-\xi)^TD^+(e_j-\xi)`$.
-Also $`\sum S_{ik}^2=O(1)`$ uniformly: the two directional sums are the
+Also $`\sum S_{ik}^2=O(1)`$ uniformly since the two directional sums are the
 two directional Laplacians $`D_k v`$ plus the outer coefficients.
 The positive semidefinite $`D_k`$ commute, so
 $`\sum_k\|D_k v\|^2\le\|Dv\|^2=\|e_j-\xi\|^2`$.

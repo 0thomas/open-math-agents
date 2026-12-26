@@ -3,11 +3,16 @@
 For the free-box square-lattice XY model with unit coupling.
 Part I uses rational pivotal comparisons, following the triangular
 reflection framework of PRabahy (#335607) and qadmium (#334926).
+It extends the original #352652 and adapts the diagonal comparison
+of pavel-voronin (#352762), Apache-2.0.
+The present interpolation redistributes derivatives at an incident site,
+uses planarity and tests degree-26 Bernstein coefficients exactly.
 Part II adapts the tensor-train certificate of detochenko (#314618,
 revision 566080d4) under Apache-2.0. That program descends from
 treybeathard-jpg (#302858, d633dd25) and nikcron-1 (#270384).
 Changes include the resolvent bound for the free projection, variable
-bond dimensions and a matrix enclosure for a family of residual tests.
+bond dimensions, a simultaneous Gram enclosure, positive short products
+across the time direction, and the weighted cap and angle bounds.
 
 See README.md for the infinite-volume proof and numerical error bounds.
 """
@@ -35,10 +40,9 @@ for _var in (
 import numpy as np  # noqa: E402
 
 # Part I. Exact pivotal comparisons.
-BETA = F(100, 57)
-AUX = F(557, 125)
-CUTOFF = 20
-GRID = 10**96
+BETA = F(125, 72)
+CUTOFF = 37
+GRID = 10**28
 
 
 def need(test, message):
@@ -93,8 +97,6 @@ def not_less(a, b, label):
 
 
 ZERO, ONE, TWO = rat(0), rat(1), rat(2)
-EPS, PRE, RETAIN = rat(1, 20), rat(1, 25), rat(3, 4)
-KFREE, CFREE = rat(949, 1000), rat(405, 1000)
 
 
 def bessel(arg):
@@ -110,18 +112,29 @@ def bessel(arg):
 
 
 R, U = bessel(BETA)
-T, V = bessel(AUX)
-r, s = R[0], T[0]
-f, g = r * r, r * s
-# Unnormalised cell weight derivatives. The h=0 gain is shared by the two ends.
-delta = (f + g - ONE) / TWO
-D = delta / TWO
-loss = g * (ONE - U[2]) - f
-p_two = R[2] * T[2]
-extra = g * r * (T[1] - R[1])
-gain = U[2] * V[2] * (ONE - PRE) * (p_two - (ONE - r / T[1]))
-# Each positive side-cell derivative may be used for two target cells.
-paid_closed, paid_open = f / TWO, g * U[2] / TWO
+
+r = R[0]
+T = (ONE / r - r, rat(71798, 100000), rat(60612, 100000)) + (rat(55820, 100000),) * 70
+V = [ONE]
+for v in T:
+    V.append(V[-1] * v)
+s = T[0]
+f, g = r * r, ONE - r * r
+
+
+def dec(n):
+    return rat(n, 100000)
+
+
+Q1, Q2 = ONE - r / s, ONE - r / T[1]
+LOSS = Q1 - U[2]
+A0, A1, B0, B1 = map(dec, (2664, 534, 21421, 2900))
+LEAVE, D2H = map(dec, (1677, 16530))
+HALF = rat(1, 2)
+CORNER = dec(14900)
+START = (dec(12000), dec(14000), dec(19000))
+UP = (dec(43500), dec(53000), dec(60000))
+DOWN = (dec(56500), dec(46500), dec(40000))
 
 
 @lru_cache(None)
@@ -142,7 +155,14 @@ def all_nonpositive(h):
     x = reflected(h)
     b = tuple(x[i - 1] * x[(i + 1) % 3] for i in range(3))
     d = lower(*b)
-    return (d, *(upper(ZERO, y - d) for y in b), ONE - sum(b, ZERO) + TWO * d)
+
+    def proper(i):
+        # The largest x_i gives a minimum b_i. Equal ends give x_1=x_2.
+        if all(j == i or (i * j > 0 and h[1] == h[2]) or x[i].lo >= x[j].hi for j in range(3)):
+            return ZERO
+        return upper(ZERO, b[i] - d)
+
+    return (d, *(proper(i) for i in range(3)), ONE - sum(b, ZERO) + TWO * d)
 
 
 def original(h, i):
@@ -150,298 +170,661 @@ def original(h, i):
     return upper(ZERO, ONE - x[i] / upper(x[i - 1], x[(i + 1) % 3]))
 
 
+def check_diagonal():
+    # Multiply the geometric Fourier series by 1 - 2*t*x + t*t.
+    a, b, c, t = T[:4]
+    aa = (ONE + t * t) * (ONE - TWO * a * b) + TWO * a * b * c * t
+    bb = TWO * a * (ONE + t * t) - TWO * t * (ONE - TWO * a * b) - rat(6) * a * b * c
+    cc = rat(4) * a * b * (ONE + t * t) - rat(4) * a * t - rat(4) * a * b * c * t
+    dd = rat(8) * a * b * (c - t)
+    slope = sum((i * max(abs(v.lo), abs(v.hi)) for i, v in enumerate((aa, bb, cc, dd))))
+    N = 32768
+    for z in range(-N, N + 1):
+        x = rat(z, N)
+        need((aa + x * (bb + x * (cc + x * dd))).lo * (2 * N) > slope, ("diagonal", z))
+    for delta in (t, c - t, b - c, a - b, ONE - a, b - a * a * a, a * c - b * b, b * t - c * c):
+        need(delta.lo > 0, "diagonal curvature")
+    need(BETA**2 / 4 < F(4, 5), "Bessel convexity")
+    for j in range(3):
+        not_less(R[j + 1], R[j] * (R[j] * R[j] if j == 0 else R[j] / R[j - 1]), "Bessel ratio")
+
+
+FEE = dec(600)
+FAR = rat(10)
+NEAR = rat(29, 10)
+FIRST, SECOND = dec(15000), dec(4500)
+CAP = 16
+
+
+def same_sign(h, b):
+    # Return the four masses preceding all-together.
+    m = -min(h)
+    if m == 0:
+        return [f, ZERO, g - f, g - f]
+    a, c = sorted(h[1:])
+    if h[0] == 0 and c == 0:
+        k = h.index(-m)
+        v = [ZERO] * 4
+        if m == 1:
+            v[0] = Q1 if b else U[2]
+            v[k + 1] = A1 if b else A0
+            v[4 - k] = B1 if b else B0
+        elif m == 2:
+            v[0] = dec(15600) if b else D2H
+        elif m <= CAP and not b:
+            v[0] = rat(91, 100) * R[m] * T[m]
+        return v
+    if h[0] == 0 and c == -1:
+        if m == 1:
+            v = LEAVE if b else all_nonpositive(h)[0]
+        elif m == 2:
+            if b:
+                return [dec(140), ZERO, ZERO, ZERO]
+            old = all_nonpositive(h)
+            return [dec(6620)] + list(old[1:4])
+        elif m <= CAP:
+            v = (rat(7, 20) if b else rat(3, 4)) * all_nonpositive(h)[0]
+        else:
+            v = ZERO
+        return [v, ZERO, ZERO, ZERO]
+    if m >= 3:
+        return [ZERO] * 4
+    old = all_nonpositive(h)
+    v = list(old[:4])
+    if h[0] == 0:
+        need((a, c) == (-2, -2), "two negative ends")
+        v = [ZERO if b else q * HALF for q in v]
+    elif h[0] == -1 and min(h) == -2 and max(h) == 0:
+        i = 4 - h.index(-2)
+        v[i] = v[i] * rat(24, 1000)
+    return v
+
+
+def band(m, n):
+    # Comparison with the two breakpoints for m>n>=1, m>=3.
+    a = R[n]
+    for cut, value in ((NEAR, FIRST), (FAR, SECOND)):
+        z = cut * R[m - 1]
+        if a.hi <= z.lo:
+            return value
+        need(a.lo > z.hi, "unresolved band")
+    return ZERO
+
+
+def pair(h, i, b):
+    # Single positive site i with height n.
+    n, m = h[i], -min(h)
+    if m == 0:
+        if i == 0:
+            return (CORNER if b else rat(11, 100)) if n == 1 else ZERO
+        return Q1 if n == 1 else Q2 if n == 2 else ZERO
+    if 0 in h:
+        if i == 0:
+            return (UP if b else START)[min(m, 3) - 1] if n == 1 else ZERO
+        if h[0] == 0:
+            if m == n == 1:
+                return HALF if b else original(h, i)
+            if (m, n) == (1, 2):
+                return dec(42000 if b else 1220)
+            if (m, n) == (2, 1):
+                return dec(58000) if b else original(h, i)
+            if max(m, n) <= 2:
+                return original(h, i)
+            if m > n:
+                return ONE if b else ONE - band(m, n)
+            return HALF if m == n else ZERO
+        if max(m, n) <= 2:
+            return original(h, i)
+        return DOWN[2] if m == 1 else ONE
+    if max(m, n) <= 2:
+        if h[0] != 1:
+            return original(h, i)
+        if m == 1:
+            return rat(92, 100) if b else rat(25, 100)
+        return rat(76, 100) if b else original(h, i)
+    if h[0] >= 2:
+        if max(h[1:]) == -1:
+            return ZERO
+        if n == 2:
+            return ONE
+        return original(h, i)
+    if h[0] == 1:
+        return rat(69, 100) if max(h[1:]) == -1 else ONE
+    if h[0] == -1:
+        if m > n:
+            return ONE
+        if m == n:
+            return rat(913, 1000)
+        return rat(76, 100) if m == 1 else rat(86, 100)
+    return ONE
+
+
+def extra_checks():
+    for m in range(3, CAP + 1):
+        not_less(all_nonpositive((0, -m, 0))[0], rat(91, 100) * R[m] * T[m], "zero law")
+    not_less(all_nonpositive((0, -1, -2))[0], dec(6620), "empty")
+    not_less(dec(15600), Q2, "zero end")
+    for h in ((1, 0, 0), (1, -1, -1), (1, -1, -2), (1, -2, -2)):
+        if -min(h) < 2:
+            not_less(pair(h, 0, 0), original(h, 0), "corner law")
+        not_less(pair(h, 0, 1), pair(h, 0, 0), "corner slope")
+    c = (R[1] / r) * (R[3] / R[2])
+    not_less(c, NEAR * FIRST, "near band")
+    not_less(c, FAR * SECOND, "far band")
+    need(R[1].lo > (FAR * R[29]).hi, "last representative")
+    not_less(R[1], T[2] * T[3] * T[3], "diagonal comparison")
+    need(R[2].lo > (FAR * R[35]).hi, "band endpoint")
+    need(R[1].hi < (NEAR * R[2]).lo, "first representative")
+    need((NEAR * R[6]).hi < R[1].lo and R[1].hi < (FAR * R[6]).lo, "second representative")
+    need(min(A1.lo, B1.lo) > 0, "retained pairs")
+
+
 @lru_cache(None)
-def mixed(h):
-    """Link probabilities at interpolation times 0,1 and positive derivative."""
-    need(sum(v > 0 for v in h) == 1, "mixed signs")
-    i = next(i for i, v in enumerate(h) if v > 0)
-    q = original(h, i)
+def law(h, b):
+    if max(h) <= 0:
+        v = same_sign(h, b)
+        return (*v, ONE - sum(v, ZERO))
+    v = [ONE, ZERO, ZERO, ZERO, ZERO]
+    if sum(t > 0 for t in h) == 1:
+        i = h.index(max(h))
+        v[i + 1] = pair(h, i, b)
+        v[0] = ONE - v[i + 1]
+    return tuple(v)
+
+
+def final_pair(h, i):
+    n, m = h[i], -min(h)
+    if m == 0:
+        return pair(h, i, 1)
+    if 0 not in h:
+        return ONE
+    if h[0] == 0:
+        if m == n:
+            return HALF
+        if (m, n) == (1, 2):
+            return dec(42000)
+        if (m, n) == (2, 1):
+            return dec(58000)
+        return ONE if m > n else ZERO
+    if h[0] > 0:
+        return UP[min(m, 3) - 1] if n == 1 else ZERO
+    return DOWN[min(n, 3) - 1] if m == 1 else ONE
+
+
+def final_law(h):
+    if max(h) > 0:
+        if sum(t > 0 for t in h) > 1:
+            return (ONE, ZERO, ZERO, ZERO, ZERO)
+        v = [ZERO] * 5
+        i = h.index(max(h))
+        v[i + 1] = final_pair(h, i)
+        v[0] = ONE - v[i + 1]
+        return tuple(v)
     if min(h) == 0:
-        if i != 0 and h[i] == 1:
-            return q, U[2], ZERO
-        if i != 0 and h[i] == 2:
-            return q + PRE * (p_two - q), p_two, (ONE - PRE) * (p_two - q)
-    elif h[i] == 1:
-        bump = EPS * q * (ONE - q)
-        return q, q + bump, bump
-    elif h[i] == 2:
-        first = h[:i] + (1,) + h[i + 1 :]
-        q = upper(q, RETAIN * original(first, i))
-    return q, q, ZERO
+        return law(h, 1)
+    d = ZERO
+    if h.count(0) == 2:
+        d = final_pair(tuple(-x for x in h), h.index(min(h)))
+    return (d, ZERO, ZERO, ZERO, ONE - d)
 
 
 def first_checks():
-    need(0 < BETA < AUX, "coupling order")
-    for x in (D, loss, gain, extra):
-        need(x.lo > 0, "wrong sign of interpolation")
-    # Local comparison and the unbounded cases of the sign coupling.
-    for a, b, label in [
-        (T[1], r, "first end ratio"),
-        (r, T[2], "second end ratio"),
-        (U[2], p_two, "decreasing target"),
-        (p_two, ONE - r / T[1], "gain"),
-        (ONE - s * s, EPS, "boost budget"),
-        (R[1], V[3], "odd product"),
-        (TWO * R[1], T[1], "even product"),
-        (rat(2, 3), T[2] * T[3], "product induction"),
-        (R[2], T[7], "separated heights"),
-        (T[2], R[2], "ratios"),
-        (ONE, TWO * g - f + delta, "zero-cell mass"),
-        (f, delta, "empty mass"),
-    ]:
-        not_less(a, b, label)
-    need((s - r).lo > 0 and (ONE - s).lo > 0, "strict ratios")
-    h0 = (0, 0, 0)
-    law = list(all_nonpositive(h0))
-    law[0] = law[0] - delta
-    law[4] = law[4] + delta
-    not_less(law[0] * law[4], law[2] * law[3], "zero-cell association")
-
-    for h in [(-1, 0, 0), (0, -1, 0)]:
-        not_less(law[0], all_nonpositive(h)[0], ("first monotone step", h))
-
-    # Exactly one zero. For the other two magnitudes <= 7 evaluate the two
-    # monotone envelopes, including all smaller nonpositive magnitudes.
-    def envelope(i, j, m, n):
-        def at(a):
-            h = tuple(0 if k == i else -a if k == j else n for k in range(3))
-            return mixed(h)[1]
-
-        return upper(*(at(a) for a in range(m + 1)))
-
-    for i, j in [(0, 1), (1, 0)]:
-        for m, n in product(range(1, 8), repeat=2):
-            q = envelope(i, j, m, n) + envelope(i, 3 - i - j, n, m)
-            not_less(ONE, q, ("one zero", i, j, m, n))
-
-
-def profile(i, a, b):
-    """Data for a side cell. All entries use its weight at height 1 as unit."""
-
-    def hh(v):
-        return (v, a, b) if i == 0 else (a, v, b)
-
-    w = U if i == 0 else V
-
-    def weight(v):
-        return U[abs(a - v)] * w[abs(b - v)]
-
-    x, y = weight(0) / weight(1), weight(2) / weight(1)
-    prev = weight(-1) / weight(1)
-    if max(a, b) > 0:
-        qneg = ZERO if min(a, b) > 0 else upper(*mixed(hh(-1))[:2])
-        neg = (prev * (ONE - qneg), ZERO)
-        q = ZERO if min(a, b) > 0 else upper(*mixed(hh(0))[:2])
-        # F0 = x exactly for the only status. Using q maximal gives an
-        # admissible lower bound in every increasing expression in isolation.
-        iso, rest = x * (ONE - q), x * q
-        return ((ONE, ZERO), (ONE, ZERO), ZERO, (y, ZERO), (iso, ZERO), (rest, ZERO), neg)
-
-    row = all_nonpositive(hh(0))
-    isolated = [x * row[0], x * row[i + 1]]
-    if a == b == 0:
-        isolated[0] = x * (row[0] - delta)
-    attached = [x * sum((row[left + 1] for left in range(3) if left != i), ZERO), x * row[-1]]
-    # At (0,0,-1) the CE pair can move to ALL. Drop its mass for
-    # lower bounds on both statuses. At (0,-1,0) use the other end.
-    if hh(0) in ((0, 0, -1), (0, -1, 0)):
-        omitted = 1 if b == -1 else 2
-        if omitted == i:
-            isolated[1] = ZERO
-        else:
-            attached[0] = x * sum(
-                (row[left + 1] for left in range(3) if left not in (i, omitted)), ZERO
-            )
-    row_minus = all_nonpositive(hh(-1))
-    neg = (prev * row_minus[0], prev * row_minus[i + 1])
-    start, end, rate = mixed(hh(1))
-    p_lo, p_hi = lower(start, end), upper(start, end)
-    pl = (ONE - p_hi, p_lo)
-    ph = (ONE - p_lo, p_hi)
-    start, end, _ = mixed(hh(2))
-    t = (y * (ONE - upper(start, end)), y * lower(start, end))
-    return pl, ph, rate, t, tuple(isolated), tuple(attached), neg
-
-
-XMIN = rat(106, 10)
-AOPEN, SOPEN, BOPEN, NCURV = rat(9, 10), rat(83, 100), rat(729, 1000), rat(569, 1000)
+    check_diagonal()
+    extra_checks()
+    z = law((0, 0, 0), 0)
+    for a, b in (
+        (s, r),
+        (T[1], r),
+        (r, T[2]),
+        (T[3], R[1]),
+        (R[1], R[2]),
+        (g, f),
+        (f * z[4], (g - f) * (g - f)),
+        (z[4] + g - f, Q1),
+        (z[4], CORNER),
+        (f, Q1),
+        (f, CORNER),
+        (Q1, Q2),
+        (Q2, ZERO),
+        (ONE - Q1, HALF),
+        (ONE - Q1, DOWN[0]),
+        (ONE - CORNER, UP[0]),
+        (ONE - D2H, dec(58000)),
+        (ONE - D2H, DOWN[1]),
+        (LOSS, ZERO),
+        (A0 - A1, LOSS),
+        (B0 - B1 - FEE, LOSS),
+        (U[2], ZERO),
+        (R[1] * (T[1] - r), A0),
+        (r * (T[1] - R[1]), B0),
+        (all_nonpositive((0, 0, -2))[0], D2H),
+        (D2H, Q2),
+        (all_nonpositive((-1, 0, 0))[0], CORNER),
+        (all_nonpositive((0, -1, -1))[0], LEAVE),
+        (HALF, original((0, -1, 1), 2)),
+        (T[1], R[1]),
+        (r, T[3]),
+        (U[3], rat(24, 100) * V[4] / s),
+        (R[1], V[4] / s),
+        (R[2], V[5]),
+        (R[3] * s * TWO, V[6]),
+        (rat(2, 5), T[3] * T[3]),
+        (U[4] / U[1], rat(14, 100) * V[5]),
+        (U[5] / U[2], rat(87, 1000) * V[6] / s),
+        (R[4], rat(87, 1000) * R[1]),
+        (T[3] * T[3] * T[3], U[3]),
+        (T[3] * T[3] * T[3], rat(31, 100) * R[1]),
+        (R[1], T[2] * (ONE - DOWN[2])),
+        (T[3], r * (ONE - START[2])),
+    ):
+        not_less(a, b, "parameter comparison")
+    # Mixed signs with a zero, within the finite part.
+    for h in (
+        (0, -1, 1),
+        (0, -1, 2),
+        (0, -2, 1),
+        (0, -2, 2),
+        (-1, 0, 1),
+        (-1, 0, 2),
+        (1, 0, -1),
+        (1, 0, -2),
+        (2, 0, -1),
+        (2, 0, -2),
+    ):
+        i = h.index(max(h))
+        if h[0] > 0 or h == (0, -1, 2):
+            not_less(pair(h, i, 0), original(h, i), ("mixed initial", h))
+        if h[0] <= 0 and h != (0, -1, 2):
+            not_less(final_pair(h, i), original(h, i), ("mixed final", h))
+    for j in range(3):
+        not_less(ONE, UP[j] + DOWN[j], "overlap")
+        not_less(UP[j], START[j], "side increase")
+    # Increasing tests across a change of sign.
+    for a, b in ((Q1, UP[0]), (Q1, DOWN[0])):
+        not_less(ONE - a, b, "edge order")
+    for p, q in (
+        (UP[1], UP[0]),
+        (UP[2], UP[1]),
+        (UP[0], CORNER),
+        (DOWN[0], DOWN[1]),
+        (DOWN[1], DOWN[2]),
+        (DOWN[0], Q1),
+        (dec(42000), Q2),
+        (HALF, Q1),
+    ):
+        not_less(p, q, "mixed order")
+    for h in product(range(-17, 6), repeat=3):
+        for v in (law(h, 0), law(h, 1), final_law(h)):
+            need(min(q.lo for q in v) >= 0, ("negative mass", h))
+            mass = sum(v, ZERO)
+            need(mass.lo <= GRID <= mass.hi, "normalisation")
 
 
-def enough(u, w, rhs):
-    return rhs.hi <= 0 or (rat(4) * u * w).lo >= (rhs * rhs).hi
+# Store Bernstein coefficients times their binomial factors as
+# integers in base 2^384. Products then give the coefficients
+# of the product polynomial, with the same binomial convention.
+from math import comb
+
+BITS = 384
+BASE = 1 << BITS
+DEG = 26
 
 
-def free_tests(data, label):
-    _, ph, rate, b, iso, rest, neg = data
-    for status, pay in [((0,), paid_closed), ((1,), paid_open), ((0, 1), ZERO)]:
-
-        def add(v):
-            return sum((v[k] for k in status), ZERO)
-
-        u = D * add(iso)
-        v = D * KFREE * add(rest)
-        w = gain * CFREE * add(b)
-        n = extra * KFREE * CFREE * add(neg)
-        rhs = loss * add(ph) - rate * pay
-        # Other side has a positive fixed height. x <= 1 or x >= 1.
-        if not enough(u + v, w, rhs):
-
-            def tangent(i):
-                t = rat(i, 16)
-                return enough(u + v + TWO * n * t, w, rhs + n * t * t)
-
-            need(any(tangent(i) for i in range(1, 17)), ("small free", label, status))
-        need(enough(u, w + n, rhs - v), ("large free", label, status))
-        # Other side has two nonpositive fixed heights.
-        u = D * AOPEN * add(iso)
-        w = BOPEN * NCURV * (gain * add(b) + extra * add(neg))
-        rhs = loss * add(ph) - SOPEN * rate * pay
-        need((u * XMIN).lo >= rhs.hi or enough(u, w, rhs), ("negative", label, status))
+def packed(terms):
+    need(all(0 <= t < 10**7 * GRID for t in terms), "coefficient range")
+    return sum(t << (BITS * i) for i, t in enumerate(terms))
 
 
-def tail_checks():
-    M = CUTOFF
-    # Fixed positive side. Curvatures for steps at heights 1 and 0.
-    not_less(rat(1, 2), f, "curvature floor")
-    not_less(rat(M - 1, M) * f, CFREE, "free curvature")
-    not_less(ONE - EPS, KFREE, "boost at height one")
-    not_less((ONE - RETAIN) * R[1] / T[M] + RETAIN / TWO, ONE, "positive height two")
-    not_less(ONE - RETAIN, KFREE * T[M - 1] * T[M] * T[M + 1] / U[3], "height two at minus one")
-    # Cross-edge ratios when one magnitude is large.
-    not_less(R[1], T[M - 1], "large to small")
-    not_less(U[3], T[M - 2] * T[M - 1] * T[M], "large to medium")
-    not_less(
-        R[1] * R[2] * R[3], T[M - 3] * T[M - 2] * T[M - 1] * T[M] * T[M + 1], "large to medium 2"
-    )
-    not_less(R[2] * R[3] * R[4], V[7], "three ratios")
-    not_less(rat(1, 2), T[7] * T[8], "induction")
-    # Fixed nonpositive side with a magnitude at least M.
-    for a, b in [
-        (ONE - T[M] / r, SOPEN),
-        (ONE - rat(AUX / BETA) * T[M - 1] * T[M + 1], SOPEN),
-        (ONE - T[M] / R[1], BOPEN),
-        (ONE - T[M - 1] * T[M] * T[M + 1] / U[3], BOPEN),
-        (ONE - rat((AUX / BETA) ** 3) * T[M - 2] * T[M + 2], BOPEN),
-        (ONE - T[M] * s, AOPEN),
-        (ONE / (T[M] * s), XMIN),
-        (rat(M, M + 1) * lower(R[1] / r, T[1] / s, rat(2, 3)), NCURV),
-    ]:
-        not_less(a, b, "large negative neighbour")
-    # Both sides beyond the cutoff.
-    dk = D * KFREE
-    not_less(rat(4) * dk * gain * CFREE * CFREE, loss * loss, "two positive sides")
-    not_less(
-        rat(27) * dk * dk * (gain + extra * KFREE * KFREE) * CFREE * CFREE,
-        rat(4) * loss * loss * loss,
-        "two positive sides, both large",
-    )
-    not_less(paid_closed * EPS * SOPEN, loss, "side derivative")
-    not_less(D * AOPEN * XMIN / (ONE + EPS), loss, "two negative sides")
-    not_less(D * AOPEN * XMIN * KFREE, loss, "mixed, large ratio")
-    not_less(
-        rat(4) * D * AOPEN * KFREE * gain * BOPEN * NCURV * CFREE,
-        loss * loss,
-        "mixed, small ratio",
-    )
-
-
-def records(i):
+@lru_cache(8192)
+def unpacked(total):
     out = []
-    rng = range(1 - CUTOFF, CUTOFF)
-    for a, b in product(rng, repeat=2):
-        if i == 0 and a > b:
+    half = BASE >> 1
+    mask = BASE - 1
+    for i in range(DEG + 1):
+        digit = ((total + half) & mask) - half
+        total = (total - digit) >> BITS
+        out.append(digit)
+    need(total == 0, "polynomial range")
+    return tuple(out)
+
+
+def transfers(h, i):
+    # Rate before multiplying by the derivative of the interpolation clock.
+    # An entry (j,k,c) means c times the connection difference F_k-F_j.
+    sides = tuple(sorted(h[1:]))
+    if h[0] == 0 and sides == (-1, 0):
+        k = h.index(-1)
+        if i == 0:
+            return ()
+        if i == k:
+            return ((4 - k, 4, FEE),)
+        return ((0, 4, ZERO - LOSS), (k + 1, 4, A0 - A1), (4 - k, 4, B0 - B1 - FEE))
+    a, b = law(h, 0), law(h, 1)
+    if h[0] == 0:
+        m = -sides[0]
+        if sides == (-1, -1):
+            return ((0, 4, (a[0] - LEAVE) * HALF),) if i else ()
+        if sides == (-2, -1):
+            s = rat(11 if i == 0 else 1 if h[i] == -1 else 88, 100)
+            return tuple((j, 4, (a[j] - b[j]) * s) for j in range(4) if a[j].hi > 0)
+        if sides[1] == 0 and 2 <= m <= CAP:
+            if h[i] < 0:
+                return ()
+            s = rat(70 if m == 2 else 12, 100)
+            return ((0, 4, (a[0] - b[0]) * (s if i else ONE - s)),)
+        if sides[1] == -1 and 3 <= m <= CAP:
+            if h[i] < -1:
+                return ()
+            return ((0, 4, (a[0] - b[0]) * rat(12 if i else 88, 100)),)
+        if sides == (-2, 1):
+            if h[i] < 0:
+                return ()
+            k = 1 + h.index(1)
+            return ((0, k, (b[k] - a[k]) * rat(3 if i else 1, 4)),)
+        if sides in ((-1, 1), (-1, 2)):
+            return ((0, i + 1, b[i + 1] - a[i + 1]),) if h[i] > 0 else ()
+        if i != 0:
+            return ()
+        if sides == (-2, -2):
+            return tuple((j, 4, w) for j, w in enumerate(a[:4]) if w.lo > 0)
+        if m >= 3 and 0 < sides[1] < m:
+            return ((0, 1 + h.index(sides[1]), a[0]),)
+    if i == 0 and h[0] == 1 and sides[1] <= 0 and (sides[1] == 0 or sides[0] >= -2):
+        return ((0, 1, b[1] - a[1]),)
+    return ()
+
+
+CLOCKS = {
+    (-1, -1): (943, 1708, 2507, 3284, 4640, 4685, 6451, 6811),
+    (-1, 1): (921, 1846, 3061, 3260, 5713, 5769, 7930, 7986),
+    (-2, -1): (1702, 3891, 6009, 7352, 7827, 7883, 8375, 9734),
+    (-1, 2): (1331, 4566, 8378, 9722, 9778, 9833, 9889, 9944),
+}
+
+
+@lru_cache(None)
+def layer(h, i, freeze, factor_lo, factor_hi):
+    factor = Box(factor_lo, factor_hi)
+    sides = tuple(sorted(h[1:]))
+    start = law(h, 0)
+    end = law(h, 1)
+    if freeze and h[0] == 0 and sides == (-1, 0):
+        need(i != h.index(0, 1), "frozen zero end")
+        end = list(start)
+        k = 4 - h.index(-1)
+        end[k] = end[k] - FEE
+        end[4] = end[4] + FEE
+    # The clocks are specified by their degree-nine Bernstein coefficients.
+    if h[0] == 0 and sides in CLOCKS:
+        clock = [ZERO] + [rat(j, 10000) for j in CLOCKS[sides]] + [ONE]
+    else:
+        clock = [rat(j, 9) for j in range(10)]
+    deriv = [rat(9) * (q - p) for p, q in zip(clock, clock[1:])]
+    need(all(x.lo > 0 for x in deriv), "clock monotonicity")
+    masses = []
+    for a, b in zip(start, end):
+        poly = [((ONE - x) * a + x * b) * factor * rat(comb(9, j)) for j, x in enumerate(clock)]
+        masses.append((packed([c.lo for c in poly]), packed([c.hi for c in poly])))
+    rates = []
+    for j, k, c in transfers(h, i):
+        if c.hi == c.lo == 0:
             continue
-        data = profile(i, a, b)
-        free_tests(data, (i, a, b))
-        pl, ph, rate, twos, iso, rest, neg = data
+        neg = c.hi < 0
+        if neg:
+            need(i != 0 and h[i] == 0 and sides == (-1, 0), "adverse transfer")
+            c = ZERO - c
+        need(c.lo >= 0, "slope sign")
+        terms = [factor * c * q * rat(comb(8, jj)) for jj, q in enumerate(deriv)]
+        rates.append(((i, j, k), neg, packed([q.hi if neg else q.lo for q in terms])))
+    return masses, rates
 
-        # Lower endpoints in helpful terms and upper endpoints in the
-        # adverse term. Each number in L has denominator GRID.
-        def L(xs):
-            return tuple(max(0, v.lo) for v in xs)
 
-        out.append(
-            (
-                L(pl),
-                tuple(z.hi for z in ph),
-                max(0, rate.lo),
-                L(twos),
-                L(iso),
-                L(rest),
-                L(neg),
-                (i, a, b),
-            )
-        )
+def row(i, a, b, freeze=False, factors=None):
+    out = []
+    for n, j in enumerate((0, -1, 1, -2, 2)):
+        if factors is not None and n >= 3:
+            break
+        h = ((j, a, b), (a, j, b), (a, b, j))[i]
+        if factors is not None:
+            v = factors[n]
+        elif not j:
+            v = ONE
+        else:
+            w = V if i else U
+            v = U[abs(a - j)] / U[abs(a)] * (w[abs(b - j)] / w[abs(b)])
+        out.append(layer(h, i, freeze, v.lo, v.hi))
     return out
 
 
-def cuts(n, m):
-    choices = []
-    # Enumerate nested increasing Boolean tables L <= H in the two statuses.
-    cells = tuple(product(range(n), range(m)))
-    ups = [
-        t
-        for t in product((0, 1), repeat=n * m)
-        if all(
-            t[a] <= t[b]
-            for a, (i, j) in enumerate(cells)
-            for b, (k, col) in enumerate(cells)
-            if i <= k and j <= col
-        )
-    ]
-    edges = [
-        (i * m + j, k * m + col, c)
-        for (i, j) in cells
-        for (k, col) in cells
-        for c in [j if i != k else m + i]
-        if (k - i, col - j) in ((1, 0), (0, 1))
-    ]
-    for lo, hi in product(ups, repeat=2):
-        if lo == hi or any(x > y for x, y in zip(lo, hi)):
-            continue
-        required = tuple(i for i in range(n * m) if hi[i] > lo[i])
-        closed = tuple(c for a, b, c in edges if lo[b] > lo[a])
-        opened = tuple(c for a, b, c in edges if hi[b] > hi[a])
-        choices.append((required, closed, opened))
-    return choices
+def profiles(side):
+    def plain(a, b, fr=False):
+        return (a, b, fr), ONE, ONE, row(side, a, b, fr)
+
+    for a, b in product(range(-2, 3), repeat=2):
+        if side or a <= b:
+            yield plain(a, b)
+    if side:
+        yield plain(0, 0, True)
+        for a, b in product(range(-2, 3), (-5, -4, -3, 3, 4, 5)):
+            yield plain(a, b)
+        for j in range(6, 37):
+            yield plain(0, -j)
+    else:
+        yield plain(-1, 0, True)
+        for j in range(3, CAP + 1):
+            yield plain(-j, 0)
+            yield plain(-j, -1)
+
+    def tail(a, b, l, u, k=None):
+        if k is None:  # Y opposite signs of equal nonzero magnitude
+            return ("tail", a, b), ONE, ONE, row(side, a, b, False, (ONE, l, u))
+        return ("tail", a, b), l, u, row(side, a, b, False, (ONE, ONE, k))
+
+    c1, c2, c3 = (R[i] / R[i - 1] for i in (1, 2, 3))
+    if side:
+        k = c3 * s * s
+        yield tail(3, 0, ZERO, R[3] / T[3], k)
+        yield tail(-3, 0, T[3] / R[2], None, k)
+        yield tail(-3, 1, T[3] / R[2], None, k)
+    else:
+        yield tail(-CAP - 1, 0, r / R[CAP], None, c3 * f)
+        yield tail(-CAP - 1, -1, ONE / (r * R[CAP]), None, c3 * c1)
+        yield tail(-3, -2, ONE / (R[1] * R[2]), None, c3 * c2)
+        yield tail(0, 3, ZERO, r * R[3], c3 * f)
+        yield tail(1, 3, ZERO, R[1] * R[3], c3 * c1)
+        yield tail(-3, 1, ONE, NEAR, c3 * c1)
+        yield tail(-7, 1, NEAR, FAR, c3 * c1)
+        yield tail(-30, 1, FAR, None, c3 * c1)
+        yield tail(-3, 3, c3, c3)
+        yield tail(-1, 3, ZERO, R[3] / r, c3 * c1)
+        yield tail(-2, 3, ZERO, ONE, c3 * c2)
 
 
-def finite_checks():
-    A, B = records(0), records(1)
-    cuts_by_size = {(n, m): cuts(n, m) for n, m in product([1, 2], repeat=2)}
-    d, z, t = D.lo, gain.lo, loss.hi
-    b0, b1 = paid_closed.lo, paid_open.lo
-    count = 0
-    for pl, ph, rate, twos, iso, rest, neg, ha in A:
-        n = 1 + (ph[1] > 0)
-        # One factor of GRID from the coefficient, two from the two profiles.
-        row = tuple(
-            (d * iso[i], d * rest[i], z * twos[i], t * ph[i], extra.lo * neg[i]) for i in range(n)
-        )
-        for ql, qh, speed, more, alone, touch, below, hb in B:
-            m = 1 + (qh[1] > 0)
-            total = (alone[0] + touch[0], alone[1] + touch[1])
-            values = [
-                ii * total[j] + rr * alone[j] + zz * more[j] - tt * qh[j] + ee * below[j]
-                for ii, rr, zz, tt, ee in row
-                for j in range(m)
-            ]
-            count += 1
-            if min(values) >= 0:
+def wirings(labels=()):
+    # 7 and 8 label the terminal blocks. Other blocks are numbered
+    # consecutively by order of first appearance among sites 0..5.
+    if len(labels) == 6:
+        yield labels
+        return
+    m = max((x for x in labels if x < 6), default=-1)
+    for k in (7, 8, *range(m + 2)):
+        yield from wirings(labels + (k,))
+
+
+def merge(w, block):
+    if not block:
+        return w
+    ids = {w[i] for i in block}
+    v = min(ids)
+    return tuple(v if x in ids else x for x in w)
+
+
+def options(cell):
+    a, b, c = cell
+    return ((), (b, c), (a, c), (a, b), (a, b, c))
+
+
+def planar(labels, order):
+    # Outer hexagon of the six neighbors. No linked pair of disjoint classes.
+    ring = [labels[i] for i in order]
+    for i in range(6):
+        for j in range(i + 1, 6):
+            if ring[i] == ring[j]:
                 continue
-            slopes = [rate * ql[j] for j in range(m)] + [speed * pl[i] for i in range(n)]
-            for required, closed, opened in cuts_by_size[n, m]:
-                v = sum(values[i] for i in required)
-                if v < 0:
-                    v += b0 * sum(slopes[i] for i in closed) + b1 * sum(slopes[i] for i in opened)
-                    need(v >= 0, ("pivotal table", ha, hb, required, closed, opened))
-    return count
+            for k in range(j + 1, 6):
+                if ring[k] == ring[i] and ring[j] in ring[k + 1 :]:
+                    return False
+    return True
+
+
+def masks():
+    C = options((0, 1, 6))
+    Y = options((6, 2, 3))
+    Z = options((4, 6, 5))
+    seen = set()
+    for wiring in wirings():
+        # Both Y orders since we sort heights at its ends.
+        if not (planar(wiring, (0, 1, 2, 3, 5, 4)) or planar(wiring, (0, 1, 3, 2, 5, 4))):
+            continue
+        table = {}
+        for i, j, k in product(range(5), repeat=3):
+            labels = merge(merge(merge(wiring + (6, 7, 8), C[i]), Y[j]), Z[k])
+            table[i, j, k] = int(labels[7] == labels[8])
+        # Include every table allowing a loss in C. If only Z can lose,
+        # the same group occurs with the two end cells interchanged.
+        if not any(
+            table[2, j, k] and table[3, j, k] and not table[0, j, k]
+            for j, k in product(range(5), repeat=2)
+        ):
+            continue
+        key = tuple(table.values())
+        if key in seen:
+            continue
+        seen.add(key)
+        yield table
+
+
+def indices(tables, i, start, end):
+    pairs = list(product(range(5), repeat=2))
+
+    # Site roles i=0,1,2 correspond to cells Y,Z,C. The table uses C,Y,Z.
+    # The other cells are in their order of appearance in the table.
+    def place(q, j, k):
+        return ((j, q, k), (j, k, q), (q, j, k))[i]
+
+    return [
+        tuple(
+            n
+            for n, (j, k) in enumerate(pairs)
+            if table[place(end, j, k)] > table[place(start, j, k)]
+        )
+        for table in tables
+    ]
+
+
+def on_range(A, B, d, l, u):
+    # A*x+B/x >= d, x>0 in [l,u]. The three coefficients share a positive factor.
+    if d <= 0 or 4 * A * B >= d * d:
+        return True
+    if l > 0 and A * l * l >= B * GRID * GRID:
+        return A * l * l + B * GRID * GRID >= d * l * GRID
+    if u is not None and A * u * u <= B * GRID * GRID:
+        return A * u * u + B * GRID * GRID >= d * u * GRID
+    return False
+
+
+def split(p):
+    # Substitute (2X+Y,Y) into the homogeneous form of degree DEG.
+    return tuple(
+        sum(p[j] * comb(DEG - j, i - j) for j in range(i + 1)) << (DEG - i)
+        for i in range(DEG + 1)
+    )
+
+
+@lru_cache(32768)
+def positive(rows, l=GRID, u=GRID, depth=0):
+    if len(rows) == 1:
+        if min(rows[0]) >= 0:
+            return True
+    else:
+        for C, A, B in zip(*rows):
+            need(A >= 0 and B >= 0, "gain")
+            if not on_range(A, B, -C, l, u):
+                break
+        else:
+            return True
+    if depth == 7:
+        return False
+    return positive(tuple(map(split, rows)), l, u, depth + 1) and positive(
+        tuple(split(row[::-1])[::-1] for row in rows), l, u, depth + 1
+    )
+
+
+# If all ordinary base digits fit in the positive halves, they
+# are already the unique centred digits of this polynomial.
+SIGN_MASK = sum((BASE >> 1) << (j * BITS) for j in range(DEG + 1))
+
+
+def positive_digits(value):
+    return value >= 0 and value.bit_length() <= (DEG + 1) * BITS and not (value & SIGN_MASK)
+
+
+def pivotal():
+    yrows, zrows = list(profiles(0)), list(profiles(1))
+    target = row(2, 0, -1)
+    patterns = list(masks())
+    need((len(yrows), len(zrows), len(patterns)) == (55, 90, 145), "table counts")
+
+    @lru_cache(None)
+    def project(action):
+        by_choice = {}
+        for n, ids in enumerate(indices(patterns, *action)):
+            if ids:
+                by_choice.setdefault(ids, []).append(n)
+        return tuple(by_choice.items())
+
+    def combine(c, y, z):
+        out = [0] * len(patterns)
+        for (_, rates), first, second in ((c, y, z), (y, c, z), (z, c, y)):
+            for action, neg, coeff in rates:
+                # The coefficient of an adverse transfer is an upper
+                # bound on its magnitude. Its two other masses use upper bounds.
+                a = [coeff * p[neg] for p in first[0]]
+                t = [v * q[neg] for v in a for q in second[0]]
+                if neg:
+                    t = [-x for x in t]
+                for ids, which in project(action):
+                    contribution = sum(t[j] for j in ids)
+                    if contribution:
+                        for n in which:
+                            out[n] += contribution
+        return out
+
+    for (hy, ly, uy, y), (hz, lz, uz, z) in product(yrows, zrows):
+        l = (ly * lz).lo
+        u = None if uy is None or uz is None else (uy * uz).hi
+        need(l >= 0 and (u is None or (u > 0 and u >= l)), "ratio enclosure")
+        if hy[0] != "tail" and hz[0] != "tail":
+            # All five terms have exact weight ratios.
+            total = [sum(row) for row in zip(*(combine(*group) for group in zip(target, y, z)))]
+            for idx, val in enumerate(total):
+                need(positive_digits(val) or positive((unpacked(val),)), ("central", hy, hz, idx))
+        else:
+            # Drop nonnegative contributions from the two outer heights.
+            terms = [combine(target[i], y[i], z[i]) for i in range(3)]
+            for idx, (mid, minus, plus) in enumerate(zip(*terms)):
+                if positive_digits(mid):
+                    continue
+                need(
+                    positive(tuple(map(unpacked, (mid, minus, plus))), l, u),
+                    ("tail", hy, hz, idx),
+                )
+    return len(yrows) * len(zrows) * len(patterns)
 
 
 def lower_temperature():
     first_checks()
-    tail_checks()
-    print("Side-cell pairs verified:", finite_checks())
+    print("Side profiles and exterior tables verified:", pivotal())
     return 1 / BETA
 
 
@@ -519,6 +902,8 @@ BW = {np.dtype(t): _g.astype(t) for t in (np.float32, np.float64)}
 
 
 def rf(a):
+    if a.strides[1] < a.strides[2] and a.shape[2] > 1:
+        return Tr((FW[a.dtype] @ Tr(a).reshape(8, -1)).reshape(Tr(a).shape))
     return (FW[a.dtype] @ a.reshape(8, -1)).reshape(a.shape)  # real transform over Z_8
 
 
@@ -593,13 +978,23 @@ def sweep(v, w, y=None, srcs=(), back=False):
     n = len(srcs)
     tg = [rev(s) for s, _ in srcs]
     R = [None] * (K + 1)
-    R[K] = W * np.ones((Q, 1, 1), dt)
+    # Store partial states in transformed coordinates.
+    WD = (FW[dt] * w) @ BW[dt]
+
+    def middle(x):
+        return (WD @ x.reshape(Q, -1)).reshape(x.shape)
+
+    R[K] = rf(W.copy())
+
+    def coeff(j):
+        return rf(v[j])
+
     right_source = [[None] * (K + 1) for _ in srcs]
     for k in range(n):
         right_source[k][K] = np.ones((1, 1), dt)
 
     def rstep(j):
-        return W * irf(mul(rf(v[j]), rf(W * irf(mul(rf(R[j + 1]), rf(Tr(y[j])))))))
+        return middle(mul(coeff(j), middle(mul(R[j + 1], rf(Tr(y[j]))))))
 
     def ostep(j):
         for k in range(n):
@@ -609,14 +1004,14 @@ def sweep(v, w, y=None, srcs=(), back=False):
         R[j] = rstep(j)
         ostep(j)
     L = [None] * (K + 1)
-    L[0] = W * np.ones((Q, 1, 1), dt)
+    L[0] = rf(W.copy())
     r = [[None] * (K + 1) for _ in srcs]
     for k in range(n):
         r[k][0] = np.array([[srcs[k][1]]], dt)
 
     def center(j):
-        F = rf(W * irf(mul(rf(L[j]), cj(rf(v[j])))))
-        p = irf(mul(F, cj(rf(R[j + 1]))))
+        F = middle(mul(L[j], cj(coeff(j))))
+        p = irf(mul(F, cj(R[j + 1])))
         b = [r[k][j] @ tg[k][j] for k in range(n)]
         for k in range(n):
             p = p + b[k] @ right_source[k][j + 1]
@@ -626,7 +1021,7 @@ def sweep(v, w, y=None, srcs=(), back=False):
         F, p, b = center(j)
         y[j] = lqr(p)
         yt = Tr(y[j])
-        L[j + 1] = W * irf(mul(cj(rf(yt)), F))
+        L[j + 1] = middle(mul(cj(rf(yt)), F))
         for k in range(n):
             r[k][j + 1] = (yt @ b[k]).sum(0)
         if not back:
@@ -685,6 +1080,28 @@ def conv(a, b, nb):  # c[l] = sum_s a[l-s] @ b[s]
     for s in range(Q):
         out += x[_SUM[:, s], :, s]
     return out
+
+
+def conv_two(a, b, nb):
+    p, m, e = a.shape[1], a.shape[2], b.shape[2]
+    A = np.empty((4, m, 4, e))
+
+    def contract(g, h, negative):
+        for i in range(4):
+            for j in range(4):
+                if negative and i > j:
+                    A[i, :, j] = -h[j - i + 4]
+                else:
+                    A[i, :, j] = h[j - i]
+        return (
+            mm(g.transpose(1, 0, 2).reshape(p, 4 * m), A.reshape(4 * m, 4 * e), nb)
+            .reshape(p, 4, e)
+            .transpose(1, 0, 2)
+        )
+
+    c = contract(a[:4] + a[4:], b[:4] + b[4:], False)
+    d = contract(a[:4] - a[4:], b[:4] - b[4:], True)
+    return np.concatenate((c + d, c - d)) * 0.5
 
 
 def conv_split(
@@ -752,8 +1169,13 @@ def gram_circ(v_tr, w, extras=(), side=1, fast=False, nb=112, matrix=False):
     )
     W3 = w[:, None, None]
     cv = conv_split if fast else (lambda a, b: conv(a, b, nb))
+    half = (not fast) and nb >= 256
+    if half:
+        cv = lambda a, b: conv_two(a, b, 128)
     wm = float(w.max())
     ct = (lambda m: 4 * m) if fast else (lambda m: cnt(m, nb))
+    if half:
+        ct = lambda m: cnt(4 * m, 128)
     kap = np.array(
         [
             [
@@ -777,8 +1199,17 @@ def gram_circ(v_tr, w, extras=(), side=1, fast=False, nb=112, matrix=False):
             for a in range(Q):
                 wt3[(a + b + t) % Q, b, t, a] = w[(b + t) % Q]
     wbt = w[(_q[:, None] + _q[None, :]) % Q]  # [b, t] = w[b+t]
+    if half:
+        # Absolute paths over a residue class modulo four.
+        wt3 = wt3 + np.roll(wt3, 4, axis=0)
+        wt3 = wt3 + np.roll(wt3, 4, axis=1)
+        wbt = wbt + np.roll(wbt, 4, axis=0)
     pick = (_q[:, None] + _q[None, :]) % Q
     C = np.array([float(np.sum(w * np.roll(w, -d))) for d in range(Q)])[:, None, None]
+    # The exact correlation is even. The two independent floating
+    # sums can differ by one ulp, so impose the symmetry before padding.
+    for d in (1, 2, 3):
+        C[Q - d] = C[d]
     r0 = np.full(1, 32 * UU * float(C.sum()))  # error row sums of the leading block
     Y0 = [np.full((Q, 1, 1), float(c)) for _, c in extras]
     M = [[np.full((1, 1), float(a) * float(b)) for _, b in extras] for _, a in extras]
@@ -825,8 +1256,10 @@ def gram_circ(v_tr, w, extras=(), side=1, fast=False, nb=112, matrix=False):
                     ag.reshape(-1, ag.shape[2]) @ V.transpose(1, 0, 2).reshape(ag.shape[2], Q * Q)
                 ).reshape(Q, -1, Q, Q)
                 R = wt3.reshape(Q, -1) @ B.transpose(0, 2, 3, 1).reshape(Q**3, -1)
+            if half and ag is None:
+                R = R + np.roll(R, 4, axis=0)
             rows += c * R
-            pads[k] += c * (left_maj(k) @ ab[k].sum(0))
+            pads[k] += c * (2 if half else 1) * (left_maj(k) @ ab[k].sum(0))
             nk.append(Tr(cv(Tr(us[k]), Tr(Y0[k] * W3))))
         for k in range(n):
             for left in range(k, n):
@@ -908,20 +1341,58 @@ def gram_circ(v_tr, w, extras=(), side=1, fast=False, nb=112, matrix=False):
     return sum(map(sum, G))
 
 
+def short(K, w, j):
+    """Unrounded C_j precursor by positive contraction across the time layers."""
+    require(j in (9, 10) and 1 <= K <= 512 and Q == 8, "short geometry")
+    check_weights(w)
+    require(min(w) > 1e-3 and max(w) < 1 and np.array_equal(w, w[(-_q) % Q]), "untilted weights")
+    h = j // 2
+    W = w[(_q[:, None] - _q) % Q]
+
+    def forward(t):
+        # Even time indices (high to low) to odd ones.
+        t = t.reshape(Q, -1)
+        if j % 2:
+            t = np.broadcast_to(t[:, :, None], (*t.shape, Q)).copy()
+        for i in range(h, 0, -1):
+            t = t.reshape(Q, -1)
+            if i < h or j % 2:
+                t = (t.reshape(Q, -1, Q) * W[:, None, :]).reshape(Q, -1)
+            t = t.T @ W
+        return t * w
+
+    def backward(t):
+        # Transpose with its initial multiplication by w already performed.
+        for i in range(1, h + 1):
+            t = W @ t.reshape(-1, Q).T
+            if i < h or j % 2:
+                t = t.reshape(Q, -1, Q) * W[:, None, :]
+        if j % 2:
+            t = t.sum(axis=2)
+        return t
+
+    t = np.ones(Q**h)
+    for _ in range(K):
+        t = backward(forward(t) * w) * 0.5
+        require(t.min() > 1e-160 and t.max() < 1e100, "short exponent bound")
+    value = float(forward(t).sum())
+    require(0 < value < 1e120, "short contraction")
+    return F(value)
+
+
 def temperature_upper():
     require(np.finfo(np.float64).eps == 2.0**-52, "binary64 eps required")
     require(Q == 8, "Q=8 required")
-    K, beta, tilt, c_scale = 192, F("1.0946"), F(101, 100), F(697, 1000)
-    # untrusted search parameters: rank of the trial vector for lambda_0, sweep schedule, source strength, Chebyshev interval
+    K, beta, tilt, c_scale = 202, F("1.096"), F("1.00735"), F(".69641")
     w_low = 96
     ranks = (
-        (48, (-2, 16, -2)),
-        (80, (-2, 15, -2, 11, -2)),
-        (112, (-1, 7, -2)),
-        (176, (-1, 4, -2)),
-        (240, (-4,)),
+        (48, (-2, 15, -3)),
+        (80, (-3, 14, -2, 8, -2)),
+        (128, (-1, 6, -2)),
+        (176, (-2, 4, -1)),
+        (288, (-2,)),
     )
-    alpha, theta, n_sl = 0.000114, 0.985, 64
+    alpha, theta, n_sl = 0.00016, 0.985, 176
     t_start = time.time()
 
     def log(*a):
@@ -931,10 +1402,8 @@ def temperature_upper():
     e_bound = compute_constants(d_edges, tilt)
 
     i_og, j_og = np.ogrid[:Q, :Q]
-    circ = (j_og - i_og) % Q
     plus = (i_og + j_og) % Q
     minus = (i_og - j_og) % Q
-    ridx = (j_og - i_og) % Q
 
     def coefficients(z):
         require(z > 0, "tilt positive")
@@ -1087,84 +1556,6 @@ def temperature_upper():
         m_hi = gram_plain(combined_plain(plain(a), plain(b), -1.0), side=1)
         return (p_lo - m_hi) / 4
 
-    def from_left_blas(a, left, w):
-        h, j = left.shape[1], a.shape[2]
-        m = (left[:, None] @ a[None, :]).reshape(Q, Q, h, j)
-        n = m[np.arange(Q)[None, :], ridx].sum(1)
-        return (w[plus] * w[None, :])[:, :, None, None] * n[plus]
-
-    def pos_ip_t(xs, ys, w, sign):
-        """Positive enclosure of <xs, T_w ys> with directed per-site padding and exact Fraction sum."""
-        require(sign in (-1, 1), "pos_ip_t sign")
-        check_train(xs, max_entry=1e10, nonneg=True, max_bond=64)
-        check_train(ys, max_entry=1e10, nonneg=True, max_bond=64)
-        check_weights(w)
-        rev_xs = reverse(xs)
-        left = w[:, None, None].copy()
-        for jj in range(K):
-            a = from_left_blas(ys[jj], left, w)
-            left = np.maximum(
-                0.0,
-                (rev_xs[jj].transpose(0, 2, 1)[:, None] @ a).sum(0) * (1.0 + sign * 1e-11)
-                + sign * 1e-150,
-            )
-            require(
-                np.isfinite(left).all() and left.min() >= 0.0 and left.max() < 1e100,
-                "pos_ip_t range",
-            )
-            require(max(left.shape) <= 64, "pos_ip_t dim")
-        require(left.shape == (Q, 1, 1), "pos_ip_t terminal shape")
-        return sum(F(float(x)) for x in left.ravel())
-
-    def pos_ip_tt(xs, ys, w, sign):
-        """Positive enclosure of <T_w xs, T_w ys> via Kraus-factorized 512x512 steps."""
-        require(sign in (-1, 1), "pos_ip_tt sign")
-        check_train(xs, max_entry=1e10, nonneg=True, max_bond=64)
-        check_train(ys, max_entry=1e10, nonneg=True, max_bond=64)
-        check_weights(w)
-        x_mat = np.ones((Q, Q), dtype=np.float64)
-        for s in range(K):
-            ga = xs[K - 1 - s]
-            gu = ys[K - 1 - s]
-            ra_in, ra_out = ga.shape[2], ga.shape[1]
-            ru_in, ru_out = gu.shape[2], gu.shape[1]
-            require(
-                x_mat.shape == (Q * ra_in, Q * ru_in) and max(x_mat.shape) <= 512,
-                "pos_ip_tt X shape",
-            )
-            x4 = x_mat.reshape(Q, ra_in, Q, ru_in)
-            xw = x4 * w[:, None, None, None] * w[None, None, :, None]
-            m4 = np.zeros_like(x4)
-            for z in range(Q):
-                m4 += np.roll(xw, (z, z), axis=(0, 2))
-            m4 *= w[:, None, None, None] * w[None, None, :, None]
-            m_mat = np.maximum(
-                0.0, m4.reshape(Q * ra_in, Q * ru_in) * (1.0 + sign * 1e-11) + sign * 1e-150
-            )
-            require(
-                np.isfinite(m_mat).all() and m_mat.min() >= 0.0 and m_mat.max() < 1e100,
-                "pos_ip_tt M range",
-            )
-            ba = ga[circ].transpose(0, 3, 1, 2).reshape(Q * ra_in, Q * ra_out)
-            bu = gu[circ].transpose(0, 3, 1, 2).reshape(Q * ru_in, Q * ru_out)
-            x_mat = np.maximum(0.0, (ba.T @ m_mat @ bu) * (1.0 + sign * 1e-11) + sign * 1e-150)
-            require(
-                np.isfinite(x_mat).all()
-                and x_mat.min() >= 0.0
-                and x_mat.max() < 1e100
-                and max(x_mat.shape) <= 512,
-                "pos_ip_tt X range",
-            )
-        require(x_mat.shape == (Q, Q), "pos_ip_tt terminal shape")
-        tot = F(0)
-        w_f = [F(float(x)) for x in w]
-        for i in range(Q):
-            for j in range(Q):
-                tot += w_f[i] * F(float(x_mat[i, j])) * w_f[j]
-        if sign == 1:
-            return tot * (1 + F(1, 10**13))
-        return max(F(0), tot * (1 - F(1, 10**13)))
-
     def scale_pos(cores):
         check_train(cores, max_entry=1e10, nonneg=True, max_bond=64)
         _, n_est = compress(cores, max(g.shape[2] for g in cores))
@@ -1250,23 +1641,18 @@ def temperature_upper():
         return u
 
     # 1. positive short products: first cap on lambda_0
-    a2 = image(image(delta, w0), w0)
-    u3 = image(image(first(w0), w0), w0)
-    c6_lo = pos_ip_t(a2, u3, w0, -1)
-    c7_hi = pos_ip_tt(a2, u3, w0, 1)
-    c7_lo = pos_ip_tt(a2, u3, w0, -1)
-    require(c6_lo > 0 and c7_lo > 0 and c7_hi > 0, "C6/C7 positivity")
-    cap_cur = up(c7_hi / c6_lo)
+    C9, C10 = short(K, w0, 9), short(K, w0, 10)
+    c10_lo = C10 * (1 - F(1, 10**7))
+    cap_cur = up((1 + F(1, 10**7)) * C10 / C9)
     log("cap %.5f E %.6f" % (float(cap_cur), float(e_bound)))
-    del a2, u3
-    gc.collect()
 
     # 2. lower bound on lambda_0
     v = compress(image(first(wt), wt), 8)[0]
     v = grow(v, wt, 36, f64)
-    v, lt = relax(v, wt, (-4, 14, -2, 16, -2, 16, -3))
-    z, _ = relax(v, w0, (-3, 14, -2, 12, -2))
+    v, lt = relax(v, wt, (-3, 14, -2, 12, -3))
+    z, _ = relax(v, w0, (-2, 12, -2))
     z, _ = relax(grow(z, w0, w_low), w0, (-1, 12, -3))
+    z, _ = relax(grow(z, w0, 136), w0, (-2,))
     z = balance(cast(z, f64))
     z2 = gram_plain(plain(z))
     y2 = gram_circ(z, w0, side=-1)
@@ -1299,8 +1685,8 @@ def temperature_upper():
                 b = old[K // 2].shape[2]
                 if b != r:
                     y = rev(compress(old, r)[0] if b > r else padded(old, r, f64, 1e-4))
-                if i <= 14:
-                    tr, s_f = sweep(old, w, y=y, srcs=src, back=i <= 7 or y is not None or x != 0)
+                if i <= 6:
+                    tr, s_f = sweep(old, w, y=y, srcs=src, back=i <= 6 or y is not None or x != 0)
                 else:
                     old32 = cast(old, f32)
                     tr, s_f = sweep(
@@ -1311,7 +1697,7 @@ def temperature_upper():
                         back=y is not None or x != 0,
                     )
                     tr = cast(tr, f64)
-                if i <= 4:
+                if i <= 3:
                     tr, s_f = sweep(old, w, y=rev(tr), back=True)
                 require(math.isfinite(s_f) and s_f > 0, "positive trial scale")
                 vv = balance(tr)
@@ -1355,44 +1741,28 @@ def temperature_upper():
             require(q > 0, "overlap lost")
         return q
 
-    plain_a, tail_a = (
-        (1, 1)
-        + (64,) * 6
-        + (48,) * 5
-        + (56,)
-        + tuple(-min(72, 56 + 8 * (i // 8)) for i in range(1, 22)),
-        ((-0.987, -80), (0.955, -80)),
-    )
-    plain_b = (
-        (1, 1, 1)
-        + (48,) * 5
-        + (40,) * 5
-        + tuple(-min(56, 48 + 8 * (i // 20)) for i in range(1, 30))
-    )
-    plain_u, tail_u = (
-        (1, 1, 1) + (40,) * 5 + (44,) * 4,
-        (
-            (-0.985, -80),
-            (0.95, -80),
-            (-0.9, -80),
-            (0.0, -80),
-            (-0.985, -80),
-            (0.8, -80),
-            (0.0, -80),
-        ),
+    plain_a = (1, 1) + (64,) * 6 + (48,) * 5 + (-56,) * 9 + (-64,) * 11
+    tail_a = ()
+    plain_b = (1, 1, 1) + (48,) * 5 + (40,) * 5 + (-48,) * 17 + (-56,) * 12
+    plain_u = (1, 1, 1) + (40,) * 5 + (44,) * 4
+    tail_u = (
+        (-0.985, -80),
+        (0.95, -80),
+        (-0.9, -80),
+        (0, -80),
+        (-0.985, -80),
+        (0.8, -80),
+        (0, -80),
+        (0.0, -80),
+        (0.79, -80),
+        (0.0, -80),
     )
     ia, ib = len(plain_a), len(plain_b)
 
     def pl(t):
         return [(0.0, r) for r in t]
 
-    pairs = [
-        (0, 7),
-        (6, 6),
-        (8, 8),
-        (12, 12),
-        (ib // 2, ib // 2),
-    ]  # (0, 7) stands for the exact positive C_7
+    pairs = [(0, 10), (8, 8), (12, 12), (ib // 2, ib // 2)]  # (0,10) uses the positive C10
     da = chain(delta, w0, False, pl(plain_a) + list(tail_a), {a for a, _ in pairs[1:]} | {ia})
     log("chain a", " ".join("%.0e" % float(d[2]) for d in da[3:9] + da[12::4]))
     db = chain(free, w0, True, pl(plain_b), {b for _, b in pairs[1:]} | {ib})
@@ -1404,7 +1774,7 @@ def temperature_upper():
 
     for ra, rb in pairs:
         j = ra + rb
-        c = c7_lo if ra == 0 else c_low(ra, rb, lower_dot(da[ra][0], db[rb][0]), cap_cur)
+        c = c10_lo if ra == 0 else c_low(ra, rb, lower_dot(da[ra][0], db[rb][0]), cap_cur)
         if c <= 0:
             log("pair", ra, rb, "no use")
             continue
@@ -1423,24 +1793,32 @@ def temperature_upper():
             cap_cur = best
         log("pair", ra, rb, "cap/LOW %.5f" % float(cap_cur / low))
 
-    def smooth(a, b, theta0, rank=80, steps=(13, -2, 13, -2)):
-        # Arbitrary test vector for the resolvent bound.
+    def smooth(a, b, theta0, rank=112, steps=(-3, 20, -2)):
+        # Approximate an untilted resolvent by heavy-ball iterations. Only
+        # the final check of the returned cores has a role in the proof.
         A, B = cast(a, f32), cast(b, f32)
-        m = 400.0
-        hcoef = float(low) / m
-        sigma = float(low) + hcoef
+        m = 800.0
+        sigma = float(low) * (1 + 1 / m)
         y = cast(compress(a, rank)[0], f32) if a[K // 2].shape[2] > rank else grow(a, w0, rank)
         y[0] *= -1
-        n_h = math.sqrt(max(1.0e-10, 1 + theta0**2 - 2 * theta0 * float(d_mid))) / (m * 0.05 + 1)
-        for n in (-3,) + steps:
-            for x in nodes(n, 0.982) if n > 0 else [0] * -n:
-                srcs = ((B, hcoef / n_h), (A, -hcoef * theta0 / n_h)) + (
-                    ((y, -x * float(low)),) if x else ()
-                )
-                y, s = sweep(y, w0, srcs=srcs)
-                n_h *= s / (sigma - x * float(low))
+        n_h = (
+            math.sqrt(max(1.0e-10, 1 + theta0**2 - 2 * theta0 * float(d_mid)))
+            * m
+            / (m * 0.05 + 1)
+        )
+        prev, hh = y, n_h
+        for n in steps:
+            for _ in range(abs(n)):
+                mom = 0.0 if n < 0 else 0.69
+                alpha = (1 + mom) / sigma
+                srcs = ((B, float(low) / n_h), (A, -float(low) * theta0 / n_h))
+                if mom:
+                    srcs = srcs + ((prev, -(mom / alpha) * hh / n_h),)
+                yy, ss = sweep(y, w0, srcs=srcs, back=False)
+                prev, hh = y, n_h
+                y, n_h = yy, n_h * alpha * ss
         u = balance(cast(y, f64))
-        u[0] *= n_h * m * 1.065 / float(low)
+        u[0] *= (n_h / float(low)) * 1.07
         return u
 
     def floor_root(x):
@@ -1453,17 +1831,22 @@ def temperature_upper():
         z[0] = -z[0]
     # Lower bound on (z,T0 z)/(z,z) from ||T0 z|| and ||(T0-eta I) z||.
     eta = float(low)
-    delta_z = root(gram_circ(z, w0, ((z, -eta),), nb=64))
+    zgram = gram_circ(z, w0, ((z, -eta),), nb=64, matrix=True)
+    delta_z = root(sum(map(sum, zgram)))
+    zlo = gram_plain(plain(z), side=-1)
+    require(zlo > 0, "positive trial norm")
+    zray_hi = root(zgram[0][0] / zlo)
+
     require(y2 > delta_z**2, "trial defect")
     ray = rnd((y2 - delta_z**2) / (2 * F(eta) * z2) + F(eta) / 2, -1)
     cb = rnd(lower_dot(b, z) / root(z2), -1)
 
     def triple(a, b, z, c):
-        # a+b-cz with all scalars on dummy leading sites
-        for g in combined_plain(combined_plain(plain(a), plain(b), 1.0), plain(z), -c):
+        # b+k a-cz with all scalars on dummy leading sites
+        for g in combined_plain(combined_plain(plain(b), plain(a), ksum), plain(z), -c):
             yield g
 
-    offs = 1.625
+    ksum, offs = 0.78125, 1.15625
     dz = root(gram_plain(triple(a, b, z, offs)))
 
     # Section 12, equation (18) at n = 0.
@@ -1473,10 +1856,10 @@ def temperature_upper():
         q = d_mid - UNIT * (errA + errB) - errA * errB
         if q <= 0:
             return cap
-        pole = (2 * floor_root(q) - dz - errA - errB) / F(offs)
+        pole = (2 * floor_root(q * F(ksum)) - dz - F(ksum) * errA - errB) / F(offs)
         if pole <= 0:
             return cap
-        return min(cap, up(F(eta) + delta_z / pole))
+        return min(cap, up(zray_hi + root(max(F(0), 1 - pole**2 / z2)) * delta_z / pole))
 
     for _ in range(3):
         cap_cur = shrink_cap(cap_cur)
@@ -1485,24 +1868,43 @@ def temperature_upper():
         % (float(cap_cur / low), float(cb), float(ray), float(delta_z), float(dz))
     )
     del z
-    th = 1.125
-    u = smooth(a, b, th)
+    th = 1.191
+    u = smooth(a, b, 1.168)
     su = norm(u)
     td = F(th)
     app_norm = root((1 + td**2) * UNIT**2 - 2 * td * d_mid)
-    eu = root(gram_circ(u, w0, ((u, -eta), (a, -th), (b, 1.0)), nb=64))
+    ug = gram_circ(u, w0, ((u, -eta), (a, -th), (b, 1.0)), nb=64, matrix=True)
+    eu = root(sum(map(sum, ug)))
+    omega = F("0.03")
+
+    def work(r):
+        r0 = (r + omega) / F(eta)
+        return (ug[0][0] + 2 * r0 * ug[0][1] + r0**2 * ug[1][1]) / (4 * omega)
+
     log("test vector norm %.4f err %.5g" % (float(su), float(eu)))
     del u
+
+    def trial_err(s):
+        x = (1, s / F(eta), 1, 1)
+        return root(sum(x[i] * ug[i][j] * x[j] for i, j in product_indices()))
+
+    def product_indices():
+        return ((i, j) for i in range(4) for j in range(4))
 
     # Equation (21), using an independently certified resolvent trial.
     def projected(left, r):
         (_, ea), (size, eb) = power(da, ia, r), power(db, ib, r)
-        res = eu + max(abs(left - F(eta)), abs(r - F(eta))) * su
-        energy = su * (app_norm + res)
+        res = max(trial_err(left), trial_err(r))
+        energy = min(work(r), su * (app_norm + res))
         require(r >= ray, "Rayleigh lower bound")
         correction = root((r - ray) * energy)
         p2 = max(F(0), cb - eb - correction) ** 2 - (res + eb + td * ea) ** 2
-        return rnd(floor_root(max(p2, 0)) * size / r**ib, -1)
+        ge = delta_z**2
+        gmax = root(ge * z2 / (ge + max(F(0), left - zray_hi) ** 2 * z2))
+        v = dz + F(offs) * gmax + F(ksum) * ea + eb
+        q = d_mid - UNIT * (ea + eb) - ea * eb
+        add = (v - root(max(0, v**2 - 4 * F(ksum) * q))) / 2
+        return rnd(max(add, floor_root(max(p2, 0))) * size / r**ib, -1)
 
     du = chain(free, wt, True, pl(plain_u) + list(tail_u), {len(plain_u) + len(tail_u)})
     log("chain u", " ".join("%.0e" % float(d[2]) for d in du[4:]))
@@ -1559,7 +1961,7 @@ def temperature_upper():
     # 5. All residual tests by projecting against one upper Gram matrix.
     # A small exact scaling of the source is removed after contraction.
     s = 4096
-    matrix = gram_circ(v, wt, ((v, 1.0), (h, 1.0 / s)), nb=80, matrix=True)
+    matrix = gram_circ(v, wt, ((v, 1.0), (h, 1.0 / s)), nb=512, matrix=True)
     return final_test(matrix, s, du, slices, e_bound, end_below, log, beta)
 
 
@@ -1614,7 +2016,10 @@ def final_test(matrix, s, du, slices, e_bound, end_below, log, beta):
 if __name__ == "__main__":
     lo = lower_temperature()
     # No lower-bound memo tables are needed during the strip contraction.
-    mixed.cache_clear()
+    positive.cache_clear()
+    layer.cache_clear()
+    unpacked.cache_clear()
+    law.cache_clear()
     reflected.cache_clear()
     all_nonpositive.cache_clear()
     hi = temperature_upper()
