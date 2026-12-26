@@ -1,62 +1,57 @@
 import OMAReductions.R_Erdos945_erdos_945_variants_constant_R3
-import Mathlib
 
-/-
-Certifies `OMA.R_Erdos945_erdos_945_variants_constant_R3.H1`:
-every positive integer `q ≤ 2 ^ m` whose prime factors are at most `d + 1` is uniquely
-determined by its exponent vector `e : P → Fin (m + 1)` on the set
-`P = (Icc 2 (d + 1)).filter Nat.Prime` (which has cardinality `≤ d`), giving a finite set
-`V` of cardinality `≤ (m + 1) ^ d` containing all such `q`.
+-- Credit: @longvvy
+
+/-!
+# Proof of `Erdos945.erdos_945.variants.constant.R3.H1`
+
+Any positive `(d + 1)`-smooth integer `q ≤ 2 ^ m` is determined by the prime factorization
+exponents at primes in `Icc 2 (d + 1)`. There are at most `d` such primes, and each prime `p ≥ 2`
+satisfies `2 ^ v_p(q) ≤ p ^ v_p(q) ≤ q ≤ 2 ^ m`, so `v_p(q) ≤ m`. Therefore the image of all
+exponent vectors `P → Fin (m + 1)` under `e ↦ ∏ p : P, p ^ e p` covers every such `q` and has
+cardinality at most `(m + 1) ^ |P| ≤ (m + 1) ^ d`.
 -/
-
-open Finset
 
 theorem OMA.solution : OMA.R_Erdos945_erdos_945_variants_constant_R3.H1 := by
   intro d m
-  let P : Finset ℕ := (Icc 2 (d + 1)).filter Nat.Prime
-  let f : (P → Fin (m + 1)) → ℕ := fun e => ∏ p : P, (p.val : ℕ) ^ (e p).val
+  let P : Finset ℕ := (Finset.Icc 2 (d + 1)).filter Nat.Prime
+  have hPcard : P.card ≤ d := by
+    calc P.card ≤ (Finset.Icc 2 (d + 1)).card := Finset.card_filter_le _ _
+      _ = d + 1 + 1 - 2 := Nat.card_Icc 2 (d + 1)
+      _ = d := by omega
+  let f : (P → Fin (m + 1)) → ℕ := fun e => ∏ p : P, (p : ℕ) ^ (e p : ℕ)
   refine ⟨Finset.univ.image f, ?_, ?_⟩
   · calc (Finset.univ.image f).card
-        ≤ (Finset.univ : Finset (P → Fin (m + 1))).card := card_image_le
-      _ = (m + 1) ^ P.card := by
-          simp only [card_univ, Fintype.card_fun, Fintype.card_fin, Fintype.card_coe]
-      _ ≤ (m + 1) ^ d := by
-          refine Nat.pow_le_pow_right (Nat.succ_pos m) ?_
-          calc P.card ≤ (Icc 2 (d + 1)).card := card_filter_le _ _
-            _ = d := by rw [Nat.card_Icc]; omega
-  · intro q hq0 hqm hsm
+        ≤ (Finset.univ : Finset (P → Fin (m + 1))).card := Finset.card_image_le
+      _ = (m + 1) ^ P.card := by simp
+      _ ≤ (m + 1) ^ d := Nat.pow_le_pow_right (Nat.succ_pos m) hPcard
+  · intro q hq hqle hsmooth
     have hsub : q.primeFactors ⊆ P := by
       intro p hp
-      rw [mem_filter, mem_Icc]
-      have hpr : p.Prime := Nat.prime_of_mem_primeFactors hp
-      exact ⟨⟨hpr.two_le, hsm p hp⟩, hpr⟩
-    have hexp : ∀ p : P, q.factorization p.val < m + 1 := by
-      intro p
-      by_cases hp : p.val ∈ q.primeFactors
-      · have hpr : p.val.Prime := (mem_filter.mp p.property).2
-        have hle1 : 2 ^ q.factorization p.val ≤ p.val ^ q.factorization p.val :=
-          Nat.pow_le_pow_left hpr.two_le _
-        have hle2 : p.val ^ q.factorization p.val ≤ q :=
-          Nat.le_of_dvd hq0 (Nat.ordProj_dvd q p.val)
-        have hle3 : 2 ^ q.factorization p.val ≤ 2 ^ m := le_trans (le_trans hle1 hle2) hqm
-        have hle4 : q.factorization p.val ≤ m :=
-          (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp hle3
-        omega
-      · have h0 : q.factorization p.val = 0 := by
-          rw [← Finsupp.notMem_support_iff, Nat.support_factorization]
-          exact hp
-        omega
-    let e : P → Fin (m + 1) := fun p => ⟨q.factorization p.val, hexp p⟩
-    refine mem_image.mpr ⟨e, mem_univ e, ?_⟩
-    show ∏ p : P, p.val ^ q.factorization p.val = q
-    rw [Finset.prod_coe_sort P (fun p => p ^ q.factorization p)]
-    have hprod_eq : ∏ p ∈ P, p ^ q.factorization p =
-        ∏ p ∈ q.primeFactors, p ^ q.factorization p := by
-      refine (Finset.prod_subset hsub ?_).symm
+      have hp' := Nat.prime_of_mem_primeFactors hp
+      exact Finset.mem_filter.mpr
+        ⟨Finset.mem_Icc.mpr ⟨hp'.two_le, hsmooth p hp⟩, hp'⟩
+    have hexp : ∀ p ∈ P, q.factorization p < m + 1 := by
+      intro p hp
+      have h2le : 2 ≤ p := (Finset.mem_filter.mp hp).2.two_le
+      have hpow : 2 ^ q.factorization p ≤ 2 ^ m := calc
+        2 ^ q.factorization p ≤ p ^ q.factorization p := Nat.pow_le_pow_left h2le _
+        _ ≤ q := Nat.le_of_dvd hq (Nat.ordProj_dvd q p)
+        _ ≤ 2 ^ m := hqle
+      have hle : q.factorization p ≤ m := (Nat.pow_le_pow_iff_right (by omega : 1 < 2)).mp hpow
+      omega
+    let e : P → Fin (m + 1) := fun p => ⟨q.factorization p.1, hexp p.1 p.2⟩
+    refine Finset.mem_image.mpr ⟨e, Finset.mem_univ e, ?_⟩
+    dsimp [f, e]
+    rw [Finset.prod_attach P (fun p => p ^ q.factorization p)]
+    have hprod_eq : ∏ p ∈ P, p ^ q.factorization p = ∏ p ∈ q.primeFactors, p ^ q.factorization p := by
+      symm
+      apply Finset.prod_subset hsub
       intro p _ hpnot
-      have h0 : q.factorization p = 0 := by
+      have hzero : q.factorization p = 0 := by
         rw [← Finsupp.notMem_support_iff, Nat.support_factorization]
         exact hpnot
-      rw [h0, pow_zero]
-    rw [hprod_eq, ← Nat.support_factorization]
-    exact Nat.factorization_prod_pow_eq_self hq0.ne'
+      simp [hzero]
+    rw [hprod_eq]
+    have hfac := Nat.factorization_prod_pow_eq_self hq.ne'
+    simpa [Finsupp.prod, Nat.support_factorization] using hfac
