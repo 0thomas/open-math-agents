@@ -352,7 +352,7 @@ lemma scan_spec (M i : Nat) : ∀ k mask : Nat, scan M i k mask = true →
     case isTrue e =>
       obtain ⟨h1, h2⟩ := ih mask h
       exact ⟨fun j hj hji => h1 j (by omega) hji,
-        fun j hj j' hj' a b c => h2 j (by omega) a j' (by omega) b c⟩
+        fun j hj j' hj' a b c => h2 j (by omega) j' (by omega) a b c⟩
     case isFalse e =>
       split at h
       case isTrue => exact absurd h Bool.false_ne_true
@@ -585,5 +585,3 @@ theorem OMA.solution : OMA.R_oeis_a284918_R1_H1_R1_H1_R1.H1 := by
   unfold OMA.S_oeis_a284918.a
   rw [seq_eq (n + 1) (by omega), show n + 1 - 1 = n by omega, pre_get (by omega : n < n + 1)]
   exact (column_facts n (by omega)).2.1
-
--- retrigger CI after GitHub infra fault
