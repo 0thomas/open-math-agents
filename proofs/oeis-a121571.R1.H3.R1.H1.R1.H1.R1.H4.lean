@@ -1726,10 +1726,38 @@ theorem bits_valid {cap K : ℕ} (cp : 0<cap) (ds : List ℕ) (hints : Table)
   simpa only [zero_mul,zero_add] using (Bool.and_eq_true_iff.mp hit).2
 def w40 : List ℕ := [5545264, 4472013, 4277607, 3732271, 3240818, 2941299, 2531555, 2166190, 2053685, 1555421, 1467814, 1227083, 1083936, 679364, 588159, 546165, 468962, 433585, 368872, 261426, 197743, 162292, 118326, 105882, 83963, 57691, 50489, 32877, 20332, 14245, 11774, 7809, 3848, 2947, 1166, 543, 348, 119, 61, 10]
 def hints40 : Table := [[],[],[],[],[],[],[],[],[],[(3570396,3884464),(4125174,12705559)],[(2094317,17676433)],[(1796974,21426201)],[(1664574,24121802)],[(1625470,26421969)],[(1737921,28538910)],[(2020438,30315431)],[(2258117,31676497)],[(2625876,32918218)],[(3211149,34043492)],[(3819727,35266542)],[(4550860,35963094)],[(5247412,36694227)],[(6470462,37302805)],[(7595736,37888078)],[(8837457,38255837)],[(10198523,38493516)],[(11975044,38776033)],[(14091985,38888484)],[(16392152,38849380)],[(19087753,38716980)],[(22837521,38419637)],[(27808395,36388780),(36629490,36943558)],[],[],[],[],[],[],[],[],[]]
+def hints40low : Table := [[],[],[],[],[],[],[],[],[],[(3570396,3884464),(4125174,12705559)],[(2094317,17676433)],[(1796974,21426201)],[(1664574,24121802)],[(1625470,26421969)],[(1737921,28538910)],[(2020438,30315431)],[(2258117,31676497)],[(2625876,32918218)],[(3211149,34043492)],[(3819727,35266542)],[(4550860,35963094)]]
+def w40primes : List ℕ := [191, 181, 179, 173, 167, 163, 157, 151, 149, 139, 137, 131, 127, 113, 109, 107, 103, 101, 97, 89, 83, 79, 73, 71, 67, 61, 59, 53, 47, 43, 41, 37, 31, 29, 23, 19, 17, 13, 11, 7]
+private theorem w40_primes_eq : w40=w40primes.map (fun p : ℕ => p^4/240) := by decide +kernel
+private theorem w40_prime_nd : w40primes.Nodup := by decide +kernel
+private theorem w40_total : ∑ p∈w40primes.toFinset, p^4/240=40513954 := by decide +kernel
+private theorem w40_card : w40primes.toFinset.card=40 := by decide +kernel
+private theorem w40_whole_iff (k q : ℕ) (hq : q≤40513954) :
+    (whole w40 k).testBit q=true ↔
+      ∃ T⊆w40primes.toFinset, T.card=k ∧ ∑ p∈T, p^4/240=q := by
+  rw [w40_primes_eq,←PrimeFourthBand.rows_whole 40513954 w40primes k q hq]
+  exact PrimeFourthRows.row_spec 40513954 w40primes w40_prime_nd k q hq
+private theorem w40_complement (k q : ℕ) (hk : k≤40) (hq : q≤40513954) :
+    (whole w40 k).testBit q=(whole w40 (40-k)).testBit (40513954-q) := by
+  apply Bool.eq_iff_iff.mpr
+  rw [w40_whole_iff k q hq,w40_whole_iff (40-k) (40513954-q) (by omega)]
+  constructor
+  · rintro ⟨T,sub,hcard,hsum⟩
+    refine ⟨w40primes.toFinset\T,Finset.sdiff_subset,?_,?_⟩
+    · rw [Finset.card_sdiff_of_subset sub,w40_card,hcard]
+    · have e := Finset.sum_sdiff sub (f:=fun p : ℕ => p^4/240)
+      rw [w40_total,hsum] at e
+      omega
+  · rintro ⟨T,sub,hcard,hsum⟩
+    refine ⟨w40primes.toFinset\T,Finset.sdiff_subset,?_,?_⟩
+    · rw [Finset.card_sdiff_of_subset sub,w40_card,hcard]
+      omega
+    · have e := Finset.sum_sdiff sub (f:=fun p : ℕ => p^4/240)
+      rw [w40_total,hsum] at e
+      omega
 set_option maxRecDepth 24000 in
 set_option maxHeartbeats 10000000 in
-def verified40 : bitsCheck 40513955 31 w40 hints40=true := by decide +kernel
-theorem known40 : Valid w40 hints40 := bits_valid (by decide) w40 hints40 verified40
+def verified40 : bitsCheck 35963095 20 w40 hints40low=true := by decide +kernel
 end PrimeFourthCover.Grow
 
 namespace PrimeFourthCover.Grow
@@ -1740,6 +1768,62 @@ theorem has_entry {s : Table} {k : ℕ} {b : Span} (mem : b∈row s k) : (k,b)�
     by_contra! no
     simp [row,List.getElem?_eq_none no] at mem
   exact List.mem_flatMap.mpr ⟨k,List.mem_range.mpr bounds,List.mem_map.mpr ⟨b,mem,rfl⟩⟩
+theorem known40 : Valid w40 hints40 := by
+  intro k b mem q lo hi
+  have ent := has_entry mem
+  have list_ : entries hints40=[(9,(3570396,3884464)),(9,(4125174,12705559)),(10,(2094317,17676433)),(11,(1796974,21426201)),(12,(1664574,24121802)),(13,(1625470,26421969)),(14,(1737921,28538910)),(15,(2020438,30315431)),(16,(2258117,31676497)),(17,(2625876,32918218)),(18,(3211149,34043492)),(19,(3819727,35266542)),(20,(4550860,35963094)),(21,(5247412,36694227)),(22,(6470462,37302805)),(23,(7595736,37888078)),(24,(8837457,38255837)),(25,(10198523,38493516)),(26,(11975044,38776033)),(27,(14091985,38888484)),(28,(16392152,38849380)),(29,(19087753,38716980)),(30,(22837521,38419637)),(31,(27808395,36388780)),(31,(36629490,36943558))] := by decide +kernel
+  rw [list_] at ent
+  simp only [List.mem_cons,List.not_mem_nil,or_false,Prod.mk.injEq] at ent
+  rcases ent with ⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩
+  · exact bits_valid (by decide) w40 hints40low verified40 9 (3570396,3884464) (by decide) q lo hi
+  · exact bits_valid (by decide) w40 hints40low verified40 9 (4125174,12705559) (by decide) q lo hi
+  · exact bits_valid (by decide) w40 hints40low verified40 10 (2094317,17676433) (by decide) q lo hi
+  · exact bits_valid (by decide) w40 hints40low verified40 11 (1796974,21426201) (by decide) q lo hi
+  · exact bits_valid (by decide) w40 hints40low verified40 12 (1664574,24121802) (by decide) q lo hi
+  · exact bits_valid (by decide) w40 hints40low verified40 13 (1625470,26421969) (by decide) q lo hi
+  · exact bits_valid (by decide) w40 hints40low verified40 14 (1737921,28538910) (by decide) q lo hi
+  · exact bits_valid (by decide) w40 hints40low verified40 15 (2020438,30315431) (by decide) q lo hi
+  · exact bits_valid (by decide) w40 hints40low verified40 16 (2258117,31676497) (by decide) q lo hi
+  · exact bits_valid (by decide) w40 hints40low verified40 17 (2625876,32918218) (by decide) q lo hi
+  · exact bits_valid (by decide) w40 hints40low verified40 18 (3211149,34043492) (by decide) q lo hi
+  · exact bits_valid (by decide) w40 hints40low verified40 19 (3819727,35266542) (by decide) q lo hi
+  · exact bits_valid (by decide) w40 hints40low verified40 20 (4550860,35963094) (by decide) q lo hi
+  · have hlow := bits_valid (by decide) w40 hints40low verified40 19 (3819727,35266542) (by decide) (40513954-q) (by omega) (by omega)
+    rw [←w40_complement 21 q (by omega) (by omega)]
+    exact hlow
+  · have hlow := bits_valid (by decide) w40 hints40low verified40 18 (3211149,34043492) (by decide) (40513954-q) (by omega) (by omega)
+    rw [←w40_complement 22 q (by omega) (by omega)]
+    exact hlow
+  · have hlow := bits_valid (by decide) w40 hints40low verified40 17 (2625876,32918218) (by decide) (40513954-q) (by omega) (by omega)
+    rw [←w40_complement 23 q (by omega) (by omega)]
+    exact hlow
+  · have hlow := bits_valid (by decide) w40 hints40low verified40 16 (2258117,31676497) (by decide) (40513954-q) (by omega) (by omega)
+    rw [←w40_complement 24 q (by omega) (by omega)]
+    exact hlow
+  · have hlow := bits_valid (by decide) w40 hints40low verified40 15 (2020438,30315431) (by decide) (40513954-q) (by omega) (by omega)
+    rw [←w40_complement 25 q (by omega) (by omega)]
+    exact hlow
+  · have hlow := bits_valid (by decide) w40 hints40low verified40 14 (1737921,28538910) (by decide) (40513954-q) (by omega) (by omega)
+    rw [←w40_complement 26 q (by omega) (by omega)]
+    exact hlow
+  · have hlow := bits_valid (by decide) w40 hints40low verified40 13 (1625470,26421969) (by decide) (40513954-q) (by omega) (by omega)
+    rw [←w40_complement 27 q (by omega) (by omega)]
+    exact hlow
+  · have hlow := bits_valid (by decide) w40 hints40low verified40 12 (1664574,24121802) (by decide) (40513954-q) (by omega) (by omega)
+    rw [←w40_complement 28 q (by omega) (by omega)]
+    exact hlow
+  · have hlow := bits_valid (by decide) w40 hints40low verified40 11 (1796974,21426201) (by decide) (40513954-q) (by omega) (by omega)
+    rw [←w40_complement 29 q (by omega) (by omega)]
+    exact hlow
+  · have hlow := bits_valid (by decide) w40 hints40low verified40 10 (2094317,17676433) (by decide) (40513954-q) (by omega) (by omega)
+    rw [←w40_complement 30 q (by omega) (by omega)]
+    exact hlow
+  · have hlow := bits_valid (by decide) w40 hints40low verified40 9 (4125174,12705559) (by decide) (40513954-q) (by omega) (by omega)
+    rw [←w40_complement 31 q (by omega) (by omega)]
+    exact hlow
+  · have hlow := bits_valid (by decide) w40 hints40low verified40 9 (3570396,3884464) (by decide) (40513954-q) (by omega) (by omega)
+    rw [←w40_complement 31 q (by omega) (by omega)]
+    exact hlow
 theorem whole_of_set (ps : List ℕ) (nd : ps.Nodup) (k q : ℕ)
     (known : ∃ T ⊆ ps.toFinset, T.card=k ∧ ∑ p∈T, PrimeFourthCover.W p=q) :
     (whole (ps.map (fun p => p^4/240)) k).testBit q=true := by
