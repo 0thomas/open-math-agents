@@ -29019,6 +29019,210 @@
     "mradon1337"
    ],
    "issue": 199380
+  },
+  "mo-175866": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/175866",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-175866.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-175866.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199390"
+   ],
+   "reason": "Community review (issue 199390): The MathOverflow post at https://mathoverflow.net/questions/175866 asks for a memory-efficient algorithm or literature reference (\"If yes could anybody please point me to a solution/reference?\") to obtain the Cholesky decomposition of the sample covariance matrix `var(P)` without materializing the `D × D` matrix in memory, writing a typo `L ∈ R^{D × 1}` (\"the cholesky decomposition L vector\"). Web search confirms commenters on https://mathoverflow.net/questions/175866 pointed out that a Cholesky factor of a `D × D` covariance matrix is a `D × D` lower-triangular matrix unless the matrix has rank 1, and the OP clarified he understood it is triangular. `statements/mo-175866.lean` exploits that `D × 1` misprint to formalize an unasked rank-1 equivalence `(∃ l, covariance P i j = l i * l j) ↔ ∃ a u, P i k = a i * u k` (plus a single-row normalization formula when `covariance P` has rank 1), omitting the algorithmic question entirely. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-175866.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-175866.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 199390
+  },
+  "mo-313368": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/313368",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-313368.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-313368.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199405"
+   ],
+   "reason": "Community review (issue 199405): The formal statement in `statements/mo-313368.lean` (PR #178773) replaces the MathOverflow question about non-scalar elements in group von Neumann algebras of torsion-free groups with a trivial scalar multiplication `(1 + 1/2)*(2/3) = 1`. Source: https://mathoverflow.net/questions/313368 `statements/mo-313368.lean` omits `TorsionFree G`, arbitrary symmetric `α ∈ ℂG`, and the von Neumann algebra (explicitly noting in its docstring that \"the formalization does not treat nonscalar α or a von Neumann algebra topology\"), proving only `(1 + single 1 (1/2)) * single 1 (2/3) = 1` and `HasSum (fun n = (-1)^n * (1/2)^n) (2/3)`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-313368.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-313368.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 199405
+  },
+  "mo-373478": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/199412"
+   ],
+   "reason": "Community review (issue 199412): **Source** (MathOverflow 373478, \"Algorithm for lightest unnested planar vertex-disjoint cycle-cover\", no answers): given a finite point set in the plane, \"what is the complexity of calculating the lightest subset … of unnested closed polygons that covers $\\mathcal{P}$ …? Has that problem already been investigated, resp. what kind of heuristics can used to find good approximate solutions? Without requiring that polygons must not be nested, the solution can be calculated with Tutte's 2-factor algorithm in polynomial time, so the essential question is as to whether demanding unnestedness tips the complexity-scales to NP.\" **Lean statement** (`statements/mo-373478.lean`): [code] Its own docstring: \"An optimality certificate for the source problem: if a feasible unnested polygon cover uses the two cheapest incident edges at each point, it is globally optimal, even against all abstract cycle covers. … the certificate applies independently of the nesting test.\" **Accepted proof** (`proofs/mo-373478.lean`, about 15 lines): sum the `twoCheapest` inequality over all v with a = q v, b = q⁻¹ v; both sides are twice the cover costs, then `linarith`. **Comparison.** - The question asks for a co…",
+   "reporter": "stepsii",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 199412
+  },
+  "mo-279158": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/199413"
+   ],
+   "reason": "Community review (issue 199413): **Source** (MathOverflow 279158, \"Complexity consequence of logarithmic boolean width of co-bounded degree graphs?\", no answers): \"The paper *On graph classes with logarithmic boolean-width* claims that the boolean width of co-k-degenerate graphs is at most $k\\log n$ … Clique is NP-hard on co-maximum degree 4. … Are there complexity consequence of logarithmic boolean width of co-bounded degree graphs? Like ETH not holding for them?\" The asker later added: \"we learnt that this is known and the attack doesn't work. For details see Martin Vatshelle['s thesis] p. 58.\" **Lean statement** (`statements/mo-279158.lean`): [code] Its own docstring: \"For complement maximum degree d each selected vertex misses at most d vertices on that shore. This bound applies to each cut of every decomposition. **The implications for the clique running time are discussed separately.**\" **Accepted proof** (`proofs/mo-279158.lean`, about 40 lines): every nonempty union equals `right \\ t` for some `t ⊆ right \\ N a` with `a` in the selected set, so there are at most `1 + |left|·2^d` unions. **Comparison.** - The question takes the boolean-width bound from the cited paper as given and asks what it implies for co…",
+   "reporter": "stepsii",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 199413
+  },
+  "mo-336335": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/336335",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-336335.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-336335.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199416"
+   ],
+   "reason": "Community review (issue 199416): In https://mathoverflow.net/questions/336335 , after proposing the bound `|A^{-1} L ∩ B| det(A) ∏ (N_i / p_{π(i)} + 1)`, the poster explicitly states: \"Assume all $p_i$ considerably larger than $n$ if needed. Also assume the matrix entries of $A$ to be bounded, if needed.\" `statements/mo-336335.lean` omits any entry bound on `A` (`∃ (C : ℝ) (P : ℕ), ... ∀ A ...`), and `proofs/mo-336335.lean` refutes `main` specifically by constructing `A := !![a, (p1 : ℤ) - a; -c, (p2 : ℤ) + c]` using Bezout coefficients `a, c` for primes `p1 4 * C` and `p2 p1`, whose matrix entries grow arbitrarily large with `C` and `p1`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-336335.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-336335.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 199416
+  },
+  "mo-231678": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/231678",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-231678.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-231678.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199426"
+   ],
+   "reason": "Community review (issue 199426): The formal statement drops the source's block-diagonal Kronecker structure on `A` and reframes the question so it is satisfied by setting all perturbation blocks `R_k = 0`. At https://mathoverflow.net/questions/231678 the post specifies `A = blkdiag{A_g ⊗ I_{M-1}, I_N}` and asks when `ρ(AB) 1` holds for some `μ 0`. However, `OMA.S_mo_231678.main` quantifies over arbitrary right-stochastic matrices `A` and asks for an existential `R` with `1 ≤ ρ(C)`, which the proof satisfies trivially with `R = 0` (`B = I`, `C = A`). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-231678.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-231678.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 199426
+  },
+  "mo-236613": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/236613",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-236613.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-236613.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199427"
+   ],
+   "reason": "Community review (issue 199427): The formal statement drops both tree-count minimization and computational complexity, reducing an NP-hardness question to listing vertices and edges. At https://mathoverflow.net/questions/236613 the author asks for the computational complexity (NP-completeness / NP-hardness) of covering a graph `G` by `n` trees of depth at most `h` (which reduces to Minimum Vertex Cover for `h = 1`). Instead, `OMA.S_mo_236613.main` leaves the number of trees unconstrained and proves only that `vs.length + es.length` singleton and single-edge subgraphs form a depth-1 cover and that depth-0 covers exist iff `G = ⊥`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-236613.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-236613.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 199427
+  },
+  "mo-328488": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/328488",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-328488.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-328488.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199434"
+   ],
+   "reason": "Community review (issue 199434): The MathOverflow post at https://mathoverflow.net/questions/328488 considers `V_l = (e^{iπ/r}/√N) ∑_{k=1}^N ω^{kl} U_k` \"for an appropriate r\" (noting \"PS: for N=3, r=18\"). Instead, `statements/mo-328488.lean` flips that quantifier to universal `∀ (r : ℝ), 0 r → ...`, and `proofs/mo-328488.lean` exploits the quantifier flip by choosing `r = 1/2` (so `exp(iπ/r) = 1`) and scalar matrices `U k = u k • 1` with `u = ![1, 1, 1, -1]`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-328488.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-328488.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 199434
+  },
+  "mo-330816": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/330816",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-330816.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-330816.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199435"
+   ],
+   "reason": "Community review (issue 199435): The MathOverflow post at https://mathoverflow.net/questions/330816 asks whether the category of abstract `σ`-algebras is contravariantly equivalent to `Pro(σ-set)` and outlines three steps (A, B, C) toward establishing this. `statements/mo-330816.lean` formalizes only preliminary Step (A) (preimage maps of `f : X → Y` characterize countable-meet/join-preserving Boolean homomorphisms `Set Y → Set X`), explicitly admitting in its docstring: \"Asks left out: steps B) (sigma-alg is the ind-category of C) and C) (the topological description of the pro-category), and hence the title question itself.\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-330816.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-330816.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 199435
+  },
+  "mo-203703": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/203703",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-203703.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-203703.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199441"
+   ],
+   "reason": "Community review (issue 199441): The MathOverflow post at https://mathoverflow.net/questions/203703 asks whether `Lax(I, C)` is cartesian closed for a \"complete strict 2-category\" `C` whose underlying 1-category is cartesian closed. Because `statements/mo-203703.lean` encodes completeness only via 1-categorical `[Limits.HasLimits C]` (ignoring 2-morphisms), `proofs/mo-203703.lean` bypasses exponentiability completely using a degenerate 1-object, 1-morphism 2-category `Pt` with `Bool` 2-morphisms (`xor`): `Pt` lacks a 2-terminal object, causing `LaxArrow Pt` to fail `CartesianMonoidalCategory.toUnit_unique` directly rather than refuting cartesian closedness of `Lax(I, C)` for 2-complete `C` such as `Cat`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-203703.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-203703.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 199441
+  },
+  "mo-208109": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/208109",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-208109.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-208109.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199452"
+   ],
+   "reason": "Community review (issue 199452): The MathOverflow post asks how the spectra of the distance matrix D and squared-distance matrix H = D o D relate and asks to clarify the centering matrix J in multidimensional scaling. The formalization drops J and all Euclidean structure, proving only Tr(D^2) = ||D||_F^2 = sum H_{ij} and Cauchy-Schwarz bounds sum H_{ij}^2 = (sum H_{ij})^2 = n^2 sum H_{ij}^2 that hold for any real symmetric matrix and its entrywise square. Source: https://mathoverflow.net/questions/208109 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-208109.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-208109.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 199452
+  },
+  "mo-21355": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/21355",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-21355.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-21355.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199454"
+   ],
+   "reason": "Community review (issue 199454): The MathOverflow post asks for general criteria determining when the ring B of integer polynomials bounded on an arbitrary real algebraic set S is Z, when B is finitely generated, and how to find generators for B. The formalization drops all general criteria and formalizes only the hardcoded line S = {y = 0} in R^2, showing that Z + y Z[x,y] is not finitely generated. Source: https://mathoverflow.net/questions/21355 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-21355.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-21355.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "chrisstampar"
+   ],
+   "issue": 199454
+  },
+  "mo-285932": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/285932",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-285932.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-285932.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199483"
+   ],
+   "reason": "Community review (issue 199483): The formal statement in `statements/mo-285932.lean` (PR #180751) formalizes only the background expectation identity `E[Z] = n / k` rather than the MathOverflow question's actual ask, which is a tail probability bound for `Z`. Source: https://mathoverflow.net/questions/285932 Verbatim question excerpt: - \"It is easy to see that the expected value of $Z$ is $\\mu = \\frac{n}{k}$. Can someone suggest the best possible bound one can obtain for the probability $\\Pr[Z \\ge (1+\\varepsilon) \\mu]$?\" The docstring of `statements/mo-285932.lean` itself confirms: \"This file formalizes exactly that stated expectation (not the question's actual ask, which is a tail bound for `Z`)\". Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-285932.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-285932.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 199483
   }
  },
  "known": {
@@ -54338,6 +54542,184 @@
     "mradon1337"
    ],
    "issue": 199381
+  },
+  "oeis-a163951": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://oeis.org/A163951",
+    "https://oeis.org/A000272",
+    "https://oeis.org/A222029",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a163951.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a163951.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199387"
+   ],
+   "reason": "Community review (issue 199387): The result in `statements/oeis-a163951.lean` and `proofs/oeis-a163951.lean` (PR #75282) proves Cayley's classical formula `(n + 1)^(n - 1)` for endofunctions ending in a fixed point. Source: https://oeis.org/A163951 Although a comment in https://oeis.org/A163951 mentions `(n + 1)^(n - 1)` for functions ending in a fixed point, endofunctions on `n` elements whose iterates stabilize at fixed points are labeled rooted forests on `n` vertices, which correspond to labeled trees on `n + 1` vertices. Their enumeration `(n + 1)^(n - 1)` is Cayley's classical theorem, recorded directly in https://oeis.org/A000272 and as column `k = 1` of https://oeis.org/A222029 . Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a163951.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a163951.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 199387
+  },
+  "mo-162432": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/162432",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-162432.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-162432.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199388"
+   ],
+   "reason": "Community review (issue 199388): As noted in the docstring of `statements/mo-162432.lean`, the theorem states only an affirmative witness (`G = C_2` over `(ℚ_2, ℤ_2, 𝔽_2)`) to the third sub-question of https://mathoverflow.net/questions/162432 (\"Can the number of indecomposable summands of $\\overline{U}$ change depending on the choice of lattice?\"). Both the two existing answers on https://mathoverflow.net/questions/162432 and standard modular representation theory already settle this: - Walter Feit, *The Representation Theory of Finite Groups*, Lemma 18.2, constructs (under suitable ramification) a lattice whose reduction splits as the direct sum of filtration quotients (completely reducible). - J. G. Thompson, *Vertices and Sources* (1967), shows an irreducible lattice can be chosen with a simple socle (hence indecomposable reduction). - For `G = C_2` and `p = 2`, the contrast between the trivial-plus-sign lattice reducing to `𝔽_2 ⊕ 𝔽_2` and the group-ring lattice `ℤ_2[C_2]` reducing to indecomposable `𝔽_2[X]/(X^2)` is the standard textbook illustration of non-semisimple modular reduction (cf. Serre, *Linear Representations of Finite Groups*, §15.2). Statement: https://github.com/lefttosolve2/open-math-agents/bl…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 199388
+  },
+  "mo-176134": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/176134",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-176134.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-176134.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199391"
+   ],
+   "reason": "Community review (issue 199391): The result in `statements/mo-176134.lean` and `proofs/mo-176134.lean` (PR #179251) refutes an `O(√N)` bound that the MathOverflow asker herself already retracted in the thread comments. Source: https://mathoverflow.net/questions/176134 Web search verbatim excerpt from Elena Yudovina's comment: - \"It turns out that the question as I asked it is silly: the correct order of magnitude for the bounds is $N$, not $\\sqrt{N}$, and then one might as well drop the centering.\" Restricting to fair i.i.d. signs solely to refute `O(√N)` reproduces that already-retracted error while leaving out the general Markov-chain bound. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-176134.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-176134.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 199391
+  },
+  "mo-327425": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/327425",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-327425.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-327425.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199432"
+   ],
+   "reason": "Community review (issue 199432): The first question of https://mathoverflow.net/questions/327425 asks whether an irreducible polynomial `f ∈ ℤ[t, x]` over `Q̄[t, x]` remains irreducible over `F̄_p[t, x]` for all but finitely many primes `p` (while the second asks how to determine all bad primes). `statements/mo-327425.lean` formalizes only that first question—the classical Bertini–Noether theorem (and Grothendieck's EGA IV_3, Proposition 9.7.8), which is already answered as a standard result on https://mathoverflow.net/questions/327425 (\"The Bertini-Noether Theorem / Reduction of Hypersurfaces ... EGA IV Prop. 9.7.8\"). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-327425.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-327425.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 199432
+  },
+  "mo-196356": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/196356",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-196356.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-196356.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199440"
+   ],
+   "reason": "Community review (issue 199440): On https://mathoverflow.net/questions/196356 , the answer (referencing Christian Remling) already settles the expectation bound `E[XY] ≤ 2 ||X||_ψ ||Y||_{ψ*}` directly from Young's / Fenchel-Young's inequality (`(X/c)(Y/c') ≤ ψ(X/c) + ψ*(Y/c')`, taking expectations to get `E[XY] ≤ 2 c c'` and taking infima). `statements/mo-196356.lean` and `proofs/mo-196356.lean` formalize and reproduce that exact published MathOverflow answer. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-196356.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-196356.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 199440
+  },
+  "mo-325004": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/325004",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-325004.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-325004.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199447"
+   ],
+   "reason": "Community review (issue 199447): On https://mathoverflow.net/questions/325004 , Ariyan Javanpeykar's answer already gives the exact argument formalized here: g o f finite implies proper, separatedness implies f is a proper open immersion (hence clopen), and connectedness of the irreducible variety Y forces f to be surjective and thus an isomorphism. Source: https://mathoverflow.net/questions/325004 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-325004.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-325004.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 199447
+  },
+  "mo-325603": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/325603",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-325603.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-325603.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199450"
+   ],
+   "reason": "Community review (issue 199450): The MathOverflow post asks for non-trivial characterizations of local correlation matrices and whether a polynomial-time membership test exists. The formalization proves only the classical Bell/correlation polytope equivalence (convex hull of the 2^(m+n) +/-1 rank-1 outer products), which is already established by Fine (1982) and Pitowsky (1989; 1991, proving membership in this polytope is NP-complete rather than tractable). Source: https://mathoverflow.net/questions/325603 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-325603.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-325603.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 199450
+  },
+  "mo-354071": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/354071",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-354071.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-354071.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199486"
+   ],
+   "reason": "Community review (issue 199486): Web search confirms that responses on https://mathoverflow.net/questions/354071 already refute the dimension-1 embedding question over Q_p using the product F x Z_p for any non-abelian finite group F, observing that target groups GL_1(Q_p) and Z_p are abelian and cannot contain a non-abelian subgroup—the exact argument formalized via Z_p x D_3. Source: https://mathoverflow.net/questions/354071 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-354071.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-354071.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 199486
+  },
+  "mo-355222": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/355222",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-355222.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-355222.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199492"
+   ],
+   "reason": "Community review (issue 199492): All parts of `statements/mo-355222.lean` (PR #178773) are already resolved in the MathOverflow comments on https://mathoverflow.net/questions/355222 and the cited Handbook of Set Theory results. Source: https://mathoverflow.net/questions/355222 Verbatim comments by Will Brian: - \"I think your notion of 'pointwise bounded' is wrong -- don't you want $\\{f_n(\\alpha):n\\in\\mathbb{N}\\}$ to be bounded for any given $\\alpha$? If you fix $n$ and let $\\alpha$ vary, as in your definition, then the constant functions $f_n(\\alpha)=n$ satisfy your hypotheses, and $\\text{BW}(\\kappa)$ is false for every $\\kappa0$.\" - \"Also, unless I'm misunderstanding your definition, I think $\\text{BW}(\\kappa)$ is true if and only if $\\kappa\\mathfrak{s}$. This follows from Theorem 3.2 in Andreas Blass' article in the Handbook of Set Theory (link: math.lsa.umich.edu/~ablass/hbk.pdf).\" - \"One more thing: I think $\\text{M}(\\kappa)$ is true if and only if $\\kappa\\min\\{\\mathfrak{b},\\mathfrak{s}\\}$. This follows from Theorem 3.5 in Andreas' article.\" `proofs/mo-355222.lean` uses the exact `f n _ = (n : ℝ)` counterexample for `BWGloss` and proves `M κ → BW κ` by monotone convergence. Statement: https://github.com/leftto…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 199492
+  },
+  "mo-373545": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/373545",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-373545.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-373545.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199501"
+   ],
+   "reason": "Community review (issue 199501): The formalized counterexample is taken directly from the existing MathOverflow answer. At https://mathoverflow.net/questions/373545 the author asks whether the weak solution `φ_0` of `-Δφ + Rφ + φ^{N-1} = 0` with `R ∈ L^1(U)`, `R ≥ -1` is bounded below by a positive constant. The posted answer on the thread already refutes this via `φ_0(x) = ‖x‖^α` and `R(x) = α(α + n - 2)‖x‖^{-2} - ‖x‖^{4α/(n-2)}` on the unit ball, and the header comment of `OMA.S_mo_373545.main` explicitly states \"Disproved using the radial counterexample from the posted answer with alpha = 2\". Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-373545.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-373545.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 199501
+  },
+  "mo-393014": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/393014",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-393014.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-393014.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199505"
+   ],
+   "reason": "Community review (issue 199505): The disproof in `proofs/mo-393014.lean` (PR #166642) formalizes the exact counterexample posted by Aurélien Djament on MathOverflow 393014. Source: https://mathoverflow.net/questions/393014 Verbatim MathOverflow excerpt (Aurélien Djament): - \"No, it does not hold. For example, take for $\\mathcal{C}$ (resp. $\\mathcal{D}$) the category of modules over the ring $\\mathbb{Z}$ (resp. $\\mathbb{Z}/4$), where $\\mathbb{Z}$ is the ring of integers. Ext vanishes from degree 2 in $\\mathcal{C}$, but is zero in no positive degree in $\\mathcal{D}$.\" `proofs/mo-393014.lean` implements this directly with `C = ModuleCat.{0} ℤ`, `P173` (`(4 : ℤ) • 𝟙 X = 0`), `Z2`, and `i = 2`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-393014.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-393014.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 199505
   }
  },
  "checked": {
