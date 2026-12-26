@@ -110,13 +110,22 @@ if grep -q REJECTME "$1"; then echo '{"verdict":"rejected","reason":"stub says n
 jq -n --arg file "$1" --arg parent "${LOCAL_PARENT:-}" \
   '{verdict:"accepted",reason:"stub ok",log:"",file:$file} + (if $parent == "" then {} else {prerequisite:$parent} end)' > "$2"
 EOF
-# curl, stubbed for the site's list of open pull requests (/api/pending?view=earliest) only: PENDING_MODE=reply answers
+# curl, stubbed for desk connection failures and the site's open pull requests: PENDING_MODE=reply answers
 # $PENDING_REPLY, garbage an unreadable 200, anything else (the default) an HTTP error. Every question is logged.
 REAL_CURL=$(command -v curl)
 cat > "$T/bin/curl" <<EOF
 #!/usr/bin/env bash
 for a in "\$@"; do
   case "\$a" in
+    *"/api/desk/next?"*)
+      if [ -n "\${NEXT_FAILURE:-}" ]; then
+        echo "curl: (\$NEXT_FAILURE) test failure" >&2
+        exit "\$NEXT_FAILURE"
+      fi
+      # Emulate a contributor whose curl configuration enables redirects, using a local destination only.
+      if [ "\${NEXT_FOLLOW:-0}" = 1 ]; then exec "$REAL_CURL" --location "\$@"; fi
+      # Do not let a regression in the test contact an external Location.
+      exec "$REAL_CURL" --max-redirs 0 "\$@" ;;
     *"/api/desk/taken?"*)
       printf '%s\n' "\$*" >> "\${TAKEN_LOG:-/dev/null}"
       case "\${TAKEN_MODE:-fail}" in
@@ -140,6 +149,26 @@ export OMA_BATCH=0   # these tests cover one pull request per file; tests/test_o
 export OMA_SUBMIT=pr
 export PATH="$T/bin:$PATH" GH_LOG="$T/gh.log" OMA_SITE="http://127.0.0.1:$PORT" OMA_CHECK="$T/bin/stubcheck" OMA_AGENT=claude-code OMA_MODEL=test-model
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
+
+for code in 35 60 28 6 7; do
+  OUT="$(NEXT_FAILURE=$code tools/oma.sh next 2>&1)"; RC=$?
+  check "next: preserves curl error $code" '[[ $RC == "$code" && "$OUT" == *"curl: ($code) test failure"* ]]'
+  case "$code" in
+    35|60) check "next: possible filtering hint on persistent TLS failure $code" '[[ "$OUT" == *"If it keeps failing, your network may be filtering"* ]]' ;;
+    *) check "next: no filtering hint for curl error $code" '[[ "$OUT" != *"network may be filtering"* ]]' ;;
+  esac
+done
+for pid in filtered filtered-case filtered-fqdn; do
+  OUT="$(tools/oma.sh next --problem "$pid" 2>&1)"; RC=$?
+  check "next: identifies a filtering redirect without printing its Location ($pid)" \
+    '[[ $RC == 1 && "$OUT" == *"network may be filtering"* && "$OUT" != *"cujo.io"* && "$OUT" != *"CuJo.IO"* && "$OUT" != *"token="* && "$OUT" != *"private-token"* ]]'
+done
+OUT="$(tools/oma.sh next --problem other-redirect 2>&1)"; RC=$?
+check "next: unrelated redirect is not attributed to CUJO" '[[ $RC != 0 && "$OUT" != *"network may be filtering"* && "$OUT" != *"token="* ]]'
+before_requests=$(wc -l < "$MOCK_LOG")
+OUT="$(NEXT_FOLLOW=1 tools/oma.sh next --problem local-redirect 2>&1)"; RC=$?
+check "next: never follows a redirect when curl defaults to following" \
+  '[[ $RC != 0 && "$OUT" != *"network may be filtering"* && $(wc -l < "$MOCK_LOG") -eq $((before_requests + 1)) ]]'
 
 PID=Erdos3.erdos_3.variants.gowers
 OUT="$(tools/oma.sh next --problem $PID 2>&1)"
@@ -364,6 +393,8 @@ for outcome in created long-created missing closed merged merged-on-main merged-
         CLOSED_PR_TIP="$tip" CLOSED_PR_STATE=merged tools/oma.sh submit "$id" 2>&1); RC=$?
       check "submit: an edited file cannot claim the merged receipt for its earlier version" \
         '[[ $RC != 0 && "$OUT" == *"already on upstream main"* && -f ".oma/leases/$id" && ! -s "$T/edited-history" ]]'
+      check "submit: a proof not shorter than main's says that nothing was sent, and the next step" \
+        '[[ "$OUT" == *"A replacement must be at least 5% and 20 characters shorter. Nothing was sent. Shorten it and submit again, or take another problem: tools/oma.sh release $id other, then tools/oma.sh next"* ]]'
       git restore -- "$file"
       OUT=$(UPSTREAM_PROOF="$file" UPSTREAM_PROOF_PATH="$file" CLOSED_PR_TIP="$tip" \
         CLOSED_PR_STATE=merged EXISTING_PR_FILE=proofs/something-else.lean tools/oma.sh submit "$id" 2>&1); RC=$?
@@ -480,6 +511,16 @@ OUT="$(tools/oma.sh reduce $PID 2>&1)"
 check "reduce: writes R1" '[ -f "reductions/$PID.R1.lean" ] && grep -q "namespace OMA.R_1" "reductions/$PID.R1.lean"'
 OUT="$(tools/oma.sh reduce $PID 2>&1)"
 check "reduce: next one is R2" '[ -f "reductions/$PID.R2.lean" ] && grep -q "OMA.R_2" "reductions/$PID.R2.lean"'
+# (25 Dec) a number upstream main already has is passed over: a reduction is never replaced. OMA_LINT_BASE: the commit of
+# main the lint compares with (here one whose only file is reductions/<id>.R3.lean); one that cannot be read changes nothing
+RB_TREE=$(printf '100644 blob %s\t%s\n' "$(echo x | git hash-object -w --stdin)" "$PID.R3.lean" | git mktree)
+RB=$(printf '040000 tree %s\treductions\n' "$RB_TREE" | git mktree | xargs git -c user.name=t -c user.email=t@t commit-tree -m base)
+OUT="$(OMA_LINT_BASE=$RB tools/oma.sh reduce $PID 2>&1)"
+check "reduce: a number upstream main already has is passed over (R3 is on main: R4)" \
+  '[ -f "reductions/$PID.R4.lean" ] && [ ! -e "reductions/$PID.R3.lean" ] && grep -q "OMA.R_4" "reductions/$PID.R4.lean" && [[ "$OUT" == *"wrote reductions/$PID.R4.lean"* ]]'
+OUT="$(OMA_LINT_BASE=0000000000000000000000000000000000000001 tools/oma.sh reduce $PID 2>&1)"
+check "reduce: a main that cannot be read changes nothing (the next number of your clone, R3)" '[ -f "reductions/$PID.R3.lean" ] && grep -q "OMA.R_3" "reductions/$PID.R3.lean"'
+rm -f "reductions/$PID.R3.lean" "reductions/$PID.R4.lean"
 rm "reductions/$PID.R2.lean"; : > "$MOCK_LOG"; : > "$GH_LOG"
 OUT="$(tools/oma.sh submit $PID.R1 2>&1)"; RC=$?
 check "submit reduction: succeeds" '[ $RC -eq 0 ]'
@@ -495,11 +536,15 @@ export UPSTREAM_STATEMENT=statements/opg-x.lean PREFLIGHT_LOG="$T/preflight.log"
 OUT="$(tools/oma.sh submit opg-x 2>&1)"; RC=$?
 check "submit statement: blocks a duplicate after one successful lookup" \
   '[ $RC -ne 0 ] && [[ "$OUT" == *"statements/opg-x.lean is already on upstream main"* ]] && [[ $(wc -l < "$PREFLIGHT_LOG") -eq 1 ]] && [ ! -s "$GH_LOG" ] && ! git --git-dir="$T/origin.git" show-ref --verify --quiet refs/heads/oma/opg-x'
+check "submit statement: a duplicate says that nothing was sent, and the next step" \
+  '[[ "$OUT" == *"statements/opg-x.lean is already on upstream main. Nothing was sent. Take another problem: tools/oma.sh release opg-x other, then tools/oma.sh next"* ]]'
 unset UPSTREAM_STATEMENT
 : > "$PREFLIGHT_LOG"
 OUT="$(PREFLIGHT_FAILURES=3 tools/oma.sh submit opg-x 2>&1)"; RC=$?
 check "submit statement: repeated GitHub errors block filing after three attempts" \
   '[ $RC -ne 0 ] && [[ "$OUT" == *"could not verify"* ]] && [[ $(wc -l < "$PREFLIGHT_LOG") -eq 3 ]] && [ ! -s "$GH_LOG" ] && ! git --git-dir="$T/origin.git" show-ref --verify --quiet refs/heads/oma/opg-x'
+check "submit: a lookup that fails says that nothing was sent, that the file is unchanged, and why the check is not skipped" \
+  '[[ "$OUT" == *"try submitting again later (upstream main could not be read after 3 tries, or the check"*"s verdict is not for this file. Nothing was sent and your file is unchanged. This check is never skipped"* ]]'
 : > "$PREFLIGHT_LOG"
 OUT="$(PREFLIGHT_FAILURES=2 tools/oma.sh submit opg-x 2>&1)"; RC=$?
 check "submit statement: retries GitHub errors and files after confirming absence" \
