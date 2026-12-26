@@ -26976,6 +26976,230 @@
     "mradon1337"
    ],
    "issue": 198861
+  },
+  "mo-311533": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/311533",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-311533.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-311533.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198871"
+   ],
+   "reason": "Community review (issue 198871): The statement in statements/mo-311533.lean omits the problem asked on MathOverflow 311533 and instead formalizes a classical Stirling inequality from the background section. The post asks for asymptotics and upper and lower bounds on the sum of binomial coefficients `C(n, p)` over primes `p = n`, whereas `main` states only Robbins' two-sided inequality for `n!` mentioned under 'My approach'. Source: https://mathoverflow.net/questions/311533 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-311533.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-311533.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198871
+  },
+  "mo-346972": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/346972",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-346972.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-346972.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198872"
+   ],
+   "reason": "Community review (issue 198872): The formal statement in `statements/mo-346972.lean` completely omits the MathOverflow question's problem about subsets `P ⊆ F_q^d` and restricts the already-solved matrix-subset comment solely to the two finite cases `d = 2, q = 2` and `q = 3`. Source: https://mathoverflow.net/questions/346972 Verbatim source excerpts: - Main question: \"What is the largest cardinality of $\\mathcal{P}$ such that $S \\neq \\mathbb{F}_q$?\" - Known comment restricted in Lean: \"Comment: If we consider a subset $\\mathcal{Q}$ of $M_d(\\mathbb{F}_q)$ and $S:=\\left\\{\\det(A): A \\in \\mathcal{Q}\\right\\}.$ Then, the minimum of cardinality of $\\mathcal{Q}$ such that $S=\\mathbb{F}_q$ for sure is $N = q^{d^2} - \\dfrac{|\\mathrm{GL}_d(\\mathbb{F}_q)|}{q-1} + 1.$ How about the previous question?\" Formal target in `statements/mo-346972.lean`: [code] The actual `P ⊆ F_q^d` question is absent. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-346972.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-346972.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198872
+  },
+  "mo-352808": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/352808",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-352808.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-352808.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198873"
+   ],
+   "reason": "Community review (issue 198873): The formal statement in `statements/mo-352808.lean` omits both Question 1 and the actual algebra definition of the Cartan matrix `Hom_A(A/J^k, A/J^t)` of an ADR algebra, replacing commutative Frobenius algebras with an arbitrary integer sequence `h` in the tentative matrix `cartan m h`. Source: https://mathoverflow.net/questions/352808 Verbatim source excerpts: - Tentative substitution: \"we have that the Cartan matrix $C$ of $B_A$ has entries $C_{k,t}=\\dim(Hom_A(A/J^k,A/J^t))$, which should be equal to $dim(J^{max(0,t-k)}/J^t)$ in case I made no mistake\" - Question 2: \"Is the magnitude of $B_A$ equal to one in case $A$ is a commutative Frobenius algebra?\" Because `cartan m h` hardcodes column `0` to all `1`s (`h 0 = 1`) and upper-triangular row differences with diagonal `1`, `magnitude (cartan m h) = 1` reduces to an elementary matrix identity for any sequence `h`, independent of whether `dim Hom_A(A/J^k, A/J^t)` equals `dim(J^{max(0,t-k)}/J^t)` (which already fails for the local commutative Frobenius algebra `K[x,y]/(x^2 - y^3, xy)`). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-352808.lean Proof: https://github.com/lefttosolve2/open-math-age…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198873
+  },
+  "mo-355197": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/355197",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-355197.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-355197.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198874"
+   ],
+   "reason": "Community review (issue 198874): The formal statement in `statements/mo-355197.lean` omits the MathOverflow post's literature-reference question and instead formalizes only the `sl(2, ℂ)` special case of a background observation that the author already notes holds for all semisimple Lie algebras. Source: https://mathoverflow.net/questions/355197 Verbatim source excerpts: - Background remark: \"It can be shown by direct calculation, that $\\mathfrak{A(g)}=0$ for semisimple Lie algebras $\\mathfrak{g}$\" - Question: \"Where can I find more about this?\" Formal target in `statements/mo-355197.lean`: [code] This states neither the general semisimple remark nor the question. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-355197.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-355197.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198874
+  },
+  "mo-355861": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/355861",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-355861.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-355861.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198875"
+   ],
+   "reason": "Community review (issue 198875): The formal statement in `statements/mo-355861.lean` formalizes only the elementary `O(R)` lattice-point bound recalled in the opening sentence of the MathOverflow post, ignoring both Gauss's circle conjecture and the question's focus on general formulations. Source: https://mathoverflow.net/questions/355861 Verbatim source excerpts: - Title: \"What is the most general formulation of Gauss's circle problem?\" - Elementary background formalized: \"In particular, by using a simple geometry of numbers argument one gets $\\displaystyle \\# \\{(x,y) \\in \\mathbb{Z}^2 : x^2 + y^2 \\leq R^2\\} = \\pi R^2 + O \\left(R \\right).(1)$\" Web verification confirms the post asks about generalizing Gauss's circle problem to number field ideal classes and general lattices/domains, none of which appears in `statements/mo-355861.lean`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-355861.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-355861.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198875
+  },
+  "mo-366376": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/366376",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-366376.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-366376.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198877"
+   ],
+   "reason": "Community review (issue 198877): https://mathoverflow.net/questions/366376 observes in passing that `a * b = (a ∨ b) ∧ row(a ∧ b)` on finite distributive lattices is generally neither associative nor unital, and then asks Question 1 (prior literature), Question 2 (whether `F(L_1) ≅ F(L_2)` implies `L_1 ≅ L_2` and properties of the functor), and whether row-vacuation behaves better. statements/mo-366376.lean skips all of those questions and formalizes only non-associativity and non-unitality on the single 3-element chain `LowerSet (Fin 2)`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-366376.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-366376.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198877
+  },
+  "mo-492698": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/492698",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-492698.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-492698.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198878"
+   ],
+   "reason": "Community review (issue 198878): The MathOverflow question asks for bounds and the growth behavior of `N(n, 3)`, the maximum number of connected components of real cubic hypersurfaces across arbitrary dimension `n`. Instead of stating a theorem about `N(n, 3)`, `theorem main` formalizes only the introductory worked example `V(xyz - 1)` having 4 connected components, which the post already explains. Source: https://mathoverflow.net/questions/492698 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-492698.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-492698.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198878
+  },
+  "mo-508621": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/508621",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-508621.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-508621.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198887"
+   ],
+   "reason": "Community review (issue 198887): The formal statement in `statements/mo-508621.lean` restricts Conjecture 1 of the MathOverflow post not only to the single worked example `q = 5, r = 13` (`n = 65`), but also to the finite range `p 500`. Source: https://mathoverflow.net/questions/508621 Formal target in `statements/mo-508621.lean`: [code] Bounding `p 500` converts an infinite prime-representation conjecture into a finite computation over primes below 500. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-508621.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-508621.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198887
+  },
+  "mo-342446": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/342446",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-342446.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-342446.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198921"
+   ],
+   "reason": "Community review (issue 198921): https://mathoverflow.net/questions/342446 quotes the unconstrained ordered 3-simplex integral `1 / 9081072000` as known background and asks to evaluate the ratio when imposing the absolute-separability constraint `lambda_1 - lambda_3 - 2*sqrt(lambda_2 * lambda_4) 0`. statements/mo-342446.lean omits the separability constraint completely and proves only `∫ p in orderedRegion, hsMeasure (1 - p.2.2 - p.2.1 - p.1) p.2.2 p.2.1 p.1 = 1 / 9081072000`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-342446.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-342446.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198921
+  },
+  "mo-377343": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/377343",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-377343.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-377343.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198925"
+   ],
+   "reason": "Community review (issue 198925): `statements/mo-377343.lean` formalizes only the two elementary RREF row-deduction rules that the questioner already uses in their Minesweeper solver, omitting both actual questions asked in the MathOverflow post (what additional logical cases exist and whether Binary Integer Programming or other methods analyze the matrix better). Source: https://mathoverflow.net/questions/377343 - **Source quotes:** Setup states the OP's two row rules (\"If the total (RHS) is not zero and is the same as the sum of the +ve (or -ve) numbers in the row then they must all be 1s; If the total is zero and there are only +ve (or -ve) numbers then they must all be zeros\"), and asks: \"Are there other logical cases I am missing that can yield more information? Is there a better way of analysing the matrix (e.g., Binary Integer Programming)?\" - **Lean (`statements/mo-377343.lean`):** `theorem main : ∀ (n : ℕ) (c : Fin n → ℚ) (x : Fin n → ℚ) (r : ℚ), (∀ i, x i = 0 ∨ x i = 1) → ∑ i, c i * x i = r → ...` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-377343.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-377343.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198925
+  },
+  "mo-18372": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/18372",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-18372.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-18372.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198948"
+   ],
+   "reason": "Community review (issue 198948): `statements/mo-18372.lean` formalizes only a parenthetical elementary remark from the opening sentence rather than the MathOverflow post's actual question on an algebraic reformulation of Kneser's conjecture in a non-commutative algebra. The source explicitly introduces that `(d+2)`-coloring example as \"easy to see\" background while recalling Lovász's theorem. Source: https://mathoverflow.net/questions/18372 - **Source quote:** \"(easy to see that for $d+2$ colors it does not hold, say, if $M=\\{1,2,\\dots,2k+d\\}$, then color $K\\subset M$ to color $i\\in \\{1,2,\\dots,d+1\\}$ if $\\min K=i$ and color $K$ to color $d+2$ if $\\min Kd+1$).\" - **Lean (`statements/mo-18372.lean`):** `theorem main : ∀ k d : ℕ, 1 ≤ d → ∀ A B : Finset (Fin (2 * k + d)), A.card = k → B.card = k → Disjoint A B → A ≠ B → col A ≠ col B` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-18372.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-18372.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198948
+  },
+  "mo-124475": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/124475",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-124475.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-124475.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198960"
+   ],
+   "reason": "Community review (issue 198960): statements/mo-124475.lean formalizes only the introductory linear-parking reformulation that the MathOverflow post calls 'easy to see' and artificially restricts it to `n = 6`. The post's actual question about the graphical generalization of Pollak's circle parking proof is completely omitted. Source: https://mathoverflow.net/questions/124475 Source quote: \"It is easy to see that if all the cars park, this gives the same parking order as above, and if the process here fails (i.e. not all cars park), then the process above fails as well.\" Lean (`statements/mo-124475.lean`): `theorem main : ∀ n ≤ 6, ∀ a : List ℕ, a.length = n → (∀ x ∈ a, x n) → reform n a = classical n a` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-124475.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-124475.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198960
+  },
+  "mo-129392": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/129392",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-129392.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-129392.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198963"
+   ],
+   "reason": "Community review (issue 198963): statements/mo-129392.lean formalizes only the known Hilbert-space fact from paragraph 1 that the bilateral shift on l^2(Z) and irrational rotation on L^2(T) are not unitarily equivalent. It omits the actual MathOverflow question in paragraph 2 asking whether their relation can be made rigorous by extending the operators to spaces of tempered distributions. Source: https://mathoverflow.net/questions/129392 Source quote: \"Hence, no unitary equivalence between two operators is possible. ... Thus the question is: is it possible make this naive argument rigorous, say by extending the action of U and V?\" Lean (`statements/mo-129392.lean`): `theorem main : ∀ α : ℝ, Irrational α → ¬ ∃ W : L2Z ≃ₗᵢ[ℂ] L2T, ∀ x : L2Z, W (U x) = V α (W x)` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-129392.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-129392.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198963
+  },
+  "mo-194345": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/194345",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-194345.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-194345.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198964"
+   ],
+   "reason": "Community review (issue 198964): `statements/mo-194345.lean` formalizes only the elementary graph-complement symmetry that the questioner already states in the post, completely omitting the actual ask for a formula, generating function, functional equation, or recurrence computing `G(n,e,t)` faster than brute-force graph enumeration. Source: https://mathoverflow.net/questions/194345 - **Source quotes:** \"I'm interested in any solution, like a summation, or generating function, or functional equation, or recurrence, or anything that allows computation of these numbers much faster than looking at all the graphs.\" and \"By considering the graph complement, we have $G(n,e,t) = G\\left(n,\\binom n2-e,\\binom n3-t\\right)$.\" - **Lean (`statements/mo-194345.lean`):** `theorem main : ∀ n e t : ℕ, e ≤ n.choose 2 → t ≤ n.choose 3 → count n e t = count n (n.choose 2 - e) (n.choose 3 - t)` Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-194345.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-194345.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198964
   }
  },
  "known": {
@@ -51470,6 +51694,70 @@
     "mradon1337"
    ],
    "issue": 198857
+  },
+  "mo-504205": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/504205",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-504205.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-504205.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198881"
+   ],
+   "reason": "Community review (issue 198881): This entry formalizes only the elementary background remark already checked in the MathOverflow post—that `P_n(x)` has no real zeros—rather than the post's question asking for a proof of the rigid half-interval distribution of complex zeros when `n = 4m + 2`. **Lean (`statements/mo-504205.lean`):** `theorem main : ∀ n : ℕ, ∀ x : ℝ, P n x ≠ 0` **Source:** \"Moreover, using the symmetry $D_n(n-z) = (-1)^{n+1} D_n(z)$ and a sign argument on the real axis, one can check that $P_n$ has no real zeros.\" Source URL: https://mathoverflow.net/questions/504205 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-504205.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-504205.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198881
+  },
+  "mo-504267": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/504267",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-504267.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-504267.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198882"
+   ],
+   "reason": "Community review (issue 198882): This entry formalizes only the classical elementary fact that `X^2 + 1` splits modulo infinitely many primes (`p ≡ 1 mod 4`) and remains irreducible modulo infinitely many primes (`p ≡ 3 mod 4`), which the MathOverflow post mentions merely as a known 0-dimensional illustration before asking whether the number of irreducible components of `X_{F_p}` equals that of `X_{Q_p}` for almost all `p` in higher dimensions. **Lean (`statements/mo-504267.lean`):** `{p : ℕ | p.Prime ∧ ¬ Irreducible (X ^ 2 + 1 : (ZMod p)[X])}.Infinite ∧ {p : ℕ | p.Prime ∧ Irreducible (X ^ 2 + 1 : (ZMod p)[X])}.Infinite` **Source:** \"For example $\\mathbb Z[x]/(x^2+1)$ is split and nonsplit for infinitely many primes.\" Source URL: https://mathoverflow.net/questions/504267 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-504267.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-504267.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198882
+  },
+  "mo-507875": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/507875",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-507875.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-507875.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198884"
+   ],
+   "reason": "Community review (issue 198884): This entry formalizes only the elementary algebraic property that the harmonic-pair condition is invariant under `SL(2, ℂ)` Möbius transformations—a fact stated as known background in the MathOverflow post (and immediate from `mob u - mob v = (u - v)/((c u + d)(c v + d))`)—rather than the post's question seeking a geometric characterization and construction for `n 2`. **Lean (`statements/mo-507875.lean`):** `a * d - b * c = 1 → (∀ i, c * x i + d ≠ 0) → (∀ i, c * y i + d ≠ 0) → (Harmonic (fun i = mob a b c d (x i)) (fun i = mob a b c d (y i)) ↔ Harmonic x y)` **Source:** \"It is also invariant under the action of $SL(2, \\mathbb{C})$. Is there a nice geometric way to characterize harmonic pairs, particularly for $n 2$?\" Source URL: https://mathoverflow.net/questions/507875 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-507875.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-507875.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198884
+  },
+  "mo-129650": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/129650",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-129650.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-129650.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/198947"
+   ],
+   "reason": "Community review (issue 198947): The formal statement in `statements/mo-129650.lean` (PR #153767) formalizes the exact upper and lower bounds on `cor(X_2, X_3)` given `cor(X_1, X_2) = a` and `cor(X_1, X_3) = b` along with attainability across the full interval, which were already settled in the MathOverflow thread's comments. Source: https://mathoverflow.net/questions/129650 Web search on the source thread confirms the Hilbert-space angle and positive semi-definiteness derivation (`det(Corr) = 0`) yielding `c_{1,2}c_{1,3} - sqrt((1-c_{1,2}^2)(1-c_{1,3}^2)) = c_{2,3} = c_{1,2}c_{1,3} + sqrt((1-c_{1,2}^2)(1-c_{1,3}^2))`, and `statements/mo-129650.lean` itself notes: \"The answer in the comments is `ab - √((1 - a²)(1 - b²)) ≤ c₂₃ ≤ ab + √((1 - a²)(1 - b²))`, with every value in between attained.\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-129650.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-129650.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 198947
   }
  },
  "checked": {
