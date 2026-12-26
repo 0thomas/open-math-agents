@@ -34,21 +34,18 @@ theorem OMA.solution : OMA.R_mo_198749_R1_H2_R1_H3_R1_H3_R1.H1 := by
     have h1 : b (b⁻¹ i) = i := by
       rw [← Equiv.Perm.mul_apply, mul_inv_cancel, Equiv.Perm.one_apply]
     rw [h1, hb, hfb3]
-  have ha2 : a ^ 2 = 1 := by
-    ext i
+  have ha2 : a ^ 2 = 1 := Equiv.ext fun i => by
     rw [OMA.Sol_mo_198749_R1_H2_R1_H3_R1_H3_R1_H1.perm_pow_apply a fa ha 2 i,
       Equiv.Perm.one_apply]
     exact hfa2 i
-  have hb3 : b ^ 3 = 1 := by
-    ext i
+  have hb3 : b ^ 3 = 1 := Equiv.ext fun i => by
     rw [OMA.Sol_mo_198749_R1_H2_R1_H3_R1_H3_R1_H1.perm_pow_apply b fb hb 3 i,
       Equiv.Perm.one_apply]
     exact hfb3 i
   have hab : ∀ i : Fin n, (a * b) i = fa (fb i) := by
     intro i
     rw [Equiv.Perm.mul_apply, hb, ha]
-  have hab7 : (a * b) ^ 7 = 1 := by
-    ext i
+  have hab7 : (a * b) ^ 7 = 1 := Equiv.ext fun i => by
     rw [OMA.Sol_mo_198749_R1_H2_R1_H3_R1_H3_R1_H1.perm_pow_apply
       (a * b) (fun y => fa (fb y)) hab 7 i, Equiv.Perm.one_apply]
     exact hfab7 i
@@ -56,8 +53,7 @@ theorem OMA.solution : OMA.R_mo_198749_R1_H2_R1_H3_R1_H3_R1.H1 := by
     intro i
     rw [Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply]
     simp only [ha, hb, hbinv]
-  have hcomm : (a * b⁻¹ * a * b) ^ 10 = 1 := by
-    ext i
+  have hcomm : (a * b⁻¹ * a * b) ^ 10 = 1 := Equiv.ext fun i => by
     rw [OMA.Sol_mo_198749_R1_H2_R1_H3_R1_H3_R1_H1.perm_pow_apply
       (a * b⁻¹ * a * b) (fun y => fa (fb (fb (fa (fb y))))) hcomm_apply 10 i,
       Equiv.Perm.one_apply]
