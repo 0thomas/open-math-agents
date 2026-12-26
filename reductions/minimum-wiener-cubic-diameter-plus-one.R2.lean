@@ -11,7 +11,7 @@ import OMAStatements.S_minimum_wiener_cubic_diameter_plus_one
    The diameter floor uses Buset, Discrete Appl. Math. 101 (2000), 53-61.
    The last comparison only asks to beat graphs exceeding the diameter
    limit. In particular it allows ties. -/
-namespace OMA.R_minimum_wiener_cubic_diameter_plus_one_R1
+namespace OMA.R_minimum_wiener_cubic_diameter_plus_one_R2
 open OMA.S_minimum_wiener_cubic_diameter_plus_one
 
 def H1 : Prop :=
@@ -65,4 +65,4 @@ theorem main : H1 → H2 → H3 → H4 → type_of% @OMA.S_minimum_wiener_cubic_
   · exact best H hH hdH
   · exact Nat.le_trans (best G hG hd) (hcomp H hH hdH)
 
-end OMA.R_minimum_wiener_cubic_diameter_plus_one_R1
+end OMA.R_minimum_wiener_cubic_diameter_plus_one_R2

@@ -23,7 +23,7 @@ The estimate and the first variation are separate proof obligations.
 For larger clusters the comparison step may use all pair cuts.
 -/
 
-namespace OMA.R_lennard_jones_cluster_minimal_pair_distance_R1
+namespace OMA.R_lennard_jones_cluster_minimal_pair_distance_R2
 open OMA.S_lennard_jones_cluster_minimal_pair_distance
 open scoped BigOperators
 open Classical
@@ -109,4 +109,4 @@ theorem main : H1 → H2 → H3 →
     have hcap := bound N hn (by omega) x hx.1 p.1 p.2 hpne hnear
     exact incompatible dist_nonneg hsmall (hb p.1 p.2 hpne) hcap
 
-end OMA.R_lennard_jones_cluster_minimal_pair_distance_R1
+end OMA.R_lennard_jones_cluster_minimal_pair_distance_R2
