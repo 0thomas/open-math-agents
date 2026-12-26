@@ -28800,6 +28800,225 @@
     "mradon1337"
    ],
    "issue": 199321
+  },
+  "mo-59690": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/59690",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-59690.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-59690.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199325"
+   ],
+   "reason": "Community review (issue 199325): The formal statement in `statements/mo-59690.lean` (PR #180178) omits the reaction-diffusion PDE and its `L^2` global existence / finite-time blowup question, instead refuting only a misquoted Sobolev-type inequality in the asker's informal derivation. Source: https://mathoverflow.net/questions/59690 Verbatim source excerpts: - \"My question is what happens if we consider $L^2$ norm instead of $L^\\infty$? Dose the $L^2$ norm of solution also blows up in finite time?\" - \"And since the Lieb-Thirring inequality $\\int |u|^{2 + \\frac{4}{N}} \\leq C \\|\\nabla u\\|^2$, which implies that $\\|u\\| \\leq \\|u_0\\|$ for $t \\leq T$ if we choose $\\kappa$ small enough. That is , the $L^2$ norm of solution $u$ is finite for any given initial data $u_0$. Is my conclusion correct?\" Admission in `statements/mo-59690.lean`: - `Asks left out: whether the L^2 norm itself blows up in finite time for large data (the dynamical question) is not stated; only the step on which the asker's conclusion rests is settled.` Formal target in `statements/mo-59690.lean`: [code] `proofs/mo-59690.lean` merely scales a smooth compactly supported bump function `u ↦ t * u`, addressing neither the PDE nor `L^2` blowup. Statement:…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 199325
+  },
+  "mo-83982": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/83982",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-83982.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-83982.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199326"
+   ],
+   "reason": "Community review (issue 199326): The formal statement in `statements/mo-83982.lean` (PR #179148) proves only a parenthetical `O(8,1;Z)` background remark from the post and omits the actual question about `U(n,1)` orbits over imaginary quadratic integers. Source: https://mathoverflow.net/questions/83982 Verbatim source excerpts: - Background remark: \"I think (but I'm not completely sure) that $\\Gamma\\backslash \\mathcal R$ has only one class if $2\\leq n\\leq 7$, and two if $n=8$ (since $(0,0,0,0,0,0,0,0,1)$ and $(1,1,1,1,1,1,1,1,3)$ leaves in different $\\Gamma$-orbits).\" - Actual question: \"What happens in the hermitian case? More precisely, let $\\Gamma=\\mathrm{U}(n,1)\\cap\\mathrm M(n+1,\\mathcal O)$ with $\\mathcal O$ the ring of integer of a quadratic imaginary extension of $\\mathbb Q$ ... How many $\\Gamma$-orbits are there in the set $\\mathcal R$? [Edit: It's enough for $n=2,3$ and some particular ring $\\mathcal O$, like $\\mathbb Z[\\sqrt{-1}]$.]\" Admission in `statements/mo-83982.lean`: - `Asks left out: the main ask (the number of orbits in the Hermitian case, for U(n,1) over the ring of integers of an imaginary quadratic field) is not covered, nor are the asker's guesses that there is exactly one orbit for 2 = n =…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 199326
+  },
+  "mo-218992": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/218992",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-218992.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-218992.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199334"
+   ],
+   "reason": "Community review (issue 199334): The formal statement in `statements/mo-218992.lean` (PR #105385) turns an open-ended characterization question into a biconditional whose right-hand side merely restates compactness of every operator `T : X - l_p` coordinatewise. Source: https://mathoverflow.net/questions/218992 Verbatim question: - \"Let $X$ be a Banach space and $1p\\infty$. How to characterize $X$ such that any operator from $X$ to $l_{p}$ is compact? Are there any known or new results?\" Every bounded linear operator `T : X - lp (fun _ : Nat = k) p` is given by coordinate functionals `f i = eval_i o T` satisfying `sum ||f i x||^p = (C * ||x||)^p`, and compactness of `T` is equivalent to uniform convergence of `sum_{iN} ||f i x||^p` to `sum' i ||f i x||^p` on `Metric.closedBall 0 1` (`lp.norm_compl_sum_single` in `proofs/mo-218992.lean`). Answering an open-ended 'How to characterize X?' question by inventing a coordinatewise restatement of the left-hand side fails VERIFY.md §3. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-218992.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-218992.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 199334
+  },
+  "mo-255343": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/255343",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-255343.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-255343.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199356"
+   ],
+   "reason": "Community review (issue 199356): The MathOverflow post explicitly quotes the theorem that sum n |a_n|^2 is an integer as a known result of Boutet de Monvel and Gabber and asks specifically for an elementary proof using basic complex analysis. The formalization merely states the already-known Boutet de Monvel-Gabber theorem and admits in its header that the request for an elementary proof method is omitted. Source: https://mathoverflow.net/questions/255343 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-255343.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-255343.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 199356
+  },
+  "mo-294278": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/294278",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-294278.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-294278.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199358"
+   ],
+   "reason": "Community review (issue 199358): The formal statement in `statements/mo-294278.lean` alters the MathOverflow question's hypothesis from 'zero or a minuscule weight of `Φ_I`' (`⟨u, α^∨⟩ ∈ {0, 1}` for all `α ∈ Φ_I^+`) to an arbitrary 'fundamental weight of `Φ_I`' (`⟨u, α_i^∨⟩ = δ_{i,j₀}` for `i ∈ I`). While the original minuscule-weight claim is true (confirmed in Answer 306166), the statement docstring itself admits that this fundamental-weight variant is false. Source: https://mathoverflow.net/questions/294278 Verbatim source excerpt: - \"Claim: Let $I\\subseteq [n]$. Let $u = \\sum_{i\\in I}a_i\\alpha_i$ be an element of $\\mathrm{Span}_{\\mathbb{R}}\\{\\alpha_i\\colon i\\in I\\}$ which is zero or a minuscule weight of $\\Phi_I$, i.e., which satisfies $\\langle u,\\alpha^\\vee\\rangle \\in\\{0,1\\}$ for all $\\alpha\\in \\Phi^+_I$. ... Then $\\langle u,\\alpha_j^\\vee\\rangle -2$ for all $j\\in[n]$.\" Statement docstring admission in `statements/mo-294278.lean`: - \"The statement below is that refuted variant: `u` lies in the span of `α_i` (`i ∈ I`), and is a fundamental weight of `Φ_I`\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-294278.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 199358
+  },
+  "mo-344653": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/345528",
+    "https://mathoverflow.net/questions/344653",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-344653.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-344653.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199359"
+   ],
+   "reason": "Community review (issue 199359): The formal statement in `statements/mo-344653.lean` replaces the MathOverflow post's actual question—a reference request asking for sources on the structure of smooth equivalence relations under continuous reducibility—with an unrelated side conjecture proposed in Answer 345429 about continuous reducibility of Brownian motion level-set equivalence relations. Furthermore, that Brownian conjecture was itself already proved in follow-up thread https://mathoverflow.net/questions/345528 (by Mateusz Kwaśnicki). Source: https://mathoverflow.net/questions/344653 Verbatim source excerpt: - \"I'd like to know more about the structure of smooth equivalence relations with respect to continuous reducibility; what is a good source on this topic?\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-344653.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-344653.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge"
+   ],
+   "issue": 199359
+  },
+  "mo-348574": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/348574",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-348574.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-348574.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199360"
+   ],
+   "reason": "Community review (issue 199360): The formal statement in `statements/mo-348574.lean` omits the MathOverflow post's actual questions (asking for topological characterizations and existing terminology for `β`-spaces) and instead formalizes a false side claim from Answer 348642—that `cp(τ)` (generated by complements of `τ`-compact sets) is a `β`-structure whenever `(X, τ)` admits one—which Tim Campion already refuted verbatim in the comments on Answer 348642 via an infinite indiscrete space (as the statement docstring itself acknowledges). Source: https://mathoverflow.net/questions/348574 Verbatim refutation in comments on Answer 348642: - \"Indeed, let $(X,\\tau)$ be an infinite indiscrete space. This is compact -- every open cover has a singleton subcover! It's also locally compact, and compactly-separated. Then $K \\subseteq X$ is $\\tau$-compact for every subset $K$, so $cp(\\tau)$ is the discrete topology, which is not compact.\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-348574.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-348574.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 199360
+  },
+  "mo-362312": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/362312",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-362312.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-362312.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199363"
+   ],
+   "reason": "Community review (issue 199363): The formal statement in `statements/mo-362312.lean` preserves a known typographical error from equation (5) of the MathOverflow question—hypothesizing `Lip(ρ) ≤ 1` (`|f(c 1) - f(c 0)| ≤ ∫ v(c t) ‖c' t‖`) instead of `Lip(d) ≤ 1`—which completely decouples the parameters `δ` and `β` from `f` (already flagged in Comment 1 and corrected to `Lip_d(f) ≤ 1` in Answer 362330). Consequently, `main` is trivially refutable whenever `1/δ + β 1` (taking `E = ℝ`, `v(x) = v₁(x) = v₂(x) = 1 + |x|`, `c₁ = 1, θ = 2, δ = 2, β = 0`, and `f(x) = x` yields `1 ≤ 1/2` at `x = 0`), reducing the problem to a source-misprint disproof. Source: https://mathoverflow.net/questions/362312 Verbatim comment 1 on the post: - \"The numbers $\\delta$ and $\\beta$ do not enter in the assumptions on $f$ and $x$, and of course $(6)$ can't hold true for all $\\delta,\\beta$.\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-362312.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-362312.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 199363
+  },
+  "mo-206425": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/199369"
+   ],
+   "reason": "Community review (issue 199369): **Source** (MathOverflow 206425, \"Young Tableau Box Correlations\", no answers): for a uniformly random standard Young tableau T of square shape (n,…,n), \"on what scales do we know the error term δ of P(T_ij = x, T_kl = y) = P(T_ij = x) P(T_kl = y) + δ_{ij,kl}(x,y)? … what does δ look like for x, y = Ω(n²) and in particular when |x−y| = o(n²) or |i−k|²+|j−l|² = o(n)? Specifically, what is the order of δ in terms of n and (i,j),(k,l)?\" **Lean statement:** [code] Its own docstring: \"Consequently the joint probability is zero throughout the stated region. The statement concerns this support obstruction rather than general asymptotics.\" **Accepted proof** (`proofs/mo-206425.lean`, 9 lines): an injective monotone map sends the box rectangle `Icc a b` into `Icc x y`, so `|Icc a b| ≤ y + 1 − x` (`card_le_card_of_injOn`). **Comparison.** - The question asks for the order of the decorrelation error δ (an asymptotic, probabilistic question). `main` is the pigeonhole fact that an increasing injective labelling cannot put a k×l rectangle of cells into fewer than kl consecutive labels. It involves no probability, no uniform measure, no asymptotics and no δ. It does not even need the labelling to…",
+   "reporter": "stepsii",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 199369
+  },
+  "oeis-a259569": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/199372"
+   ],
+   "reason": "Community review (issue 199372): **Source** (OEIS A259569, Vincent J. Matsko, 2015). NAME: \"Triangle T(n,k) read by rows, where T(n,k) is the number of k-dimensional faces of the polytope that is the convex hull of all permutations of the list (0,1,...,1,2), where there are n - 1 ones\". FORMULA: \"Conjecture: Sum_{k=0..n-1} T(n,k)*x^(n-k-1) = x^(n+1) - 2(x+1)^(n+1) + (x+2)^(n+1). - _Kevin J. Gomez_, Jul 25 2017\". The same FORMULA section also lists \"T(n,k) = (n+1)*T(n-1,k)/(n-k-1)\" and the e.g.f. \"((2*x+1)*exp(z*(2*x+1)) - 2*(x+1)*exp(z*(x+1)) + x^2*exp(z*x)+exp(z))/x^2\". **Lean statement** (`statements/oeis-a259569.lean`). Its header says: \"Definition used. **The geometric definition (face counts of a polytope) is not formalised here.** `T` is defined by the formulas that the entry has listed since before the conjecture was made: T(n,n) = 1, T(n,n-1) = 2^(n+1)-2, T(n,k) = (n+1)*T(n-1,k)/(n-k-1).\" Then: [code] **Accepted proof** (`proofs/oeis-a259569.lean`): induction on the recurrence gives `T n k = C(n+1, k+2) * (2^(k+2) - 2)`, then coefficients are compared with the binomial expansion of the right side. Nothing about faces or polytopes appears. **Comparison.** - The only mathematical object in the conjecture is…",
+   "reporter": "stepsii",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 199372
+  },
+  "mo-187652": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/199374"
+   ],
+   "reason": "Community review (issue 199374): **Source** (MathOverflow 187652, no answers): given real polynomials f_1, …, f_m, each with a zero on the sphere p through {0,1}^n, \"What is the **minimum degree** of polynomials g_i such that Z(f_1g_1+…+f_mg_m) ∩ Z((p)) = ∅\" in case (A) (no common zero on the sphere) and case (B) (a common zero). \"Can we say anything about the **minimum degrees** of g_i (**both lower and upper bounds**)?\" The asker presents (A) as a generalisation of the effective Nullstellensatz and links the question on Nullstellensatz degree bounds. **Lean statement** (`statements/mo-187652.lean`): for f with each f_i vanishing somewhere on the sphere, [code] Its own docstring: \"Under case A one may take g_i=f_i; hence every multiplier degree is at most its original polynomial degree. … This proves the existence criterion and a universal upper bound on degrees; **it does not claim the upper bound is always minimal**.\" **Accepted proof** (`proofs/mo-187652.lean`, ~20 lines): (→) a common zero on the sphere is a zero of every ∑ f_i g_i; (←) take g = f, so ∑ f_i² 0 wherever some f_i ≠ 0. **Comparison.** - What the asker wants is the minimum degree of the g_i, with lower and upper bounds, in the spirit of effective…",
+   "reporter": "stepsii",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 199374
+  },
+  "mo-129604": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/129604",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-129604.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-129604.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199376"
+   ],
+   "reason": "Community review (issue 199376): The formal statement omits any separation axiom on the target space `X`, turning a question about the Michael line into a trivial statement about the indiscrete topology. At https://mathoverflow.net/questions/129604 the post asks whether every continuous bijection `f : M → X` from the Michael line produces a submetrizable space `X`. Because `OMA.S_mo_129604.main` allows `X` to be any arbitrary `TopologicalSpace` without `T2Space` or `RegularSpace`, the proof ignores `IsBernstein B` and `michaelTopology B` completely and takes `X = ℝ` with the indiscrete topology `⊤` and `f = id`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-129604.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-129604.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 199376
+  },
+  "mo-471321": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/471321",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-471321.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-471321.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199377"
+   ],
+   "reason": "Community review (issue 199377): The formal statement restates the counting definition of the projection distribution via a brute-force generating polynomial rather than analyzing the distribution. At https://mathoverflow.net/questions/471321 the author asks for the distribution of `⟨x, y⟩` for uniform `x` on `{v ∈ ℤ^n : ‖v‖^2 = m}` in terms of `m, n, y`. Instead, `OMA.S_mo_471321.main` defines `theta m y` as the generating function over the `(2m+1)^n` box `[-m, m]^n` so that comparing coefficients equals the raw cardinality ratio by definitional unfolding. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-471321.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-471321.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 199377
+  },
+  "mo-7279": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/7279",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-7279.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-7279.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199380"
+   ],
+   "reason": "Community review (issue 199380): On https://mathoverflow.net/questions/7279 , Leonid Positselski asks under what conditions on a ring `R` countable direct sums of injective left `R`-modules have finite injective dimension. Rather than formalizing that question, `statements/mo-7279.lean` formalizes Mark Hovey's side comment claiming equivalence with closure of finite-injective-dimension modules under countable direct sums—an equivalence that Positselski already refuted in the comment thread on the same page, as `statements/mo-7279.lean` explicitly notes in its header (\"Positselski's reply gives a counterexample...\"). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-7279.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-7279.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 199380
   }
  },
  "known": {
@@ -53926,6 +54145,199 @@
     "mradon1337"
    ],
    "issue": 199312
+  },
+  "mo-334927": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/334927",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-334927.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-334927.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199322"
+   ],
+   "reason": "Community review (issue 199322): On https://mathoverflow.net/questions/334927 , Jason Starr's comment already supplies the complete proof using the sharp Noether normalization theorem (citing Eisenbud's Commutative Algebra): every positive-dimensional irreducible component of an affine algebraic subset of C^n admits a finite surjective affine linear projection onto C^d (d = 1) and therefore cannot be bounded. The Lean submission formalizes this exact result and Noether normalization proof. Source: https://mathoverflow.net/questions/334927 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-334927.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-334927.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "mradon1337"
+   ],
+   "issue": 199322
+  },
+  "mo-415040": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/415040",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-415040.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-415040.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199327"
+   ],
+   "reason": "Community review (issue 199327): The result formalized in `statements/mo-415040.lean`—that in an abelian category the subobject square `(S ⊓ T, S, T, S ⊔ T)` is a pushout (`IsPushout`) and the induced map from the pushout `Q` to `S ⊔ T` is monic (`Mono`)—is already established by Proposition 1.7.4 of Francis Borceux's *Handbook of Categorical Algebra*, Vol. 2 (explicitly cited in the MathOverflow post itself as proving that binary unions are effective; since `S ⊔ T` is a pushout, `Q → S ⊔ T` is an isomorphism and hence monic). Source: https://mathoverflow.net/questions/415040 Verbatim source excerpt: - \"In the second volume of the Handbook of Categorial Algebra (proposition 1.7.4), F. Borceux proves that this square is also cocartesian. (This is the definition of \\\"binary unions are effective\\\".)\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-415040.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-415040.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 199327
+  },
+  "mo-422806": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/422806",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-422806.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-422806.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199328"
+   ],
+   "reason": "Community review (issue 199328): With propositions formalized as `Set W` (a complete lattice) and each `belief a` assumed `Monotone`, `q ↦ thresholdBelief belief s (p ∩ q)` is a monotone endomorphism on `Set W`, so the existence of a fixed point `q = thresholdBelief belief s (p ∩ q)` is an immediate consequence of the classical Knaster–Tarski fixed-point theorem (Tarski 1955, *Pacific J. Math.* 5, 285–309). The 10-line Lean submission `proofs/mo-422806.lean` consists solely of checking monotonicity and invoking Mathlib's `OrderHom.lfp` / `OrderHom.map_lfp`. Source: https://mathoverflow.net/questions/422806 Formal proof in `proofs/mo-422806.lean`: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-422806.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-422806.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jwiedeman",
+    "mradon1337"
+   ],
+   "issue": 199328
+  },
+  "mo-434929": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/434929",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-434929.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-434929.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199329"
+   ],
+   "reason": "Community review (issue 199329): The MathOverflow post at https://mathoverflow.net/questions/434929 is a textbook reference request asking for the minimum measurement dimension `m` needed to recover `k`-sparse signals `x ∈ ℝ^n` from `y = M x`. Comment 1 on the thread already states the exact bound (`m ≥ 2k` for injectivity on `k`-sparse vectors) and cites Simon Foucart and Holger Rauhut's textbook *A Mathematical Introduction to Compressive Sensing* (Birkhäuser, 2013, Chapter 2), which establishes the standard equivalence with linear independence of every `2k` columns (attained by a `2k × n` Vandermonde matrix when `2k n`). Source: https://mathoverflow.net/questions/434929 Verbatim excerpt from Comment 1 on the post: - \"The restriction of $x\\mapsto Mx$ to the set of $k$-sparse vectors is injective only if $m\\geq 2k$, in which case one can theoretically recover $x$ from $Mx$... Foucart and Rauhut's book is the go-to reference for these things.\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-434929.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-434929.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 199329
+  },
+  "mo-38565": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/38565",
+    "https://arxiv.org/abs/2108.01767",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-38565.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-38565.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199336"
+   ],
+   "reason": "Community review (issue 199336): The exterior-algebra Noether bound formalized in `statements/mo-38565.lean` was already proved in 2021. Source: https://mathoverflow.net/questions/38565 Web search confirms that Francesca Gandini, 'Degree bounds for invariant skew polynomials' (https://arxiv.org/abs/2108.01767), establishes the exact `|G|` degree bound for finite-group invariants in exterior algebras over fields of characteristic zero. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-38565.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-38565.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge",
+    "mradon1337"
+   ],
+   "issue": 199336
+  },
+  "arxiv-2402.17255": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://arxiv.org/abs/2402.17255",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/arxiv-2402.17255.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/arxiv-2402.17255.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199347"
+   ],
+   "reason": "Community review (issue 199347): The statement in `statements/arxiv-2402.17255.lean` formalizes a treewidth bound already proved in the source paper `arXiv:2402.17255` itself. Source: https://arxiv.org/abs/2402.17255 Verbatim source excerpt (confirmed via web search): - \"For an $n$-vertex graph $H$ which is a disjoint union of $r$ cycles, we show that ${f(H) \\leq 3n/2 + O(r^2 \\log r)}$\" `statements/arxiv-2402.17255.lean` states precisely that proved theorem (`(k : ℝ) ≤ 3 * ((∑ i, ℓ i : ℕ) : ℝ) / 2 + C * (r : ℝ) ^ 2 * Real.log r`) rather than the paper's open sufficiency question. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/arxiv-2402.17255.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/arxiv-2402.17255.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 199347
+  },
+  "arxiv-2608.28770": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://arxiv.org/abs/2608.28770",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/arxiv-2608.28770.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/arxiv-2608.28770.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199350"
+   ],
+   "reason": "Community review (issue 199350): The existence theorem formalized in `statements/arxiv-2608.28770.lean` is already proved in `arXiv:2608.28770` itself. Source: https://arxiv.org/abs/2608.28770 Verbatim source excerpt (confirmed via web search): - \"We construct a strictly convex Lipschitz graph $Γ$ with $T(Γ)=1$ such that, for every nontrivial subarc $Γ_0$ and every $α0$, $\\limsup_{|ξ|\\to\\infty} |ξ|^α\\left| \\widehat{H^1|_{Γ_0}}(ξ) \\right|= \\infty$.\" `statements/arxiv-2608.28770.lean` translates that proved result rather than an open problem from the paper. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/arxiv-2608.28770.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/arxiv-2608.28770.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 199350
+  },
+  "mo-13215": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/13215",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-13215.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-13215.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199352"
+   ],
+   "reason": "Community review (issue 199352): The universal claim formalized in `statements/mo-13215.lean` (`1 ≤ N`, `1 ≤ p`) is already refuted for `p ≤ N` in the MathOverflow thread answer. Source: https://mathoverflow.net/questions/13215 Web search confirms the MO answer establishes that no such approximating sequence exists in general when `p ≤ N` (using a countable union of balls with small capacity and a large topological boundary), and `statements/mo-13215.lean` itself admits: \"(The answer refutes it for `p ≤ N`.)\". Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-13215.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-13215.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "drdedge",
+    "mradon1337"
+   ],
+   "issue": 199352
+  },
+  "mo-202877": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/202877",
+    "https://www.sciencedirect.com/science/article/pii/S0022404998001261",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-202877.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-202877.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199353"
+   ],
+   "reason": "Community review (issue 199353): On https://mathoverflow.net/questions/202877 , Benjamin Steinberg's posted answer explicitly settles g(V * W) = gV * gW affirmatively, citing his published proofs in Journal of Pure and Applied Algebra (https://www.sciencedirect.com/science/article/pii/S0022404998001261) and International Journal of Algebra and Computation (2003). The formalization encodes this already-published theorem. Source: https://mathoverflow.net/questions/202877 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-202877.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-202877.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 199353
+  },
+  "oeis-a340530": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/198670"
+   ],
+   "reason": "Community review (issue 198670): **Finding, in detail.** `main` has two conjuncts. The first says that row n of A340530 sums to A284870(n). The second is a multiset identity: the divisors of 1..r, taken over the entries r of row n of A176206, are exactly the parts of all partitions of all N = n. Both follow by a short re-indexing from Lemma 2 of J. Vandehey, \"Digital problems in the theory of partitions\", Integers 24A (2024), #A18, published 5/27/24. That lemma states and proves that the number of times k appears among the parts of all partitions of n is Σ_{j=1} p(n - jk). The paper does not state the A340530 identity word for word. The derivation (below) is three lines of counting, and the Lean proof follows the same route. I am confident in the mathematics. The label rests on \"implied in a few lines by a published, proved lemma\". **Pull request.** #170262 (CydeWeys, merged 2026-12-01 16:50:12 UTC). The statement came in through commit dc4860a16a (Cole Dexter, 2026-11-29). **Source.** OEIS A340530 (Omar E. Pol, Jan 10 2021), \"Irregular triangle read by rows T(n,k) in which row n has length is A000070(n-1) and every column k is A006218, (n = 1, k = 1).\", offset 1, with the formula T(n,k) = A006218(A176206(n,k)). T…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "Alienchisel",
+    "CydeWeys"
+   ],
+   "issue": 198670
+  },
+  "mo-111079": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/111079",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-111079.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-111079.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199375"
+   ],
+   "reason": "Community review (issue 199375): The exact rank-one operator refutation was already posted in the original MathOverflow discussion. At https://mathoverflow.net/questions/111079 Bill Johnson commented verbatim: \"Your original question has a negative answer for every non reflexive space. Just consider any operator in L(X^{**}) that maps some point in X to a point not in X. There are plenty of rank one operators that do that. Operators in Φ(L(X)) map X into X.\" The formal disproof implements this exact rank-one operator and Hahn-Banach annihilator argument. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-111079.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-111079.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 199375
+  },
+  "mo-94072": {
+   "date": "2026-12-26",
+   "evidence": [
+    "https://mathoverflow.net/questions/94072",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-94072.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-94072.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/199381"
+   ],
+   "reason": "Community review (issue 199381): The refutation formalized in statements/mo-94072.lean and proved in proofs/mo-94072.lean (PR #176692) implements the exact counterexample already provided in the comments on MathOverflow. Source: https://mathoverflow.net/questions/94072 Verbatim comment by Donu Arapura (verified online): - \"No. You can use the (affine) blow up V={xz=y} projecting to the xy-plane. Compare the fibre over the origin with the other fibres.\" Proofs/mo-94072.lean uses V = zeroLocus C (Ideal.span {X 2 * X 0 - X 1}) (parameterized by ![a 0, a 0 * a 1, a 1]) projecting to the first two coordinates and compares the 1-dimensional fiber over (0, 0) against dim V - dim(pi(V)) = 2 - 2 = 0. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-94072.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-94072.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "mradon1337"
+   ],
+   "issue": 199381
   }
  },
  "checked": {
