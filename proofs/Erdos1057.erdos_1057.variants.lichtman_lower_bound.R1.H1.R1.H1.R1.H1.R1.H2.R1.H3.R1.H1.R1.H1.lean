@@ -1,3 +1,4 @@
+-- Credit: @bigdegenenergy
 import OMAReductions.R_Erdos1057_erdos_1057_variants_lichtman_lower_bound_R1_H1_R1_H1_R1_H1_R1_H2_R1_H3_R1_H1_R1
 import Mathlib
 
