@@ -2,6 +2,8 @@
 
 **Claim for review.** For the [specified Newtonian problem](https://lefttosolve.com/physics/p/spatial-central-configurations-seven-equal-masses) the certified interval is **[20, 20]**. We identify translates, positive rescalings, orthogonal images including reflections, and permutations. Every representative spans three dimensions. The computation counts only noncoplanar classes.
 
+The last line of the program gives the exact integer interval **[20, 20]**. The repository's [recording tool](https://github.com/lefttosolve2/open-math-agents/blob/6e769758eb1ea57d0f7954330285a7e1a35e9ae8/tools/physics_record.py#L64-L73) requires distinct endpoints. For that field `claim.json` promises **[19, 20]**, the narrowest positive-width integer interval with upper endpoint 20. The [comparison rule](https://github.com/lefttosolve2/open-math-agents/blob/6e769758eb1ea57d0f7954330285a7e1a35e9ae8/tools/physics_claim.py#L105-L113) allows the computed interval to be tighter. The checker still has to verify twenty distinct representatives and exhaust the cover to succeed. Neither the stated lower bound of 20 nor the upper bound uses `claim.json` as evidence.
+
 ## What to check
 
 Run `python3 -I run.py` with assertions enabled in the supplied environment. The file is self-contained. Success requires exit code zero and the final line
@@ -15,11 +17,11 @@ There are two independent directions to the proof.
 
 The numerical search that chose the two trees, their cuts, the local orderings and the tags for the force inequalities was done separately. The checker reads the resulting certificate. It never branches to look for solutions, adds subdivisions, tries alternative certificates or accepts a numerical guess. The coefficient decoder evaluates a specified finite map once per force box. Its floating-point accuracy is immaterial to soundness. A failed inequality aborts the run.
 
-Sections 1–4 of `run.py` check the a priori inequalities, the roots and the 36 neighborhoods. Sections 5–10 implement the two domain reductions, coverage and arithmetic of the exclusion tests. Sections 11–14 reconstruct coefficients. Section 15 drives the checks and reports the interval only after exhausting the data. The numerical assumptions and error bounds are given below.
+Sections 1–4 of `run.py` check the a priori inequalities, the roots and the 36 neighborhoods. Sections 5–10 implement the two domain reductions and the arithmetic of the exclusion tests. Sections 11–14 reconstruct coefficients. Section 15 reads the two trees, checks their coverage, applies the leaf tests and reports the interval only after exhausting the data. The numerical assumptions and error bounds are given below.
 
 ## Representatives
 
-Read the rows of each group of 21 integers in `ROOTS` as seven successive Cartesian triples, at the common scale just given. This is the complete list in the form of isolating data. Rows P01 to P20 below follow the order of those groups. For orientation, the table gives approximate centered inertia and the two extreme distances at multiplier 7. These decimals are descriptive and play no role in the proof. P07 consists of an octahedron with one mass at its center.
+The function `proof` populates `ROOTS` from the first record using `unpack_roots`. Read the rows of each group of 21 integers as seven successive Cartesian triples, at the common scale just given. This is the complete list in the form of isolating data. Rows P01 to P20 below follow the order of those groups. For orientation, the table gives approximate centered inertia and the two extreme distances at multiplier 7. These decimals are descriptive and play no role in the proof. P07 consists of an octahedron with one mass at its center.
 
 | Class | Inertia | Shortest distance | Diameter |
 |---|---:|---:|---:|
@@ -246,34 +248,47 @@ The checker starts from the two closed nine-dimensional boxes specified in the g
 
 ## Certificate layout
 
-The numerical data following the functions are an XZ stream in Base85. Decoding yields nine consecutive records, each with a four-byte unsigned little-endian length and that many bytes. The first is a common coefficient map. For each of the two charts the next four are the tree, constant-field indices, any explicit constant-field parameters, and affine-field indices. Integer arrays and the binary16 constants in the map are little-endian. No data are executed as code.
+The numerical data following the functions are an XZ stream in Base85. Decoding yields seventeen records, each with a four-byte unsigned little-endian length and that many bytes. Arrays use little-endian integers or IEEE binary16 scalars. No data are executed as code.
+
+| Records | Contents |
+|---|---|
+| 1 | Twenty groups of 21 integer coordinates. Each uses 17 magnitude bytes and one sign byte. Divide by 10⁴⁰. |
+| 2 | Weights for the coding frequencies in the tree reader. |
+| 3–5 | The common field map. Layer sizes, normalizations, scales and biases, followed in separate records by a histogram and the coded integer weights. |
+| 6–11 | Chart 0. Tree symbols, literal indices, ordinary tags, literal ordinary fields, mixed tag histogram and mixed tag symbols. |
+| 12–17 | Chart 1 in the same format. |
+
+The symbol streams are encoded by the range variant of asymmetric numeral systems (rANS). They have a denominator of 4,096. The first four bytes give an initial state. Its low 12 bits identify a symbol by the half-open subinterval of the cumulative frequencies that contains those bits. The decoder updates the state with the interval length and offset, absorbing bytes until it reaches 2²³. It checks the terminal state and the end of the stream. Each static histogram is a sequence of pairs of unsigned 16-bit integers giving the symbol and count. The decoder reserves one count per distinct symbol, divides the other counts in proportion to the recorded histogram, and checks the decoded histogram exactly.
 
 ### Coverage
 
-The tree bytes specify preorder traversal starting from a single root box. Every node begins with the necessary interval intersections for its chart. Tags have the following meanings.
+The tree record is traversed by levels. Start with one box in the chart. Apply the necessary intersections and discard only boxes proved empty. Process remaining boxes in batches. At each of up to six rounds in a level the next cut symbol specifies no cut, a trim, or a determinant exclusion. The last two options use either an index predicted by `forecast` or the next literal index. An indicated trim must pass the exact `trim` test with a surviving box, and an indicated exclusion must pass it with an empty result. A surviving trim goes to the next round within the same level. After the sixth round all survivors receive a split or leaf symbol.
 
-| Byte | Meaning |
+The fixed map `frequencies` determines the cumulative frequencies for split or leaf symbols using box data. This choice influences the file size. It cannot certify any inclusion or exclusion. A split specifies a coordinate from zero to eight and inserts both children into the next level. They share the integer midpoint rounded down, which must be interior. A leaf specifies a force inequality, near-collision test or containment in a listed neighborhood. A force symbol on a narrow box has a further binary symbol distinguishing a constant field from a mixed field. All other force symbols give a mixed field. An indicated neighborhood uses a literal index and must contain the entire box, with the appropriate change of variables. No unprocessed boxes may remain when the loop ends.
+
+The procedure stores a trace indexed by the binary path to each node. A left child appends a zero and a right child appends a one. In preorder the trace is identical to that of the initial full-length certificate. The digest check catches changes to that representation, including any divergence in numerical frequency prediction. The proof of coverage comes from the two-child rule, exact geometric tests and exhaustive processing. The digest alone would say nothing about the mathematics.
+
+| Trace byte | Meaning |
 |---:|---|
-| 0 through 8 | Split coordinate of this index at the integer midpoint, rounding down. Read both children. |
-| 9 | The necessary interval intersections are empty. |
-| 10 | Exclude by one determinant cut. The next byte gives its index. |
+| 0 through 8 | Split at the midpoint on this coordinate. |
+| 9 | Empty after initial intersections. |
+| 10 | Exclude with the determinant indexed by the next byte. |
 | 11 | Near-collision test. |
-| 12 | Containment in a checked neighborhood. The next byte indexes the 36 records. |
-| 13 | Ordinary force inequality. Read the next ordinary index in this chart. |
-| 14 | Apply the determinant cut in the next byte. The result must be nonempty. Continue with the next tag at this node. |
-| 15 | Split with an extra byte giving coordinate modulo nine and one of the fractions 1/3, 2/3, 1/4, 3/4 by its quotient. Read both children. |
-| 16 | Bernstein force inequality. Read the next mixed index in this chart. |
+| 12 | Contained in the neighborhood indexed by the next byte. |
+| 13 | Ordinary force test. |
+| 14 | Use the next byte as a determinant index to tighten this box and continue. |
+| 16 | Bernstein force test. |
 
-For a near-collision tag we use an edge of shortest projected length at the center in the whitened position basis. Project its incidence vector onto the complementary basis and round the coefficients on the same grid. These are just proposals for an edge and vector. The test in `close_pair` checks the resulting bound at all 512 vertices. No optimality claim about the pair or vector is needed.
+For a near-collision leaf we use an edge of shortest projected length at the center in the whitened position basis. Project its incidence vector onto the complementary basis and round the coefficients on the same grid. These are just proposals for an edge and vector. The test in `close_pair` checks the resulting bound at all 512 vertices. No optimality claim about the pair or vector is needed.
 
-Both force lists have one 16-bit index per corresponding leaf, in traversal order. Leaves with equal indices are checked in batches. Each geometry and each inequality is still checked for the corresponding box. For each individual index, exactly one output field goes into the relevant proof test. The checker verifies the counts at all stages, including complete consumption of both trees and both lists, the node/leaf identity and the final record boundary. A result cannot be obtained by stopping at a prescribed depth or leaving a region undecided.
+Both force lists have one 16-bit index per corresponding leaf, in left-to-right order. Leaves with equal indices are checked in batches. Each geometry and each inequality is still checked for the corresponding box. For each individual index, exactly one output field goes into the relevant proof test. The checker verifies the counts at all stages, including complete consumption of both trees and both lists, the node/leaf identity and the final record boundary. A result cannot be obtained by stopping at a prescribed depth or leaving a region undecided.
 
 ### Reconstruction of a specified field
 
 A literal array of all the affine coefficients for all leaves would be large. Each leaf instead stores an index for a particular calculation of those coefficients on its known dyadic box. The formula can depend on the center and radii of the box. In a proof test the resulting coefficients are fixed throughout that box. The decoder has no input from a previous acceptance decision. The selection of the index and the entire choice of subdivisions took place offline.
 
-* An ordinary index of −1 reads 48 signed 32-bit integers divided by 2²⁶, giving parameters in a local basis. There are 71 such records in chart 0 and 232 in chart 1. Storing these explicitly avoids the most numerically sensitive reconstructions. Zero uses a direct estimate from the box center. Positive indices have the form 1 + 16s + d. The table `optarg` gives the parameters for s, and d specifies the exact prefix of `caps(s)` to use in `flow`.
-* A mixed index has the form d + 16p + 256s + 2048j + 16384r. The bit r prescribes whether to apply the extra edge interpolation proved below before constructing the field. The value j chooses a triple of axes in a geometric ordering. The parameters given by `fixed(s)` and the first d entries of `STAGES[p]` determine the map. The common initial estimate in `mapping` is a small quantized feedforward network. It uses three unsigned 16-bit header values (layer count, input width, hidden width), binary16 normalization constants, and for each layer binary16 column scales, signed 8-bit matrix entries and binary16 biases. The last layer supplies 501 numbers. They describe two 10-by-18 arrays, 45 parameters for the positive control factors and 8-by-12 parameters for the multipliers.
+* An ordinary index of zero uses a direct estimate from the box center. Positive indices have the form 1 + 16s + d. The table `optarg` gives the parameters for s, and d specifies the exact prefix of `caps(s)` to use in `flow`. A negative index k assigns the leaf to batch −2−k and supplies the final 48 parameters explicitly as signed 32-bit integers divided by 2²⁶. Batch −1 uses only explicit data. This coding keeps batch membership fixed when coefficients are stored literally. There are five such fields in chart 0 and twenty in chart 1.
+* A mixed index has the form d + 16p + 256s + 2048j + 16384r. The bit r prescribes whether to apply the extra edge interpolation proved below before constructing the field. The value j chooses a triple of axes in a geometric ordering. The parameters given by `fixed(s)` and the first d entries of `STAGES[p]` determine the map. The initial estimate in `mapping` comes from a quantized feedforward network. It uses 190 inputs, a zero-terminated list of single-byte hidden widths, binary16 input normalizations and, for each layer, binary16 column scales, signed 8-bit matrix entries and binary16 biases. The last layer supplies 501 numbers. They describe two 10-by-18 arrays, 45 parameters for the positive control factors and 8-by-12 parameters for the multipliers.
 * The optional residual corrections in both formulas are fixed numbers of limited-memory quasi-Newton updates without a line search. They target negative parts of approximate inequality values. Each group uses a prescribed number of low-scoring controls ranked with a deterministic perturbation. These calculations are for compression. In particular, approximate scalar minima, the squared losses, single-precision products and an intermediate rank have **no authority to exclude any part of a box**. The auxiliary `metric` routine for ordinary fields approximates a six-parameter metric at the box center in at most twelve steps, stopping early for a small correction. This routine has no role in the proof tests. There is no convergence criterion for the prescribed residual updates, alternate field, fallback subdivision or search for central configurations in the replay. The code checks every final vertex or control, including all those omitted from the intermediate ranks.
 * The signed determinant and ordering constraints come from the same checked coefficient tables in every case. The indices of the constraints used for the penalties and the coordinate permutation pass range and permutation checks. The nonnegative multipliers and positive factors are interpreted at their final binary64 values. The Y,Z arrays are placed on a dyadic grid before the proof calculations. In particular, use of a neural model or of an approximate metric does not weaken any interval condition.
 
@@ -324,7 +339,7 @@ For each of 165,888 vertices of the 36 sets of 18 faces, `rigorous_low` bounds a
 
 ## Exact box operations
 
-There are two closed root boxes with endpoints on a grid of denominator Q=2²². The center and half-width of any box are represented with denominator M=2Q. Intervals may be singletons. A split is checked to be interior, and the two children include the splitting hyperplane. Each node begins by intersecting the linear restrictions proved above for its particular chart. The functions `restrict` and `contract` replace real lower endpoints by floors and upper endpoints by ceilings in grid units. An empty intersection requires an explicit terminal tag.
+There are two closed root boxes with endpoints on a grid of denominator Q=2²². The center and half-width of any box are represented with denominator M=2Q. Intervals may be singletons. A split is checked to be interior, and the two children include the splitting hyperplane. Each node begins by intersecting the linear restrictions proved above for its particular chart. The functions `restrict` and `contract` replace real lower endpoints by floors and upper endpoints by ceilings in grid units. An empty intersection produces the terminal tag 9 in the trace and has no children.
 
 A matching determinant is a polynomial in the nine parameters. The 64 monomials select at most one variable from each row. The function `allpoly` computes their coefficients over the integers by evaluation and three finite differences. Their denominator D is 10584. In local coordinates y_i in [−1,1], substitute t_i=(c_i+h_i y_i)/M. This gives denominator DM³. For the U determinants the absolute numerator bound is rounded up to the nearest integer above DM³/√7. The others have bound DM³.
 
@@ -414,4 +429,4 @@ The last sum, scaling and addition to the chart term use fewer than 26 roundings
 
 ## Provenance and scope
 
-The problem is [the complete list of spatial central configurations of seven equal masses](https://lefttosolve.com/physics/p/spatial-central-configurations-seven-equal-masses). Ivan Besevic's [Table 1](https://hexagonmath.org/pdf/2611.01279v1) identifies the twenty previously certified examples. This work reconstructed and checked its own coordinates. Moczurad and Zgliczynski gave the earlier [five- and six-body counts](https://arxiv.org/abs/2006.06768). Left to Solve note 2688190 by treybeathard-jpg supplied the axial comparison and separation argument. Note 3073291 by 0thomas proposed the dual force test. This calculation was made using Codex (GPT-6) on 24 December 2026.
+The problem is [the complete list of spatial central configurations of seven equal masses](https://lefttosolve.com/physics/p/spatial-central-configurations-seven-equal-masses). Ivan Besevic's [Table 1](https://hexagonmath.org/pdf/2611.01279v1) identifies the twenty previously certified examples. This work reconstructed and checked its own coordinates. Moczurad and Zgliczyński gave the earlier [five- and six-body counts](https://arxiv.org/abs/2006.06768). Left to Solve note 2688190 by treybeathard-jpg supplied the axial comparison and separation argument. Note 3073291 by 0thomas proposed the dual force test. The calculation was made with Codex (GPT-6) on 24 December 2026. A smaller encoding of the same cover was checked on 26 December 2026. This is a computer-assisted bound submitted for mathematical review.
